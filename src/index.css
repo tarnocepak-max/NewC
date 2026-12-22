@@ -1,0 +1,283 @@
+@import "tailwindcss";
+
+@theme {
+  /* Typography */
+  --font-display: "Poppins", system-ui, sans-serif;
+  --font-sans: "Lato", system-ui, sans-serif;
+  --font-mono: "Red Hat Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Brand & Accent */
+  --color-deep: #160d29;
+  --color-primary: #7135b5;
+  --color-primary-hover: #5e2a99;
+  --color-primary-soft: #f5eeff;
+  --color-lilac: #a380fe;
+  --color-lilac-soft: #dab9ff;
+  --color-accent: #7135b5;
+  --color-accent-hover: #5e2a99;
+
+  /* Surfaces & Neutrals */
+  --color-canvas: #f8f6fc;
+  --color-background: #f8f6fc;
+  --color-surface: #ffffff;
+  --color-card: #ffffff;
+  --color-secondary: #f5eeff;
+  --color-hover: #f0e7ff;
+  --color-selected: #ebddff;
+  --color-line: #e7ddf2;
+  --color-border: #e7ddf2;
+
+  /* Text Hierarchy */
+  --color-ink: #21152f;
+  --color-ink-secondary: #655b72;
+  --color-ink-muted: #82778e;
+
+  /* Semantic Status */
+  --color-status-done: #15803d;
+  --color-status-done-bg: #eefbf3;
+  --color-status-done-border: #b8e7c9;
+
+  --color-status-pending: #b45309;
+  --color-status-pending-bg: #fff8eb;
+  --color-status-pending-border: #f5d8a8;
+
+  --color-status-cancel: #ba1a1a;
+  --color-status-cancel-bg: #fef2f2;
+  --color-status-cancel-border: #f5c2c2;
+
+  --color-status-info: #2563eb;
+  --color-status-info-bg: #eff6ff;
+  --color-status-info-border: #bfd7fe;
+
+  --color-status-neutral: #64748b;
+  --color-status-neutral-bg: #f4f6f9;
+  --color-status-neutral-border: #dce2ea;
+
+  /* Backwards-compatible aliases */
+  --color-success: #15803d;
+  --color-warning: #b45309;
+  --color-danger: #ba1a1a;
+  --color-info: #2563eb;
+
+  /* Radii */
+  --radius-card: 18px;
+  --radius-card-sm: 14px;
+  --radius-control: 10px;
+  --radius-badge: 8px;
+
+  /* Shadows — Premium Enterprise 3D Tactile */
+  --shadow-tactile-card:
+    0 1px 0 0 rgba(255, 255, 255, 0.95) inset,
+    0 2px 4px -1px rgba(22, 13, 41, 0.05),
+    0 8px 20px -6px rgba(113, 53, 181, 0.09);
+  --shadow-tactile-card-hover:
+    0 1px 0 0 rgba(255, 255, 255, 1) inset,
+    0 4px 10px -2px rgba(22, 13, 41, 0.06),
+    0 14px 28px -8px rgba(113, 53, 181, 0.16);
+  --shadow-tactile-card-pressed:
+    0 2px 4px rgba(22, 13, 41, 0.08) inset,
+    0 1px 2px rgba(113, 53, 181, 0.08);
+  --shadow-tactile-selected:
+    0 1px 0 0 rgba(255, 255, 255, 0.7) inset,
+    0 0 0 1px var(--color-primary),
+    0 8px 18px -6px rgba(113, 53, 181, 0.22);
+  --shadow-tactile-control:
+    0 1px 0 0 rgba(255, 255, 255, 0.9) inset,
+    0 1px 3px rgba(22, 13, 41, 0.06);
+  --shadow-tactile-control-active:
+    0 1px 2px rgba(22, 13, 41, 0.1) inset;
+  --shadow-tactile-primary:
+    0 1px 0 0 rgba(255, 255, 255, 0.28) inset,
+    0 4px 12px -2px rgba(113, 53, 181, 0.35);
+  --shadow-tactile-menu:
+    0 1px 0 0 rgba(255, 255, 255, 0.95) inset,
+    0 12px 30px -6px rgba(22, 13, 41, 0.14),
+    0 2px 6px -1px rgba(113, 53, 181, 0.08);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    background-color: var(--color-background);
+    color: var(--color-ink);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-ink);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
+    color: var(--color-ink);
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-code {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tactile 3D Surface Primitives */
+.tactile-card {
+  background-color: var(--color-card);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-tactile-card);
+  transition:
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tactile-card-interactive {
+  background: linear-gradient(180deg, #ffffff 0%, #fcfaff 100%);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-tactile-card);
+  transition:
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    background 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tactile-card-interactive:hover {
+  background: linear-gradient(180deg, #ffffff 0%, #f9f5ff 100%);
+  border-color: var(--color-lilac-soft);
+  box-shadow: var(--shadow-tactile-card-hover);
+  transform: translateY(-2px);
+}
+
+.tactile-card-interactive:active {
+  transform: translateY(1px) scale(0.992);
+  box-shadow: var(--shadow-tactile-card-pressed);
+}
+
+.tactile-card-selected {
+  background: linear-gradient(180deg, #f3eaff 0%, var(--color-selected) 100%);
+  border: 1px solid var(--color-primary);
+  box-shadow: var(--shadow-tactile-selected);
+}
+
+.tactile-control {
+  background: linear-gradient(180deg, #ffffff 0%, #faf7ff 100%);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-tactile-control);
+  transition:
+    transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tactile-control:hover:not(:disabled) {
+  background: var(--color-hover);
+  border-color: var(--color-lilac-soft);
+}
+
+.tactile-control:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: var(--shadow-tactile-control-active);
+}
+
+.tactile-control-active {
+  background: linear-gradient(180deg, #f3eaff 0%, var(--color-selected) 100%);
+  border: 1px solid var(--color-lilac);
+  color: var(--color-primary);
+  box-shadow: var(--shadow-tactile-control);
+}
+
+.tactile-menu {
+  background-color: var(--color-card);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-tactile-menu);
+}
+
+/* Status Badge Tactile Micro-Highlight */
+.status-badge-tactile {
+  height: 24px;
+  font-size: 10.5px;
+  line-height: 1;
+  box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.65) inset;
+}
+
+/* Skeleton Shimmer (fixed-size loading placeholders) */
+@keyframes mora-skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--color-secondary) 25%,
+    var(--color-hover) 50%,
+    var(--color-secondary) 75%
+  );
+  background-size: 200% 100%;
+  animation: mora-skeleton-shimmer 1.5s ease-in-out infinite;
+}
+
+/* Accordion Smooth Expand */
+@keyframes mora-fade-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-panel-in {
+  animation: mora-fade-slide-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tactile-card,
+  .tactile-card-interactive,
+  .tactile-control {
+    transition: none;
+  }
+
+  .tactile-card-interactive:hover,
+  .tactile-card-interactive:active,
+  .tactile-control:active:not(:disabled) {
+    transform: none;
+  }
+
+  .skeleton-shimmer,
+  .animate-panel-in {
+    animation: none;
+  }
+}
+

@@ -1,0 +1,276 @@
+import { useCallback, useEffect, useState } from 'react';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { SettingsProvider } from './context/SettingsContext';
+import { InstallerRuntimeProvider } from './context/InstallerRuntimeContext';
+import { PresenceProvider } from './context/PresenceContext';
+import { findMenuByPath } from './config/navigation';
+import { AppShell } from './components/AppShell';
+import { LoginPage } from './pages/LoginPage';
+import { PendingActivationPage } from './pages/PendingActivationPage';
+import { ForcePasswordChangePage } from './pages/ForcePasswordChangePage';
+import { DashboardPage } from './pages/DashboardPage';
+import { WorkOrdersPage } from './pages/WorkOrdersPage';
+import { ProfilePage } from './pages/ProfilePage';
+import { StaffManagementPage } from './pages/StaffManagementPage';
+import { ImportWoPage } from './pages/ImportWoPage';
+import { OverduePage } from './pages/OverduePage';
+import { FormSamedayPage } from './pages/FormSamedayPage';
+import { AssignPage } from './pages/AssignPage';
+import { ReassignPage } from './pages/ReassignPage';
+import { InstallersPage } from './pages/InstallersPage';
+import { QuotaPage } from './pages/QuotaPage';
+import { ProgressPage } from './pages/ProgressPage';
+import { InstallerTasksPage } from './pages/InstallerTasksPage';
+import { VerificationPage } from './pages/VerificationPage';
+import { ReportsPage } from './pages/ReportsPage';
+import { SlaPage } from './pages/SlaPage';
+import { LiveChatPage } from './pages/LiveChatPage';
+import { WhatsAppPage } from './pages/WhatsAppPage';
+import { AttendancePage } from './pages/AttendancePage';
+import { SchedulePage } from './pages/SchedulePage';
+import { ContractorsBasecampsPage } from './pages/ContractorsBasecampsPage';
+import { MapPage } from './pages/MapPage';
+import { SettingsPage } from './pages/SettingsPage';
+import { DatabasePage } from './pages/DatabasePage';
+import { AuditLogPage } from './pages/AuditLogPage';
+import { LoginLogPage } from './pages/LoginLogPage';
+import { SyncStatusPage } from './pages/SyncStatusPage';
+import { ModulePlaceholderPage } from './pages/ModulePlaceholderPage';
+import type { WorkOrderRow } from './types/app';
+
+function MoraJawsWorkspace() {
+  const { user, loading } = useAuth();
+  const [pathname, setPathname] = useState<string>(() => window.location.pathname || '/');
+  const [pendingChatWoId, setPendingChatWoId] = useState<string | null>(null);
+  const [pendingVerifyWoId, setPendingVerifyWoId] = useState<string | null>(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('wo');
+  });
+  const [pendingWaOrder, setPendingWaOrder] = useState<WorkOrderRow | null>(null);
+  const [searchKey, setSearchKey] = useState<string>(() => window.location.search || '');
+
+  useEffect(() => {
+    const onPopState = () => {
+      setPathname(window.location.pathname || '/');
+      setSearchKey(window.location.search || '');
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const navigate = useCallback((nextPath: string) => {
+    const currentFull = `${window.location.pathname}${window.location.search}`;
+    if (currentFull !== nextPath) {
+      window.history.pushState({}, '', nextPath);
+    }
+    const [pathOnly, queryOnly] = nextPath.split('?');
+    setPathname(pathOnly || '/');
+    setSearchKey(queryOnly ? `?${queryOnly}` : '');
+  }, []);
+
+  const openWoChat = useCallback(
+    (woId: string) => {
+      setPendingChatWoId(woId);
+      navigate('/livechat');
+    },
+    [navigate],
+  );
+
+  const openVerification = useCallback(
+    (woId: string) => {
+      setPendingVerifyWoId(woId);
+      navigate(`/verifikasi?wo=${encodeURIComponent(woId)}`);
+    },
+    [navigate],
+  );
+
+  const openWoWhatsApp = useCallback(
+    (order: WorkOrderRow) => {
+      setPendingWaOrder(order);
+      navigate('/whatsapp');
+    },
+    [navigate],
+  );
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center text-[13px] text-ink-secondary">
+        Memeriksa sesi pengguna...
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <LoginPage />;
+  }
+
+  if (!user.active) {
+    return <PendingActivationPage />;
+  }
+
+  if (user.mustChangePassword) {
+    return <ForcePasswordChangePage />;
+  }
+
+  const activeMenu = findMenuByPath(user.role, pathname);
+
+  const renderContent = () => {
+    if (activeMenu.id === 'dashboard') {
+      return <DashboardPage onNavigate={navigate} onOpenVerification={openVerification} />;
+    }
+    if (activeMenu.id === 'tiket_wo') {
+      return <WorkOrdersPage key={`wo-${searchKey}`} title="Tiket WO" />;
+    }
+    if (activeMenu.id === 'overdue' && user.role !== 'installer') {
+      return <OverduePage />;
+    }
+    if (activeMenu.id === 'form_sameday' && user.role === 'dispatch') {
+      return <FormSamedayPage onNavigate={navigate} />;
+    }
+    if (activeMenu.id === 'tugas_saya') {
+      return user.role === 'installer' ? (
+        <InstallerTasksPage />
+      ) : (
+        <WorkOrdersPage title="Tugas Saya" forceCardLayout />
+      );
+    }
+    if (activeMenu.id === 'profil') {
+      return <ProfilePage />;
+    }
+    if (activeMenu.id === 'kelola_staff' && user.role === 'superadmin') {
+      return <StaffManagementPage />;
+    }
+    if (activeMenu.id === 'import' && user.role === 'superadmin') {
+      return <ImportWoPage />;
+    }
+    if (
+      activeMenu.id === 'assign' &&
+      (user.role === 'leader' || user.role === 'superadmin')
+    ) {
+      return <AssignPage />;
+    }
+    if (
+      activeMenu.id === 'reassign' &&
+      (user.role === 'leader' || user.role === 'superadmin')
+    ) {
+      return <ReassignPage />;
+    }
+    if (
+      activeMenu.id === 'installer' &&
+      (user.role === 'leader' || user.role === 'superadmin')
+    ) {
+      return <InstallersPage />;
+    }
+    if (
+      activeMenu.id === 'kuota' &&
+      (user.role === 'leader' || user.role === 'superadmin')
+    ) {
+      return <QuotaPage />;
+    }
+    if (activeMenu.id === 'progress' && user.role === 'leader') {
+      return <ProgressPage />;
+    }
+    if (activeMenu.id === 'rekap_kontraktor' && user.role === 'leader') {
+      return <ReportsPage initialTab="rekap" onNavigate={navigate} />;
+    }
+    if (
+      activeMenu.id === 'verifikasi' &&
+      (user.role === 'superadmin' || user.role === 'dispatch')
+    ) {
+      return (
+        <VerificationPage
+          initialWoId={pendingVerifyWoId}
+          onOpenChat={(order) => openWoChat(order.id)}
+          onOpenWhatsApp={openWoWhatsApp}
+          onNavigate={navigate}
+        />
+      );
+    }
+    if (
+      activeMenu.id === 'laporan' &&
+      (user.role === 'superadmin' || user.role === 'dispatch' || user.role === 'leader')
+    ) {
+      return <ReportsPage key={`rep-${user.role}-${searchKey}`} onNavigate={navigate} />;
+    }
+    if (
+      activeMenu.id === 'sla' &&
+      (user.role === 'superadmin' || user.role === 'dispatch' || user.role === 'leader')
+    ) {
+      return <SlaPage key={`sla-${user.role}`} />;
+    }
+    if (activeMenu.id === 'livechat') {
+      return (
+        <LiveChatPage
+          initialWoId={pendingChatWoId}
+          onOpenWhatsApp={openWoWhatsApp}
+        />
+      );
+    }
+    if (activeMenu.id === 'whatsapp') {
+      return <WhatsAppPage initialOrder={pendingWaOrder} />;
+    }
+    if (activeMenu.id === 'absensi') {
+      return <AttendancePage key={`att-${searchKey}`} />;
+    }
+    if (activeMenu.id === 'jadwal') {
+      return <SchedulePage />;
+    }
+    if (
+      activeMenu.id === 'kontraktor_basecamp' &&
+      (user.role === 'superadmin' || user.role === 'dispatch')
+    ) {
+      return <ContractorsBasecampsPage onNavigateMap={() => navigate('/peta')} />;
+    }
+    if (activeMenu.id === 'basecamp' && user.role === 'leader') {
+      return <ContractorsBasecampsPage basecampOnly onNavigateMap={() => navigate('/peta')} />;
+    }
+    if (
+      activeMenu.id === 'peta' &&
+      (user.role === 'superadmin' || user.role === 'dispatch' || user.role === 'leader')
+    ) {
+      return <MapPage />;
+    }
+    if (activeMenu.id === 'pengaturan' && (user.role === 'superadmin' || user.role === 'dispatch')) {
+      return <SettingsPage />;
+    }
+    if (activeMenu.id === 'database' && (user.role === 'superadmin' || user.role === 'dispatch')) {
+      return <DatabasePage initialTab="summary" />;
+    }
+    if (activeMenu.id === 'hapus_data' && user.role === 'dispatch') {
+      return <DatabasePage initialTab="wo_delete" deleteOnlyMode pageTitle="Hapus Data" />;
+    }
+    if (activeMenu.id === 'audit_data_backup' && user.role === 'superadmin') {
+      return <DatabasePage initialTab="quality" pageTitle="Audit Data & Backup" />;
+    }
+    if (activeMenu.id === 'sinkronisasi' && user.role === 'superadmin') {
+      return <SyncStatusPage />;
+    }
+    if (activeMenu.id === 'audit_log' && user.role === 'superadmin') {
+      return <AuditLogPage />;
+    }
+    if (activeMenu.id === 'login_log' && user.role === 'superadmin') {
+      return <LoginLogPage />;
+    }
+    return <ModulePlaceholderPage menu={activeMenu} />;
+  };
+
+  return (
+    <SettingsProvider>
+      <PresenceProvider>
+        <InstallerRuntimeProvider>
+          <AppShell activeMenu={activeMenu} onNavigate={navigate} onOpenWoChat={openWoChat}>
+            {renderContent()}
+          </AppShell>
+        </InstallerRuntimeProvider>
+      </PresenceProvider>
+    </SettingsProvider>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <MoraJawsWorkspace />
+    </AuthProvider>
+  );
+}

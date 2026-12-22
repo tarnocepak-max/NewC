@@ -1,0 +1,6 @@
+{
+  "name": "MoraJaws",
+  "description": "Aplikasi operasional Work Order FTTH internal berbasis Supabase dengan dukungan peran superadmin, dispatch, leader, dan installer (Asia/Jakarta).",
+  "requestFramePermissions": ["camera", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

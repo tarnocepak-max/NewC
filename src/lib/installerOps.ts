@@ -1,0 +1,1028 @@
+import { getSupabaseClient, isSupabaseConfigured } from './supabase';
+import { SCHEMA_MAPPING } from './schema';
+import { extractIsoDateWIB, formatDateTimeWIB, getTodayIsoWIB } from './date';
+import { mapWorkOrderRow } from './workOrders';
+import { isWoCancelled, isWoCompleted } from './leaderOps';
+import {
+  deleteDraft,
+  deleteQueuedReport,
+  deleteQueuedUpload,
+  getAllQueuedReports,
+  getAllQueuedUploads,
+  getCachedDroplists,
+  putQueuedReport,
+  putQueuedUpload,
+  saveCachedDroplists,
+} from './installerDb';
+import type {
+  AttendanceRecord,
+  DroplistItem,
+  EvidenceKind,
+  EvidenceMeta,
+  EvidenceRecord,
+  EvidenceSlot,
+  GeoFix,
+  QueuedReportItem,
+  QueuedUploadItem,
+  ReportResultType,
+  SpeedtestMeta,
+  SubmitReportExtra,
+  SyncQueueSnapshot,
+  UserProfile,
+  WorkOrderRow,
+} from '../types/app';
+
+export interface EvidenceSlotDefinition {
+  slot: EvidenceSlot;
+  label: string;
+  description: string;
+  requiredForDone: boolean;
+  isSpeedtest?: boolean;
+  isKendala?: boolean;
+}
+
+export const EVIDENCE_SLOTS: EvidenceSlotDefinition[] = [
+  {
+    slot: 'fat_pole',
+    label: 'FAT Pole',
+    description: 'Foto tiang dan boks FAT dari depan dengan kode terlihat jelas.',
+    requiredForDone: true,
+  },
+  {
+    slot: 'fat_attenuation',
+    label: 'Redaman FAT',
+    description: 'Foto pengukuran OPM di port FAT.',
+    requiredForDone: true,
+  },
+  {
+    slot: 'fat_port',
+    label: 'Port FAT',
+    description: 'Foto sambungan patchcord/port yang digunakan pada FAT.',
+    requiredForDone: false,
+  },
+  {
+    slot: 'customer_install',
+    label: 'Instalasi Pelanggan',
+    description: 'Foto hasil pemasangan perangkat ONT/kabel di rumah pelanggan.',
+    requiredForDone: false,
+  },
+  {
+    slot: 'barcode_sn',
+    label: 'Barcode SN',
+    description: 'Foto stiker SN/MAC pada bagian belakang atau dus ONT.',
+    requiredForDone: false,
+  },
+  {
+    slot: 'opm',
+    label: 'OPM Rumah',
+    description: 'Foto hasil ukur redaman OPM di sisi pelanggan.',
+    requiredForDone: false,
+  },
+  {
+    slot: 'speedtest',
+    label: 'Speedtest',
+    description: 'Foto hasil speedtest beserta angka download, upload, dan ping.',
+    requiredForDone: false,
+    isSpeedtest: true,
+  },
+  {
+    slot: 'kendala',
+    label: 'Foto Kendala',
+    description: 'Dokumentasi hambatan lapangan bila instalasi terkendala.',
+    requiredForDone: false,
+    isKendala: true,
+  },
+];
+
+export const CHECKIN_SLOT: EvidenceSlot = 'customer_house';
+export const CHECKIN_KIND: EvidenceKind = 'checkin';
+
+export function makeUniqueId(prefix = 'id'): string {
+  const rand =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID().slice(0, 8)
+      : Math.random().toString(36).slice(2, 10);
+  return `${prefix}_${Date.now()}_${rand}`;
+}
+
+export function buildEvidenceStoragePath(woId: string, slot: string, ext: 'jpg' | 'png' = 'jpg'): string {
+  const safeWo = woId.replace(/[^a-zA-Z0-9_-]/g, '');
+  const safeSlot = slot.replace(/[^a-zA-Z0-9_-]/g, '');
+  const unique = makeUniqueId(safeSlot || 'file');
+  return `${safeWo}/${unique}.${ext}`;
+}
+
+export function buildAttendanceSelfiePath(
+  staffId: string,
+  workDate: string,
+  phase: 'in' | 'out' = 'in',
+): string {
+  const safeStaff = staffId.replace(/[^a-zA-Z0-9_-]/g, '');
+  const safeDate = workDate.replace(/[^0-9-]/g, '');
+  return `${safeStaff}/${makeUniqueId(`${safeDate}_${phase}`)}.jpg`;
+}
+
+// ---------- Revision & Slot Sorting ----------
+
+export function isRevisionWorkOrder(order: WorkOrderRow): boolean {
+  const statusLow = (order.status ?? '').trim().toLowerCase();
+  const raw = order.raw ?? {};
+  const revFlag =
+    raw.is_revision === true ||
+    raw.revision === true ||
+    (typeof raw.revision_count === 'number' && raw.revision_count > 0);
+  if (revFlag) return true;
+  return (
+    statusLow.includes('revis') ||
+    statusLow === 'rejected' ||
+    statusLow === 'need_revision' ||
+    statusLow === 'returned'
+  );
+}
+
+function parseSlotStartMinutes(slotTime: string): number {
+  if (!slotTime) return 9999;
+  const match = slotTime.match(/(\d{1,2})[:.](\d{2})/);
+  if (!match) {
+    const hourOnly = slotTime.match(/(\d{1,2})/);
+    if (hourOnly) return Number(hourOnly[1]) * 60;
+    return 9998;
+  }
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
+export function sortInstallerWorkOrders(rows: WorkOrderRow[]): WorkOrderRow[] {
+  return [...rows].sort((a, b) => {
+    const revA = isRevisionWorkOrder(a) ? 0 : 1;
+    const revB = isRevisionWorkOrder(b) ? 0 : 1;
+    if (revA !== revB) return revA - revB;
+
+    const minA = parseSlotStartMinutes(a.slotTime);
+    const minB = parseSlotStartMinutes(b.slotTime);
+    if (minA !== minB) return minA - minB;
+
+    const slotCmp = (a.slotTime || '').localeCompare(b.slotTime || '', 'id');
+    if (slotCmp !== 0) return slotCmp;
+
+    return (a.ticketCode || '').localeCompare(b.ticketCode || '', 'id');
+  });
+}
+
+// ---------- Signed URL Cache ----------
+
+const signedUrlCache = new Map<string, { url: string; expiresAt: number }>();
+
+export async function getEvidenceSignedUrl(storagePath: string): Promise<string | null> {
+  if (!storagePath) return null;
+  if (/^https?:\/\//i.test(storagePath) || storagePath.startsWith('blob:')) return storagePath;
+
+  const cached = signedUrlCache.get(storagePath);
+  if (cached && cached.expiresAt > Date.now() + 30_000) {
+    return cached.url;
+  }
+
+  if (!isSupabaseConfigured) return null;
+  const supabase = getSupabaseClient();
+  if (!supabase) return null;
+
+  const { data, error } = await supabase.storage
+    .from(SCHEMA_MAPPING.storageBuckets.evidence)
+    .createSignedUrl(storagePath, 3600);
+
+  if (error || !data?.signedUrl) {
+    return null;
+  }
+
+  signedUrlCache.set(storagePath, {
+    url: data.signedUrl,
+    expiresAt: Date.now() + 3500 * 1000,
+  });
+  return data.signedUrl;
+}
+
+const attendanceSignedUrlCache = new Map<string, { url: string; expiresAt: number }>();
+
+export async function getAttendanceSignedUrl(storagePath: string): Promise<string | null> {
+  if (!storagePath) return null;
+  if (/^https?:\/\//i.test(storagePath) || storagePath.startsWith('blob:')) return storagePath;
+
+  const cached = attendanceSignedUrlCache.get(storagePath);
+  if (cached && cached.expiresAt > Date.now() + 30_000) {
+    return cached.url;
+  }
+
+  if (!isSupabaseConfigured) return null;
+  const supabase = getSupabaseClient();
+  if (!supabase) return null;
+
+  // Prioritas: bucket `attendance` untuk path `<user_id>/...`; bila path lama diawali `attendance/`, coba bucket `evidence`
+  const isLegacyPath = storagePath.startsWith('attendance/');
+  const primaryBucket = isLegacyPath
+    ? SCHEMA_MAPPING.storageBuckets.evidence
+    : SCHEMA_MAPPING.storageBuckets.attendance;
+  const fallbackBucket = isLegacyPath
+    ? SCHEMA_MAPPING.storageBuckets.attendance
+    : SCHEMA_MAPPING.storageBuckets.evidence;
+
+  const first = await supabase.storage.from(primaryBucket).createSignedUrl(storagePath, 3600);
+  if (!first.error && first.data?.signedUrl) {
+    attendanceSignedUrlCache.set(storagePath, {
+      url: first.data.signedUrl,
+      expiresAt: Date.now() + 3500 * 1000,
+    });
+    return first.data.signedUrl;
+  }
+
+  const second = await supabase.storage.from(fallbackBucket).createSignedUrl(storagePath, 3600);
+  if (!second.error && second.data?.signedUrl) {
+    attendanceSignedUrlCache.set(storagePath, {
+      url: second.data.signedUrl,
+      expiresAt: Date.now() + 3500 * 1000,
+    });
+    return second.data.signedUrl;
+  }
+
+  return null;
+}
+
+// ---------- Fetch Installer Work Orders (Today + Revisions) ----------
+
+export async function fetchInstallerTasksForToday(
+  user: UserProfile,
+): Promise<{ rows: WorkOrderRow[]; error: string | null }> {
+  if (!isSupabaseConfigured) {
+    return { rows: [], error: 'Supabase belum dikonfigurasi.' };
+  }
+  const supabase = getSupabaseClient();
+  if (!supabase) return { rows: [], error: 'Klien Supabase belum siap.' };
+
+  const cols = SCHEMA_MAPPING.woColumns;
+  const todayIso = getTodayIsoWIB();
+
+  let query = supabase
+    .from(SCHEMA_MAPPING.workOrdersTable)
+    .select('*')
+    .order(cols.slotTime, { ascending: true, nullsFirst: false })
+    .limit(200);
+
+  // Filter ke installer login bila bukan preview
+  if (user.id) {
+    const emailSafe = (user.email || '').trim().replace(/[,%()]/g, '');
+    const nameSafe = (user.fullName || '').trim().replace(/[,%()]/g, '');
+    const clauses = [`${cols.installerId}.eq.${user.id}`];
+    if (emailSafe) clauses.push(`${cols.installer}.eq.${emailSafe}`);
+    if (nameSafe) clauses.push(`${cols.installer}.eq.${nameSafe}`);
+    query = query.or(clauses.join(','));
+  }
+
+  const { data, error } = await query;
+  if (error) {
+    // Fallback query jika kolom installer_id tidak cocok filter or()
+    const fallback = await supabase
+      .from(SCHEMA_MAPPING.workOrdersTable)
+      .select('*')
+      .eq(cols.installerId, user.id)
+      .order(cols.slotTime, { ascending: true, nullsFirst: false })
+      .limit(200);
+    if (fallback.error) {
+      return { rows: [], error: `Gagal memuat tugas: ${fallback.error.message}` };
+    }
+    const mappedFallback = ((fallback.data ?? []) as Record<string, unknown>[]).map(mapWorkOrderRow);
+    const filtered = mappedFallback.filter((wo) => {
+      if (isRevisionWorkOrder(wo)) return true;
+      const woDate = extractIsoDateWIB(wo.scheduledAt);
+      if (woDate === todayIso) return true;
+      return false;
+    });
+    return { rows: sortInstallerWorkOrders(filtered), error: null };
+  }
+
+  const mapped = ((data ?? []) as Record<string, unknown>[]).map(mapWorkOrderRow);
+  const filtered = mapped.filter((wo) => {
+    // Selalu sertakan revisi aktif dari hari apa pun
+    if (isRevisionWorkOrder(wo) && !isWoCancelled(wo.status) && !isWoCompleted(wo.status)) {
+      return true;
+    }
+    const woDate = extractIsoDateWIB(wo.scheduledAt);
+    return woDate === todayIso;
+  });
+
+  return { rows: sortInstallerWorkOrders(filtered), error: null };
+}
+
+// ---------- Attendance (attendance table) ----------
+
+export function mapAttendanceRow(raw: Record<string, unknown>): AttendanceRecord {
+  const numOrNull = (val: unknown): number | null => {
+    if (typeof val === 'number' && Number.isFinite(val)) return val;
+    if (typeof val === 'string' && val.trim() !== '' && Number.isFinite(Number(val))) return Number(val);
+    return null;
+  };
+  return {
+    staffId: String(raw.staff_id ?? ''),
+    workDate: String(raw.work_date ?? ''),
+    inAt: raw.in_at ? String(raw.in_at) : null,
+    outAt: raw.out_at ? String(raw.out_at) : null,
+    lat: numOrNull(raw.lat),
+    lng: numOrNull(raw.lng),
+    selfiePath: raw.selfie_path ? String(raw.selfie_path) : null,
+    outLat: numOrNull(raw.out_lat),
+    outLng: numOrNull(raw.out_lng),
+    outSelfiePath: raw.out_selfie_path ? String(raw.out_selfie_path) : null,
+  };
+}
+
+export async function fetchMyTodayAttendance(
+  staffId: string,
+): Promise<{ record: AttendanceRecord | null; error: string | null }> {
+  if (!isSupabaseConfigured || !staffId) {
+    return { record: null, error: isSupabaseConfigured ? null : 'Supabase belum dikonfigurasi.' };
+  }
+  const supabase = getSupabaseClient();
+  if (!supabase) return { record: null, error: 'Klien Supabase belum siap.' };
+
+  const todayIso = getTodayIsoWIB();
+  const { data, error } = await supabase
+    .from(SCHEMA_MAPPING.attendanceTable)
+    .select('*')
+    .eq('staff_id', staffId)
+    .eq('work_date', todayIso)
+    .maybeSingle();
+
+  if (error) {
+    return { record: null, error: error.message };
+  }
+
+  if (!data) return { record: null, error: null };
+  return {
+    record: mapAttendanceRow(data as Record<string, unknown>),
+    error: null,
+  };
+}
+
+export async function clockInAttendance(params: {
+  staffId: string;
+  fix: GeoFix;
+  selfieBlob: Blob;
+}): Promise<{ ok: boolean; record: AttendanceRecord | null; error: string | null }> {
+  if (!isSupabaseConfigured) {
+    return { ok: false, record: null, error: 'Supabase belum dikonfigurasi.' };
+  }
+  const supabase = getSupabaseClient();
+  if (!supabase) return { ok: false, record: null, error: 'Klien Supabase belum siap.' };
+
+  const todayIso = getTodayIsoWIB();
+  const selfiePath = buildAttendanceSelfiePath(params.staffId, todayIso, 'in');
+
+  const uploadRes = await supabase.storage
+    .from(SCHEMA_MAPPING.storageBuckets.attendance)
+    .upload(selfiePath, params.selfieBlob, {
+      contentType: 'image/jpeg',
+      upsert: false,
+    });
+
+  if (uploadRes.error) {
+    return {
+      ok: false,
+      record: null,
+      error: `Gagal unggah selfie absen ke bucket attendance (${selfiePath}): ${uploadRes.error.message}`,
+    };
+  }
+
+  const nowIso = new Date().toISOString();
+  const { data, error } = await supabase
+    .from(SCHEMA_MAPPING.attendanceTable)
+    .insert({
+      staff_id: params.staffId,
+      work_date: todayIso,
+      in_at: nowIso,
+      lat: params.fix.lat,
+      lng: params.fix.lng,
+      selfie_path: selfiePath,
+    })
+    .select('*')
+    .single();
+
+  if (error) {
+    return { ok: false, record: null, error: `Gagal mencatat absen masuk: ${error.message}` };
+  }
+
+  return {
+    ok: true,
+    record: mapAttendanceRow(data as Record<string, unknown>),
+    error: null,
+  };
+}
+
+export async function clockOutAttendance(
+  staffId: string,
+  params?: { fix?: GeoFix | null; selfieBlob?: Blob | null },
+): Promise<{
+  ok: boolean;
+  outAt: string | null;
+  outLat: number | null;
+  outLng: number | null;
+  outSelfiePath: string | null;
+  error: string | null;
+}> {
+  if (!isSupabaseConfigured) {
+    return { ok: false, outAt: null, outLat: null, outLng: null, outSelfiePath: null, error: 'Supabase belum dikonfigurasi.' };
+  }
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    return { ok: false, outAt: null, outLat: null, outLng: null, outSelfiePath: null, error: 'Klien Supabase belum siap.' };
+  }
+
+  const todayIso = getTodayIsoWIB();
+  const nowIso = new Date().toISOString();
+  let outSelfiePath: string | null = null;
+  const outLat = params?.fix?.lat ?? null;
+  const outLng = params?.fix?.lng ?? null;
+
+  if (params?.selfieBlob) {
+    outSelfiePath = buildAttendanceSelfiePath(staffId, todayIso, 'out');
+    const uploadRes = await supabase.storage
+      .from(SCHEMA_MAPPING.storageBuckets.attendance)
+      .upload(outSelfiePath, params.selfieBlob, {
+        contentType: 'image/jpeg',
+        upsert: false,
+      });
+
+    if (uploadRes.error) {
+      return {
+        ok: false,
+        outAt: null,
+        outLat: null,
+        outLng: null,
+        outSelfiePath: null,
+        error: `Gagal unggah selfie pulang ke bucket attendance (${outSelfiePath}): ${uploadRes.error.message}`,
+      };
+    }
+  }
+
+  const extendedPayload: Record<string, unknown> = { out_at: nowIso };
+  if (outSelfiePath) extendedPayload.out_selfie_path = outSelfiePath;
+  if (outLat !== null) extendedPayload.out_lat = outLat;
+  if (outLng !== null) extendedPayload.out_lng = outLng;
+
+  let { error } = await supabase
+    .from(SCHEMA_MAPPING.attendanceTable)
+    .update(extendedPayload)
+    .eq('staff_id', staffId)
+    .eq('work_date', todayIso);
+
+  // Fallback jika tabel attendance belum memiliki kolom out_lat / out_lng / out_selfie_path
+  if (
+    error &&
+    Object.keys(extendedPayload).length > 1 &&
+    /column .* does not exist|schema cache/i.test(error.message)
+  ) {
+    const fallbackRes = await supabase
+      .from(SCHEMA_MAPPING.attendanceTable)
+      .update({ out_at: nowIso })
+      .eq('staff_id', staffId)
+      .eq('work_date', todayIso);
+    error = fallbackRes.error;
+  }
+
+  if (error) {
+    return {
+      ok: false,
+      outAt: null,
+      outLat: null,
+      outLng: null,
+      outSelfiePath: null,
+      error: `Gagal mencatat absen pulang: ${error.message}`,
+    };
+  }
+
+  return { ok: true, outAt: nowIso, outLat, outLng, outSelfiePath, error: null };
+}
+
+// ---------- Installer Location Tracking (installer_locations) ----------
+
+export async function insertInstallerLocation(
+  fix: GeoFix,
+  staffId?: string,
+): Promise<{ ok: boolean; error: string | null }> {
+  if (!isSupabaseConfigured) {
+    return { ok: false, error: 'Supabase belum dikonfigurasi.' };
+  }
+  const supabase = getSupabaseClient();
+  if (!supabase) return { ok: false, error: 'Klien Supabase belum siap.' };
+
+  const payload: Record<string, unknown> = {
+    lat: fix.lat,
+    lng: fix.lng,
+    accuracy_m: fix.accuracyM,
+  };
+  if (staffId) payload.staff_id = staffId;
+
+  let { error } = await supabase.from(SCHEMA_MAPPING.installerLocationsTable).insert(payload);
+
+  if (error && staffId && /column .*staff_id|schema cache/i.test(error.message)) {
+    const fallback = await supabase.from(SCHEMA_MAPPING.installerLocationsTable).insert({
+      lat: fix.lat,
+      lng: fix.lng,
+      accuracy_m: fix.accuracyM,
+    });
+    error = fallback.error;
+  }
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+  return { ok: true, error: null };
+}
+
+// ---------- Evidence Fetch ----------
+
+export async function fetchEvidenceForWo(woId: string): Promise<{ items: EvidenceRecord[]; error: string | null }> {
+  if (!isSupabaseConfigured) {
+    return { items: [], error: 'Supabase belum dikonfigurasi.' };
+  }
+  const supabase = getSupabaseClient();
+  if (!supabase) return { items: [], error: 'Klien Supabase belum siap.' };
+
+  const { data, error } = await supabase
+    .from(SCHEMA_MAPPING.evidenceTable)
+    .select('id, wo_id, kind, slot, storage_path, lat, lng, accuracy_m, meta, created_at')
+    .eq('wo_id', woId)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    return { items: [], error: error.message };
+  }
+
+  const items: EvidenceRecord[] = ((data ?? []) as Record<string, unknown>[]).map((raw, idx) => ({
+    id: String(raw.id ?? `ev-${idx}`),
+    woId: String(raw.wo_id ?? woId),
+    kind: raw.kind === 'checkin' ? 'checkin' : 'evidence',
+    slot: String(raw.slot ?? ''),
+    storagePath: String(raw.storage_path ?? ''),
+    lat: typeof raw.lat === 'number' && Number.isFinite(raw.lat) ? raw.lat : null,
+    lng: typeof raw.lng === 'number' && Number.isFinite(raw.lng) ? raw.lng : null,
+    accuracyM: typeof raw.accuracy_m === 'number' && Number.isFinite(raw.accuracy_m) ? raw.accuracy_m : null,
+    meta:
+      raw.meta && typeof raw.meta === 'object' && !Array.isArray(raw.meta)
+        ? (raw.meta as Record<string, unknown>)
+        : null,
+    createdAt: raw.created_at ? String(raw.created_at) : null,
+  }));
+
+  return { items, error: null };
+}
+
+export async function fetchCheckinMapForWorkOrders(
+  woIds: string[],
+): Promise<Map<string, string>> {
+  const map = new Map<string, string>();
+  if (!isSupabaseConfigured || woIds.length === 0) return map;
+  const supabase = getSupabaseClient();
+  if (!supabase) return map;
+
+  const { data, error } = await supabase
+    .from(SCHEMA_MAPPING.evidenceTable)
+    .select('wo_id, created_at, meta')
+    .eq('kind', CHECKIN_KIND)
+    .in('wo_id', woIds)
+    .order('created_at', { ascending: true });
+
+  if (error || !data) return map;
+
+  for (const raw of data as Array<{
+    wo_id?: string;
+    created_at?: string;
+    meta?: Record<string, unknown> | null;
+  }>) {
+    const woId = raw.wo_id;
+    if (!woId || map.has(woId)) continue;
+    const capturedIso =
+      raw.meta && typeof raw.meta.captured_at_iso === 'string'
+        ? raw.meta.captured_at_iso
+        : raw.created_at;
+    if (capturedIso) map.set(woId, capturedIso);
+  }
+  return map;
+}
+
+// ---------- Droplists ----------
+
+export async function fetchDroplists(): Promise<{ items: DroplistItem[]; fromCache: boolean; error: string | null }> {
+  if (isSupabaseConfigured && (typeof navigator === 'undefined' || navigator.onLine)) {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from(SCHEMA_MAPPING.droplistsTable)
+        .select('id, result, reason, remark, active')
+        .eq('active', true)
+        .order('result', { ascending: true })
+        .order('reason', { ascending: true });
+
+      if (!error && data) {
+        const items: DroplistItem[] = (data as Record<string, unknown>[]).map((raw) => ({
+          id: String(raw.id ?? ''),
+          result: String(raw.result ?? '').toLowerCase(),
+          reason: String(raw.reason ?? ''),
+          remark: raw.remark ? String(raw.remark) : '',
+          active: raw.active !== false,
+        }));
+        await saveCachedDroplists(items);
+        return { items, fromCache: false, error: null };
+      }
+
+      const cached = await getCachedDroplists();
+      return {
+        items: cached,
+        fromCache: cached.length > 0,
+        error: error?.message ?? null,
+      };
+    }
+  }
+
+  const cached = await getCachedDroplists();
+  return {
+    items: cached,
+    fromCache: true,
+    error: isSupabaseConfigured ? null : 'Supabase belum dikonfigurasi.',
+  };
+}
+
+// ---------- Queueing & Auto-Sync Engine ----------
+
+type SyncListener = (snapshot: SyncQueueSnapshot) => void;
+
+const syncListeners = new Set<SyncListener>();
+let syncInProgress = false;
+let lastSyncAt: string | null = null;
+let lastSyncError: string | null = null;
+
+export async function getSyncSnapshot(): Promise<SyncQueueSnapshot> {
+  const [uploads, reports] = await Promise.all([getAllQueuedUploads(), getAllQueuedReports()]);
+  return {
+    uploads,
+    reports,
+    syncing: syncInProgress,
+    lastSyncAt,
+    lastError: lastSyncError,
+  };
+}
+
+async function emitSyncSnapshot(): Promise<void> {
+  const snapshot = await getSyncSnapshot();
+  for (const listener of syncListeners) {
+    listener(snapshot);
+  }
+}
+
+export function subscribeSyncQueue(listener: SyncListener): () => void {
+  syncListeners.add(listener);
+  void getSyncSnapshot().then(listener);
+  return () => {
+    syncListeners.delete(listener);
+  };
+}
+
+function isNetworkLikeError(err: unknown): boolean {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return true;
+  const msg = err instanceof Error ? err.message : String(err ?? '');
+  return /network|fetch|offline|timeout|failed to fetch|load failed/i.test(msg);
+}
+
+export async function queueEvidencePhoto(params: {
+  woId: string;
+  woNumber: string;
+  kind: EvidenceKind;
+  slot: EvidenceSlot;
+  blob: Blob;
+  fix: GeoFix | null;
+  installerName: string;
+  speedtest?: SpeedtestMeta;
+}): Promise<{ item: QueuedUploadItem; syncedImmediately: boolean; error: string | null }> {
+  const capturedIso = params.fix?.capturedAtIso ?? new Date().toISOString();
+  const offlineCaptured = typeof navigator !== 'undefined' ? !navigator.onLine : false;
+
+  const meta: EvidenceMeta = {
+    captured_at_iso: capturedIso,
+    captured_at_wib: formatDateTimeWIB(capturedIso),
+    wo_number: params.woNumber,
+    installer_name: params.installerName,
+    lat: params.fix?.lat ?? null,
+    lng: params.fix?.lng ?? null,
+    accuracy_m: params.fix?.accuracyM ?? null,
+    offline_captured: offlineCaptured,
+  };
+  if (params.speedtest) {
+    meta.speedtest = params.speedtest;
+  }
+
+  const item: QueuedUploadItem = {
+    id: makeUniqueId('up'),
+    woId: params.woId,
+    woNumber: params.woNumber,
+    itemType: 'evidence',
+    kind: params.kind,
+    slot: params.slot,
+    storagePath: buildEvidenceStoragePath(params.woId, params.slot, 'jpg'),
+    contentType: 'image/jpeg',
+    blob: params.blob,
+    lat: params.fix?.lat ?? null,
+    lng: params.fix?.lng ?? null,
+    accuracyM: params.fix?.accuracyM ?? null,
+    meta: meta as unknown as Record<string, unknown>,
+    status: 'pending',
+    attempts: 0,
+    lastError: null,
+    createdAt: new Date().toISOString(),
+  };
+
+  await putQueuedUpload(item);
+  await emitSyncSnapshot();
+
+  // Coba kirim langsung bila online
+  if (isSupabaseConfigured && (typeof navigator === 'undefined' || navigator.onLine)) {
+    const res = await processUploadItem(item);
+    await emitSyncSnapshot();
+    if (res.ok) {
+      return { item, syncedImmediately: true, error: null };
+    }
+    return { item: { ...item, status: 'error', lastError: res.error }, syncedImmediately: false, error: res.error };
+  }
+
+  return { item, syncedImmediately: false, error: null };
+}
+
+async function processUploadItem(item: QueuedUploadItem): Promise<{ ok: boolean; error: string | null }> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return { ok: false, error: 'Klien Supabase belum siap.' };
+
+  const uploading: QueuedUploadItem = {
+    ...item,
+    status: 'uploading',
+    attempts: item.attempts + 1,
+    lastError: null,
+  };
+  await putQueuedUpload(uploading);
+
+  try {
+    const { error: storageError } = await supabase.storage
+      .from(SCHEMA_MAPPING.storageBuckets.evidence)
+      .upload(item.storagePath, item.blob, {
+        contentType: item.contentType,
+        upsert: true,
+      });
+
+    if (storageError) {
+      throw new Error(`Upload storage gagal: ${storageError.message}`);
+    }
+
+    if (item.itemType === 'evidence') {
+      const { error: insertError } = await supabase
+        .from(SCHEMA_MAPPING.evidenceTable)
+        .insert({
+          wo_id: item.woId,
+          kind: item.kind ?? 'evidence',
+          slot: item.slot ?? 'kendala',
+          storage_path: item.storagePath,
+          lat: item.lat,
+          lng: item.lng,
+          accuracy_m: item.accuracyM,
+          meta: item.meta ?? {},
+        });
+
+      if (insertError) {
+        throw new Error(`Simpan data evidence gagal: ${insertError.message}`);
+      }
+    }
+
+    await deleteQueuedUpload(item.id);
+    return { ok: true, error: null };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Gagal mengirim berkas.';
+    await putQueuedUpload({
+      ...uploading,
+      status: 'error',
+      lastError: message,
+    });
+    return { ok: false, error: message };
+  }
+}
+
+async function processReportItem(
+  item: QueuedReportItem,
+  remainingUploadIds: Set<string>,
+): Promise<{ ok: boolean; deferred: boolean; error: string | null }> {
+  // Tunda sampai semua upload foto & tanda tangan WO ini selesai
+  const blocking = item.dependsOnUploadIds.filter((id) => remainingUploadIds.has(id));
+  if (blocking.length > 0) {
+    return { ok: false, deferred: true, error: null };
+  }
+
+  const supabase = getSupabaseClient();
+  if (!supabase) return { ok: false, deferred: false, error: 'Klien Supabase belum siap.' };
+
+  const uploading: QueuedReportItem = {
+    ...item,
+    status: 'uploading',
+    attempts: item.attempts + 1,
+    lastError: null,
+  };
+  await putQueuedReport(uploading);
+
+  try {
+    const { error } = await supabase.rpc(SCHEMA_MAPPING.rpcs.submitReport, {
+      p_wo: item.pWo,
+      p_result: item.pResult,
+      p_note: item.pNote,
+      p_date: item.pResult === 'reschedule' ? item.pDate : null,
+      p_extra: item.pExtra,
+    });
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    await deleteQueuedReport(item.id);
+    await deleteDraft(item.woId);
+    return { ok: true, deferred: false, error: null };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Gagal mengirim laporan.';
+    await putQueuedReport({
+      ...uploading,
+      status: 'error',
+      lastError: message,
+    });
+    return { ok: false, deferred: false, error: message };
+  }
+}
+
+export async function runSyncQueue(): Promise<SyncQueueSnapshot> {
+  if (syncInProgress) {
+    return getSyncSnapshot();
+  }
+  if (!isSupabaseConfigured || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+    return getSyncSnapshot();
+  }
+
+  syncInProgress = true;
+  lastSyncError = null;
+  await emitSyncSnapshot();
+
+  try {
+    const uploads = await getAllQueuedUploads();
+    for (const up of uploads) {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) break;
+      const res = await processUploadItem(up);
+      if (!res.ok) {
+        lastSyncError = res.error;
+        if (isNetworkLikeError(res.error)) break;
+      }
+    }
+
+    const afterUploads = await getAllQueuedUploads();
+    const remainingIds = new Set(afterUploads.map((u) => u.id));
+    const reports = await getAllQueuedReports();
+    for (const rep of reports) {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) break;
+      const res = await processReportItem(rep, remainingIds);
+      if (!res.ok && !res.deferred) {
+        lastSyncError = res.error;
+        if (isNetworkLikeError(res.error)) break;
+      }
+    }
+
+    lastSyncAt = new Date().toISOString();
+  } finally {
+    syncInProgress = false;
+    await emitSyncSnapshot();
+  }
+
+  return getSyncSnapshot();
+}
+
+export async function submitOrQueueReport(params: {
+  woId: string;
+  woNumber: string;
+  pResult: ReportResultType;
+  pNote: string;
+  pDate: string | null;
+  reasonId: string | null;
+  actionTaken: string | null;
+  materials: string | null;
+  opmDbm: number | null;
+  snOnt: string | null;
+  signatureBlob: Blob | null;
+  pendingUploadIdsForWo: string[];
+}): Promise<{
+  ok: boolean;
+  queuedOffline: boolean;
+  error: string | null;
+}> {
+  let signaturePath: string | null = null;
+  let signatureQueueId: string | null = null;
+  const dependsOnUploadIds = [...params.pendingUploadIdsForWo];
+
+  if (params.signatureBlob) {
+    signaturePath = buildEvidenceStoragePath(params.woId, 'signature', 'png');
+    const sigItem: QueuedUploadItem = {
+      id: makeUniqueId('sig'),
+      woId: params.woId,
+      woNumber: params.woNumber,
+      itemType: 'signature',
+      kind: null,
+      slot: null,
+      storagePath: signaturePath,
+      contentType: 'image/png',
+      blob: params.signatureBlob,
+      lat: null,
+      lng: null,
+      accuracyM: null,
+      meta: {
+        captured_at_iso: new Date().toISOString(),
+        wo_number: params.woNumber,
+      },
+      status: 'pending',
+      attempts: 0,
+      lastError: null,
+      createdAt: new Date().toISOString(),
+    };
+    await putQueuedUpload(sigItem);
+    signatureQueueId = sigItem.id;
+    dependsOnUploadIds.push(sigItem.id);
+  }
+
+  const pExtra: SubmitReportExtra = {
+    reason_id: params.reasonId || null,
+    action_taken: params.actionTaken?.trim() || null,
+    materials: params.materials?.trim() || null,
+    opm_dbm:
+      typeof params.opmDbm === 'number' && Number.isFinite(params.opmDbm)
+        ? params.opmDbm
+        : null,
+    sn_ont: params.snOnt?.trim() || null,
+    signature_path: signaturePath,
+  };
+
+  const reportItem: QueuedReportItem = {
+    id: makeUniqueId('rep'),
+    woId: params.woId,
+    woNumber: params.woNumber,
+    pWo: params.woId,
+    pResult: params.pResult,
+    pNote: params.pNote.trim(),
+    pDate: params.pResult === 'reschedule' ? (params.pDate || null) : null,
+    pExtra,
+    dependsOnUploadIds,
+    signatureQueueId,
+    capturedAtIso: new Date().toISOString(),
+    status: 'pending',
+    attempts: 0,
+    lastError: null,
+    createdAt: new Date().toISOString(),
+  };
+
+  await putQueuedReport(reportItem);
+  await emitSyncSnapshot();
+
+  // Jika sedang offline, laporan aman di IndexedDB dan akan terkirim otomatis saat online
+  if (!isSupabaseConfigured || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+    await deleteDraft(params.woId);
+    return {
+      ok: true,
+      queuedOffline: true,
+      error: null,
+    };
+  }
+
+  const snapshot = await runSyncQueue();
+  const stillQueued = snapshot.reports.find((r) => r.id === reportItem.id);
+  if (!stillQueued) {
+    return { ok: true, queuedOffline: false, error: null };
+  }
+
+  if (isNetworkLikeError(stillQueued.lastError)) {
+    await deleteDraft(params.woId);
+    return { ok: true, queuedOffline: true, error: null };
+  }
+
+  // Biarkan tetap di antrean supaya bisa di-retry setelah perbaikan atau saat foto selesai
+  return {
+    ok: false,
+    queuedOffline: true,
+    error: stillQueued.lastError || 'Laporan tersimpan di antrean sinkronisasi.',
+  };
+}
+
+export async function retrySyncNow(): Promise<SyncQueueSnapshot> {
+  return runSyncQueue();
+}
+
+export async function discardQueuedUpload(id: string): Promise<void> {
+  await deleteQueuedUpload(id);
+  await emitSyncSnapshot();
+}
+
+export async function discardQueuedReport(id: string): Promise<void> {
+  await deleteQueuedReport(id);
+  await emitSyncSnapshot();
+}
