@@ -427,7 +427,7 @@ export function WorkOrderSidePanel({
 
           {activeTab === 'chat' && (
             <div className="h-full min-h-[420px]">
-              <LiveChatThread woId={order.id} compact />
+              <LiveChatThread woId={order.id} workOrder={order} compact />
             </div>
           )}
 

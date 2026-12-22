@@ -13,6 +13,7 @@ const ACTION_LABEL_MAP: Record<string, string> = {
   logout: 'Keluar (Logout)',
   sign_out_all: 'Keluar Semua Perangkat',
   force_logout: 'Force Logout (Superadmin)',
+  end_sessions: 'Akhiri Sesi (end_sessions)',
 };
 
 export function LoginLogPage() {

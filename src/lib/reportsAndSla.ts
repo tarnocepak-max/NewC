@@ -921,6 +921,7 @@ export function exportWoReportExcel(rows: WorkOrderRow[]): void {
   const headers = [
     'WO Number',
     'Pelanggan',
+    'Customer ID',
     'Kontraktor',
     'Area',
     'Jadwal (WIB)',
@@ -936,6 +937,7 @@ export function exportWoReportExcel(rows: WorkOrderRow[]): void {
   const data = rows.map((r) => ({
     'WO Number': r.ticketCode,
     Pelanggan: r.customerName,
+    'Customer ID': r.customerId || '',
     Kontraktor: r.contractor,
     Area: r.area,
     'Jadwal (WIB)': formatDateWIB(r.scheduledAt),
@@ -1059,6 +1061,7 @@ export function exportSlaExcel(
   const detailHeaders = [
     'WO Number',
     'Pelanggan',
+    'Customer ID',
     'Kontraktor',
     'Area',
     'Status WO',
@@ -1072,6 +1075,7 @@ export function exportSlaExcel(
   const detailData = details.map((d) => ({
     'WO Number': d.order.ticketCode,
     Pelanggan: d.order.customerName,
+    'Customer ID': d.order.customerId || '',
     Kontraktor: d.order.contractor,
     Area: d.order.area,
     'Status WO': d.order.status,

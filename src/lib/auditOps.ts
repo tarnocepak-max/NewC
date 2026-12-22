@@ -4,7 +4,7 @@ import { SCHEMA_MAPPING } from './schema';
 import { formatDateTimeWIB, getFilenameStampWIB } from './date';
 import type { AuditLogEntry } from '../types/app';
 
-export const LOGIN_LOG_ACTIONS = ['login', 'logout', 'sign_out_all', 'force_logout'];
+export const LOGIN_LOG_ACTIONS = ['login', 'logout', 'sign_out_all', 'force_logout', 'end_sessions'];
 
 export interface AuditLogQuery {
   dateFrom?: string;

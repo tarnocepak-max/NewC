@@ -1,13 +1,18 @@
 import { useState, type FormEvent } from 'react';
-import { Eye, EyeOff, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ROLE_LABELS } from '../config/navigation';
+import {
+  MIN_PASSWORD_LENGTH,
+  isPasswordPairValid,
+  validatePasswordPair,
+} from '../lib/accountUtils';
+import { PasswordPairFields } from '../components/AccountFormControls';
 
 export function ProfilePage() {
   const { user, changeOwnPassword, refreshProfile, isPreviewMode } = useAuth();
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [saving, setSaving] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,12 +31,9 @@ export function ProfilePage() {
     setError(null);
     setSuccess(null);
 
-    if (newPassword.length < 8) {
-      setError('Kata sandi baru minimal 8 karakter.');
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      setError('Konfirmasi kata sandi tidak cocok.');
+    const pwErr = validatePasswordPair(newPassword, confirmPassword);
+    if (pwErr) {
+      setError(pwErr);
       return;
     }
 
@@ -81,8 +83,20 @@ export function ProfilePage() {
             <dd className="mt-0.5 font-medium text-ink">{user.fullName || '—'}</dd>
           </div>
           <div>
+            <dt className="text-ink-muted">Username</dt>
+            <dd className="mt-0.5 font-code font-medium text-ink">{user.username || '—'}</dd>
+          </div>
+          <div>
             <dt className="text-ink-muted">Email</dt>
             <dd className="mt-0.5 font-medium text-ink">{user.email || '—'}</dd>
+          </div>
+          <div>
+            <dt className="text-ink-muted">Email alternatif</dt>
+            <dd className="mt-0.5 font-medium text-ink">{user.altEmail || '—'}</dd>
+          </div>
+          <div>
+            <dt className="text-ink-muted">Telepon / WhatsApp</dt>
+            <dd className="mt-0.5 font-medium text-ink tabular-nums">{user.phone || '—'}</dd>
           </div>
           <div>
             <dt className="text-ink-muted">Peran</dt>
@@ -97,9 +111,10 @@ export function ProfilePage() {
             </dd>
           </div>
           <div>
-            <dt className="text-ink-muted">Kontraktor</dt>
+            <dt className="text-ink-muted">Kontraktor / Area</dt>
             <dd className="mt-0.5 font-medium text-ink">
               {user.contractorName || user.contractorId || '—'}
+              {user.area ? ` · ${user.area}` : ''}
             </dd>
           </div>
           <div>
@@ -152,55 +167,17 @@ export function ProfilePage() {
         </div>
 
         <form onSubmit={handleSubmit} className="pt-4 max-w-md space-y-3.5" noValidate>
-          <div>
-            <label
-              htmlFor="profile-new-password"
-              className="block text-[13px] font-medium text-ink-secondary mb-1"
-            >
-              Kata sandi baru
-            </label>
-            <div className="relative">
-              <input
-                id="profile-new-password"
-                type={showPassword ? 'text' : 'password'}
-                autoComplete="new-password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Minimal 8 karakter"
-                className="w-full h-9 pl-3 pr-10 text-[13px] bg-white border border-border rounded-[6px] text-ink placeholder:text-ink-muted"
-              />
-              <button
-                type="button"
-                aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
-                onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute inset-y-0 right-0 px-2.5 text-ink-muted hover:text-ink cursor-pointer"
-              >
-                {showPassword ? (
-                  <EyeOff className="w-4 h-4" strokeWidth={1.75} />
-                ) : (
-                  <Eye className="w-4 h-4" strokeWidth={1.75} />
-                )}
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <label
-              htmlFor="profile-confirm-password"
-              className="block text-[13px] font-medium text-ink-secondary mb-1"
-            >
-              Konfirmasi kata sandi baru
-            </label>
-            <input
-              id="profile-confirm-password"
-              type={showPassword ? 'text' : 'password'}
-              autoComplete="new-password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Ulangi kata sandi baru"
-              className="w-full h-9 px-3 text-[13px] bg-white border border-border rounded-[6px] text-ink placeholder:text-ink-muted"
-            />
-          </div>
+          <PasswordPairFields
+            idPrefix="profile"
+            layout="stack"
+            password={newPassword}
+            confirmPassword={confirmPassword}
+            onPasswordChange={setNewPassword}
+            onConfirmPasswordChange={setConfirmPassword}
+            passwordLabel={`Kata sandi baru (min. ${MIN_PASSWORD_LENGTH} karakter, tanpa spasi)`}
+            confirmLabel="Konfirmasi kata sandi baru"
+            confirmPlaceholder="Ulangi kata sandi baru"
+          />
 
           {error && (
             <div className="border border-status-cancel-border bg-status-cancel-bg text-status-cancel rounded-[6px] px-3 py-2 text-[13px]">
@@ -216,7 +193,7 @@ export function ProfilePage() {
 
           <button
             type="submit"
-            disabled={saving || isPreviewMode}
+            disabled={saving || isPreviewMode || !isPasswordPairValid(newPassword, confirmPassword)}
             className="h-9 px-4 bg-primary hover:bg-primary-hover disabled:bg-lilac disabled:cursor-not-allowed text-white text-[13px] font-medium rounded-[6px] cursor-pointer"
           >
             {saving ? 'Menyimpan...' : 'Perbarui Kata Sandi'}

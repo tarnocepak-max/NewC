@@ -6,6 +6,7 @@ import { PresenceProvider } from './context/PresenceContext';
 import { findMenuByPath } from './config/navigation';
 import { AppShell } from './components/AppShell';
 import { LoginPage } from './pages/LoginPage';
+import { SetPasswordPage } from './pages/SetPasswordPage';
 import { PendingActivationPage } from './pages/PendingActivationPage';
 import { ForcePasswordChangePage } from './pages/ForcePasswordChangePage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -92,6 +93,15 @@ function MoraJawsWorkspace() {
     [navigate],
   );
 
+  const isRecoveryRoute =
+    pathname === '/atur-password' ||
+    searchKey.includes('type=recovery') ||
+    (typeof window !== 'undefined' && window.location.hash.includes('type=recovery'));
+
+  if (isRecoveryRoute) {
+    return <SetPasswordPage onBackToLogin={() => navigate('/')} />;
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center text-[13px] text-ink-secondary">
@@ -101,7 +111,7 @@ function MoraJawsWorkspace() {
   }
 
   if (!user) {
-    return <LoginPage />;
+    return <LoginPage onNavigateSetPassword={() => navigate('/atur-password')} />;
   }
 
   if (!user.active) {
@@ -138,7 +148,7 @@ function MoraJawsWorkspace() {
       return <ProfilePage />;
     }
     if (activeMenu.id === 'kelola_staff' && user.role === 'superadmin') {
-      return <StaffManagementPage />;
+      return <StaffManagementPage onNavigateInstallers={() => navigate('/installer')} />;
     }
     if (activeMenu.id === 'import' && user.role === 'superadmin') {
       return <ImportWoPage />;

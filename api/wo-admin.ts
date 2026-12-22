@@ -169,7 +169,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     'reports',
     'wo_photos',
     'wo_reports',
-    'wo_messages',
+    'messages',
     'wo_events',
     'notifications',
   ];

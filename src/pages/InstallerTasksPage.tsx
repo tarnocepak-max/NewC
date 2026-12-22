@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronRight, MapPin, MessageCircle, Phone, RefreshCw } from 'lucide-react';
+import { ArrowRight, MapPin, MessageCircle, Phone, RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useInstallerRuntime } from '../context/InstallerRuntimeContext';
 import { formatDateWIB, getTodayIsoWIB } from '../lib/date';
@@ -15,6 +15,7 @@ import type { WorkOrderRow } from '../types/app';
 import { AttendanceCard } from '../components/installer/AttendanceCard';
 import { SyncStatusBanner } from '../components/installer/SyncStatusBanner';
 import { InstallerWoFlow } from '../components/installer/InstallerWoFlow';
+import { WorkOrderMobileCard } from '../components/table/WorkOrderMobileCard';
 
 export function InstallerTasksPage() {
   const { user, isPreviewMode } = useAuth();
@@ -25,6 +26,7 @@ export function InstallerTasksPage() {
   const [error, setError] = useState<string | null>(null);
   const [checkinMap, setCheckinMap] = useState<Map<string, string>>(new Map());
   const [draftWoIds, setDraftWoIds] = useState<Set<string>>(new Set());
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const [selectedWoId, setSelectedWoId] = useState<string | null>(() => {
     const params = new URLSearchParams(window.location.search);
     return params.get('wo');
@@ -67,7 +69,6 @@ export function InstallerTasksPage() {
     void loadTasks();
   }, [loadTasks]);
 
-  // Refresh URL query when selecting/closing WO so back button & reload preserve state
   const openWo = useCallback((woId: string) => {
     const url = new URL(window.location.href);
     url.searchParams.set('wo', woId);
@@ -91,6 +92,15 @@ export function InstallerTasksPage() {
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
+
+  const toggleExpand = (woId: string) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(woId)) next.delete(woId);
+      else next.add(woId);
+      return next;
+    });
+  };
 
   const selectedOrder = useMemo(
     () => (selectedWoId ? (tasks.find((t) => t.id === selectedWoId) ?? null) : null),
@@ -134,10 +144,10 @@ export function InstallerTasksPage() {
       <AttendanceCard />
       <SyncStatusBanner />
 
-      <section aria-label="Daftar Tugas Hari Ini" className="space-y-3">
-        <div className="flex items-center justify-between gap-3">
+      <section aria-label="Daftar Tugas Hari Ini" className="space-y-2">
+        <div className="flex items-center justify-between gap-3 px-0.5 pb-1">
           <div className="min-w-0">
-            <h2 className="text-[15px] font-semibold text-ink">
+            <h2 className="font-display text-[15px] font-semibold text-ink">
               Tugas Hari Ini
             </h2>
             <p className="text-[12px] text-ink-secondary tabular-nums">
@@ -148,7 +158,7 @@ export function InstallerTasksPage() {
           <button
             type="button"
             onClick={() => void loadTasks()}
-            className="min-h-[40px] px-3 rounded-[6px] border border-border bg-white hover:bg-hover text-[12px] font-medium text-ink-secondary inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+            className="tactile-control min-h-[44px] px-3.5 rounded-[10px] text-[12px] font-semibold text-ink-secondary inline-flex items-center gap-1.5 cursor-pointer shrink-0"
           >
             <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} />
             <span>Muat Ulang</span>
@@ -156,20 +166,22 @@ export function InstallerTasksPage() {
         </div>
 
         {loading && (
-          <div className="bg-white border border-border rounded-[6px] p-4 text-[13px] text-ink-muted">
-            Memuat daftar tugas hari ini...
+          <div className="space-y-2">
+            {[1, 2, 3].map((idx) => (
+              <div key={idx} className="h-[104px] rounded-[14px] skeleton-shimmer" />
+            ))}
           </div>
         )}
 
         {!loading && error && (
-          <div className="border border-status-pending-border bg-status-pending-bg text-status-pending rounded-[6px] px-3 py-2.5 text-[13px]">
+          <div className="border border-status-pending-border bg-status-pending-bg text-status-pending rounded-[14px] px-3.5 py-3 text-[13px]">
             {error}
           </div>
         )}
 
         {!loading && !error && tasks.length === 0 && (
-          <div className="bg-white border border-border rounded-[6px] p-6 text-center space-y-1">
-            <p className="text-[14px] font-medium text-ink">
+          <div className="wo-mobile-card p-6 text-center space-y-1">
+            <p className="text-[14px] font-semibold text-ink">
               Belum ada tugas hari ini
             </p>
             <p className="text-[12px] text-ink-muted">
@@ -179,7 +191,7 @@ export function InstallerTasksPage() {
         )}
 
         {!loading && tasks.length > 0 && (
-          <ul className="space-y-2.5">
+          <div className="space-y-2">
             {tasks.map((order) => {
               const revision = isRevisionWorkOrder(order);
               const checkinIso = checkinMap.get(order.id) ?? null;
@@ -201,121 +213,97 @@ export function InstallerTasksPage() {
                 `Halo ${order.customerName || 'Pelanggan'}, saya ${installerName} dari MoraJaws terkait instalasi WO ${order.ticketCode}.`,
               );
 
+              const extraDetailFields = [
+                {
+                  label: 'Progres',
+                  value: checkinIso
+                    ? `Durasi ${formatWorkDuration(checkinIso, nowMs)}`
+                    : 'Belum check-in',
+                  mono: Boolean(checkinIso),
+                },
+                ...(hasDraft
+                  ? [{ label: 'Draft', value: <span className="text-primary font-semibold">Ada draft tersimpan</span> }]
+                  : []),
+                ...(queuedCount > 0
+                  ? [{ label: 'Antrean', value: <span className="text-status-pending font-semibold">{queuedCount} foto menunggu kirim</span> }]
+                  : []),
+                ...(hasQueuedReport
+                  ? [{ label: 'Laporan', value: <span className="text-status-pending font-semibold">Laporan dalam antrean</span> }]
+                  : []),
+              ];
+
               return (
-                <li
+                <WorkOrderMobileCard
                   key={order.id}
-                  className="bg-white border border-border rounded-[6px] overflow-hidden"
-                >
-                  <button
-                    type="button"
-                    onClick={() => openWo(order.id)}
-                    className="w-full text-left p-4 hover:bg-hover cursor-pointer space-y-2"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 space-y-0.5">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] tabular-nums">
-                          <span className="font-semibold text-primary">
-                            Slot {order.slotTime || '—'}
-                          </span>
-                          <span className="text-border" aria-hidden="true">
-                            ·
-                          </span>
-                          <span className="font-medium text-ink">{order.ticketCode}</span>
-                          {revision && (
-                            <>
-                              <span className="text-border" aria-hidden="true">
-                                ·
-                              </span>
-                              <span className="font-semibold text-status-cancel">Revisi</span>
-                            </>
-                          )}
-                        </div>
-                        <p className="text-[15px] font-semibold text-ink truncate">
-                          {order.customerName || '—'}
-                        </p>
+                  ticketCode={order.ticketCode}
+                  status={order.status}
+                  customerName={order.customerName}
+                  customerId={order.customerId}
+                  slotTime={order.slotTime}
+                  area={order.area}
+                  revisionTag={revision}
+                  expanded={expandedIds.has(order.id)}
+                  onToggleExpand={() => toggleExpand(order.id)}
+                  address={fullAddress}
+                  fdtCode={order.fdtCode}
+                  fatCode={order.fatCode}
+                  category={order.serviceType}
+                  contractor={order.contractor}
+                  installer={order.installer || installerName}
+                  phone={primaryPhone}
+                  extraDetailFields={extraDetailFields}
+                  actions={
+                    <div className="w-full space-y-2">
+                      <button
+                        type="button"
+                        onClick={() => openWo(order.id)}
+                        className="min-h-[44px] w-full px-4 rounded-[10px] bg-primary hover:bg-primary-hover text-[13px] font-semibold text-surface inline-flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        <span>Buka Tugas</span>
+                        <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
+                      </button>
+
+                      <div className="grid grid-cols-3 gap-2 text-[12px] font-semibold">
+                        <a
+                          href={primaryPhone ? `tel:${primaryPhone}` : undefined}
+                          onClick={(e) => e.stopPropagation()}
+                          aria-disabled={!primaryPhone}
+                          className={`min-h-[44px] rounded-[10px] border border-border bg-surface flex items-center justify-center gap-1.5 ${
+                            primaryPhone
+                              ? 'text-ink-secondary hover:bg-hover'
+                              : 'text-ink-muted pointer-events-none opacity-60'
+                          }`}
+                        >
+                          <Phone className="w-3.5 h-3.5" strokeWidth={1.75} />
+                          <span>Telepon</span>
+                        </a>
+                        <a
+                          href={waUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="min-h-[44px] rounded-[10px] border border-status-done-border bg-status-done-bg flex items-center justify-center gap-1.5 text-status-done hover:opacity-90"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" strokeWidth={1.75} />
+                          <span>WhatsApp</span>
+                        </a>
+                        <a
+                          href={mapsUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="min-h-[44px] rounded-[10px] border border-lilac-soft bg-secondary flex items-center justify-center gap-1.5 text-primary hover:bg-hover"
+                        >
+                          <MapPin className="w-3.5 h-3.5" strokeWidth={1.75} />
+                          <span>Maps</span>
+                        </a>
                       </div>
-                      <ChevronRight
-                        className="w-4 h-4 text-ink-muted shrink-0 mt-1"
-                        strokeWidth={1.75}
-                      />
                     </div>
-
-                    <p className="text-[13px] text-ink-secondary line-clamp-2">
-                      {fullAddress || 'Alamat belum tersedia'}
-                    </p>
-
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-ink-muted tabular-nums">
-                      <span>{order.status}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>
-                        {checkinIso
-                          ? `Durasi ${formatWorkDuration(checkinIso, nowMs)}`
-                          : 'Belum check-in'}
-                      </span>
-                      {hasDraft && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="text-primary font-medium">Ada draft</span>
-                        </>
-                      )}
-                      {queuedCount > 0 && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="text-status-pending font-medium">
-                            {queuedCount} foto antrean
-                          </span>
-                        </>
-                      )}
-                      {hasQueuedReport && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="text-status-pending font-medium">
-                            Laporan antrean
-                          </span>
-                        </>
-                      )}
-                    </div>
-                  </button>
-
-                  <div className="border-t border-border grid grid-cols-3 divide-x divide-border text-[12px] font-medium">
-                    <a
-                      href={primaryPhone ? `tel:${primaryPhone}` : undefined}
-                      onClick={(e) => e.stopPropagation()}
-                      aria-disabled={!primaryPhone}
-                      className={`min-h-[44px] flex items-center justify-center gap-1.5 ${
-                        primaryPhone
-                          ? 'text-ink-secondary hover:bg-hover'
-                          : 'text-ink-muted pointer-events-none'
-                      }`}
-                    >
-                      <Phone className="w-3.5 h-3.5" strokeWidth={1.75} />
-                      <span>Telepon</span>
-                    </a>
-                    <a
-                      href={waUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                      className="min-h-[44px] flex items-center justify-center gap-1.5 text-status-done hover:bg-hover"
-                    >
-                      <MessageCircle className="w-3.5 h-3.5" strokeWidth={1.75} />
-                      <span>WhatsApp</span>
-                    </a>
-                    <a
-                      href={mapsUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                      className="min-h-[44px] flex items-center justify-center gap-1.5 text-primary hover:bg-hover"
-                    >
-                      <MapPin className="w-3.5 h-3.5" strokeWidth={1.75} />
-                      <span>Maps</span>
-                    </a>
-                  </div>
-                </li>
+                  }
+                />
               );
             })}
-          </ul>
+          </div>
         )}
       </section>
     </div>

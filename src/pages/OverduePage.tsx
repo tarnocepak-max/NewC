@@ -29,7 +29,7 @@ export function OverduePage() {
           <button
             type="button"
             onClick={() => setActiveTab('queue')}
-            className={`py-2.5 text-[13px] font-medium border-b-2 whitespace-nowrap cursor-pointer ${
+            className={`min-h-[44px] md:min-h-0 py-2.5 text-[13px] font-display font-semibold border-b-2 whitespace-nowrap cursor-pointer ${
               activeTab === 'queue'
                 ? 'border-primary text-primary'
                 : 'border-transparent text-ink-muted hover:text-ink'
@@ -40,7 +40,7 @@ export function OverduePage() {
           <button
             type="button"
             onClick={() => setActiveTab('excel')}
-            className={`py-2.5 text-[13px] font-medium border-b-2 whitespace-nowrap cursor-pointer ${
+            className={`min-h-[44px] md:min-h-0 py-2.5 text-[13px] font-display font-semibold border-b-2 whitespace-nowrap cursor-pointer ${
               activeTab === 'excel'
                 ? 'border-primary text-primary'
                 : 'border-transparent text-ink-muted hover:text-ink'

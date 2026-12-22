@@ -84,12 +84,16 @@ async function resolveProfileFromSupabase(
         const data = (await res.json()) as {
           userId?: string;
           email?: string | null;
+          username?: string | null;
           fullName?: string | null;
           role?: string;
           active?: boolean;
           mustChangePassword?: boolean;
           contractorId?: string | null;
           contractorName?: string | null;
+          area?: string | null;
+          phone?: string | null;
+          altEmail?: string | null;
           quota?: number | null;
           leaderScopes?: LeaderScopeRecord[];
         };
@@ -102,12 +106,16 @@ async function resolveProfileFromSupabase(
           profile: {
             id: data.userId || userId,
             email: data.email || email,
+            username: typeof data.username === 'string' ? data.username : null,
             fullName: typeof data.fullName === 'string' ? data.fullName : null,
             role,
             active: data.active === true,
             mustChangePassword: data.mustChangePassword === true || metaMustChange,
             contractorId: typeof data.contractorId === 'string' ? data.contractorId : null,
             contractorName: typeof data.contractorName === 'string' ? data.contractorName : null,
+            area: typeof data.area === 'string' ? data.area : null,
+            phone: typeof data.phone === 'string' ? data.phone : null,
+            altEmail: typeof data.altEmail === 'string' ? data.altEmail : null,
             quota: typeof data.quota === 'number' ? data.quota : null,
             leaderScopes: Array.isArray(data.leaderScopes) ? data.leaderScopes : [],
           },
@@ -223,16 +231,27 @@ async function resolveProfileFromSupabase(
     }));
   }
 
+  const rawUsername = row[SCHEMA_MAPPING.profileUsernameColumn];
+  const rawArea = row[SCHEMA_MAPPING.profileAreaColumn];
+  const rawPhone = row[SCHEMA_MAPPING.profilePhoneColumn];
+
   return {
     profile: {
       id: userId,
       email,
+      username: typeof rawUsername === 'string' && rawUsername.trim() ? rawUsername.trim().toLowerCase() : null,
       fullName: typeof rawName === 'string' && rawName.trim() ? rawName.trim() : null,
       role: roleCandidate,
       active: true,
       mustChangePassword: metaMustChange,
       contractorId,
       contractorName,
+      area: typeof rawArea === 'string' && rawArea.trim() ? rawArea.trim() : null,
+      phone: typeof rawPhone === 'string' && rawPhone.trim() ? rawPhone.trim() : null,
+      altEmail:
+        typeof appMeta.email_alternatif === 'string' && appMeta.email_alternatif.trim()
+          ? appMeta.email_alternatif.trim()
+          : null,
       quota: readQuota(row),
       leaderScopes,
     },
@@ -362,7 +381,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.clearInterval(timer);
   }, [isPreviewMode, user]);
 
-  const signIn = useCallback(async (email: string, password: string) => {
+  const signIn = useCallback(async (identifier: string, password: string) => {
     if (!isSupabaseConfigured) {
       const msg =
         'Supabase belum dikonfigurasi. Isi VITE_SUPABASE_URL dan VITE_SUPABASE_ANON_KEY terlebih dahulu.';
@@ -375,24 +394,119 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { ok: false, error: 'Klien Supabase tidak tersedia.' };
     }
 
+    const trimmed = identifier.trim();
+    if (!trimmed || !password) {
+      const msg = 'Email/username dan kata sandi wajib diisi.';
+      setAuthError(msg);
+      return { ok: false, error: msg };
+    }
+
     setAuthError(null);
-    pendingLoginLogRef.current = true;
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    });
+    pendingLoginLogRef.current = false;
 
-    if (error) {
-      pendingLoginLogRef.current = false;
-      setAuthError(error.message);
-      return { ok: false, error: error.message };
+    if (trimmed.includes('@')) {
+      pendingLoginLogRef.current = true;
+      try {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: trimmed.toLowerCase(),
+          password,
+        });
+
+        if (error) {
+          pendingLoginLogRef.current = false;
+          const code = typeof error.code === 'string' ? error.code.trim() : '';
+          let msg: string;
+          if (code === 'invalid_credentials') {
+            msg = 'Email atau kata sandi tidak valid.';
+          } else if (code === 'email_not_confirmed') {
+            msg = 'Email akun belum terkonfirmasi. Silakan verifikasi email terlebih dahulu.';
+          } else if (code === 'user_banned') {
+            msg = 'Akun ini sedang diblokir atau dinonaktifkan di autentikasi.';
+          } else if (code === 'over_request_rate_limit' || error.status === 429) {
+            msg = 'Terlalu banyak percobaan masuk. Silakan tunggu beberapa saat.';
+          } else if (code === 'request_timeout' || error.status === 408 || error.status === 504) {
+            msg = 'Koneksi ke layanan autentikasi melewati batas waktu. Silakan coba lagi.';
+          } else if (code) {
+            msg = `Gagal masuk (${code}): ${error.message || 'Kendala pada layanan autentikasi.'}`;
+          } else {
+            msg = error.message
+              ? `Gagal masuk: ${error.message}`
+              : 'Gagal masuk karena kendala layanan autentikasi. Silakan coba lagi.';
+          }
+          setAuthError(msg);
+          return { ok: false, error: msg };
+        }
+
+        if (!data.session) {
+          pendingLoginLogRef.current = false;
+          const msg = 'Gagal mengaktifkan sesi masuk. Silakan coba lagi.';
+          setAuthError(msg);
+          return { ok: false, error: msg };
+        }
+
+        await applySession(data.session);
+        return { ok: true, error: null };
+      } catch {
+        pendingLoginLogRef.current = false;
+        const msg = 'Tidak dapat terhubung ke layanan autentikasi Supabase.';
+        setAuthError(msg);
+        return { ok: false, error: msg };
+      }
     }
 
-    if (data.session) {
-      await applySession(data.session);
-    }
+    try {
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          identifier: trimmed,
+          password,
+        }),
+      });
 
-    return { ok: true, error: null };
+      const payload = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        code?: string;
+        session?: { access_token?: string; refresh_token?: string };
+      };
+
+      if (!res.ok) {
+        const fallbackMsg =
+          payload.code === 'invalid_credentials'
+            ? 'Username atau kata sandi tidak valid.'
+            : `Gagal masuk ke akun (HTTP ${res.status}). Silakan coba lagi.`;
+        const msg = payload.error || fallbackMsg;
+        setAuthError(msg);
+        return { ok: false, error: msg };
+      }
+
+      if (!payload.session?.access_token || !payload.session?.refresh_token) {
+        const msg = 'Server tidak mengembalikan sesi masuk yang valid. Silakan coba lagi.';
+        setAuthError(msg);
+        return { ok: false, error: msg };
+      }
+
+      const { data: sessionData, error: setErr } = await supabase.auth.setSession({
+        access_token: payload.session.access_token,
+        refresh_token: payload.session.refresh_token,
+      });
+
+      if (setErr || !sessionData.session) {
+        const msg = setErr?.code
+          ? `Gagal mengaktifkan sesi masuk (${setErr.code}). Silakan coba lagi.`
+          : 'Gagal mengaktifkan sesi masuk. Silakan coba lagi.';
+        setAuthError(msg);
+        return { ok: false, error: msg };
+      }
+
+      await applySession(sessionData.session);
+      return { ok: true, error: null };
+    } catch {
+      const msg = 'Tidak dapat terhubung ke layanan login server.';
+      setAuthError(msg);
+      return { ok: false, error: msg };
+    }
   }, [applySession]);
 
   const signOut = useCallback(async () => {

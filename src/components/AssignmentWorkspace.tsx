@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshCw, Search, UserPlus } from 'lucide-react';
+import { RefreshCw, UserPlus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { formatDateWIB, getTodayIsoWIB } from '../lib/date';
 import {
@@ -19,6 +19,15 @@ import {
 import { StatusText } from './StatusText';
 import { AssignConfirmModal } from './AssignConfirmModal';
 import { AssignExcelPanel } from './AssignExcelPanel';
+import {
+  ActiveFilterChipsBar,
+  ColumnDateSortPopover,
+  ColumnSearchPopover,
+  ColumnSelectDropdown,
+  MobileFilterSheet,
+  type ActiveFilterChip,
+} from './table/ColumnHeaderFilter';
+import { WorkOrderMobileCard } from './table/WorkOrderMobileCard';
 import type {
   AssignMode,
   InstallerDirectoryItem,
@@ -41,6 +50,9 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
   const [installerFilter, setInstallerFilter] = useState('');
   const [search, setSearch] = useState('');
   const [showLocked, setShowLocked] = useState(false);
+  const [slotSortDir, setSlotSortDir] = useState<'none' | 'asc' | 'desc'>('none');
+  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const [expandedCardIds, setExpandedCardIds] = useState<Set<string>>(() => new Set());
 
   const [workOrders, setWorkOrders] = useState<WorkOrderRow[]>([]);
   const [installers, setInstallers] = useState<InstallerDirectoryItem[]>([]);
@@ -115,7 +127,7 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
 
   const filteredOrders = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return workOrders.filter((wo) => {
+    const list = workOrders.filter((wo) => {
       const unassigned = isWoUnassigned(wo);
       if (mode === 'assign' && !unassigned) return false;
       if (mode === 'reassign' && unassigned) return false;
@@ -126,12 +138,18 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
       if (mode === 'reassign' && installerFilter && wo.installer !== installerFilter) return false;
 
       if (q) {
-        const hay = `${wo.ticketCode} ${wo.customerName} ${wo.address} ${wo.area} ${wo.installer}`.toLowerCase();
+        const hay = `${wo.ticketCode} ${wo.customerName} ${wo.customerId} ${wo.address} ${wo.area} ${wo.installer}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [areaFilter, contractorFilter, installerFilter, mode, search, showLocked, workOrders]);
+
+    if (slotSortDir === 'none') return list;
+    return [...list].sort((a, b) => {
+      const cmp = (a.slotTime || '99:99').localeCompare(b.slotTime || '99:99', 'id');
+      return slotSortDir === 'asc' ? cmp : -cmp;
+    });
+  }, [areaFilter, contractorFilter, installerFilter, mode, search, showLocked, slotSortDir, workOrders]);
 
   // Ringkasan beban & sisa kuota installer pada tanggal terpilih
   const installerQuotaSnapshot = useMemo(() => {
@@ -186,6 +204,15 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
     });
   };
 
+  const toggleExpandCard = (id: string) => {
+    setExpandedCardIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
   const openModalForOrders = (targetOrders: WorkOrderRow[]) => {
     setModalOrders(targetOrders);
     setModalOpen(true);
@@ -196,6 +223,76 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
     [filteredOrders, selectedIds],
   );
 
+  const resetAllFilters = () => {
+    setContractorFilter('');
+    setAreaFilter('');
+    setInstallerFilter('');
+    setSearch('');
+    setShowLocked(false);
+    setSlotSortDir('none');
+  };
+
+  const activeChips = useMemo<ActiveFilterChip[]>(() => {
+    const list: ActiveFilterChip[] = [];
+    if (selectedDate) {
+      list.push({
+        id: 'date',
+        label: 'Jadwal',
+        value: selectedDate,
+        onRemove: () => setSelectedDate(''),
+      });
+    }
+    if (search.trim()) {
+      list.push({
+        id: 'search',
+        label: 'Cari',
+        value: search.trim(),
+        onRemove: () => setSearch(''),
+      });
+    }
+    if (contractorFilter) {
+      list.push({
+        id: 'contractor',
+        label: 'Kontraktor',
+        value: contractorFilter,
+        onRemove: () => setContractorFilter(''),
+      });
+    }
+    if (areaFilter) {
+      list.push({
+        id: 'area',
+        label: 'Area',
+        value: areaFilter,
+        onRemove: () => setAreaFilter(''),
+      });
+    }
+    if (mode === 'reassign' && installerFilter) {
+      list.push({
+        id: 'installer',
+        label: 'Installer',
+        value: installerFilter,
+        onRemove: () => setInstallerFilter(''),
+      });
+    }
+    if (showLocked) {
+      list.push({
+        id: 'locked',
+        label: 'Status Terkunci',
+        value: 'Ditampilkan',
+        onRemove: () => setShowLocked(false),
+      });
+    }
+    return list;
+  }, [areaFilter, contractorFilter, installerFilter, mode, search, selectedDate, showLocked]);
+
+  const mobileActiveFilterCount =
+    (selectedDate ? 1 : 0) +
+    (contractorFilter ? 1 : 0) +
+    (areaFilter ? 1 : 0) +
+    (mode === 'reassign' && installerFilter ? 1 : 0) +
+    (showLocked ? 1 : 0) +
+    (slotSortDir !== 'none' ? 1 : 0);
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border">
@@ -203,7 +300,7 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
           <button
             type="button"
             onClick={() => setActiveTab('queue')}
-            className={`py-2.5 text-[13px] font-medium border-b-2 whitespace-nowrap cursor-pointer ${
+            className={`min-h-[44px] md:min-h-0 py-2.5 text-[13px] font-display font-semibold border-b-2 whitespace-nowrap cursor-pointer ${
               activeTab === 'queue'
                 ? 'border-primary text-primary'
                 : 'border-transparent text-ink-muted hover:text-ink'
@@ -214,7 +311,7 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
           <button
             type="button"
             onClick={() => setActiveTab('excel')}
-            className={`py-2.5 text-[13px] font-medium border-b-2 whitespace-nowrap cursor-pointer ${
+            className={`min-h-[44px] md:min-h-0 py-2.5 text-[13px] font-display font-semibold border-b-2 whitespace-nowrap cursor-pointer ${
               activeTab === 'excel'
                 ? 'border-primary text-primary'
                 : 'border-transparent text-ink-muted hover:text-ink'
@@ -245,144 +342,17 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
         />
       ) : (
         <div className="space-y-4">
-          {/* Bar filter */}
-          <div className="bg-white border border-border rounded-[6px] p-3 flex flex-wrap items-end gap-2.5">
-            <div>
-              <label
-                htmlFor={`${mode}-date`}
-                className="block text-[12px] font-medium text-ink-secondary mb-1"
-              >
-                Tanggal Jadwal (WIB)
-              </label>
-              <input
-                id={`${mode}-date`}
-                type="date"
-                value={selectedDate}
-                onChange={(e) => setSelectedDate(e.target.value)}
-                className="h-9 px-2.5 border border-border bg-white rounded-[6px] text-[13px] tabular-nums text-ink"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor={`${mode}-contractor`}
-                className="block text-[12px] font-medium text-ink-secondary mb-1"
-              >
-                Kontraktor
-              </label>
-              <select
-                id={`${mode}-contractor`}
-                value={contractorFilter}
-                onChange={(e) => setContractorFilter(e.target.value)}
-                className="h-9 min-w-[140px] px-2.5 border border-border bg-white rounded-[6px] text-[13px] text-ink"
-              >
-                <option value="">Semua</option>
-                {filterOptions.contractors.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label
-                htmlFor={`${mode}-area`}
-                className="block text-[12px] font-medium text-ink-secondary mb-1"
-              >
-                Area
-              </label>
-              <select
-                id={`${mode}-area`}
-                value={areaFilter}
-                onChange={(e) => setAreaFilter(e.target.value)}
-                className="h-9 min-w-[130px] px-2.5 border border-border bg-white rounded-[6px] text-[13px] text-ink"
-              >
-                <option value="">Semua</option>
-                {filterOptions.areas.map((a) => (
-                  <option key={a} value={a}>
-                    {a}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {mode === 'reassign' && (
-              <div>
-                <label
-                  htmlFor={`${mode}-inst`}
-                  className="block text-[12px] font-medium text-ink-secondary mb-1"
-                >
-                  Installer Asal
-                </label>
-                <select
-                  id={`${mode}-inst`}
-                  value={installerFilter}
-                  onChange={(e) => setInstallerFilter(e.target.value)}
-                  className="h-9 min-w-[150px] px-2.5 border border-border bg-white rounded-[6px] text-[13px] text-ink"
-                >
-                  <option value="">Semua</option>
-                  {filterOptions.installers.map((n) => (
-                    <option key={n} value={n}>
-                      {n}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            <div className="flex-1 min-w-[180px]">
-              <label
-                htmlFor={`${mode}-search`}
-                className="block text-[12px] font-medium text-ink-secondary mb-1"
-              >
-                Cari
-              </label>
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-ink-muted absolute left-2.5 top-1/2 -translate-y-1/2" strokeWidth={1.75} />
-                <input
-                  id={`${mode}-search`}
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="WO Number, pelanggan, alamat..."
-                  className="w-full h-9 pl-8 pr-3 border border-border bg-white rounded-[6px] text-[13px] text-ink"
-                />
-              </div>
-            </div>
-
-            <label className="h-9 inline-flex items-center gap-1.5 text-[12px] text-ink-secondary px-1 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={showLocked}
-                onChange={(e) => setShowLocked(e.target.checked)}
-                className="rounded border-border"
-              />
-              <span>Tampilkan status terkunci</span>
-            </label>
-
-            <button
-              type="button"
-              onClick={() => void loadData()}
-              disabled={loading}
-              className="h-9 px-3 border border-border bg-white hover:bg-hover rounded-[6px] text-[13px] font-medium text-ink-secondary inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} strokeWidth={1.75} />
-              <span>Muat Ulang</span>
-            </button>
-          </div>
-
           {error && (
-            <div className="px-3.5 py-2.5 bg-status-cancel-bg border border-status-cancel-border rounded-[6px] text-[13px] text-status-cancel">
+            <div className="px-4 py-2.5 bg-status-cancel-bg border border-status-cancel-border rounded-[14px] text-[13px] text-status-cancel">
               {error}
             </div>
           )}
 
           {/* Ringkasan Beban & Kuota Installer */}
-          <div className="bg-white border border-border rounded-[6px] p-3">
+          <div className="wo-table-shell p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-              <h2 className="text-[13px] font-semibold text-ink">
-                Beban &amp; Sisa Kuota Installer — {formatDateWIB(selectedDate)}
+              <h2 className="font-display text-[13px] font-semibold text-ink">
+                Beban &amp; Sisa Kuota Installer — {selectedDate ? formatDateWIB(selectedDate) : 'Semua Tanggal'}
               </h2>
               <span className="text-[12px] text-ink-muted tabular-nums">
                 {installerQuotaSnapshot.length} installer aktif
@@ -401,7 +371,7 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
                   return (
                     <div
                       key={inst.id}
-                      className={`px-3 py-2 border rounded-[6px] text-[12px] ${
+                      className={`px-3 py-2 border rounded-[10px] text-[12px] ${
                         leave
                           ? 'bg-status-pending-bg border-status-pending-border'
                           : full
@@ -409,7 +379,7 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
                             : 'bg-secondary border-border'
                       }`}
                     >
-                      <div className="font-medium text-ink truncate">
+                      <div className="font-semibold text-ink truncate">
                         {inst.fullName || inst.email || inst.id}
                       </div>
                       <div className="flex items-center justify-between gap-2 mt-0.5 tabular-nums">
@@ -419,10 +389,10 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
                         <span
                           className={
                             full
-                              ? 'text-status-cancel font-medium whitespace-nowrap'
+                              ? 'text-status-cancel font-semibold whitespace-nowrap'
                               : low
-                                ? 'text-status-pending font-medium whitespace-nowrap'
-                                : 'text-status-done font-medium whitespace-nowrap'
+                                ? 'text-status-pending font-semibold whitespace-nowrap'
+                                : 'text-status-done font-semibold whitespace-nowrap'
                           }
                         >
                           {load}/{effQuota} · sisa {Math.max(0, remaining)}
@@ -440,172 +410,421 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
             )}
           </div>
 
-          {/* Aksi massal saat ada WO terpilih */}
-          {selectedOrdersList.length > 0 && (
-            <div className="px-4 py-2.5 bg-secondary border border-lilac-soft rounded-[6px] flex flex-wrap items-center justify-between gap-3">
-              <div className="text-[13px] text-primary font-medium tabular-nums">
-                {selectedOrdersList.length} Work Order dipilih
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSelectedIds(new Set())}
-                  className="h-8 px-3 border border-lilac-soft bg-white hover:bg-hover rounded-[6px] text-[12px] font-medium text-ink-secondary cursor-pointer"
-                >
-                  Batal Pilih
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openModalForOrders(selectedOrdersList)}
-                  className="h-8 px-3 bg-primary hover:bg-primary-hover text-white rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <UserPlus className="w-3.5 h-3.5" strokeWidth={1.75} />
-                  <span>
-                    {mode === 'reassign' ? 'Reassign Terpilih' : 'Assign Terpilih'}
-                  </span>
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Tabel Work Order */}
-          <div className="bg-white border border-border rounded-[6px] overflow-hidden">
-            <div className="px-4 py-2.5 border-b border-border flex items-center justify-between text-[12px] text-ink-secondary">
-              <span className="tabular-nums font-medium text-ink">
-                {filteredOrders.length} Work Order
-              </span>
-              <span>
-                Status approved, cancelled, dan waiting_verification tidak dapat diubah.
-              </span>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-[13px]">
-                <thead className="bg-secondary border-b border-border text-[12px] text-ink-secondary">
-                  <tr>
-                    <th className="py-2.5 px-3 w-10">
-                      <input
-                        type="checkbox"
-                        checked={allSelected}
-                        onChange={toggleSelectAll}
-                        aria-label="Pilih semua WO"
-                        className="rounded border-border"
-                      />
-                    </th>
-                    <th className="py-2.5 px-3 font-medium">WO Number</th>
-                    <th className="py-2.5 px-3 font-medium">Slot</th>
-                    <th className="py-2.5 px-3 font-medium">Pelanggan &amp; Alamat</th>
-                    <th className="py-2.5 px-3 font-medium">Kontraktor · Area</th>
-                    {mode === 'reassign' && (
-                      <th className="py-2.5 px-3 font-medium">Installer Saat Ini</th>
-                    )}
-                    <th className="py-2.5 px-3 font-medium">Status</th>
-                    <th className="py-2.5 px-3 font-medium text-right">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {loading ? (
-                    <tr>
-                      <td
-                        colSpan={mode === 'reassign' ? 8 : 7}
-                        className="py-10 px-4 text-center text-ink-muted"
-                      >
-                        Memuat daftar Work Order dan beban kuota installer...
-                      </td>
-                    </tr>
-                  ) : filteredOrders.length === 0 ? (
-                    <tr>
-                      <td
-                        colSpan={mode === 'reassign' ? 8 : 7}
-                        className="py-10 px-4 text-center text-ink-muted"
-                      >
-                        <div>
-                          {mode === 'reassign'
-                            ? 'Tidak ada Work Order yang sudah ditugaskan pada tanggal dan filter ini.'
-                            : 'Tidak ada Work Order yang menunggu penugasan pada tanggal dan filter ini.'}
-                        </div>
-                        {(contractorFilter || areaFilter || installerFilter || search) && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setContractorFilter('');
-                              setAreaFilter('');
-                              setInstallerFilter('');
-                              setSearch('');
-                            }}
-                            className="mt-2 text-[12px] font-medium text-primary hover:underline cursor-pointer"
-                          >
-                            Reset filter
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredOrders.map((wo) => {
-                      const locked = !isWoAssignableStatus(wo.status);
-                      const checked = selectedIds.has(wo.id);
-                      return (
-                        <tr
-                          key={wo.id}
-                          className={`${locked ? 'bg-secondary opacity-75' : 'hover:bg-hover'}`}
+          {/* Wrapper Tabel WO (Desktop 52px + Header Filter) & Kartu Mobile */}
+          <section className="space-y-2 md:space-y-0">
+            <div className="wo-table-shell overflow-hidden">
+              <ActiveFilterChipsBar
+                title={`${filteredOrders.length} Work Order`}
+                chips={activeChips}
+                onResetAll={resetAllFilters}
+                uncolumnedFiltersSlot={
+                  <label className="h-8 px-2.5 rounded-[10px] border border-border bg-surface hover:bg-hover inline-flex items-center gap-1.5 text-[12px] text-ink-secondary cursor-pointer select-none whitespace-nowrap">
+                    <input
+                      type="checkbox"
+                      checked={showLocked}
+                      onChange={(e) => setShowLocked(e.target.checked)}
+                      className="accent-primary"
+                    />
+                    <span>Tampilkan status terkunci</span>
+                  </label>
+                }
+                bulkActionsSlot={
+                  selectedOrdersList.length > 0 ? (
+                    <div className="px-3 py-2 bg-secondary border border-lilac-soft rounded-[10px] flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-[13px] text-primary font-semibold tabular-nums">
+                        {selectedOrdersList.length} Work Order dipilih
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedIds(new Set())}
+                          className="min-h-[44px] md:min-h-0 md:h-7 px-3 border border-lilac-soft bg-surface hover:bg-hover rounded-[8px] text-[12px] font-medium text-ink-secondary cursor-pointer"
                         >
-                          <td className="py-2.5 px-3">
-                            <input
-                              type="checkbox"
-                              disabled={locked}
-                              checked={checked}
-                              onChange={() => toggleOne(wo.id)}
-                              aria-label={`Pilih ${wo.ticketCode}`}
-                              className="rounded border-border disabled:opacity-40"
-                            />
-                          </td>
-                          <td className="py-2.5 px-3 font-mono text-[12px] tabular-nums text-ink whitespace-nowrap">
-                            {wo.ticketCode}
-                          </td>
-                          <td className="py-2.5 px-3 text-[12px] tabular-nums text-ink-secondary whitespace-nowrap">
-                            {wo.slotTime || '—'}
-                          </td>
-                          <td className="py-2.5 px-3 min-w-[200px]">
-                            <div className="font-medium text-ink">
-                              {wo.customerName || '—'}
-                            </div>
-                            <div className="text-[12px] text-ink-muted line-clamp-1">
-                              {[wo.address, wo.clusterName].filter(Boolean).join(', ') || '—'}
-                            </div>
-                          </td>
-                          <td className="py-2.5 px-3 text-[12px] text-ink-secondary whitespace-nowrap">
-                            {wo.contractor || '—'}
-                            <span className="mx-1.5 text-border" aria-hidden="true">·</span>
-                            <span className="text-ink-muted">{wo.area || '—'}</span>
-                          </td>
-                          {mode === 'reassign' && (
-                            <td className="py-2.5 px-3 text-[12px] text-ink whitespace-nowrap">
-                              {wo.installer || '—'}
-                            </td>
-                          )}
-                          <td className="py-2.5 px-3 whitespace-nowrap">
-                            <StatusText status={wo.status} />
-                          </td>
-                          <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                            <button
-                              type="button"
-                              disabled={locked}
-                              onClick={() => openModalForOrders([wo])}
-                              className="h-7 px-2.5 border border-border bg-white hover:bg-hover rounded-[6px] text-[12px] font-medium text-primary disabled:text-ink-muted disabled:cursor-not-allowed cursor-pointer"
-                            >
-                              {mode === 'reassign' ? 'Reassign' : 'Assign'}
-                            </button>
+                          Batal Pilih
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openModalForOrders(selectedOrdersList)}
+                          className="min-h-[44px] md:min-h-0 md:h-7 px-3 bg-primary hover:bg-primary-hover text-surface rounded-[8px] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <UserPlus className="w-3.5 h-3.5" strokeWidth={1.75} />
+                          <span>
+                            {mode === 'reassign' ? 'Reassign Terpilih' : 'Assign Terpilih'}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  ) : null
+                }
+                trailingSlot={
+                  <button
+                    type="button"
+                    onClick={() => void loadData()}
+                    disabled={loading}
+                    className="tactile-control min-h-[44px] md:min-h-0 md:h-8 px-3 rounded-[10px] text-[12px] font-semibold text-ink-secondary inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} strokeWidth={1.75} />
+                    <span>Muat Ulang</span>
+                  </button>
+                }
+                mobileSearch={{
+                  value: search,
+                  placeholder: 'Cari WO, pelanggan, Customer ID...',
+                  onChange: setSearch,
+                  activeFilterCount: mobileActiveFilterCount,
+                  onOpenSheet: () => setMobileFilterOpen(true),
+                }}
+              />
+
+              {/* Helper caption */}
+              <div className="hidden md:flex items-center justify-between px-3.5 py-1.5 border-b border-border bg-canvas/50 text-[11px] text-ink-muted">
+                <span>
+                  Status approved, cancelled, dan waiting_verification tidak dapat diubah.
+                </span>
+                <span className="tabular-nums">
+                  {selectedDate ? `Tanggal: ${formatDateWIB(selectedDate)}` : 'Semua tanggal jadwal'}
+                </span>
+              </div>
+
+              {/* Desktop table 52px */}
+              <div className="hidden md:block overflow-x-auto max-h-[65vh]">
+                <table className="w-full text-left border-collapse text-[13px]">
+                  <thead className="wo-table-thead text-[12px] text-ink-secondary">
+                    <tr>
+                      <th className="p-3 w-11">
+                        <input
+                          type="checkbox"
+                          checked={allSelected}
+                          onChange={toggleSelectAll}
+                          aria-label="Pilih semua WO"
+                          className="w-4 h-4 accent-primary cursor-pointer"
+                        />
+                      </th>
+                      <th className="p-3 min-w-[140px]">
+                        <ColumnSearchPopover
+                          label="WO Number"
+                          value={search}
+                          placeholder="Cari WO, pelanggan, Customer ID..."
+                          onApply={setSearch}
+                          submitOnType
+                        />
+                      </th>
+                      <th className="p-3 min-w-[125px]">
+                        <ColumnDateSortPopover
+                          label="Slot"
+                          singleDate={selectedDate}
+                          onSingleDateChange={setSelectedDate}
+                          sortActive={slotSortDir !== 'none'}
+                          sortDir={slotSortDir === 'asc' ? 'asc' : 'desc'}
+                          onToggleSort={() =>
+                            setSlotSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'))
+                          }
+                          onSetSort={(dir) => setSlotSortDir(dir)}
+                          align="left"
+                        />
+                      </th>
+                      <th className="p-3 min-w-[220px]">
+                        <ColumnSearchPopover
+                          label="Pelanggan"
+                          value={search}
+                          placeholder="Nama, Customer ID, alamat..."
+                          onApply={setSearch}
+                          submitOnType
+                        />
+                      </th>
+                      <th className="p-3 min-w-[140px]">
+                        <ColumnSelectDropdown
+                          label="Kontraktor"
+                          value={contractorFilter}
+                          allLabel="Semua Kontraktor"
+                          options={filterOptions.contractors.map((c) => ({ value: c, label: c }))}
+                          onChange={setContractorFilter}
+                        />
+                      </th>
+                      <th className="p-3 min-w-[120px]">
+                        <ColumnSelectDropdown
+                          label="Area"
+                          value={areaFilter}
+                          allLabel="Semua Area"
+                          options={filterOptions.areas.map((a) => ({ value: a, label: a }))}
+                          onChange={setAreaFilter}
+                        />
+                      </th>
+                      {mode === 'reassign' && (
+                        <th className="p-3 min-w-[145px]">
+                          <ColumnSelectDropdown
+                            label="Installer Asal"
+                            value={installerFilter}
+                            allLabel="Semua Installer"
+                            options={filterOptions.installers.map((n) => ({ value: n, label: n }))}
+                            onChange={setInstallerFilter}
+                          />
+                        </th>
+                      )}
+                      <th className="p-3 font-semibold whitespace-nowrap">Status</th>
+                      <th className="p-3 font-semibold text-right whitespace-nowrap">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {loading ? (
+                      Array.from({ length: 5 }).map((_, idx) => (
+                        <tr key={idx} className="wo-table-row">
+                          <td colSpan={mode === 'reassign' ? 9 : 8} className="p-2">
+                            <div className="h-9 rounded-[8px] skeleton-shimmer" />
                           </td>
                         </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
+                      ))
+                    ) : filteredOrders.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={mode === 'reassign' ? 9 : 8}
+                          className="py-10 px-4 text-center text-ink-muted"
+                        >
+                          <div>
+                            {mode === 'reassign'
+                              ? 'Tidak ada Work Order yang sudah ditugaskan pada tanggal dan filter ini.'
+                              : 'Tidak ada Work Order yang menunggu penugasan pada tanggal dan filter ini.'}
+                          </div>
+                          {(contractorFilter || areaFilter || installerFilter || search) && (
+                            <button
+                              type="button"
+                              onClick={resetAllFilters}
+                              className="mt-2 text-[12px] font-semibold text-primary hover:underline cursor-pointer"
+                            >
+                              Reset filter
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredOrders.map((wo) => {
+                        const locked = !isWoAssignableStatus(wo.status);
+                        const checked = selectedIds.has(wo.id);
+                        return (
+                          <tr
+                            key={wo.id}
+                            className={`wo-table-row ${
+                              checked ? 'wo-table-row-selected' : ''
+                            } ${locked ? 'opacity-65' : ''}`}
+                          >
+                            <td className="wo-table-cell align-middle">
+                              <input
+                                type="checkbox"
+                                disabled={locked}
+                                checked={checked}
+                                onChange={() => toggleOne(wo.id)}
+                                aria-label={`Pilih ${wo.ticketCode}`}
+                                className="w-4 h-4 accent-primary disabled:opacity-40 cursor-pointer"
+                              />
+                            </td>
+                            <td className="wo-table-cell align-middle font-code font-semibold text-primary tabular-nums whitespace-nowrap">
+                              {wo.ticketCode}
+                            </td>
+                            <td className="wo-table-cell align-middle text-ink-secondary tabular-nums whitespace-nowrap">
+                              {wo.slotTime || '—'}
+                            </td>
+                            <td className="wo-table-cell align-middle min-w-[200px]">
+                              <div className="font-medium text-ink truncate max-w-[240px]">
+                                {wo.customerName || '—'}
+                              </div>
+                              <div className="font-code text-[11px] text-ink-muted tabular-nums truncate max-w-[240px]">
+                                {wo.customerId || '—'}
+                              </div>
+                            </td>
+                            <td className="wo-table-cell align-middle text-ink-secondary whitespace-nowrap">
+                              {wo.contractor || '—'}
+                            </td>
+                            <td className="wo-table-cell align-middle text-ink-secondary whitespace-nowrap">
+                              {wo.area || '—'}
+                            </td>
+                            {mode === 'reassign' && (
+                              <td className="wo-table-cell align-middle text-ink whitespace-nowrap">
+                                {wo.installer || '—'}
+                              </td>
+                            )}
+                            <td className="wo-table-cell align-middle whitespace-nowrap">
+                              <StatusText status={wo.status} />
+                            </td>
+                            <td className="wo-table-cell align-middle text-right whitespace-nowrap">
+                              <button
+                                type="button"
+                                disabled={locked}
+                                onClick={() => openModalForOrders([wo])}
+                                className="tactile-control h-8 px-3 rounded-[8px] text-[12px] font-semibold text-primary disabled:text-ink-muted disabled:cursor-not-allowed cursor-pointer"
+                              >
+                                {mode === 'reassign' ? 'Reassign' : 'Assign'}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
+
+            {/* Mobile expandable 4-row cards */}
+            <div className="md:hidden space-y-2">
+              {loading ? (
+                <div className="space-y-2">
+                  {[1, 2, 3, 4].map((idx) => (
+                    <div key={idx} className="h-[104px] rounded-[14px] skeleton-shimmer" />
+                  ))}
+                </div>
+              ) : filteredOrders.length === 0 ? (
+                <div className="wo-mobile-card px-4 py-8 text-center space-y-2">
+                  <p className="text-[13px] text-ink-muted">
+                    {mode === 'reassign'
+                      ? 'Tidak ada Work Order yang sudah ditugaskan pada tanggal dan filter ini.'
+                      : 'Tidak ada Work Order yang menunggu penugasan pada tanggal dan filter ini.'}
+                  </p>
+                  {(contractorFilter || areaFilter || installerFilter || search) && (
+                    <button
+                      type="button"
+                      onClick={resetAllFilters}
+                      className="min-h-[44px] px-4 rounded-[10px] border border-border bg-surface text-[13px] font-semibold text-primary cursor-pointer"
+                    >
+                      Reset Filter
+                    </button>
+                  )}
+                </div>
+              ) : (
+                filteredOrders.map((wo) => {
+                  const locked = !isWoAssignableStatus(wo.status);
+                  const checked = selectedIds.has(wo.id);
+                  const expanded = expandedCardIds.has(wo.id);
+                  return (
+                    <WorkOrderMobileCard
+                      key={wo.id}
+                      ticketCode={wo.ticketCode}
+                      status={wo.status}
+                      customerName={wo.customerName}
+                      customerId={wo.customerId}
+                      slotTime={wo.slotTime}
+                      area={wo.area}
+                      expanded={expanded}
+                      onToggleExpand={() => toggleExpandCard(wo.id)}
+                      selectable
+                      selected={checked}
+                      selectDisabled={locked}
+                      onToggleSelect={() => toggleOne(wo.id)}
+                      selectAriaLabel={`Pilih ${wo.ticketCode}`}
+                      address={[wo.address, wo.clusterName].filter(Boolean).join(', ')}
+                      fdtCode={wo.fdtCode}
+                      fatCode={wo.fatCode}
+                      category={wo.serviceType}
+                      contractor={wo.contractor}
+                      installer={wo.installer}
+                      phone={wo.phone1}
+                      actions={
+                        <button
+                          type="button"
+                          disabled={locked}
+                          onClick={() => openModalForOrders([wo])}
+                          className="min-h-[44px] w-full px-4 rounded-[10px] bg-primary hover:bg-primary-hover disabled:bg-secondary disabled:text-ink-muted disabled:cursor-not-allowed text-[13px] font-semibold text-surface inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <UserPlus className="w-4 h-4" strokeWidth={1.75} />
+                          <span>{mode === 'reassign' ? 'Reassign WO' : 'Assign WO'}</span>
+                        </button>
+                      }
+                    />
+                  );
+                })
+              )}
+            </div>
+          </section>
         </div>
       )}
+
+      {/* Mobile bottom sheet filter */}
+      <MobileFilterSheet
+        open={mobileFilterOpen}
+        title={mode === 'reassign' ? 'Filter & Urutkan Reassign' : 'Filter & Urutkan Assign'}
+        onClose={() => setMobileFilterOpen(false)}
+        onReset={resetAllFilters}
+      >
+        <div className="space-y-1">
+          <label className="block text-[12px] font-semibold text-ink-secondary">
+            Tanggal Jadwal (WIB)
+          </label>
+          <input
+            type="date"
+            value={selectedDate}
+            onChange={(e) => setSelectedDate(e.target.value)}
+            className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink tabular-nums"
+          />
+        </div>
+
+        <div className="space-y-1">
+          <label className="block text-[12px] font-semibold text-ink-secondary">Kontraktor</label>
+          <select
+            value={contractorFilter}
+            onChange={(e) => setContractorFilter(e.target.value)}
+            className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink"
+          >
+            <option value="">Semua Kontraktor</option>
+            {filterOptions.contractors.map((c) => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+          </select>
+        </div>
+
+        <div className="space-y-1">
+          <label className="block text-[12px] font-semibold text-ink-secondary">Area</label>
+          <select
+            value={areaFilter}
+            onChange={(e) => setAreaFilter(e.target.value)}
+            className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink"
+          >
+            <option value="">Semua Area</option>
+            {filterOptions.areas.map((a) => (
+              <option key={a} value={a}>{a}</option>
+            ))}
+          </select>
+        </div>
+
+        {mode === 'reassign' && (
+          <div className="space-y-1">
+            <label className="block text-[12px] font-semibold text-ink-secondary">
+              Installer Asal
+            </label>
+            <select
+              value={installerFilter}
+              onChange={(e) => setInstallerFilter(e.target.value)}
+              className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink"
+            >
+              <option value="">Semua Installer</option>
+              {filterOptions.installers.map((n) => (
+                <option key={n} value={n}>{n}</option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        <div className="space-y-1">
+          <label className="block text-[12px] font-semibold text-ink-secondary">Urutkan Slot</label>
+          <select
+            value={slotSortDir}
+            onChange={(e) => setSlotSortDir(e.target.value as 'none' | 'asc' | 'desc')}
+            className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink"
+          >
+            <option value="none">Urutan Bawaan</option>
+            <option value="asc">Slot Paling Awal</option>
+            <option value="desc">Slot Paling Akhir</option>
+          </select>
+        </div>
+
+        <label className="min-h-[44px] px-3 rounded-[10px] border border-border bg-canvas flex items-center gap-2.5 text-[13px] text-ink cursor-pointer">
+          <input
+            type="checkbox"
+            checked={showLocked}
+            onChange={(e) => setShowLocked(e.target.checked)}
+            className="w-4 h-4 accent-primary"
+          />
+          <span>Tampilkan status terkunci</span>
+        </label>
+      </MobileFilterSheet>
 
       <AssignConfirmModal
         open={modalOpen}

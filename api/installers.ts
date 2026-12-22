@@ -107,21 +107,45 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
           ? authUser.user_metadata.phone.trim()
           : null;
 
+      const rawUsername = row[schema.usernameColumn];
+      const username =
+        typeof rawUsername === 'string' && rawUsername.trim()
+          ? rawUsername.trim().toLowerCase()
+          : null;
+      const rawArea = row[schema.areaColumn];
+      const area = typeof rawArea === 'string' && rawArea.trim() ? rawArea.trim() : null;
+      const appMeta =
+        authUser?.app_metadata && typeof authUser.app_metadata === 'object'
+          ? (authUser.app_metadata as Record<string, unknown>)
+          : {};
+
       return {
         id,
-        email: authUser?.email ?? (typeof row.email === 'string' ? row.email : ''),
+        email: authUser?.email ?? (typeof row[schema.emailColumn] === 'string' ? String(row[schema.emailColumn]) : ''),
+        username,
         fullName: typeof rawName === 'string' && rawName.trim() ? rawName.trim() : null,
         phone: readPhoneFromRow(row) ?? metaPhone ?? authUser?.phone ?? null,
         active: row[schema.activeColumn] === true,
+        mustChangePassword: appMeta.must_change_password === true,
         contractorId,
         contractorName: contractorId ? (contractorNameMap.get(contractorId) ?? null) : null,
+        area,
         dailyQuota: readQuotaFromRow(row, schema.quotaColumn),
+        lastSignInAt: authUser?.last_sign_in_at ?? null,
       };
     })
     .filter((item) => {
       if (caller.role === 'superadmin') return true;
-      if (allowedContractorIds.size === 0) return false;
-      return Boolean(item.contractorId && allowedContractorIds.has(item.contractorId));
+      if (leaderScopes.length === 0) return false;
+      if (!item.contractorId) return false;
+      if (item.area) {
+        return leaderScopes.some(
+          (s) =>
+            s.contractorId === item.contractorId &&
+            s.area.trim().toLowerCase() === item.area!.trim().toLowerCase(),
+        );
+      }
+      return allowedContractorIds.has(item.contractorId);
     })
     .sort((a, b) => {
       const nameA = (a.fullName || a.email || '').toLowerCase();

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Download, RefreshCw, Search, X } from 'lucide-react';
+import { Download, RefreshCw, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { formatDateTimeWIB, formatDateWIB, getTodayIsoWIB } from '../lib/date';
 import { DEFAULT_SLA_HOURS_FALLBACK, fetchAppSettings, isWoCompleted } from '../lib/leaderOps';
@@ -14,6 +14,15 @@ import {
 } from '../lib/reportsAndSla';
 import { PaginationBar } from '../components/PaginationBar';
 import { StatusText } from '../components/StatusText';
+import {
+  ActiveFilterChipsBar,
+  ColumnDateSortPopover,
+  ColumnSearchPopover,
+  ColumnSelectDropdown,
+  MobileFilterSheet,
+  type ActiveFilterChip,
+} from '../components/table/ColumnHeaderFilter';
+import { WorkOrderMobileCard } from '../components/table/WorkOrderMobileCard';
 
 export function SlaPage() {
   const { user, isConfigured, isPreviewMode } = useAuth();
@@ -32,6 +41,8 @@ export function SlaPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
   const [selectedRow, setSelectedRow] = useState<SlaWoRow | null>(null);
+  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     if (!user) return;
@@ -125,29 +136,108 @@ export function SlaPage() {
       if (contractorFilter && cName !== contractorFilter) return false;
       if (statusFilter !== 'all' && row.slaStatus !== statusFilter) return false;
       if (q) {
-        const hay = `${row.order.ticketCode} ${row.order.customerName} ${cName} ${row.order.area} ${row.order.fatCode} ${row.order.fdtCode}`.toLowerCase();
+        const hay = `${row.order.ticketCode} ${row.order.customerName} ${row.order.customerId} ${cName} ${row.order.area} ${row.order.fatCode} ${row.order.fdtCode}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
   }, [contractorFilter, evaluatedRows, search, statusFilter]);
 
+  const slaStatusOptions = useMemo(
+    () => [
+      { value: 'terlambat', label: 'Terlambat' },
+      { value: 'mendekati_batas', label: 'Mendekati batas (< 3 jam)' },
+      { value: 'dalam_batas', label: 'Dalam batas' },
+      { value: 'tepat_waktu', label: 'Tepat waktu' },
+      { value: 'no_report', label: 'Data laporan tidak ada' },
+    ],
+    [],
+  );
+
+  const resetFilters = useCallback(() => {
+    setDateFrom(today);
+    setDateTo(today);
+    setContractorFilter('');
+    setStatusFilter('all');
+    setSearch('');
+    setPage(1);
+  }, [today]);
+
+  const filterChips = useMemo<ActiveFilterChip[]>(() => {
+    const list: ActiveFilterChip[] = [];
+    if (dateFrom !== today || dateTo !== today) {
+      list.push({
+        id: 'sla-date',
+        label: 'Appointment',
+        value: `${dateFrom || '…'} s.d. ${dateTo || '…'}`,
+        onRemove: () => {
+          setDateFrom(today);
+          setDateTo(today);
+          setPage(1);
+        },
+      });
+    }
+    if (contractorFilter) {
+      list.push({
+        id: 'sla-contractor',
+        label: 'Kontraktor',
+        value: contractorFilter,
+        onRemove: () => {
+          setContractorFilter('');
+          setPage(1);
+        },
+      });
+    }
+    if (statusFilter !== 'all') {
+      const label = slaStatusOptions.find((o) => o.value === statusFilter)?.label ?? statusFilter;
+      list.push({
+        id: 'sla-status',
+        label: 'Status SLA',
+        value: label,
+        onRemove: () => {
+          setStatusFilter('all');
+          setPage(1);
+        },
+      });
+    }
+    if (search.trim()) {
+      list.push({
+        id: 'sla-search',
+        label: 'Cari',
+        value: search.trim(),
+        onRemove: () => {
+          setSearch('');
+          setPage(1);
+        },
+      });
+    }
+    return list;
+  }, [contractorFilter, dateFrom, dateTo, search, slaStatusOptions, statusFilter, today]);
+
+  const mobileActiveFilterCount = useMemo(() => {
+    let count = 0;
+    if (dateFrom !== today || dateTo !== today) count += 1;
+    if (contractorFilter) count += 1;
+    if (statusFilter !== 'all') count += 1;
+    return count;
+  }, [contractorFilter, dateFrom, dateTo, statusFilter, today]);
+
   const startIdx = (page - 1) * pageSize;
   const pageRows = filteredRows.slice(startIdx, startIdx + pageSize);
 
   return (
     <div className="space-y-4">
-      {/* Header & Filter satu baris */}
+      {/* Header info + actions */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[12px] text-ink-secondary">
-          Batas SLA dihitung dari pukul <span className="tabular-nums font-bold text-ink">00.00 WIB</span> appointment_date +{' '}
-          <span className="tabular-nums font-bold text-ink">{slaHours} jam</span> (settings.sla_hours). Status cancelled tidak dihitung.
+          Batas SLA dihitung dari pukul <span className="tabular-nums font-semibold text-ink">00.00 WIB</span> appointment_date +{' '}
+          <span className="tabular-nums font-semibold text-ink">{slaHours} jam</span> (settings.sla_hours). Status cancelled tidak dihitung.
         </p>
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => void loadData()}
-            className="h-8 px-3 border border-border bg-white hover:bg-hover rounded-[6px] text-[12px] font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+            className="min-h-[44px] md:min-h-0 md:h-8 px-3 border border-border bg-surface hover:bg-hover rounded-[10px] text-[12px] font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} />
             <span>Muat Ulang</span>
@@ -156,7 +246,7 @@ export function SlaPage() {
             type="button"
             disabled={evaluatedRows.length === 0}
             onClick={() => exportSlaExcel(recaps, filteredRows, slaHours)}
-            className="h-8 px-3 bg-primary hover:bg-primary-hover disabled:opacity-45 disabled:cursor-not-allowed text-white rounded-[6px] text-[12px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+            className="min-h-[44px] md:min-h-0 md:h-8 px-3 bg-primary hover:bg-primary-hover disabled:opacity-45 disabled:cursor-not-allowed text-surface rounded-[10px] text-[12px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" strokeWidth={1.75} />
             <span>Export Excel</span>
@@ -164,81 +254,14 @@ export function SlaPage() {
         </div>
       </div>
 
-      <div className="bg-white border border-border rounded-[6px] p-2.5 flex flex-wrap items-center gap-2">
-        <input
-          type="date"
-          aria-label="Dari tanggal appointment"
-          value={dateFrom}
-          onChange={(e) => {
-            setDateFrom(e.target.value);
-            setPage(1);
-          }}
-          className="h-8 px-2 text-[12px] bg-white border border-border rounded-[6px] text-ink tabular-nums"
-        />
-        <span className="text-[12px] text-ink-secondary">s.d.</span>
-        <input
-          type="date"
-          aria-label="Sampai tanggal appointment"
-          value={dateTo}
-          onChange={(e) => {
-            setDateTo(e.target.value);
-            setPage(1);
-          }}
-          className="h-8 px-2 text-[12px] bg-white border border-border rounded-[6px] text-ink tabular-nums"
-        />
-        <select
-          aria-label="Filter kontraktor"
-          value={contractorFilter}
-          onChange={(e) => {
-            setContractorFilter(e.target.value);
-            setPage(1);
-          }}
-          className="h-8 px-2 text-[12px] bg-white border border-border rounded-[6px] text-ink"
-        >
-          <option value="">Semua Kontraktor</option>
-          {contractorOptions.map((c) => (
-            <option key={c} value={c}>{c}</option>
-          ))}
-        </select>
-        <select
-          aria-label="Filter status SLA"
-          value={statusFilter}
-          onChange={(e) => {
-            setStatusFilter(e.target.value as 'all' | SlaStatus);
-            setPage(1);
-          }}
-          className="h-8 px-2 text-[12px] bg-white border border-border rounded-[6px] text-ink"
-        >
-          <option value="all">Semua Status SLA</option>
-          <option value="terlambat">Terlambat</option>
-          <option value="mendekati_batas">Mendekati batas (&lt; 3 jam)</option>
-          <option value="dalam_batas">Dalam batas</option>
-          <option value="tepat_waktu">Tepat waktu</option>
-          <option value="no_report">Data laporan tidak ada</option>
-        </select>
-        <div className="relative flex-1 min-w-[160px]">
-          <Search className="w-3.5 h-3.5 text-ink-secondary absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
-            placeholder="Cari nomor WO, pelanggan, FAT/FDT..."
-            className="w-full h-8 pl-8 pr-2.5 text-[12px] bg-white border border-border rounded-[6px] text-ink placeholder:text-ink-secondary/70"
-          />
-        </div>
-      </div>
-
       {error && (
-        <div className="px-3.5 py-2 bg-status-cancel-bg border border-status-cancel/40 rounded-[6px] text-[13px] text-status-cancel">
+        <div className="px-3.5 py-2 bg-status-cancel-bg border border-status-cancel/40 rounded-[12px] text-[13px] text-status-cancel">
           {error}
         </div>
       )}
 
       {/* Tabel Rekap SLA per Kontraktor (klik untuk menyaring tabel detail) */}
-      <section className="bg-white border border-border rounded-[6px] overflow-hidden">
+      <section className="wo-table-shell">
         <div className="px-4 py-2.5 border-b border-border flex items-center justify-between gap-2">
           <h2 className="font-display text-[14px] font-semibold text-ink">
             Rekap SLA per Kontraktor
@@ -250,35 +273,35 @@ export function SlaPage() {
                 setContractorFilter('');
                 setPage(1);
               }}
-              className="text-[12px] font-bold text-primary hover:underline cursor-pointer"
+              className="text-[12px] font-semibold text-primary hover:underline cursor-pointer"
             >
               Tampilkan Semua Kontraktor
             </button>
           )}
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-[13px]">
-            <thead className="bg-background border-b border-border text-[12px] text-ink-secondary">
+          <table className="w-full text-left border-collapse">
+            <thead className="wo-table-thead border-b border-border text-[12px] text-ink-secondary">
               <tr>
-                <th className="py-2.5 px-4 font-bold">Kontraktor</th>
-                <th className="py-2.5 px-3 font-bold text-right">Dinilai</th>
-                <th className="py-2.5 px-3 font-bold text-right">Tepat Waktu</th>
-                <th className="py-2.5 px-3 font-bold text-right">Mendekati Batas</th>
-                <th className="py-2.5 px-3 font-bold text-right">Dalam Batas</th>
-                <th className="py-2.5 px-3 font-bold text-right">Terlambat</th>
-                <th className="py-2.5 px-4 font-bold text-right">% Sesuai SLA</th>
+                <th className="wo-table-cell font-semibold whitespace-nowrap">Kontraktor</th>
+                <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Dinilai</th>
+                <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Tepat Waktu</th>
+                <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Mendekati Batas</th>
+                <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Dalam Batas</th>
+                <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Terlambat</th>
+                <th className="wo-table-cell font-semibold text-right whitespace-nowrap">% Sesuai SLA</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-6 text-center text-ink-secondary">
+                  <td colSpan={7} className="py-6 text-center text-[13px] text-ink-secondary">
                     Menghitung SLA per kontraktor...
                   </td>
                 </tr>
               ) : recaps.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-6 text-center text-ink-secondary">
+                  <td colSpan={7} className="py-6 text-center text-[13px] text-ink-secondary">
                     Tidak ada WO non-cancelled pada rentang tanggal ini.
                   </td>
                 </tr>
@@ -292,27 +315,27 @@ export function SlaPage() {
                         setContractorFilter(active ? '' : r.contractor);
                         setPage(1);
                       }}
-                      className={`cursor-pointer ${active ? 'bg-selected' : 'hover:bg-hover'}`}
+                      className={`wo-table-row cursor-pointer ${active ? 'wo-table-row-selected' : ''}`}
                     >
-                      <td className="py-2.5 px-4 font-bold text-ink whitespace-nowrap">
+                      <td className="wo-table-cell font-semibold text-ink whitespace-nowrap">
                         {r.contractor}
                       </td>
-                      <td className="py-2.5 px-3 text-right tabular-nums text-ink">
+                      <td className="wo-table-cell text-right tabular-nums text-ink">
                         {r.total}
                       </td>
-                      <td className="py-2.5 px-3 text-right tabular-nums text-status-done font-bold">
+                      <td className="wo-table-cell text-right tabular-nums text-status-done font-semibold">
                         {r.tepatWaktu}
                       </td>
-                      <td className="py-2.5 px-3 text-right tabular-nums text-status-pending">
+                      <td className="wo-table-cell text-right tabular-nums text-status-pending">
                         {r.mendekatiBatas}
                       </td>
-                      <td className="py-2.5 px-3 text-right tabular-nums text-status-info">
+                      <td className="wo-table-cell text-right tabular-nums text-status-info">
                         {r.dalamBatas}
                       </td>
-                      <td className="py-2.5 px-3 text-right tabular-nums text-status-cancel font-bold">
+                      <td className="wo-table-cell text-right tabular-nums text-status-cancel font-semibold">
                         {r.terlambat}
                       </td>
-                      <td className="py-2.5 px-4 text-right tabular-nums text-ink">
+                      <td className="wo-table-cell text-right tabular-nums text-ink">
                         {r.compliancePct}%
                       </td>
                     </tr>
@@ -325,88 +348,232 @@ export function SlaPage() {
       </section>
 
       {/* Tabel Detail WO SLA */}
-      <section className="bg-white border border-border rounded-[6px] overflow-hidden">
-        <div className="px-4 py-2.5 border-b border-border flex items-center justify-between gap-2">
-          <h2 className="font-display text-[14px] font-semibold text-ink">
-            Detail Umur &amp; Status SLA WO
-          </h2>
-          {contractorFilter && (
-            <span className="text-[12px] text-ink-secondary">{contractorFilter}</span>
-          )}
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-[13px]">
-            <thead className="bg-background border-b border-border text-[12px] text-ink-secondary">
+      <section className="wo-table-shell">
+        <ActiveFilterChipsBar
+          title="Detail Umur & Status SLA WO"
+          chips={filterChips}
+          onResetAll={resetFilters}
+          mobileSearch={{
+            value: search,
+            placeholder: 'Cari nomor WO, pelanggan, Customer ID, FAT/FDT...',
+            onChange: (next) => {
+              setSearch(next);
+              setPage(1);
+            },
+            activeFilterCount: mobileActiveFilterCount,
+            onOpenSheet: () => setMobileFilterOpen(true),
+          }}
+        />
+
+        {/* Desktop table with column-header filters */}
+        <div className="hidden md:block overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead className="wo-table-thead border-b border-border text-[12px] text-ink-secondary">
               <tr>
-                <th className="py-2.5 px-4 font-bold">WO</th>
-                <th className="py-2.5 px-3 font-bold">Pelanggan</th>
-                <th className="py-2.5 px-3 font-bold">Kontraktor / Area</th>
-                <th className="py-2.5 px-3 font-bold">Appointment</th>
-                <th className="py-2.5 px-3 font-bold">Batas SLA</th>
-                <th className="py-2.5 px-3 font-bold">Umur / Selisih</th>
-                <th className="py-2.5 px-4 font-bold">Status SLA</th>
+                <th className="wo-table-cell">
+                  <ColumnSearchPopover
+                    label="WO"
+                    value={search}
+                    placeholder="Nomor WO / Customer ID..."
+                    helperText="Mencari nomor WO, pelanggan, Customer ID, FAT/FDT."
+                    submitOnType
+                    onApply={(val) => {
+                      setSearch(val);
+                      setPage(1);
+                    }}
+                  />
+                </th>
+                <th className="wo-table-cell">
+                  <ColumnSearchPopover
+                    label="Pelanggan"
+                    value={search}
+                    placeholder="Nama pelanggan / Customer ID..."
+                    helperText="Mencari nomor WO, pelanggan, Customer ID, FAT/FDT."
+                    submitOnType
+                    onApply={(val) => {
+                      setSearch(val);
+                      setPage(1);
+                    }}
+                  />
+                </th>
+                <th className="wo-table-cell">
+                  <ColumnSelectDropdown
+                    label="Kontraktor / Area"
+                    value={contractorFilter}
+                    allLabel="Semua Kontraktor"
+                    options={contractorOptions.map((c) => ({ value: c, label: c }))}
+                    onChange={(val) => {
+                      setContractorFilter(val);
+                      setPage(1);
+                    }}
+                  />
+                </th>
+                <th className="wo-table-cell">
+                  <ColumnDateSortPopover
+                    label="Appointment"
+                    dateFrom={dateFrom}
+                    dateTo={dateTo}
+                    onDateFromChange={(val) => {
+                      setDateFrom(val);
+                      setPage(1);
+                    }}
+                    onDateToChange={(val) => {
+                      setDateTo(val);
+                      setPage(1);
+                    }}
+                    align="left"
+                  />
+                </th>
+                <th className="wo-table-cell font-semibold whitespace-nowrap">Batas SLA</th>
+                <th className="wo-table-cell font-semibold whitespace-nowrap">Umur / Selisih</th>
+                <th className="wo-table-cell">
+                  <ColumnSelectDropdown
+                    label="Status SLA"
+                    value={statusFilter}
+                    allLabel="Semua Status SLA"
+                    allValue="all"
+                    options={slaStatusOptions}
+                    onChange={(val) => {
+                      setStatusFilter(val as 'all' | SlaStatus);
+                      setPage(1);
+                    }}
+                    align="right"
+                  />
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-ink-secondary">
+                  <td colSpan={7} className="py-8 text-center text-[13px] text-ink-secondary">
                     Memuat detail SLA Work Order...
                   </td>
                 </tr>
               ) : pageRows.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-ink-secondary">
+                  <td colSpan={7} className="py-8 text-center text-[13px] text-ink-secondary">
                     Tidak ada Work Order sesuai filter SLA ini.
                   </td>
                 </tr>
               ) : (
-                pageRows.map((row) => (
-                  <tr
-                    key={row.order.id}
-                    onClick={() => setSelectedRow(row)}
-                    className="hover:bg-hover cursor-pointer"
-                  >
-                    <td className="py-2.5 px-4 font-code font-medium text-primary whitespace-nowrap">
-                      {row.order.ticketCode}
-                    </td>
-                    <td className="py-2.5 px-3 text-ink whitespace-nowrap">
-                      {row.order.customerName || '—'}
-                    </td>
-                    <td className="py-2.5 px-3 text-ink-secondary whitespace-nowrap">
-                      {row.order.contractor || '—'} · {row.order.area || '—'}
-                    </td>
-                    <td className="py-2.5 px-3 tabular-nums text-ink whitespace-nowrap">
-                      {formatDateWIB(row.appointmentIso)}
-                    </td>
-                    <td className="py-2.5 px-3 tabular-nums text-ink-secondary whitespace-nowrap">
-                      {formatDateTimeWIB(row.deadlineAtIso)}
-                    </td>
-                    <td className="py-2.5 px-3 tabular-nums whitespace-nowrap">
-                      <span
-                        className={
-                          row.slaStatus === 'terlambat'
-                            ? 'text-status-cancel font-bold'
-                            : row.slaStatus === 'mendekati_batas'
-                              ? 'text-status-pending font-bold'
-                              : row.slaStatus === 'tepat_waktu'
-                                ? 'text-status-done'
-                                : 'text-ink'
-                        }
-                      >
-                        {row.ageText}
-                      </span>
-                      <span className="text-ink-secondary text-[12px]"> · {row.durationText}</span>
-                    </td>
-                    <td className="py-2.5 px-4 whitespace-nowrap">
-                      <StatusText status={row.slaLabel} />
-                    </td>
-                  </tr>
-                ))
+                pageRows.map((row) => {
+                  const isSelected = selectedRow?.order.id === row.order.id;
+                  return (
+                    <tr
+                      key={row.order.id}
+                      onClick={() => setSelectedRow(row)}
+                      className={`wo-table-row cursor-pointer ${isSelected ? 'wo-table-row-selected' : ''}`}
+                    >
+                      <td className="wo-table-cell font-code font-medium text-primary whitespace-nowrap">
+                        {row.order.ticketCode}
+                      </td>
+                      <td className="wo-table-cell whitespace-nowrap">
+                        <p className="text-[13px] font-medium text-ink leading-tight">
+                          {row.order.customerName || '—'}
+                        </p>
+                        <p className="font-code text-[11px] text-ink-muted tabular-nums leading-tight mt-0.5">
+                          {row.order.customerId || '—'}
+                        </p>
+                      </td>
+                      <td className="wo-table-cell text-ink-secondary whitespace-nowrap">
+                        {row.order.contractor || '—'} · {row.order.area || '—'}
+                      </td>
+                      <td className="wo-table-cell tabular-nums text-ink whitespace-nowrap">
+                        {formatDateWIB(row.appointmentIso)}
+                      </td>
+                      <td className="wo-table-cell tabular-nums text-ink-secondary whitespace-nowrap">
+                        {formatDateTimeWIB(row.deadlineAtIso)}
+                      </td>
+                      <td className="wo-table-cell tabular-nums whitespace-nowrap">
+                        <span
+                          className={
+                            row.slaStatus === 'terlambat'
+                              ? 'text-status-cancel font-semibold'
+                              : row.slaStatus === 'mendekati_batas'
+                                ? 'text-status-pending font-semibold'
+                                : row.slaStatus === 'tepat_waktu'
+                                  ? 'text-status-done'
+                                  : 'text-ink'
+                          }
+                        >
+                          {row.ageText}
+                        </span>
+                        <span className="text-ink-secondary text-[12px]"> · {row.durationText}</span>
+                      </td>
+                      <td className="wo-table-cell whitespace-nowrap">
+                        <StatusText status={row.slaLabel} />
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
+
+        {/* Mobile expandable cards */}
+        <div className="md:hidden p-2.5 bg-background space-y-2">
+          {loading ? (
+            <div className="py-8 text-center text-[13px] text-ink-secondary">
+              Memuat detail SLA Work Order...
+            </div>
+          ) : pageRows.length === 0 ? (
+            <div className="py-8 text-center text-[13px] text-ink-secondary">
+              Tidak ada Work Order sesuai filter SLA ini.
+            </div>
+          ) : (
+            pageRows.map((row) => (
+              <WorkOrderMobileCard
+                key={row.order.id}
+                ticketCode={row.order.ticketCode}
+                status={row.slaLabel}
+                customerName={row.order.customerName}
+                customerId={row.order.customerId}
+                slotTime={row.order.slotTime}
+                area={row.order.area}
+                selected={selectedRow?.order.id === row.order.id}
+                expanded={expandedId === row.order.id}
+                onToggleExpand={() =>
+                  setExpandedId((prev) => (prev === row.order.id ? null : row.order.id))
+                }
+                address={row.order.address}
+                fdtCode={row.order.fdtCode}
+                fatCode={row.order.fatCode}
+                category={row.order.serviceType}
+                contractor={row.order.contractor}
+                installer={row.order.installer}
+                phone={row.order.phone1}
+                extraDetailFields={[
+                  {
+                    label: 'Appointment',
+                    value: formatDateWIB(row.appointmentIso),
+                    mono: true,
+                  },
+                  {
+                    label: 'Batas SLA',
+                    value: formatDateTimeWIB(row.deadlineAtIso),
+                    mono: true,
+                  },
+                  {
+                    label: 'Umur / Selisih',
+                    value: `${row.ageText} · ${row.durationText}`,
+                    mono: true,
+                  },
+                ]}
+                actions={
+                  <button
+                    type="button"
+                    onClick={() => setSelectedRow(row)}
+                    className="min-h-[44px] flex-1 px-4 rounded-[10px] bg-primary hover:bg-primary-hover text-surface text-[13px] font-semibold cursor-pointer"
+                  >
+                    Rincian SLA
+                  </button>
+                }
+              />
+            ))
+          )}
+        </div>
+
         <PaginationBar
           page={page}
           pageSize={pageSize}
@@ -419,6 +586,78 @@ export function SlaPage() {
           }}
         />
       </section>
+
+      <MobileFilterSheet
+        open={mobileFilterOpen}
+        title="Filter SLA"
+        onClose={() => setMobileFilterOpen(false)}
+        onReset={resetFilters}
+      >
+        <div className="space-y-1.5">
+          <label className="block text-[12px] font-semibold text-ink-secondary">
+            Dari Tanggal Appointment (WIB)
+          </label>
+          <input
+            type="date"
+            value={dateFrom}
+            onChange={(e) => {
+              setDateFrom(e.target.value);
+              setPage(1);
+            }}
+            className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink tabular-nums"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <label className="block text-[12px] font-semibold text-ink-secondary">
+            Sampai Tanggal Appointment (WIB)
+          </label>
+          <input
+            type="date"
+            value={dateTo}
+            onChange={(e) => {
+              setDateTo(e.target.value);
+              setPage(1);
+            }}
+            className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink tabular-nums"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <label className="block text-[12px] font-semibold text-ink-secondary">
+            Kontraktor
+          </label>
+          <select
+            value={contractorFilter}
+            onChange={(e) => {
+              setContractorFilter(e.target.value);
+              setPage(1);
+            }}
+            className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink"
+          >
+            <option value="">Semua Kontraktor</option>
+            {contractorOptions.map((c) => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+          </select>
+        </div>
+        <div className="space-y-1.5">
+          <label className="block text-[12px] font-semibold text-ink-secondary">
+            Status SLA
+          </label>
+          <select
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value as 'all' | SlaStatus);
+              setPage(1);
+            }}
+            className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink"
+          >
+            <option value="all">Semua Status SLA</option>
+            {slaStatusOptions.map((opt) => (
+              <option key={opt.value} value={opt.value}>{opt.label}</option>
+            ))}
+          </select>
+        </div>
+      </MobileFilterSheet>
 
       {/* Panel Samping Rincian Perhitungan SLA */}
       {selectedRow && (
@@ -447,9 +686,10 @@ export function SlaPage() {
               </button>
             </div>
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              <dl className="divide-y divide-border border border-border rounded-[6px] text-[13px]">
+              <dl className="divide-y divide-border border border-border rounded-[12px] text-[13px]">
                 {[
                   { label: 'Pelanggan', value: selectedRow.order.customerName || '—' },
+                  { label: 'Customer ID', value: selectedRow.order.customerId || '—', mono: true },
                   { label: 'Kontraktor / Area', value: `${selectedRow.order.contractor || '—'} · ${selectedRow.order.area || '—'}` },
                   { label: 'Status WO', value: selectedRow.order.status },
                   { label: 'Mulai Hitung SLA', value: `${formatDateWIB(selectedRow.appointmentIso)} 00:00 WIB`, mono: true },

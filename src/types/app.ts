@@ -23,12 +23,16 @@ export interface ContractorRecord {
 export interface UserProfile {
   id: string;
   email: string;
+  username?: string | null;
   fullName: string | null;
   role: AppRole;
   active: boolean;
   mustChangePassword: boolean;
   contractorId: string | null;
   contractorName: string | null;
+  area?: string | null;
+  phone?: string | null;
+  altEmail?: string | null;
   quota: number | null;
   leaderScopes?: LeaderScopeRecord[];
 }
@@ -36,6 +40,10 @@ export interface UserProfile {
 export interface StaffMember {
   id: string;
   email: string;
+  username?: string | null;
+  altEmail?: string | null;
+  phone?: string | null;
+  area?: string | null;
   fullName: string | null;
   role: AppRole;
   active: boolean;
@@ -50,9 +58,24 @@ export interface StaffMember {
 export interface TemporaryCredential {
   userId: string;
   email: string;
+  username?: string | null;
   fullName: string | null;
   role: AppRole;
   temporaryPassword: string;
+}
+
+export interface RecoveryTokenOnce {
+  userId: string;
+  email: string;
+  username?: string | null;
+  fullName: string | null;
+  role: AppRole;
+  actionLink: string;
+  tokenHash?: string | null;
+  setPasswordUrl?: string | null;
+  verificationType?: string | null;
+  expiresInHours?: number;
+  expiresAt?: string;
 }
 
 export type ImportMode = 'new_only' | 'update';
@@ -262,12 +285,16 @@ export interface AppSettings {
 export interface InstallerDirectoryItem {
   id: string;
   email: string;
+  username?: string | null;
   fullName: string | null;
   phone: string | null;
   active: boolean;
+  mustChangePassword?: boolean;
   contractorId: string | null;
   contractorName: string | null;
+  area?: string | null;
   dailyQuota: number | null;
+  lastSignInAt?: string | null;
 }
 
 export interface AttendanceRecord {

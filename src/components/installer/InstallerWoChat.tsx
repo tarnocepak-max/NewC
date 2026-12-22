@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Send } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { formatDateTimeWIB } from '../../lib/date';
+import { canUserSendChatMessage } from '../../lib/chatOps';
 import { fetchWoMessages, sendWoMessage } from '../../lib/workOrderDetails';
 import type { WoMessageRecord } from '../../types/app';
 
@@ -31,7 +32,10 @@ export function InstallerWoChat({ woId }: InstallerWoChatProps) {
     void load();
   }, [load]);
 
+  const canSend = canUserSendChatMessage(user);
+
   const handleSend = async () => {
+    if (!canSend) return;
     const text = draft.trim();
     if (!text || sending) return;
     setSending(true);
@@ -71,10 +75,10 @@ export function InstallerWoChat({ woId }: InstallerWoChatProps) {
             return (
               <li
                 key={msg.id}
-                className={`rounded-[6px] px-3 py-2 text-[13px] border ${
+                className={`rounded-[10px] px-3 py-2 text-[13px] border ${
                   mine
-                    ? 'bg-secondary border-lilac-soft text-deep'
-                    : 'bg-secondary border-border text-ink'
+                    ? 'bg-primary-soft border-lilac-soft text-deep ml-6'
+                    : 'bg-white border-border text-ink mr-6'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 text-[11px] text-ink-muted mb-0.5">
@@ -97,31 +101,37 @@ export function InstallerWoChat({ woId }: InstallerWoChatProps) {
         <p className="text-[12px] text-status-cancel">{messageError}</p>
       )}
 
-      <div className="flex items-center gap-2 pt-1">
-        <input
-          type="text"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              void handleSend();
-            }
-          }}
-          placeholder="Tulis pesan untuk leader / dispatch..."
-          className="flex-1 min-h-[42px] px-3 rounded-[6px] border border-border bg-white text-[13px] text-ink placeholder:text-ink-muted"
-        />
-        <button
-          type="button"
-          onClick={() => void handleSend()}
-          disabled={sending || !draft.trim()}
-          aria-label="Kirim pesan"
-          className="min-h-[42px] px-3.5 rounded-[6px] bg-primary hover:bg-primary-hover disabled:bg-ink-muted text-white text-[13px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed shrink-0"
-        >
-          <Send className="w-4 h-4" strokeWidth={1.75} />
-          <span>Kirim</span>
-        </button>
-      </div>
+      {canSend ? (
+        <div className="flex items-center gap-2 pt-1">
+          <input
+            type="text"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                void handleSend();
+              }
+            }}
+            placeholder="Tulis pesan untuk leader / dispatch..."
+            className="flex-1 min-h-[42px] px-3 rounded-[8px] border border-border bg-white text-[13px] text-ink placeholder:text-ink-muted"
+          />
+          <button
+            type="button"
+            onClick={() => void handleSend()}
+            disabled={sending || !draft.trim()}
+            aria-label="Kirim pesan"
+            className="min-h-[42px] px-3.5 rounded-[8px] bg-primary hover:bg-primary-hover disabled:bg-ink-muted text-white text-[13px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed shrink-0"
+          >
+            <Send className="w-4 h-4" strokeWidth={1.75} />
+            <span>Kirim</span>
+          </button>
+        </div>
+      ) : (
+        <div className="rounded-[8px] border border-border bg-primary-soft/60 px-3 py-2 text-[12px] text-ink-secondary">
+          Mode pantau: peran Leader hanya dapat membaca percakapan.
+        </div>
+      )}
     </div>
   );
 }

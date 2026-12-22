@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Download, RefreshCw, RotateCcw, Search, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Download, RefreshCw, RotateCcw, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { formatDateTimeWIB, formatDateWIB } from '../lib/date';
 import { fetchTableSummaries } from '../lib/settingsOps';
@@ -14,6 +14,14 @@ import {
   runDataQualityScan,
   setWoDeletedRpc,
 } from '../lib/databaseOps';
+import { StatusText } from '../components/StatusText';
+import {
+  ActiveFilterChipsBar,
+  ColumnSearchPopover,
+  MobileFilterSheet,
+  type ActiveFilterChip,
+} from '../components/table/ColumnHeaderFilter';
+import { WorkOrderMobileCard } from '../components/table/WorkOrderMobileCard';
 import type {
   DataQualityReport,
   ManagedWorkOrderRow,
@@ -51,6 +59,8 @@ export function DatabasePage({
   const [loadingWo, setLoadingWo] = useState(false);
   const [woError, setWoError] = useState<string | null>(null);
   const [busyWoId, setBusyWoId] = useState<string | null>(null);
+  const [woMobileFilterOpen, setWoMobileFilterOpen] = useState(false);
+  const [expandedWoId, setExpandedWoId] = useState<string | null>(null);
 
   // Modal hapus permanen (superadmin, konfirmasi ketik)
   const [hardDeleteTarget, setHardDeleteTarget] = useState<ManagedWorkOrderRow | null>(null);
@@ -113,6 +123,27 @@ export function DatabasePage({
     if (tab === 'wo_delete') void loadWoRows();
     if (tab === 'quality' && !qualityReport) void executeQualityScan();
   }, [executeQualityScan, loadSummaries, loadWoRows, qualityReport, tab]);
+
+  const woFilterChips = useMemo<ActiveFilterChip[]>(() => {
+    const list: ActiveFilterChip[] = [];
+    if (woMode === 'deleted') {
+      list.push({
+        id: 'db-wo-mode',
+        label: 'Daftar',
+        value: 'WO Terhapus',
+        onRemove: () => setWoMode('active'),
+      });
+    }
+    if (woSearch.trim()) {
+      list.push({
+        id: 'db-wo-search',
+        label: 'Cari',
+        value: woSearch.trim(),
+        onRemove: () => setWoSearch(''),
+      });
+    }
+    return list;
+  }, [woMode, woSearch]);
 
   if (!user) return null;
 
@@ -318,40 +349,40 @@ export function DatabasePage({
             </div>
           </div>
 
-          <div className="bg-white border border-border rounded-[6px] overflow-hidden">
+          <div className="wo-table-shell">
             {loadingSummary ? (
               <div className="p-6 text-center text-[13px] text-ink-secondary">Menghitung baris tabel...</div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-border bg-background text-[12px] font-semibold text-ink-secondary">
-                      <th className="px-4 py-2">Entitas</th>
-                      <th className="px-4 py-2">Nama Tabel</th>
-                      <th className="px-4 py-2 text-right">Jumlah Baris</th>
-                      <th className="px-4 py-2">Status</th>
-                      <th className="px-4 py-2">Catatan</th>
+                  <thead className="wo-table-thead border-b border-border text-[12px] font-semibold text-ink-secondary">
+                    <tr>
+                      <th className="wo-table-cell font-semibold whitespace-nowrap">Entitas</th>
+                      <th className="wo-table-cell font-semibold whitespace-nowrap">Nama Tabel</th>
+                      <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Jumlah Baris</th>
+                      <th className="wo-table-cell font-semibold whitespace-nowrap">Status</th>
+                      <th className="wo-table-cell font-semibold whitespace-nowrap">Catatan</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-secondary text-[13px]">
+                  <tbody className="divide-y divide-border">
                     {summaries.map((item) => (
-                      <tr key={item.table} className="hover:bg-hover">
-                        <td className="px-4 py-2 font-medium text-ink whitespace-nowrap">
+                      <tr key={item.table} className="wo-table-row">
+                        <td className="wo-table-cell font-medium text-ink whitespace-nowrap">
                           {item.label}
                         </td>
-                        <td className="px-4 py-2 font-mono text-[12px] text-ink-secondary whitespace-nowrap">
+                        <td className="wo-table-cell font-code text-[12px] text-ink-secondary whitespace-nowrap">
                           {item.table}
                         </td>
-                        <td className="px-4 py-2 text-right tabular-nums font-medium text-ink">
+                        <td className="wo-table-cell text-right tabular-nums font-medium text-ink">
                           {item.count !== null ? item.count.toLocaleString('id-ID') : '—'}
                         </td>
-                        <td className="px-4 py-2 whitespace-nowrap text-[12px] font-medium">
+                        <td className="wo-table-cell whitespace-nowrap text-[12px] font-medium">
                           {item.status === 'ready' && <span className="text-status-done">Tersedia</span>}
                           {item.status === 'missing' && <span className="text-status-pending">Belum Ada</span>}
                           {item.status === 'restricted' && <span className="text-status-pending">Dibatasi RLS</span>}
                           {item.status === 'error' && <span className="text-status-cancel">Error</span>}
                         </td>
-                        <td className="px-4 py-2 text-[12px] text-ink-secondary">
+                        <td className="wo-table-cell text-[12px] text-ink-secondary">
                           {item.message || '—'}
                         </td>
                       </tr>
@@ -366,56 +397,59 @@ export function DatabasePage({
 
       {/* TAB 2: Hapus / Pulihkan WO */}
       {tab === 'wo_delete' && (
-        <section className="bg-white border border-border rounded-[6px] overflow-hidden">
-          <div className="px-4 py-3 border-b border-border flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-            <div className="flex items-center gap-1 p-1 bg-secondary border border-border rounded-[6px] self-start">
-              <button
-                type="button"
-                onClick={() => setWoMode('active')}
-                className={`px-3 py-1 text-[12px] font-medium rounded-[4px] whitespace-nowrap cursor-pointer ${
-                  woMode === 'active'
-                    ? 'bg-white text-primary border border-border'
-                    : 'text-ink-secondary hover:text-ink border border-transparent'
-                }`}
-              >
-                WO Aktif
-              </button>
-              <button
-                type="button"
-                onClick={() => setWoMode('deleted')}
-                className={`px-3 py-1 text-[12px] font-medium rounded-[4px] whitespace-nowrap cursor-pointer ${
-                  woMode === 'deleted'
-                    ? 'bg-white text-primary border border-border'
-                    : 'text-ink-secondary hover:text-ink border border-transparent'
-                }`}
-              >
-                WO Terhapus
-              </button>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-ink-secondary absolute left-2.5 top-1/2 -translate-y-1/2" strokeWidth={1.75} />
-                <input
-                  type="search"
-                  value={woSearch}
-                  onChange={(e) => setWoSearch(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') void loadWoRows();
-                  }}
-                  placeholder="Cari WO / pelanggan / telepon"
-                  className="h-8 pl-8 pr-2.5 w-60 border border-border rounded-[6px] text-[12px] text-ink"
-                />
+        <section className="wo-table-shell">
+          <ActiveFilterChipsBar
+            chips={woFilterChips}
+            onResetAll={() => {
+              setWoMode('active');
+              setWoSearch('');
+            }}
+            uncolumnedFiltersSlot={
+              <div className="flex items-center gap-1 p-1 bg-secondary border border-border rounded-[10px]">
+                <button
+                  type="button"
+                  onClick={() => setWoMode('active')}
+                  className={`px-3 py-1 text-[12px] font-medium rounded-[8px] whitespace-nowrap cursor-pointer ${
+                    woMode === 'active'
+                      ? 'bg-surface text-primary border border-border font-semibold'
+                      : 'text-ink-secondary hover:text-ink border border-transparent'
+                  }`}
+                >
+                  WO Aktif
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWoMode('deleted')}
+                  className={`px-3 py-1 text-[12px] font-medium rounded-[8px] whitespace-nowrap cursor-pointer ${
+                    woMode === 'deleted'
+                      ? 'bg-surface text-primary border border-border font-semibold'
+                      : 'text-ink-secondary hover:text-ink border border-transparent'
+                  }`}
+                >
+                  WO Terhapus
+                </button>
               </div>
+            }
+            trailingSlot={
               <button
                 type="button"
+                disabled={loadingWo}
                 onClick={() => void loadWoRows()}
-                className="h-8 px-3 bg-primary hover:bg-primary-hover text-white rounded-[6px] text-[12px] font-medium whitespace-nowrap cursor-pointer"
+                className="min-h-[44px] md:min-h-0 md:h-8 px-3 border border-border bg-surface hover:bg-hover rounded-[10px] text-[12px] font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
-                Cari
+                <RefreshCw className={`w-3.5 h-3.5 ${loadingWo ? 'animate-spin' : ''}`} strokeWidth={1.75} />
+                <span>Muat Ulang</span>
               </button>
-            </div>
-          </div>
+            }
+            mobileSearch={{
+              value: woSearch,
+              placeholder: 'Cari WO / pelanggan / Customer ID / telepon',
+              onChange: setWoSearch,
+              onSubmit: () => void loadWoRows(),
+              activeFilterCount: woMode === 'deleted' ? 1 : 0,
+              onOpenSheet: () => setWoMobileFilterOpen(true),
+            }}
+          />
 
           {!deletedSupported && (
             <div className="px-4 py-2 bg-status-pending-bg border-b border-status-pending-border text-[12px] text-status-pending">
@@ -434,90 +468,233 @@ export function DatabasePage({
                 : 'Tidak ada Work Order aktif yang cocok.'}
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-border bg-background text-[12px] font-semibold text-ink-secondary">
-                    <th className="px-4 py-2">WO Number</th>
-                    <th className="px-4 py-2">Pelanggan</th>
-                    <th className="px-4 py-2">Kontraktor</th>
-                    <th className="px-4 py-2">Area</th>
-                    <th className="px-4 py-2">Jadwal (WIB)</th>
-                    <th className="px-4 py-2">Status</th>
-                    {woMode === 'deleted' && <th className="px-4 py-2">Dihapus (WIB)</th>}
-                    <th className="px-4 py-2 text-right">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-secondary text-[13px]">
-                  {woRows.map((row) => (
-                    <tr key={row.id} className="hover:bg-hover">
-                      <td className="px-4 py-2 font-mono text-[12px] font-medium text-ink whitespace-nowrap">
-                        {row.ticketCode}
-                      </td>
-                      <td className="px-4 py-2 text-ink whitespace-nowrap">
-                        {row.customerName || '—'}
-                      </td>
-                      <td className="px-4 py-2 text-ink-secondary whitespace-nowrap">
-                        {row.contractor || '—'}
-                      </td>
-                      <td className="px-4 py-2 text-ink-secondary whitespace-nowrap">
-                        {row.area || '—'}
-                      </td>
-                      <td className="px-4 py-2 text-ink-secondary tabular-nums whitespace-nowrap">
-                        {formatDateWIB(row.scheduledAt)}
-                      </td>
-                      <td className="px-4 py-2 text-ink-secondary whitespace-nowrap">
-                        {row.status || '—'}
-                      </td>
+            <>
+              {/* Desktop table */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead className="wo-table-thead border-b border-border text-[12px] font-semibold text-ink-secondary">
+                    <tr>
+                      <th className="wo-table-cell">
+                        <ColumnSearchPopover
+                          label="WO Number"
+                          value={woSearch}
+                          placeholder="Nomor WO / Customer ID..."
+                          onApply={(val) => setWoSearch(val)}
+                        />
+                      </th>
+                      <th className="wo-table-cell">
+                        <ColumnSearchPopover
+                          label="Pelanggan"
+                          value={woSearch}
+                          placeholder="Nama / telepon / Customer ID..."
+                          onApply={(val) => setWoSearch(val)}
+                        />
+                      </th>
+                      <th className="wo-table-cell font-semibold whitespace-nowrap">Kontraktor</th>
+                      <th className="wo-table-cell font-semibold whitespace-nowrap">Area</th>
+                      <th className="wo-table-cell font-semibold whitespace-nowrap">Jadwal (WIB)</th>
+                      <th className="wo-table-cell font-semibold whitespace-nowrap">Status</th>
                       {woMode === 'deleted' && (
-                        <td className="px-4 py-2 text-ink-secondary tabular-nums whitespace-nowrap">
-                          {row.deletedAt ? formatDateTimeWIB(row.deletedAt) : '—'}
-                        </td>
+                        <th className="wo-table-cell font-semibold whitespace-nowrap">Dihapus (WIB)</th>
                       )}
-                      <td className="px-4 py-2 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
-                          {woMode === 'active' ? (
-                            <button
-                              type="button"
-                              disabled={busyWoId === row.id}
-                              onClick={() => void handleToggleSoftDelete(row, true)}
-                              className="h-7 px-2.5 border border-border bg-white hover:border-status-pending hover:text-status-pending rounded-[4px] text-[12px] font-medium text-ink inline-flex items-center gap-1 cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
-                              <span>Hapus</span>
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              disabled={busyWoId === row.id}
-                              onClick={() => void handleToggleSoftDelete(row, false)}
-                              className="h-7 px-2.5 border border-border bg-white hover:border-status-done hover:text-status-done rounded-[4px] text-[12px] font-medium text-ink inline-flex items-center gap-1 cursor-pointer"
-                            >
-                              <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
-                              <span>Pulihkan</span>
-                            </button>
-                          )}
-
-                          {isSuperadmin && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setHardDeleteTarget(row);
-                                setConfirmTyped('');
-                              }}
-                              className="h-7 px-2.5 border border-status-cancel-border bg-white hover:bg-status-cancel-bg text-status-cancel rounded-[4px] text-[12px] font-medium cursor-pointer"
-                            >
-                              Hapus Permanen
-                            </button>
-                          )}
-                        </div>
-                      </td>
+                      <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Aksi</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {woRows.map((row) => (
+                      <tr key={row.id} className="wo-table-row">
+                        <td className="wo-table-cell font-code font-medium text-primary whitespace-nowrap">
+                          {row.ticketCode}
+                        </td>
+                        <td className="wo-table-cell whitespace-nowrap">
+                          <p className="text-[13px] font-medium text-ink leading-tight">
+                            {row.customerName || '—'}
+                          </p>
+                          <p className="font-code text-[11px] text-ink-muted tabular-nums leading-tight mt-0.5">
+                            {row.customerId || '—'}
+                          </p>
+                        </td>
+                        <td className="wo-table-cell text-ink-secondary whitespace-nowrap">
+                          {row.contractor || '—'}
+                        </td>
+                        <td className="wo-table-cell text-ink-secondary whitespace-nowrap">
+                          {row.area || '—'}
+                        </td>
+                        <td className="wo-table-cell text-ink-secondary tabular-nums whitespace-nowrap">
+                          {formatDateWIB(row.scheduledAt)}
+                        </td>
+                        <td className="wo-table-cell whitespace-nowrap">
+                          <StatusText status={row.status || '—'} />
+                        </td>
+                        {woMode === 'deleted' && (
+                          <td className="wo-table-cell text-ink-secondary tabular-nums whitespace-nowrap">
+                            {row.deletedAt ? formatDateTimeWIB(row.deletedAt) : '—'}
+                          </td>
+                        )}
+                        <td className="wo-table-cell text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            {woMode === 'active' ? (
+                              <button
+                                type="button"
+                                disabled={busyWoId === row.id}
+                                onClick={() => void handleToggleSoftDelete(row, true)}
+                                className="h-7 px-2.5 border border-border bg-surface hover:border-status-pending hover:text-status-pending rounded-[8px] text-[12px] font-medium text-ink inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                                <span>Hapus</span>
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={busyWoId === row.id}
+                                onClick={() => void handleToggleSoftDelete(row, false)}
+                                className="h-7 px-2.5 border border-border bg-surface hover:border-status-done hover:text-status-done rounded-[8px] text-[12px] font-medium text-ink inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
+                                <span>Pulihkan</span>
+                              </button>
+                            )}
+
+                            {isSuperadmin && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setHardDeleteTarget(row);
+                                  setConfirmTyped('');
+                                }}
+                                className="h-7 px-2.5 border border-status-cancel-border bg-surface hover:bg-status-cancel-bg text-status-cancel rounded-[8px] text-[12px] font-medium cursor-pointer"
+                              >
+                                Hapus Permanen
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile expandable cards */}
+              <div className="md:hidden p-2.5 bg-background space-y-2">
+                {woRows.map((row) => (
+                  <WorkOrderMobileCard
+                    key={row.id}
+                    ticketCode={row.ticketCode}
+                    status={row.status || '—'}
+                    customerName={row.customerName}
+                    customerId={row.customerId}
+                    slotTime={row.slotTime}
+                    area={row.area}
+                    expanded={expandedWoId === row.id}
+                    onToggleExpand={() =>
+                      setExpandedWoId((prev) => (prev === row.id ? null : row.id))
+                    }
+                    address={row.address}
+                    fdtCode={row.fdtCode}
+                    fatCode={row.fatCode}
+                    category={row.serviceType}
+                    contractor={row.contractor}
+                    installer={row.installer}
+                    phone={row.phone1}
+                    extraDetailFields={[
+                      {
+                        label: 'Jadwal (WIB)',
+                        value: formatDateWIB(row.scheduledAt),
+                        mono: true,
+                      },
+                      ...(woMode === 'deleted'
+                        ? [
+                            {
+                              label: 'Dihapus (WIB)',
+                              value: row.deletedAt ? formatDateTimeWIB(row.deletedAt) : '—',
+                              mono: true,
+                            },
+                          ]
+                        : []),
+                    ]}
+                    actions={
+                      <>
+                        {woMode === 'active' ? (
+                          <button
+                            type="button"
+                            disabled={busyWoId === row.id}
+                            onClick={() => void handleToggleSoftDelete(row, true)}
+                            className="min-h-[44px] flex-1 px-3 border border-border bg-surface hover:border-status-pending hover:text-status-pending rounded-[10px] text-[13px] font-semibold text-ink inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" strokeWidth={1.75} />
+                            <span>Hapus</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={busyWoId === row.id}
+                            onClick={() => void handleToggleSoftDelete(row, false)}
+                            className="min-h-[44px] flex-1 px-3 border border-border bg-surface hover:border-status-done hover:text-status-done rounded-[10px] text-[13px] font-semibold text-ink inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                          >
+                            <RotateCcw className="w-4 h-4" strokeWidth={1.75} />
+                            <span>Pulihkan</span>
+                          </button>
+                        )}
+                        {isSuperadmin && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setHardDeleteTarget(row);
+                              setConfirmTyped('');
+                            }}
+                            className="min-h-[44px] flex-1 px-3 border border-status-cancel-border bg-surface hover:bg-status-cancel-bg text-status-cancel rounded-[10px] text-[13px] font-semibold cursor-pointer"
+                          >
+                            Hapus Permanen
+                          </button>
+                        )}
+                      </>
+                    }
+                  />
+                ))}
+              </div>
+            </>
           )}
+
+          <MobileFilterSheet
+            open={woMobileFilterOpen}
+            title="Filter Daftar WO"
+            onClose={() => setWoMobileFilterOpen(false)}
+            onReset={() => {
+              setWoMode('active');
+              setWoSearch('');
+            }}
+          >
+            <div className="space-y-1.5">
+              <label className="block text-[12px] font-semibold text-ink-secondary">
+                Status Data WO
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setWoMode('active')}
+                  className={`min-h-[44px] px-3 rounded-[10px] border text-[13px] font-semibold cursor-pointer ${
+                    woMode === 'active'
+                      ? 'bg-selected border-lilac text-primary'
+                      : 'bg-surface border-border text-ink-secondary'
+                  }`}
+                >
+                  WO Aktif
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWoMode('deleted')}
+                  className={`min-h-[44px] px-3 rounded-[10px] border text-[13px] font-semibold cursor-pointer ${
+                    woMode === 'deleted'
+                      ? 'bg-selected border-lilac text-primary'
+                      : 'bg-surface border-border text-ink-secondary'
+                  }`}
+                >
+                  WO Terhapus
+                </button>
+              </div>
+            </div>
+          </MobileFilterSheet>
         </section>
       )}
 
@@ -600,7 +777,7 @@ export function DatabasePage({
                 </button>
               </div>
 
-              <div className="bg-white border border-border rounded-[6px] overflow-hidden">
+              <div className="wo-table-shell">
                 {qualitySubTab === 'duplicates' &&
                   (qualityReport.duplicateCustomers.length === 0 ? (
                     <div className="p-6 text-center text-[13px] text-status-done">
@@ -609,35 +786,35 @@ export function DatabasePage({
                   ) : (
                     <div className="overflow-x-auto">
                       <table className="w-full text-left border-collapse">
-                        <thead>
-                          <tr className="border-b border-border bg-background text-[12px] font-semibold text-ink-secondary">
-                            <th className="px-4 py-2">Kriteria</th>
-                            <th className="px-4 py-2">ID Pelanggan</th>
-                            <th className="px-4 py-2">Nama</th>
-                            <th className="px-4 py-2">Telepon</th>
-                            <th className="px-4 py-2 text-right">Jumlah WO</th>
-                            <th className="px-4 py-2">Nomor WO Terkait</th>
+                        <thead className="wo-table-thead border-b border-border text-[12px] font-semibold text-ink-secondary">
+                          <tr>
+                            <th className="wo-table-cell font-semibold whitespace-nowrap">Kriteria</th>
+                            <th className="wo-table-cell font-semibold whitespace-nowrap">ID Pelanggan</th>
+                            <th className="wo-table-cell font-semibold whitespace-nowrap">Nama</th>
+                            <th className="wo-table-cell font-semibold whitespace-nowrap">Telepon</th>
+                            <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Jumlah WO</th>
+                            <th className="wo-table-cell font-semibold whitespace-nowrap">Nomor WO Terkait</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-secondary text-[13px]">
+                        <tbody className="divide-y divide-border">
                           {qualityReport.duplicateCustomers.map((d) => (
-                            <tr key={d.key} className="hover:bg-hover">
-                              <td className="px-4 py-2 whitespace-nowrap text-ink-secondary">
+                            <tr key={d.key} className="wo-table-row">
+                              <td className="wo-table-cell whitespace-nowrap text-ink-secondary">
                                 {d.reason === 'customer_id' ? 'ID sama' : 'Nama & telepon'}
                               </td>
-                              <td className="px-4 py-2 font-mono text-[12px] text-ink whitespace-nowrap">
+                              <td className="wo-table-cell font-code text-[12px] text-ink whitespace-nowrap">
                                 {d.customerId}
                               </td>
-                              <td className="px-4 py-2 text-ink whitespace-nowrap">
+                              <td className="wo-table-cell text-ink whitespace-nowrap">
                                 {d.customerName}
                               </td>
-                              <td className="px-4 py-2 font-mono text-[12px] text-ink-secondary whitespace-nowrap">
+                              <td className="wo-table-cell font-code text-[12px] text-ink-secondary whitespace-nowrap">
                                 {d.phone}
                               </td>
-                              <td className="px-4 py-2 text-right tabular-nums font-semibold text-status-pending">
+                              <td className="wo-table-cell text-right tabular-nums font-semibold text-status-pending">
                                 {d.count}
                               </td>
-                              <td className="px-4 py-2 font-mono text-[12px] text-ink-secondary">
+                              <td className="wo-table-cell font-code text-[12px] text-ink-secondary">
                                 {d.woNumbers.slice(0, 6).join(', ')}
                                 {d.woNumbers.length > 6 ? ` (+${d.woNumbers.length - 6})` : ''}
                               </td>
@@ -656,31 +833,31 @@ export function DatabasePage({
                   ) : (
                     <div className="overflow-x-auto">
                       <table className="w-full text-left border-collapse">
-                        <thead>
-                          <tr className="border-b border-border bg-background text-[12px] font-semibold text-ink-secondary">
-                            <th className="px-4 py-2">WO Number</th>
-                            <th className="px-4 py-2">Pelanggan</th>
-                            <th className="px-4 py-2">Kolom</th>
-                            <th className="px-4 py-2">Nilai</th>
-                            <th className="px-4 py-2">Keterangan</th>
+                        <thead className="wo-table-thead border-b border-border text-[12px] font-semibold text-ink-secondary">
+                          <tr>
+                            <th className="wo-table-cell font-semibold whitespace-nowrap">WO Number</th>
+                            <th className="wo-table-cell font-semibold whitespace-nowrap">Pelanggan</th>
+                            <th className="wo-table-cell font-semibold whitespace-nowrap">Kolom</th>
+                            <th className="wo-table-cell font-semibold whitespace-nowrap">Nilai</th>
+                            <th className="wo-table-cell font-semibold whitespace-nowrap">Keterangan</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-secondary text-[13px]">
+                        <tbody className="divide-y divide-border">
                           {qualityReport.invalidPhones.slice(0, 300).map((p, idx) => (
-                            <tr key={`${p.woId}-${p.field}-${idx}`} className="hover:bg-hover">
-                              <td className="px-4 py-2 font-mono text-[12px] text-ink whitespace-nowrap">
+                            <tr key={`${p.woId}-${p.field}-${idx}`} className="wo-table-row">
+                              <td className="wo-table-cell font-code text-[12px] text-ink whitespace-nowrap">
                                 {p.woNumber}
                               </td>
-                              <td className="px-4 py-2 text-ink whitespace-nowrap">
+                              <td className="wo-table-cell text-ink whitespace-nowrap">
                                 {p.customerName || '—'}
                               </td>
-                              <td className="px-4 py-2 font-mono text-[12px] text-ink-secondary whitespace-nowrap">
+                              <td className="wo-table-cell font-code text-[12px] text-ink-secondary whitespace-nowrap">
                                 {p.field}
                               </td>
-                              <td className="px-4 py-2 font-mono text-[12px] text-status-cancel whitespace-nowrap">
+                              <td className="wo-table-cell font-code text-[12px] text-status-cancel whitespace-nowrap">
                                 {p.value}
                               </td>
-                              <td className="px-4 py-2 text-ink-secondary">{p.reason}</td>
+                              <td className="wo-table-cell text-ink-secondary">{p.reason}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -696,23 +873,23 @@ export function DatabasePage({
                   ) : (
                     <div className="overflow-x-auto">
                       <table className="w-full text-left border-collapse">
-                        <thead>
-                          <tr className="border-b border-border bg-background text-[12px] font-semibold text-ink-secondary">
-                            <th className="px-4 py-2">Kontraktor</th>
-                            <th className="px-4 py-2 text-right">Installer Aktif</th>
-                            <th className="px-4 py-2 text-right">Total WO</th>
+                        <thead className="wo-table-thead border-b border-border text-[12px] font-semibold text-ink-secondary">
+                          <tr>
+                            <th className="wo-table-cell font-semibold whitespace-nowrap">Kontraktor</th>
+                            <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Installer Aktif</th>
+                            <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Total WO</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-secondary text-[13px]">
+                        <tbody className="divide-y divide-border">
                           {qualityReport.contractorsWithoutLeader.map((c) => (
-                            <tr key={c.contractorId} className="hover:bg-hover">
-                              <td className="px-4 py-2 font-medium text-ink">
+                            <tr key={c.contractorId} className="wo-table-row">
+                              <td className="wo-table-cell font-medium text-ink">
                                 {c.contractorName}
                               </td>
-                              <td className="px-4 py-2 text-right tabular-nums text-ink-secondary">
+                              <td className="wo-table-cell text-right tabular-nums text-ink-secondary">
                                 {c.activeInstallers}
                               </td>
-                              <td className="px-4 py-2 text-right tabular-nums text-ink font-medium">
+                              <td className="wo-table-cell text-right tabular-nums text-ink font-medium">
                                 {c.totalWo}
                               </td>
                             </tr>
@@ -822,14 +999,14 @@ export function DatabasePage({
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-md bg-white border border-border rounded-[8px] p-5 space-y-4">
+          <div className="w-full max-w-md bg-surface border border-border rounded-[16px] shadow-[var(--shadow-tactile-menu)] p-5 space-y-4">
             <div className="space-y-1.5">
-              <h3 className="text-[15px] font-semibold text-status-cancel">
+              <h3 className="font-display text-[15px] font-semibold text-status-cancel">
                 Konfirmasi Hapus Permanen WO
               </h3>
               <p className="text-[13px] text-ink-secondary">
                 Tindakan ini akan menghapus Work Order{' '}
-                <strong className="font-mono text-ink">{hardDeleteTarget.ticketCode}</strong>{' '}
+                <strong className="font-code text-ink">{hardDeleteTarget.ticketCode}</strong>{' '}
                 beserta relasi foto, laporan, pesan, dan verifikasi secara permanen. Tidak dapat
                 dipulihkan.
               </p>
@@ -837,7 +1014,7 @@ export function DatabasePage({
 
             <div>
               <label className="block text-[12px] text-ink-secondary mb-1">
-                Ketik persis nomor WO <strong className="font-mono text-ink">{hardDeleteTarget.ticketCode}</strong>:
+                Ketik persis nomor WO <strong className="font-code text-ink">{hardDeleteTarget.ticketCode}</strong>:
               </label>
               <input
                 type="text"
@@ -845,7 +1022,7 @@ export function DatabasePage({
                 value={confirmTyped}
                 onChange={(e) => setConfirmTyped(e.target.value)}
                 placeholder={hardDeleteTarget.ticketCode}
-                className="w-full h-9 px-3 border border-border rounded-[6px] font-mono text-[13px] text-ink"
+                className="w-full min-h-[44px] md:min-h-0 md:h-9 px-3 border border-border rounded-[10px] font-code text-[13px] text-ink"
               />
             </div>
 
@@ -856,7 +1033,7 @@ export function DatabasePage({
                   setHardDeleteTarget(null);
                   setConfirmTyped('');
                 }}
-                className="h-8 px-3 border border-border bg-white rounded-[6px] text-[13px] text-ink cursor-pointer"
+                className="min-h-[44px] md:min-h-0 md:h-8 px-3 border border-border bg-surface hover:bg-hover rounded-[10px] text-[13px] text-ink cursor-pointer"
               >
                 Batal
               </button>
@@ -864,7 +1041,7 @@ export function DatabasePage({
                 type="button"
                 disabled={hardDeleting || confirmTyped.trim() !== hardDeleteTarget.ticketCode}
                 onClick={() => void handleConfirmHardDelete()}
-                className="h-8 px-3.5 bg-status-cancel hover:bg-status-cancel disabled:opacity-45 text-white rounded-[6px] text-[13px] font-medium cursor-pointer"
+                className="min-h-[44px] md:min-h-0 md:h-8 px-3.5 bg-status-cancel hover:bg-status-cancel disabled:opacity-45 text-surface rounded-[10px] text-[13px] font-semibold cursor-pointer"
               >
                 {hardDeleting ? 'Menghapus...' : 'Hapus Permanen'}
               </button>

@@ -35,6 +35,7 @@ import {
   type TotalWoBreakdown,
 } from '../components/kpi/TotalWoDonutIndicator';
 import { SlaAnalyticsAccordion } from '../components/kpi/SlaAnalyticsAccordion';
+import { WorkOrderMobileCard } from '../components/table/WorkOrderMobileCard';
 import type {
   AttendanceRecord,
   InstallerDirectoryItem,
@@ -102,6 +103,16 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
   // Paginasi klien untuk tabel utama
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
+  const [expandedCardIds, setExpandedCardIds] = useState<Set<string>>(() => new Set());
+
+  const toggleExpandCard = (id: string) => {
+    setExpandedCardIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   const loadData = useCallback(async () => {
     if (!user) return;
@@ -622,342 +633,473 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
       )}
 
       {/* Satu tabel utama sesuai peran */}
-      <section className="bg-white border border-border rounded-[6px] overflow-hidden">
-        <div className="px-4 py-2.5 border-b border-border flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-[14px] font-semibold text-ink">
-            {role === 'superadmin' &&
-              (superadminView === 'online'
-                ? 'Staff Online Saat Ini'
-                : `Rekap Kontraktor · ${formatDateWIB(todayIso)}`)}
-            {role === 'dispatch' && `Antrean Verifikasi Terlama · ${formatDateWIB(todayIso)}`}
-            {role === 'leader' && `Progress & Sisa Kuota Installer · ${formatDateWIB(todayIso)}`}
-            {role === 'installer' && `Daftar WO Hari Ini · ${formatDateWIB(todayIso)}`}
-          </h2>
+      <section className="space-y-2 md:space-y-0">
+        <div className="wo-table-shell overflow-hidden">
+          <div className="px-4 py-3 border-b border-border flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-[14px] font-semibold text-ink">
+              {role === 'superadmin' &&
+                (superadminView === 'online'
+                  ? 'Staff Online Saat Ini'
+                  : `Rekap Kontraktor · ${formatDateWIB(todayIso)}`)}
+              {role === 'dispatch' && `Antrean Verifikasi Terlama · ${formatDateWIB(todayIso)}`}
+              {role === 'leader' && `Progress & Sisa Kuota Installer · ${formatDateWIB(todayIso)}`}
+              {role === 'installer' && `Daftar WO Hari Ini · ${formatDateWIB(todayIso)}`}
+            </h2>
 
-          <div className="flex items-center gap-3 text-[12px] text-ink-secondary">
+            <div className="flex items-center gap-3 text-[12px] text-ink-secondary">
+              {role === 'superadmin' && superadminView === 'online' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSuperadminView('kontraktor');
+                    setPage(1);
+                  }}
+                  className="text-primary font-bold hover:underline cursor-pointer whitespace-nowrap min-h-[44px] md:min-h-0 inline-flex items-center"
+                >
+                  Kembali ke Rekap Kontraktor
+                </button>
+              )}
+              {lastUpdatedAt && (
+                <span className="tabular-nums whitespace-nowrap">
+                  Diperbarui {formatDateTimeWIB(lastUpdatedAt)}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div
+            className={`overflow-x-auto max-h-[65vh] ${
+              role === 'dispatch' || role === 'installer' ? 'hidden md:block' : 'block'
+            }`}
+          >
+            {role === 'superadmin' && superadminView === 'kontraktor' && (
+              <table className="w-full text-left border-collapse text-[13px]">
+                <thead className="wo-table-thead text-[12px] text-ink-secondary">
+                  <tr>
+                    <th className="p-3 font-semibold">Kontraktor</th>
+                    <th className="p-3 font-semibold text-right">Total</th>
+                    <th className="p-3 font-semibold text-right">Belum Assign</th>
+                    <th className="p-3 font-semibold text-right">Proses</th>
+                    <th className="p-3 font-semibold text-right">Verifikasi</th>
+                    <th className="p-3 font-semibold text-right">Approved</th>
+                    <th className="p-3 font-semibold text-right">% Selesai</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {loading ? (
+                    Array.from({ length: 4 }).map((_, idx) => (
+                      <tr key={idx} className="wo-table-row">
+                        <td colSpan={7} className="p-2">
+                          <div className="h-9 rounded-[8px] skeleton-shimmer" />
+                        </td>
+                      </tr>
+                    ))
+                  ) : superadminRecaps.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="py-10 px-4 text-center text-ink-secondary">
+                        Belum ada Work Order untuk hari ini ({formatDateWIB(todayIso)}).
+                      </td>
+                    </tr>
+                  ) : (
+                    superadminRecaps.slice(startIdx, endIdx).map((row) => (
+                      <tr
+                        key={row.contractor}
+                        onClick={() =>
+                          onNavigate(
+                            `/tiket-wo?date=${todayIso}&contractor=${encodeURIComponent(row.contractor)}`,
+                          )
+                        }
+                        className="wo-table-row cursor-pointer"
+                      >
+                        <td className="wo-table-cell align-middle font-semibold text-ink whitespace-nowrap">
+                          {row.contractor}
+                        </td>
+                        <td className="wo-table-cell align-middle text-right tabular-nums text-ink">
+                          {row.total}
+                        </td>
+                        <td className="wo-table-cell align-middle text-right tabular-nums text-status-pending">
+                          {row.belumAssign}
+                        </td>
+                        <td className="wo-table-cell align-middle text-right tabular-nums text-status-info">
+                          {row.proses}
+                        </td>
+                        <td className="wo-table-cell align-middle text-right tabular-nums text-status-pending">
+                          {row.verifikasi}
+                        </td>
+                        <td className="wo-table-cell align-middle text-right tabular-nums text-status-done font-semibold">
+                          {row.approved}
+                        </td>
+                        <td className="wo-table-cell align-middle text-right tabular-nums text-ink">
+                          {row.completionPct}%
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            )}
+
             {role === 'superadmin' && superadminView === 'online' && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSuperadminView('kontraktor');
-                  setPage(1);
-                }}
-                className="text-primary font-bold hover:underline cursor-pointer whitespace-nowrap"
-              >
-                Kembali ke Rekap Kontraktor
-              </button>
+              <table className="w-full text-left border-collapse text-[13px]">
+                <thead className="wo-table-thead text-[12px] text-ink-secondary">
+                  <tr>
+                    <th className="p-3 font-semibold">Nama</th>
+                    <th className="p-3 font-semibold">Email</th>
+                    <th className="p-3 font-semibold">Peran</th>
+                    <th className="p-3 font-semibold text-right">Aktif Sejak</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {onlineUsers.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="py-10 px-4 text-center text-ink-secondary">
+                        Tidak ada staf lain yang terdeteksi online saat ini.
+                      </td>
+                    </tr>
+                  ) : (
+                    onlineUsers.slice(startIdx, endIdx).map((u) => (
+                      <tr
+                        key={u.userId}
+                        onClick={() => onNavigate('/absensi?status=online')}
+                        className="wo-table-row cursor-pointer"
+                      >
+                        <td className="wo-table-cell align-middle font-semibold text-ink whitespace-nowrap">
+                          {u.fullName}
+                        </td>
+                        <td className="wo-table-cell align-middle text-ink-secondary whitespace-nowrap">
+                          {u.email || '—'}
+                        </td>
+                        <td className="wo-table-cell align-middle whitespace-nowrap text-ink">
+                          {ROLE_LABELS[u.role]}
+                        </td>
+                        <td className="wo-table-cell align-middle text-right tabular-nums text-ink-secondary whitespace-nowrap">
+                          {formatDateTimeWIB(u.onlineAt)}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
             )}
-            {lastUpdatedAt && (
-              <span className="tabular-nums whitespace-nowrap">
-                Diperbarui {formatDateTimeWIB(lastUpdatedAt)}
-              </span>
+
+            {role === 'dispatch' && (
+              <table className="w-full text-left border-collapse text-[13px]">
+                <thead className="wo-table-thead text-[12px] text-ink-secondary">
+                  <tr>
+                    <th className="p-3 font-semibold">Waktu Masuk</th>
+                    <th className="p-3 font-semibold">WO Number</th>
+                    <th className="p-3 font-semibold">Pelanggan</th>
+                    <th className="p-3 font-semibold">Kontraktor / Area</th>
+                    <th className="p-3 font-semibold">Installer</th>
+                    <th className="p-3 font-semibold">Hasil</th>
+                    <th className="p-3 font-semibold">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {loading ? (
+                    Array.from({ length: 4 }).map((_, idx) => (
+                      <tr key={idx} className="wo-table-row">
+                        <td colSpan={7} className="p-2">
+                          <div className="h-9 rounded-[8px] skeleton-shimmer" />
+                        </td>
+                      </tr>
+                    ))
+                  ) : dispatchQueue.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="py-10 px-4 text-center text-ink-secondary">
+                        Tidak ada WO yang menunggu verifikasi hari ini.
+                      </td>
+                    </tr>
+                  ) : (
+                    dispatchQueue.slice(startIdx, endIdx).map((item) => (
+                      <tr
+                        key={item.order.id}
+                        onClick={() => {
+                          if (onOpenVerification) onOpenVerification(item.order.id);
+                          else onNavigate(`/verifikasi?wo=${encodeURIComponent(item.order.id)}`);
+                        }}
+                        className="wo-table-row cursor-pointer"
+                      >
+                        <td className="wo-table-cell align-middle tabular-nums text-ink-secondary whitespace-nowrap">
+                          {formatDateTimeWIB(item.reportAt)}
+                        </td>
+                        <td className="wo-table-cell align-middle font-code font-semibold text-primary tabular-nums whitespace-nowrap">
+                          {item.order.ticketCode}
+                        </td>
+                        <td className="wo-table-cell align-middle min-w-[180px]">
+                          <div className="font-medium text-ink truncate max-w-[220px]">
+                            {item.order.customerName || '—'}
+                          </div>
+                          <div className="font-code text-[11px] text-ink-muted tabular-nums truncate max-w-[220px]">
+                            {item.order.customerId || '—'}
+                          </div>
+                        </td>
+                        <td className="wo-table-cell align-middle text-ink-secondary whitespace-nowrap">
+                          {item.order.contractor || '—'} · {item.order.area || '—'}
+                        </td>
+                        <td className="wo-table-cell align-middle text-ink whitespace-nowrap">
+                          {item.order.installer || '—'}
+                        </td>
+                        <td className="wo-table-cell align-middle text-ink whitespace-nowrap">
+                          {item.reportResult}
+                        </td>
+                        <td className="wo-table-cell align-middle whitespace-nowrap">
+                          <StatusText status={item.order.status} />
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
             )}
+
+            {role === 'leader' && (
+              <table className="w-full text-left border-collapse text-[13px]">
+                <thead className="wo-table-thead text-[12px] text-ink-secondary">
+                  <tr>
+                    <th className="p-3 font-semibold">Installer</th>
+                    <th className="p-3 font-semibold">Kontraktor</th>
+                    <th className="p-3 font-semibold text-right">Beban / Kuota</th>
+                    <th className="p-3 font-semibold text-right">Sisa Kuota</th>
+                    <th className="p-3 font-semibold text-right">Proses</th>
+                    <th className="p-3 font-semibold text-right">Verifikasi</th>
+                    <th className="p-3 font-semibold text-right">Selesai</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {loading ? (
+                    Array.from({ length: 4 }).map((_, idx) => (
+                      <tr key={idx} className="wo-table-row">
+                        <td colSpan={7} className="p-2">
+                          <div className="h-9 rounded-[8px] skeleton-shimmer" />
+                        </td>
+                      </tr>
+                    ))
+                  ) : leaderProgressRows.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="py-10 px-4 text-center text-ink-secondary">
+                        Belum ada data installer dalam cakupan Anda.
+                      </td>
+                    </tr>
+                  ) : (
+                    leaderProgressRows.slice(startIdx, endIdx).map((row) => (
+                      <tr
+                        key={row.installer.id}
+                        onClick={() => onNavigate('/progress')}
+                        className="wo-table-row cursor-pointer"
+                      >
+                        <td className="wo-table-cell align-middle font-semibold text-ink whitespace-nowrap">
+                          {row.installer.fullName || row.installer.email || row.installer.id}
+                        </td>
+                        <td className="wo-table-cell align-middle text-ink-secondary whitespace-nowrap">
+                          {row.installer.contractorName || '—'}
+                        </td>
+                        <td className="wo-table-cell align-middle text-right tabular-nums text-ink whitespace-nowrap">
+                          {row.loadToday} / {row.effectiveQuota}
+                        </td>
+                        <td
+                          className={`wo-table-cell align-middle text-right tabular-nums font-semibold whitespace-nowrap ${
+                            row.remainingQuota <= 0 ? 'text-status-cancel' : 'text-status-done'
+                          }`}
+                        >
+                          {Math.max(0, row.remainingQuota)}
+                        </td>
+                        <td className="wo-table-cell align-middle text-right tabular-nums text-status-info">
+                          {row.proses}
+                        </td>
+                        <td className="wo-table-cell align-middle text-right tabular-nums text-status-pending">
+                          {row.waitingVerification}
+                        </td>
+                        <td className="wo-table-cell align-middle text-right tabular-nums font-semibold text-status-done">
+                          {row.selesai}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            )}
+
+            {role === 'installer' && (
+              <table className="w-full text-left border-collapse text-[13px]">
+                <thead className="wo-table-thead text-[12px] text-ink-secondary">
+                  <tr>
+                    <th className="p-3 font-semibold">Slot</th>
+                    <th className="p-3 font-semibold">WO Number</th>
+                    <th className="p-3 font-semibold">Pelanggan</th>
+                    <th className="p-3 font-semibold">Area</th>
+                    <th className="p-3 font-semibold">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {loading ? (
+                    Array.from({ length: 4 }).map((_, idx) => (
+                      <tr key={idx} className="wo-table-row">
+                        <td colSpan={5} className="p-2">
+                          <div className="h-9 rounded-[8px] skeleton-shimmer" />
+                        </td>
+                      </tr>
+                    ))
+                  ) : todayWos.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-10 px-4 text-center text-ink-secondary">
+                        Belum ada tugas Work Order untuk hari ini.
+                      </td>
+                    </tr>
+                  ) : (
+                    todayWos.slice(startIdx, endIdx).map((wo) => (
+                      <tr
+                        key={wo.id}
+                        onClick={() => onNavigate(`/tugas-saya?wo=${encodeURIComponent(wo.id)}`)}
+                        className="wo-table-row cursor-pointer"
+                      >
+                        <td className="wo-table-cell align-middle tabular-nums text-ink whitespace-nowrap">
+                          {wo.slotTime || '—'}
+                        </td>
+                        <td className="wo-table-cell align-middle font-code font-semibold text-primary tabular-nums whitespace-nowrap">
+                          {wo.ticketCode}
+                        </td>
+                        <td className="wo-table-cell align-middle min-w-[180px]">
+                          <div className="font-medium text-ink truncate max-w-[220px]">
+                            {wo.customerName || '—'}
+                          </div>
+                          <div className="font-code text-[11px] text-ink-muted tabular-nums truncate max-w-[220px]">
+                            {wo.customerId || '—'}
+                          </div>
+                        </td>
+                        <td className="wo-table-cell align-middle text-ink-secondary whitespace-nowrap">
+                          {wo.area || '—'}
+                        </td>
+                        <td className="wo-table-cell align-middle whitespace-nowrap">
+                          <StatusText status={wo.status} />
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            )}
+          </div>
+
+          <div className={role === 'dispatch' || role === 'installer' ? 'hidden md:block' : 'block'}>
+            <PaginationBar
+              page={page}
+              pageSize={pageSize}
+              total={tableRowsTotal}
+              loading={loading}
+              onPageChange={setPage}
+              onPageSizeChange={(next) => {
+                setPageSize(next);
+                setPage(1);
+              }}
+            />
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          {role === 'superadmin' && superadminView === 'kontraktor' && (
-            <table className="w-full text-left border-collapse text-[13px]">
-              <thead className="bg-background border-b border-border text-[12px] text-ink-secondary">
-                <tr>
-                  <th className="py-2.5 px-4 font-bold">Kontraktor</th>
-                  <th className="py-2.5 px-3 font-bold text-right">Total</th>
-                  <th className="py-2.5 px-3 font-bold text-right">Belum Assign</th>
-                  <th className="py-2.5 px-3 font-bold text-right">Proses</th>
-                  <th className="py-2.5 px-3 font-bold text-right">Verifikasi</th>
-                  <th className="py-2.5 px-3 font-bold text-right">Approved</th>
-                  <th className="py-2.5 px-4 font-bold text-right">% Selesai</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {loading ? (
-                  <tr>
-                    <td colSpan={7} className="py-8 px-4 text-center text-ink-secondary">
-                      Memuat rekap kontraktor...
-                    </td>
-                  </tr>
-                ) : superadminRecaps.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="py-8 px-4 text-center text-ink-secondary">
-                      Belum ada Work Order untuk hari ini ({formatDateWIB(todayIso)}).
-                    </td>
-                  </tr>
-                ) : (
-                  superadminRecaps.slice(startIdx, endIdx).map((row) => (
-                    <tr
-                      key={row.contractor}
-                      onClick={() =>
-                        onNavigate(
-                          `/tiket-wo?date=${todayIso}&contractor=${encodeURIComponent(row.contractor)}`,
-                        )
-                      }
-                      className="hover:bg-hover cursor-pointer"
-                    >
-                      <td className="py-2.5 px-4 font-bold text-ink whitespace-nowrap">
-                        {row.contractor}
-                      </td>
-                      <td className="py-2.5 px-3 text-right tabular-nums text-ink">
-                        {row.total}
-                      </td>
-                      <td className="py-2.5 px-3 text-right tabular-nums text-status-pending">
-                        {row.belumAssign}
-                      </td>
-                      <td className="py-2.5 px-3 text-right tabular-nums text-status-info">
-                        {row.proses}
-                      </td>
-                      <td className="py-2.5 px-3 text-right tabular-nums text-status-pending">
-                        {row.verifikasi}
-                      </td>
-                      <td className="py-2.5 px-3 text-right tabular-nums text-status-done font-bold">
-                        {row.approved}
-                      </td>
-                      <td className="py-2.5 px-4 text-right tabular-nums text-ink">
-                        {row.completionPct}%
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          )}
-
-          {role === 'superadmin' && superadminView === 'online' && (
-            <table className="w-full text-left border-collapse text-[13px]">
-              <thead className="bg-background border-b border-border text-[12px] text-ink-secondary">
-                <tr>
-                  <th className="py-2.5 px-4 font-bold">Nama</th>
-                  <th className="py-2.5 px-3 font-bold">Email</th>
-                  <th className="py-2.5 px-3 font-bold">Peran</th>
-                  <th className="py-2.5 px-4 font-bold text-right">Aktif Sejak</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {onlineUsers.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="py-8 px-4 text-center text-ink-secondary">
-                      Tidak ada staf lain yang terdeteksi online saat ini.
-                    </td>
-                  </tr>
-                ) : (
-                  onlineUsers.slice(startIdx, endIdx).map((u) => (
-                    <tr
-                      key={u.userId}
-                      onClick={() => onNavigate('/absensi?status=online')}
-                      className="hover:bg-hover cursor-pointer"
-                    >
-                      <td className="py-2.5 px-4 font-bold text-ink whitespace-nowrap">
-                        {u.fullName}
-                      </td>
-                      <td className="py-2.5 px-3 text-ink-secondary whitespace-nowrap">
-                        {u.email || '—'}
-                      </td>
-                      <td className="py-2.5 px-3 whitespace-nowrap text-ink">
-                        {ROLE_LABELS[u.role]}
-                      </td>
-                      <td className="py-2.5 px-4 text-right tabular-nums text-ink-secondary whitespace-nowrap">
-                        {formatDateTimeWIB(u.onlineAt)}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          )}
-
-          {role === 'dispatch' && (
-            <table className="w-full text-left border-collapse text-[13px]">
-              <thead className="bg-background border-b border-border text-[12px] text-ink-secondary">
-                <tr>
-                  <th className="py-2.5 px-4 font-bold">Waktu Masuk</th>
-                  <th className="py-2.5 px-3 font-bold">WO</th>
-                  <th className="py-2.5 px-3 font-bold">Pelanggan</th>
-                  <th className="py-2.5 px-3 font-bold">Kontraktor / Area</th>
-                  <th className="py-2.5 px-3 font-bold">Installer</th>
-                  <th className="py-2.5 px-3 font-bold">Hasil</th>
-                  <th className="py-2.5 px-4 font-bold">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {loading ? (
-                  <tr>
-                    <td colSpan={7} className="py-8 px-4 text-center text-ink-secondary">
-                      Memuat antrean verifikasi...
-                    </td>
-                  </tr>
-                ) : dispatchQueue.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="py-8 px-4 text-center text-ink-secondary">
-                      Tidak ada WO yang menunggu verifikasi hari ini.
-                    </td>
-                  </tr>
-                ) : (
-                  dispatchQueue.slice(startIdx, endIdx).map((item) => (
-                    <tr
-                      key={item.order.id}
-                      onClick={() => {
-                        if (onOpenVerification) onOpenVerification(item.order.id);
-                        else onNavigate(`/verifikasi?wo=${encodeURIComponent(item.order.id)}`);
-                      }}
-                      className="hover:bg-hover cursor-pointer"
-                    >
-                      <td className="py-2.5 px-4 tabular-nums text-ink-secondary whitespace-nowrap">
-                        {formatDateTimeWIB(item.reportAt)}
-                      </td>
-                      <td className="py-2.5 px-3 font-code font-medium text-primary whitespace-nowrap">
-                        {item.order.ticketCode}
-                      </td>
-                      <td className="py-2.5 px-3 text-ink whitespace-nowrap">
-                        {item.order.customerName || '—'}
-                      </td>
-                      <td className="py-2.5 px-3 text-ink-secondary whitespace-nowrap">
-                        {item.order.contractor || '—'} · {item.order.area || '—'}
-                      </td>
-                      <td className="py-2.5 px-3 text-ink whitespace-nowrap">
-                        {item.order.installer || '—'}
-                      </td>
-                      <td className="py-2.5 px-3 text-ink whitespace-nowrap">
-                        {item.reportResult}
-                      </td>
-                      <td className="py-2.5 px-4 whitespace-nowrap">
-                        <StatusText status={item.order.status} />
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          )}
-
-          {role === 'leader' && (
-            <table className="w-full text-left border-collapse text-[13px]">
-              <thead className="bg-background border-b border-border text-[12px] text-ink-secondary">
-                <tr>
-                  <th className="py-2.5 px-4 font-bold">Installer</th>
-                  <th className="py-2.5 px-3 font-bold">Kontraktor</th>
-                  <th className="py-2.5 px-3 font-bold text-right">Beban / Kuota</th>
-                  <th className="py-2.5 px-3 font-bold text-right">Sisa Kuota</th>
-                  <th className="py-2.5 px-3 font-bold text-right">Proses</th>
-                  <th className="py-2.5 px-3 font-bold text-right">Verifikasi</th>
-                  <th className="py-2.5 px-4 font-bold text-right">Selesai</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {loading ? (
-                  <tr>
-                    <td colSpan={7} className="py-8 px-4 text-center text-ink-secondary">
-                      Memuat progress installer...
-                    </td>
-                  </tr>
-                ) : leaderProgressRows.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="py-8 px-4 text-center text-ink-secondary">
-                      Belum ada data installer dalam cakupan Anda.
-                    </td>
-                  </tr>
-                ) : (
-                  leaderProgressRows.slice(startIdx, endIdx).map((row) => (
-                    <tr
-                      key={row.installer.id}
-                      onClick={() => onNavigate('/progress')}
-                      className="hover:bg-hover cursor-pointer"
-                    >
-                      <td className="py-2.5 px-4 font-bold text-ink whitespace-nowrap">
-                        {row.installer.fullName || row.installer.email || row.installer.id}
-                      </td>
-                      <td className="py-2.5 px-3 text-ink-secondary whitespace-nowrap">
-                        {row.installer.contractorName || '—'}
-                      </td>
-                      <td className="py-2.5 px-3 text-right tabular-nums text-ink whitespace-nowrap">
-                        {row.loadToday} / {row.effectiveQuota}
-                      </td>
-                      <td
-                        className={`py-2.5 px-3 text-right tabular-nums font-bold whitespace-nowrap ${
-                          row.remainingQuota <= 0 ? 'text-status-cancel' : 'text-status-done'
-                        }`}
+        {/* Mobile WO cards for dispatch & installer roles */}
+        {(role === 'dispatch' || role === 'installer') && (
+          <div className="md:hidden space-y-2">
+            {loading ? (
+              <div className="space-y-2">
+                {[1, 2, 3].map((idx) => (
+                  <div key={idx} className="h-[104px] rounded-[14px] skeleton-shimmer" />
+                ))}
+              </div>
+            ) : role === 'dispatch' ? (
+              dispatchQueue.length === 0 ? (
+                <div className="wo-mobile-card px-4 py-8 text-center text-[13px] text-ink-secondary">
+                  Tidak ada WO yang menunggu verifikasi hari ini.
+                </div>
+              ) : (
+                dispatchQueue.slice(startIdx, endIdx).map((item) => (
+                  <WorkOrderMobileCard
+                    key={item.order.id}
+                    ticketCode={item.order.ticketCode}
+                    status={item.order.status}
+                    customerName={item.order.customerName}
+                    customerId={item.order.customerId}
+                    slotTime={item.order.slotTime}
+                    area={item.order.area}
+                    expanded={expandedCardIds.has(item.order.id)}
+                    onToggleExpand={() => toggleExpandCard(item.order.id)}
+                    address={item.order.address}
+                    fdtCode={item.order.fdtCode}
+                    fatCode={item.order.fatCode}
+                    category={item.order.serviceType}
+                    contractor={item.order.contractor}
+                    installer={item.order.installer}
+                    phone={item.order.phone1}
+                    extraDetailFields={[
+                      { label: 'Waktu Masuk', value: formatDateTimeWIB(item.reportAt), mono: true },
+                      { label: 'Hasil Lapor', value: item.reportResult },
+                    ]}
+                    actions={
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (onOpenVerification) onOpenVerification(item.order.id);
+                          else onNavigate(`/verifikasi?wo=${encodeURIComponent(item.order.id)}`);
+                        }}
+                        className="min-h-[44px] w-full px-4 rounded-[10px] bg-primary hover:bg-primary-hover text-[13px] font-semibold text-surface cursor-pointer"
                       >
-                        {Math.max(0, row.remainingQuota)}
-                      </td>
-                      <td className="py-2.5 px-3 text-right tabular-nums text-status-info">
-                        {row.proses}
-                      </td>
-                      <td className="py-2.5 px-3 text-right tabular-nums text-status-pending">
-                        {row.waitingVerification}
-                      </td>
-                      <td className="py-2.5 px-4 text-right tabular-nums font-bold text-status-done">
-                        {row.selesai}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          )}
-
-          {role === 'installer' && (
-            <table className="w-full text-left border-collapse text-[13px]">
-              <thead className="bg-background border-b border-border text-[12px] text-ink-secondary">
-                <tr>
-                  <th className="py-2.5 px-4 font-bold">Slot</th>
-                  <th className="py-2.5 px-3 font-bold">WO</th>
-                  <th className="py-2.5 px-3 font-bold">Pelanggan</th>
-                  <th className="py-2.5 px-3 font-bold">Area</th>
-                  <th className="py-2.5 px-4 font-bold">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {loading ? (
-                  <tr>
-                    <td colSpan={5} className="py-8 px-4 text-center text-ink-secondary">
-                      Memuat daftar WO hari ini...
-                    </td>
-                  </tr>
-                ) : todayWos.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="py-8 px-4 text-center text-ink-secondary">
-                      Belum ada tugas Work Order untuk hari ini.
-                    </td>
-                  </tr>
-                ) : (
-                  todayWos.slice(startIdx, endIdx).map((wo) => (
-                    <tr
-                      key={wo.id}
+                        Buka Verifikasi
+                      </button>
+                    }
+                  />
+                ))
+              )
+            ) : todayWos.length === 0 ? (
+              <div className="wo-mobile-card px-4 py-8 text-center text-[13px] text-ink-secondary">
+                Belum ada tugas Work Order untuk hari ini.
+              </div>
+            ) : (
+              todayWos.slice(startIdx, endIdx).map((wo) => (
+                <WorkOrderMobileCard
+                  key={wo.id}
+                  ticketCode={wo.ticketCode}
+                  status={wo.status}
+                  customerName={wo.customerName}
+                  customerId={wo.customerId}
+                  slotTime={wo.slotTime}
+                  area={wo.area}
+                  revisionTag={isRevisionWorkOrder(wo)}
+                  expanded={expandedCardIds.has(wo.id)}
+                  onToggleExpand={() => toggleExpandCard(wo.id)}
+                  address={wo.address}
+                  fdtCode={wo.fdtCode}
+                  fatCode={wo.fatCode}
+                  category={wo.serviceType}
+                  contractor={wo.contractor}
+                  installer={wo.installer}
+                  phone={wo.phone1}
+                  actions={
+                    <button
+                      type="button"
                       onClick={() => onNavigate(`/tugas-saya?wo=${encodeURIComponent(wo.id)}`)}
-                      className="hover:bg-hover cursor-pointer"
+                      className="min-h-[44px] w-full px-4 rounded-[10px] bg-primary hover:bg-primary-hover text-[13px] font-semibold text-surface cursor-pointer"
                     >
-                      <td className="py-2.5 px-4 tabular-nums text-ink whitespace-nowrap">
-                        {wo.slotTime || '—'}
-                      </td>
-                      <td className="py-2.5 px-3 font-code font-medium text-primary whitespace-nowrap">
-                        {wo.ticketCode}
-                      </td>
-                      <td className="py-2.5 px-3 text-ink whitespace-nowrap">
-                        {wo.customerName || '—'}
-                      </td>
-                      <td className="py-2.5 px-3 text-ink-secondary whitespace-nowrap">
-                        {wo.area || '—'}
-                      </td>
-                      <td className="py-2.5 px-4 whitespace-nowrap">
-                        <StatusText status={wo.status} />
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          )}
-        </div>
+                      Buka Tugas
+                    </button>
+                  }
+                />
+              ))
+            )}
 
-        <PaginationBar
-          page={page}
-          pageSize={pageSize}
-          total={tableRowsTotal}
-          loading={loading}
-          onPageChange={setPage}
-          onPageSizeChange={(next) => {
-            setPageSize(next);
-            setPage(1);
-          }}
-        />
+            <div className="wo-mobile-card overflow-hidden">
+              <PaginationBar
+                page={page}
+                pageSize={pageSize}
+                total={tableRowsTotal}
+                loading={loading}
+                onPageChange={setPage}
+                onPageSizeChange={(next) => {
+                  setPageSize(next);
+                  setPage(1);
+                }}
+              />
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );

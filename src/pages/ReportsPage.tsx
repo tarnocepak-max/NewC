@@ -25,6 +25,15 @@ import {
 import { PaginationBar } from '../components/PaginationBar';
 import { StatusText } from '../components/StatusText';
 import { EvidenceLeafletMap } from '../components/EvidenceLeafletMap';
+import {
+  ActiveFilterChipsBar,
+  ColumnDateSortPopover,
+  ColumnSearchPopover,
+  ColumnSelectDropdown,
+  MobileFilterSheet,
+  type ActiveFilterChip,
+} from '../components/table/ColumnHeaderFilter';
+import { WorkOrderMobileCard } from '../components/table/WorkOrderMobileCard';
 import type {
   DispatchReportRow,
   EvidenceRecord,
@@ -87,6 +96,8 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
   const [woError, setWoError] = useState<string | null>(null);
   const [woExporting, setWoExporting] = useState(false);
   const [selectedWo, setSelectedWo] = useState<WorkOrderRow | null>(null);
+  const [woMobileFilterOpen, setWoMobileFilterOpen] = useState(false);
+  const [expandedWoId, setExpandedWoId] = useState<string | null>(null);
 
   const loadWoTab = useCallback(async () => {
     if (isLeader || !isConfigured || isPreviewMode) return;
@@ -132,7 +143,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
           }
         }
         if (q) {
-          const hay = `${r.ticketCode} ${r.customerName} ${r.contractor} ${r.area} ${r.installer} ${r.fatCode} ${r.fdtCode}`.toLowerCase();
+          const hay = `${r.ticketCode} ${r.customerName} ${r.customerId} ${r.contractor} ${r.area} ${r.installer} ${r.fatCode} ${r.fdtCode}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -400,11 +411,107 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
   const recapStart = (recapPage - 1) * recapPageSize;
   const recapSlice = recapRows.slice(recapStart, recapStart + recapPageSize);
 
+  const woStatusOptions = useMemo(
+    () => [
+      { value: '__UNASSIGNED__', label: 'Belum Assign' },
+      { value: 'pending', label: 'Pending' },
+      { value: 'proses', label: 'Proses' },
+      { value: 'waiting_verification', label: 'Verifikasi' },
+      { value: 'revision', label: 'Revisi' },
+      { value: 'approved', label: 'Approved' },
+      { value: 'cancelled', label: 'Cancelled' },
+    ],
+    [],
+  );
+
+  const resetWoFilters = useCallback(() => {
+    setWoDateFrom(today);
+    setWoDateTo(today);
+    setWoContractor('');
+    setWoArea('');
+    setWoStatus('SEMUA');
+    setWoSearch('');
+    setWoSearchApplied('');
+    setWoPage(1);
+  }, [today]);
+
+  const woFilterChips = useMemo<ActiveFilterChip[]>(() => {
+    const list: ActiveFilterChip[] = [];
+    if (woDateFrom !== today || woDateTo !== today) {
+      list.push({
+        id: 'wo-date',
+        label: 'Jadwal',
+        value: `${woDateFrom || '…'} s.d. ${woDateTo || '…'}`,
+        onRemove: () => {
+          setWoDateFrom(today);
+          setWoDateTo(today);
+          setWoPage(1);
+        },
+      });
+    }
+    if (woContractor) {
+      list.push({
+        id: 'wo-contractor',
+        label: 'Kontraktor',
+        value: woContractor,
+        onRemove: () => {
+          setWoContractor('');
+          setWoPage(1);
+        },
+      });
+    }
+    if (woArea) {
+      list.push({
+        id: 'wo-area',
+        label: 'Area',
+        value: woArea,
+        onRemove: () => {
+          setWoArea('');
+          setWoPage(1);
+        },
+      });
+    }
+    if (woStatus && woStatus !== 'SEMUA') {
+      const label = woStatusOptions.find((o) => o.value === woStatus)?.label ?? woStatus;
+      list.push({
+        id: 'wo-status',
+        label: 'Status',
+        value: label,
+        onRemove: () => {
+          setWoStatus('SEMUA');
+          setWoPage(1);
+        },
+      });
+    }
+    if (woSearchApplied.trim()) {
+      list.push({
+        id: 'wo-search',
+        label: 'Cari',
+        value: woSearchApplied.trim(),
+        onRemove: () => {
+          setWoSearch('');
+          setWoSearchApplied('');
+          setWoPage(1);
+        },
+      });
+    }
+    return list;
+  }, [today, woArea, woContractor, woDateFrom, woDateTo, woSearchApplied, woStatus, woStatusOptions]);
+
+  const woMobileActiveFilterCount = useMemo(() => {
+    let count = 0;
+    if (woDateFrom !== today || woDateTo !== today) count += 1;
+    if (woContractor) count += 1;
+    if (woArea) count += 1;
+    if (woStatus && woStatus !== 'SEMUA') count += 1;
+    return count;
+  }, [today, woArea, woContractor, woDateFrom, woDateTo, woStatus]);
+
   return (
     <div className="space-y-4">
       {/* Tab Bar + Export Excel */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-2.5">
-        <div role="tablist" aria-label="Kategori Laporan" className="flex items-center gap-1">
+        <div role="tablist" aria-label="Kategori Laporan" className="flex items-center gap-1.5 overflow-x-auto">
           {allowedTabs.map((tab) => {
             const active = activeTab === tab.id;
             return (
@@ -414,10 +521,10 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                 type="button"
                 aria-selected={active}
                 onClick={() => switchTab(tab.id)}
-                className={`h-8 px-3.5 rounded-[6px] text-[13px] border whitespace-nowrap cursor-pointer ${
+                className={`min-h-[44px] md:min-h-0 md:h-8 px-3.5 rounded-[10px] text-[13px] border whitespace-nowrap cursor-pointer ${
                   active
-                    ? 'bg-primary text-white border-primary font-bold'
-                    : 'bg-white text-ink border-border hover:bg-hover'
+                    ? 'bg-primary text-surface border-primary font-display font-semibold'
+                    : 'bg-surface text-ink border-border hover:bg-hover font-medium'
                 }`}
               >
                 {tab.label}
@@ -435,7 +542,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
               else if (activeTab === 'rekap') void loadRecapTab();
               else void runHistorySearch();
             }}
-            className="h-8 px-3 border border-border bg-white hover:bg-hover rounded-[6px] text-[12px] font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+            className="min-h-[44px] md:min-h-0 md:h-8 px-3 border border-border bg-surface hover:bg-hover rounded-[10px] text-[12px] font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} />
             <span>Muat Ulang</span>
@@ -446,7 +553,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
               type="button"
               disabled={woExporting || woTotal === 0}
               onClick={() => void handleExportWo()}
-              className="h-8 px-3 bg-primary hover:bg-primary-hover disabled:opacity-45 disabled:cursor-not-allowed text-white rounded-[6px] text-[12px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+              className="min-h-[44px] md:min-h-0 md:h-8 px-3 bg-primary hover:bg-primary-hover disabled:opacity-45 disabled:cursor-not-allowed text-surface rounded-[10px] text-[12px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" strokeWidth={1.75} />
               <span>{woExporting ? 'Mengekspor...' : 'Export Excel'}</span>
@@ -457,7 +564,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
               type="button"
               disabled={dispExporting || dispTotal === 0}
               onClick={() => void handleExportDispatch()}
-              className="h-8 px-3 bg-primary hover:bg-primary-hover disabled:opacity-45 disabled:cursor-not-allowed text-white rounded-[6px] text-[12px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+              className="min-h-[44px] md:min-h-0 md:h-8 px-3 bg-primary hover:bg-primary-hover disabled:opacity-45 disabled:cursor-not-allowed text-surface rounded-[10px] text-[12px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" strokeWidth={1.75} />
               <span>{dispExporting ? 'Mengekspor...' : 'Export Excel'}</span>
@@ -468,7 +575,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
               type="button"
               disabled={recapRows.length === 0}
               onClick={() => exportFlatRecapExcel(recapRows)}
-              className="h-8 px-3 bg-primary hover:bg-primary-hover disabled:opacity-45 disabled:cursor-not-allowed text-white rounded-[6px] text-[12px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+              className="min-h-[44px] md:min-h-0 md:h-8 px-3 bg-primary hover:bg-primary-hover disabled:opacity-45 disabled:cursor-not-allowed text-surface rounded-[10px] text-[12px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" strokeWidth={1.75} />
               <span>Export Excel</span>
@@ -481,7 +588,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
               onClick={() => {
                 if (histSelectedWo) exportWoEventsExcel(histSelectedWo, histEvents);
               }}
-              className="h-8 px-3 bg-primary hover:bg-primary-hover disabled:opacity-45 disabled:cursor-not-allowed text-white rounded-[6px] text-[12px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+              className="min-h-[44px] md:min-h-0 md:h-8 px-3 bg-primary hover:bg-primary-hover disabled:opacity-45 disabled:cursor-not-allowed text-surface rounded-[10px] text-[12px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" strokeWidth={1.75} />
               <span>Export Excel</span>
@@ -493,166 +600,231 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
       {/* ---------- TAB WO ---------- */}
       {activeTab === 'wo' && !isLeader && (
         <div className="space-y-3">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              setWoSearchApplied(woSearch);
-              setWoPage(1);
-            }}
-            className="bg-white border border-border rounded-[6px] p-2.5 flex flex-wrap items-center gap-2"
-          >
-            <input
-              type="date"
-              aria-label="Dari tanggal"
-              value={woDateFrom}
-              onChange={(e) => {
-                setWoDateFrom(e.target.value);
-                setWoPage(1);
-              }}
-              className="h-8 px-2 text-[12px] bg-white border border-border rounded-[6px] text-ink tabular-nums"
-            />
-            <span className="text-[12px] text-ink-secondary">s.d.</span>
-            <input
-              type="date"
-              aria-label="Sampai tanggal"
-              value={woDateTo}
-              onChange={(e) => {
-                setWoDateTo(e.target.value);
-                setWoPage(1);
-              }}
-              className="h-8 px-2 text-[12px] bg-white border border-border rounded-[6px] text-ink tabular-nums"
-            />
-            <select
-              aria-label="Filter kontraktor"
-              value={woContractor}
-              onChange={(e) => {
-                setWoContractor(e.target.value);
-                setWoPage(1);
-              }}
-              className="h-8 px-2 text-[12px] bg-white border border-border rounded-[6px] text-ink"
-            >
-              <option value="">Semua Kontraktor</option>
-              {woContractorOptions.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
-            <select
-              aria-label="Filter area"
-              value={woArea}
-              onChange={(e) => {
-                setWoArea(e.target.value);
-                setWoPage(1);
-              }}
-              className="h-8 px-2 text-[12px] bg-white border border-border rounded-[6px] text-ink"
-            >
-              <option value="">Semua Area</option>
-              {woAreaOptions.map((a) => (
-                <option key={a} value={a}>{a}</option>
-              ))}
-            </select>
-            <select
-              aria-label="Filter status"
-              value={woStatus}
-              onChange={(e) => {
-                setWoStatus(e.target.value);
-                setWoPage(1);
-              }}
-              className="h-8 px-2 text-[12px] bg-white border border-border rounded-[6px] text-ink"
-            >
-              <option value="SEMUA">Semua Status</option>
-              <option value="__UNASSIGNED__">Belum Assign</option>
-              <option value="pending">Pending</option>
-              <option value="proses">Proses</option>
-              <option value="waiting_verification">Verifikasi</option>
-              <option value="revision">Revisi</option>
-              <option value="approved">Approved</option>
-              <option value="cancelled">Cancelled</option>
-            </select>
-            <div className="relative flex-1 min-w-[160px]">
-              <Search className="w-3.5 h-3.5 text-ink-secondary absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} />
-              <input
-                type="text"
-                value={woSearch}
-                onChange={(e) => setWoSearch(e.target.value)}
-                placeholder="Cari WO, pelanggan, FAT/FDT..."
-                className="w-full h-8 pl-8 pr-2.5 text-[12px] bg-white border border-border rounded-[6px] text-ink placeholder:text-ink-secondary/70"
-              />
-            </div>
-            <button
-              type="submit"
-              className="h-8 px-3 border border-border bg-white hover:bg-hover rounded-[6px] text-[12px] font-bold text-ink cursor-pointer"
-            >
-              Cari
-            </button>
-          </form>
-
           {woError && (
-            <div className="px-3.5 py-2 bg-status-cancel-bg border border-status-cancel/40 rounded-[6px] text-[13px] text-status-cancel">
+            <div className="px-3.5 py-2 bg-status-cancel-bg border border-status-cancel/40 rounded-[12px] text-[13px] text-status-cancel">
               {woError}
             </div>
           )}
 
-          <section className="bg-white border border-border rounded-[6px] overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-[13px]">
-                <thead className="bg-background border-b border-border text-[12px] text-ink-secondary">
+          <section className="wo-table-shell">
+            <ActiveFilterChipsBar
+              title="Laporan Work Order"
+              chips={woFilterChips}
+              onResetAll={resetWoFilters}
+              mobileSearch={{
+                value: woSearch,
+                placeholder: 'Cari WO, pelanggan, Customer ID, FAT/FDT...',
+                onChange: setWoSearch,
+                onSubmit: () => {
+                  setWoSearchApplied(woSearch);
+                  setWoPage(1);
+                },
+                activeFilterCount: woMobileActiveFilterCount,
+                onOpenSheet: () => setWoMobileFilterOpen(true),
+              }}
+            />
+
+            {/* Desktop table with column-header filters */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead className="wo-table-thead border-b border-border text-[12px] text-ink-secondary">
                   <tr>
-                    <th className="py-2.5 px-4 font-bold">WO</th>
-                    <th className="py-2.5 px-3 font-bold">Pelanggan</th>
-                    <th className="py-2.5 px-3 font-bold">Kontraktor / Area</th>
-                    <th className="py-2.5 px-3 font-bold">Jadwal / Slot</th>
-                    <th className="py-2.5 px-3 font-bold">Installer</th>
-                    <th className="py-2.5 px-3 font-bold">Status</th>
-                    <th className="py-2.5 px-4 font-bold">Kategori</th>
+                    <th className="wo-table-cell">
+                      <ColumnSearchPopover
+                        label="WO"
+                        value={woSearchApplied}
+                        placeholder="Nomor WO / Customer ID..."
+                        helperText="Mencari WO, pelanggan, Customer ID, FAT/FDT."
+                        onApply={(val) => {
+                          setWoSearch(val);
+                          setWoSearchApplied(val);
+                          setWoPage(1);
+                        }}
+                      />
+                    </th>
+                    <th className="wo-table-cell">
+                      <ColumnSearchPopover
+                        label="Pelanggan"
+                        value={woSearchApplied}
+                        placeholder="Nama pelanggan / Customer ID..."
+                        helperText="Mencari WO, pelanggan, Customer ID, FAT/FDT."
+                        onApply={(val) => {
+                          setWoSearch(val);
+                          setWoSearchApplied(val);
+                          setWoPage(1);
+                        }}
+                      />
+                    </th>
+                    <th className="wo-table-cell">
+                      <ColumnSelectDropdown
+                        label="Kontraktor"
+                        value={woContractor}
+                        allLabel="Semua Kontraktor"
+                        options={woContractorOptions.map((c) => ({ value: c, label: c }))}
+                        onChange={(val) => {
+                          setWoContractor(val);
+                          setWoPage(1);
+                        }}
+                      />
+                    </th>
+                    <th className="wo-table-cell">
+                      <ColumnSelectDropdown
+                        label="Area"
+                        value={woArea}
+                        allLabel="Semua Area"
+                        options={woAreaOptions.map((a) => ({ value: a, label: a }))}
+                        onChange={(val) => {
+                          setWoArea(val);
+                          setWoPage(1);
+                        }}
+                      />
+                    </th>
+                    <th className="wo-table-cell">
+                      <ColumnDateSortPopover
+                        label="Jadwal / Slot"
+                        dateFrom={woDateFrom}
+                        dateTo={woDateTo}
+                        onDateFromChange={(val) => {
+                          setWoDateFrom(val);
+                          setWoPage(1);
+                        }}
+                        onDateToChange={(val) => {
+                          setWoDateTo(val);
+                          setWoPage(1);
+                        }}
+                        align="left"
+                      />
+                    </th>
+                    <th className="wo-table-cell font-semibold whitespace-nowrap">Installer</th>
+                    <th className="wo-table-cell">
+                      <ColumnSelectDropdown
+                        label="Status"
+                        value={woStatus}
+                        allLabel="Semua Status"
+                        allValue="SEMUA"
+                        options={woStatusOptions}
+                        onChange={(val) => {
+                          setWoStatus(val);
+                          setWoPage(1);
+                        }}
+                        align="right"
+                      />
+                    </th>
+                    <th className="wo-table-cell font-semibold whitespace-nowrap">Kategori</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {woLoading ? (
                     <tr>
-                      <td colSpan={7} className="py-8 text-center text-ink-secondary">
+                      <td colSpan={8} className="py-8 text-center text-[13px] text-ink-secondary">
                         Memuat laporan WO...
                       </td>
                     </tr>
                   ) : woRows.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-8 text-center text-ink-secondary">
+                      <td colSpan={8} className="py-8 text-center text-[13px] text-ink-secondary">
                         Tidak ada Work Order pada rentang tanggal dan filter ini.
                       </td>
                     </tr>
                   ) : (
-                    woRows.map((row) => (
-                      <tr
-                        key={row.id}
-                        onClick={() => setSelectedWo(row)}
-                        className="hover:bg-hover cursor-pointer"
-                      >
-                        <td className="py-2.5 px-4 font-code font-medium text-primary whitespace-nowrap">
-                          {row.ticketCode}
-                        </td>
-                        <td className="py-2.5 px-3 text-ink whitespace-nowrap">
-                          {row.customerName || '—'}
-                        </td>
-                        <td className="py-2.5 px-3 text-ink-secondary whitespace-nowrap">
-                          {row.contractor || '—'} · {row.area || '—'}
-                        </td>
-                        <td className="py-2.5 px-3 tabular-nums text-ink whitespace-nowrap">
-                          {formatDateWIB(row.scheduledAt)} · {row.slotTime || '—'}
-                        </td>
-                        <td className="py-2.5 px-3 text-ink whitespace-nowrap">
-                          {row.installer || '—'}
-                        </td>
-                        <td className="py-2.5 px-3 whitespace-nowrap">
-                          <StatusText status={row.status} />
-                        </td>
-                        <td className="py-2.5 px-4 text-ink-secondary whitespace-nowrap">
-                          {row.serviceType || '—'}
-                        </td>
-                      </tr>
-                    ))
+                    woRows.map((row) => {
+                      const isSelected = selectedWo?.id === row.id;
+                      return (
+                        <tr
+                          key={row.id}
+                          onClick={() => setSelectedWo(row)}
+                          className={`wo-table-row cursor-pointer ${isSelected ? 'wo-table-row-selected' : ''}`}
+                        >
+                          <td className="wo-table-cell font-code font-medium text-primary whitespace-nowrap">
+                            {row.ticketCode}
+                          </td>
+                          <td className="wo-table-cell whitespace-nowrap">
+                            <p className="text-[13px] font-medium text-ink leading-tight">
+                              {row.customerName || '—'}
+                            </p>
+                            <p className="font-code text-[11px] text-ink-muted tabular-nums leading-tight mt-0.5">
+                              {row.customerId || '—'}
+                            </p>
+                          </td>
+                          <td className="wo-table-cell text-ink-secondary whitespace-nowrap">
+                            {row.contractor || '—'}
+                          </td>
+                          <td className="wo-table-cell text-ink-secondary whitespace-nowrap">
+                            {row.area || '—'}
+                          </td>
+                          <td className="wo-table-cell tabular-nums text-ink whitespace-nowrap">
+                            {formatDateWIB(row.scheduledAt)} · {row.slotTime || '—'}
+                          </td>
+                          <td className="wo-table-cell text-ink whitespace-nowrap">
+                            {row.installer || '—'}
+                          </td>
+                          <td className="wo-table-cell whitespace-nowrap">
+                            <StatusText status={row.status} />
+                          </td>
+                          <td className="wo-table-cell text-ink-secondary whitespace-nowrap">
+                            {row.serviceType || '—'}
+                          </td>
+                        </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>
             </div>
+
+            {/* Mobile expandable cards */}
+            <div className="md:hidden p-2.5 bg-background space-y-2">
+              {woLoading ? (
+                <div className="py-8 text-center text-[13px] text-ink-secondary">
+                  Memuat laporan WO...
+                </div>
+              ) : woRows.length === 0 ? (
+                <div className="py-8 text-center text-[13px] text-ink-secondary">
+                  Tidak ada Work Order pada rentang tanggal dan filter ini.
+                </div>
+              ) : (
+                woRows.map((row) => (
+                  <WorkOrderMobileCard
+                    key={row.id}
+                    ticketCode={row.ticketCode}
+                    status={row.status}
+                    customerName={row.customerName}
+                    customerId={row.customerId}
+                    slotTime={row.slotTime}
+                    area={row.area}
+                    selected={selectedWo?.id === row.id}
+                    expanded={expandedWoId === row.id}
+                    onToggleExpand={() =>
+                      setExpandedWoId((prev) => (prev === row.id ? null : row.id))
+                    }
+                    address={row.address}
+                    fdtCode={row.fdtCode}
+                    fatCode={row.fatCode}
+                    category={row.serviceType}
+                    contractor={row.contractor}
+                    installer={row.installer}
+                    phone={row.phone1}
+                    extraDetailFields={[
+                      {
+                        label: 'Jadwal',
+                        value: formatDateWIB(row.scheduledAt),
+                        mono: true,
+                      },
+                    ]}
+                    actions={
+                      <button
+                        type="button"
+                        onClick={() => setSelectedWo(row)}
+                        className="min-h-[44px] flex-1 px-4 rounded-[10px] bg-primary hover:bg-primary-hover text-surface text-[13px] font-semibold cursor-pointer"
+                      >
+                        Lihat Detail
+                      </button>
+                    }
+                  />
+                ))
+              )}
+            </div>
+
             <PaginationBar
               page={woPage}
               pageSize={woPageSize}
@@ -665,6 +837,96 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
               }}
             />
           </section>
+
+          <MobileFilterSheet
+            open={woMobileFilterOpen}
+            title="Filter Laporan WO"
+            onClose={() => setWoMobileFilterOpen(false)}
+            onReset={resetWoFilters}
+          >
+            <div className="space-y-1.5">
+              <label className="block text-[12px] font-semibold text-ink-secondary">
+                Dari Tanggal (WIB)
+              </label>
+              <input
+                type="date"
+                value={woDateFrom}
+                onChange={(e) => {
+                  setWoDateFrom(e.target.value);
+                  setWoPage(1);
+                }}
+                className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink tabular-nums"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-[12px] font-semibold text-ink-secondary">
+                Sampai Tanggal (WIB)
+              </label>
+              <input
+                type="date"
+                value={woDateTo}
+                onChange={(e) => {
+                  setWoDateTo(e.target.value);
+                  setWoPage(1);
+                }}
+                className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink tabular-nums"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-[12px] font-semibold text-ink-secondary">
+                Kontraktor
+              </label>
+              <select
+                value={woContractor}
+                onChange={(e) => {
+                  setWoContractor(e.target.value);
+                  setWoPage(1);
+                }}
+                className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink"
+              >
+                <option value="">Semua Kontraktor</option>
+                {woContractorOptions.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-[12px] font-semibold text-ink-secondary">
+                Area
+              </label>
+              <select
+                value={woArea}
+                onChange={(e) => {
+                  setWoArea(e.target.value);
+                  setWoPage(1);
+                }}
+                className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink"
+              >
+                <option value="">Semua Area</option>
+                {woAreaOptions.map((a) => (
+                  <option key={a} value={a}>{a}</option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-[12px] font-semibold text-ink-secondary">
+                Status
+              </label>
+              <select
+                value={woStatus}
+                onChange={(e) => {
+                  setWoStatus(e.target.value);
+                  setWoPage(1);
+                }}
+                className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink"
+              >
+                <option value="SEMUA">Semua Status</option>
+                {woStatusOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                ))}
+              </select>
+            </div>
+          </MobileFilterSheet>
         </div>
       )}
 
@@ -737,63 +999,66 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
             </div>
           )}
 
-          <section className="bg-white border border-border rounded-[6px] overflow-hidden">
+          <section className="wo-table-shell">
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-[13px]">
-                <thead className="bg-background border-b border-border text-[12px] text-ink-secondary">
+              <table className="w-full text-left border-collapse">
+                <thead className="wo-table-thead border-b border-border text-[12px] text-ink-secondary">
                   <tr>
-                    <th className="py-2.5 px-4 font-bold">Waktu</th>
-                    <th className="py-2.5 px-3 font-bold">WO</th>
-                    <th className="py-2.5 px-3 font-bold">Installer</th>
-                    <th className="py-2.5 px-3 font-bold">Hasil</th>
-                    <th className="py-2.5 px-3 font-bold">Keputusan</th>
-                    <th className="py-2.5 px-3 font-bold">Catatan</th>
-                    <th className="py-2.5 px-4 font-bold">Dispatcher</th>
+                    <th className="wo-table-cell font-semibold whitespace-nowrap">Waktu</th>
+                    <th className="wo-table-cell font-semibold whitespace-nowrap">WO</th>
+                    <th className="wo-table-cell font-semibold whitespace-nowrap">Installer</th>
+                    <th className="wo-table-cell font-semibold whitespace-nowrap">Hasil</th>
+                    <th className="wo-table-cell font-semibold whitespace-nowrap">Keputusan</th>
+                    <th className="wo-table-cell font-semibold whitespace-nowrap">Catatan</th>
+                    <th className="wo-table-cell font-semibold whitespace-nowrap">Dispatcher</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {dispLoading ? (
                     <tr>
-                      <td colSpan={7} className="py-8 text-center text-ink-secondary">
+                      <td colSpan={7} className="py-8 text-center text-[13px] text-ink-secondary">
                         Memuat laporan dispatch...
                       </td>
                     </tr>
                   ) : filteredDispRows.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-8 text-center text-ink-secondary">
+                      <td colSpan={7} className="py-8 text-center text-[13px] text-ink-secondary">
                         Tidak ada catatan verifikasi pada filter ini.
                       </td>
                     </tr>
                   ) : (
-                    filteredDispRows.map((row) => (
-                      <tr
-                        key={row.verificationId}
-                        onClick={() => setSelectedDispatch(row)}
-                        className="hover:bg-hover cursor-pointer"
-                      >
-                        <td className="py-2.5 px-4 tabular-nums text-ink-secondary whitespace-nowrap">
-                          {formatDateTimeWIB(row.verifiedAt)}
-                        </td>
-                        <td className="py-2.5 px-3 font-code font-medium text-primary whitespace-nowrap">
-                          {row.woNumber}
-                        </td>
-                        <td className="py-2.5 px-3 text-ink whitespace-nowrap">
-                          {row.installer}
-                        </td>
-                        <td className="py-2.5 px-3 text-ink whitespace-nowrap">
-                          {row.reportResult}
-                        </td>
-                        <td className="py-2.5 px-3 whitespace-nowrap">
-                          <StatusText status={row.decision === 'approve' ? 'approve' : 'revision'} />
-                        </td>
-                        <td className="py-2.5 px-3 max-w-[220px] truncate text-ink-secondary" title={row.note}>
-                          {row.note || '—'}
-                        </td>
-                        <td className="py-2.5 px-4 text-ink whitespace-nowrap">
-                          {row.dispatchName}
-                        </td>
-                      </tr>
-                    ))
+                    filteredDispRows.map((row) => {
+                      const isSelected = selectedDispatch?.verificationId === row.verificationId;
+                      return (
+                        <tr
+                          key={row.verificationId}
+                          onClick={() => setSelectedDispatch(row)}
+                          className={`wo-table-row cursor-pointer ${isSelected ? 'wo-table-row-selected' : ''}`}
+                        >
+                          <td className="wo-table-cell tabular-nums text-ink-secondary whitespace-nowrap">
+                            {formatDateTimeWIB(row.verifiedAt)}
+                          </td>
+                          <td className="wo-table-cell font-code font-medium text-primary whitespace-nowrap">
+                            {row.woNumber}
+                          </td>
+                          <td className="wo-table-cell text-ink whitespace-nowrap">
+                            {row.installer}
+                          </td>
+                          <td className="wo-table-cell text-ink whitespace-nowrap">
+                            {row.reportResult}
+                          </td>
+                          <td className="wo-table-cell whitespace-nowrap">
+                            <StatusText status={row.decision === 'approve' ? 'approve' : 'revision'} />
+                          </td>
+                          <td className="wo-table-cell max-w-[220px] truncate text-ink-secondary" title={row.note}>
+                            {row.note || '—'}
+                          </td>
+                          <td className="wo-table-cell text-ink whitespace-nowrap">
+                            {row.dispatchName}
+                          </td>
+                        </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>
@@ -887,67 +1152,70 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
             </div>
           )}
 
-          <section className="bg-white border border-border rounded-[6px] overflow-hidden">
+          <section className="wo-table-shell">
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-[13px]">
-                <thead className="bg-background border-b border-border text-[12px] text-ink-secondary">
+              <table className="w-full text-left border-collapse">
+                <thead className="wo-table-thead border-b border-border text-[12px] text-ink-secondary">
                   <tr>
-                    <th className="py-2.5 px-4 font-bold">Kontraktor</th>
-                    <th className="py-2.5 px-3 font-bold">Area</th>
-                    <th className="py-2.5 px-3 font-bold text-right">Total</th>
-                    <th className="py-2.5 px-3 font-bold text-right">Belum Assign</th>
-                    <th className="py-2.5 px-3 font-bold text-right">Proses</th>
-                    <th className="py-2.5 px-3 font-bold text-right">Verifikasi</th>
-                    <th className="py-2.5 px-3 font-bold text-right">Approved</th>
-                    <th className="py-2.5 px-4 font-bold text-right">% Selesai</th>
+                    <th className="wo-table-cell font-semibold whitespace-nowrap">Kontraktor</th>
+                    <th className="wo-table-cell font-semibold whitespace-nowrap">Area</th>
+                    <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Total</th>
+                    <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Belum Assign</th>
+                    <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Proses</th>
+                    <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Verifikasi</th>
+                    <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Approved</th>
+                    <th className="wo-table-cell font-semibold text-right whitespace-nowrap">% Selesai</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {recapLoading ? (
                     <tr>
-                      <td colSpan={8} className="py-8 text-center text-ink-secondary">
+                      <td colSpan={8} className="py-8 text-center text-[13px] text-ink-secondary">
                         Menghitung rekap per kontraktor dan area...
                       </td>
                     </tr>
                   ) : recapSlice.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="py-8 text-center text-ink-secondary">
+                      <td colSpan={8} className="py-8 text-center text-[13px] text-ink-secondary">
                         Belum ada data Work Order pada rentang tanggal ini.
                       </td>
                     </tr>
                   ) : (
-                    recapSlice.map((row) => (
-                      <tr
-                        key={row.key}
-                        onClick={() => setSelectedRecap(row)}
-                        className="hover:bg-hover cursor-pointer"
-                      >
-                        <td className="py-2.5 px-4 font-bold text-ink whitespace-nowrap">
-                          {row.contractor}
-                        </td>
-                        <td className="py-2.5 px-3 text-ink-secondary whitespace-nowrap">
-                          {row.area}
-                        </td>
-                        <td className="py-2.5 px-3 text-right tabular-nums text-ink">
-                          {row.total}
-                        </td>
-                        <td className="py-2.5 px-3 text-right tabular-nums text-status-pending">
-                          {row.belumAssign}
-                        </td>
-                        <td className="py-2.5 px-3 text-right tabular-nums text-status-info">
-                          {row.proses}
-                        </td>
-                        <td className="py-2.5 px-3 text-right tabular-nums text-status-pending">
-                          {row.verifikasi}
-                        </td>
-                        <td className="py-2.5 px-3 text-right tabular-nums font-bold text-status-done">
-                          {row.approved}
-                        </td>
-                        <td className="py-2.5 px-4 text-right tabular-nums text-ink">
-                          {row.completionPct}%
-                        </td>
-                      </tr>
-                    ))
+                    recapSlice.map((row) => {
+                      const isSelected = selectedRecap?.key === row.key;
+                      return (
+                        <tr
+                          key={row.key}
+                          onClick={() => setSelectedRecap(row)}
+                          className={`wo-table-row cursor-pointer ${isSelected ? 'wo-table-row-selected' : ''}`}
+                        >
+                          <td className="wo-table-cell font-semibold text-ink whitespace-nowrap">
+                            {row.contractor}
+                          </td>
+                          <td className="wo-table-cell text-ink-secondary whitespace-nowrap">
+                            {row.area}
+                          </td>
+                          <td className="wo-table-cell text-right tabular-nums text-ink">
+                            {row.total}
+                          </td>
+                          <td className="wo-table-cell text-right tabular-nums text-status-pending">
+                            {row.belumAssign}
+                          </td>
+                          <td className="wo-table-cell text-right tabular-nums text-status-info">
+                            {row.proses}
+                          </td>
+                          <td className="wo-table-cell text-right tabular-nums text-status-pending">
+                            {row.verifikasi}
+                          </td>
+                          <td className="wo-table-cell text-right tabular-nums font-semibold text-status-done">
+                            {row.approved}
+                          </td>
+                          <td className="wo-table-cell text-right tabular-nums text-ink">
+                            {row.completionPct}%
+                          </td>
+                        </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>
@@ -1003,8 +1271,8 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
           )}
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-            <section className="lg:col-span-5 bg-white border border-border rounded-[6px] overflow-hidden">
-              <div className="px-4 py-2.5 border-b border-border text-[12px] font-bold text-ink-secondary">
+            <section className="lg:col-span-5 wo-table-shell">
+              <div className="px-4 py-2.5 bg-secondary border-b border-border text-[12px] font-semibold text-ink-secondary">
                 Pilih Work Order
               </div>
               <div className="divide-y divide-border">
@@ -1024,16 +1292,21 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                         key={wo.id}
                         type="button"
                         onClick={() => setHistSelectedWo(wo)}
-                        className={`w-full text-left px-4 py-2.5 cursor-pointer flex items-center justify-between gap-2 ${
-                          selected ? 'bg-selected' : 'bg-white hover:bg-hover'
+                        className={`w-full min-h-[44px] text-left px-4 py-2.5 cursor-pointer flex items-center justify-between gap-2 transition-colors ${
+                          selected
+                            ? 'bg-selected shadow-[inset_3px_0_0_0_var(--color-primary)]'
+                            : 'bg-surface hover:bg-hover'
                         }`}
                       >
                         <div className="min-w-0">
                           <p className="font-code text-[13px] font-medium text-primary truncate">
                             {wo.ticketCode}
                           </p>
-                          <p className="text-[12px] text-ink-secondary truncate">
+                          <p className="text-[12px] text-ink truncate">
                             {wo.customerName || '—'} · {wo.contractor || '—'}
+                          </p>
+                          <p className="font-code text-[11px] text-ink-muted tabular-nums truncate">
+                            {wo.customerId || '—'}
                           </p>
                         </div>
                         <StatusText status={wo.status} />
@@ -1051,8 +1324,8 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
               />
             </section>
 
-            <section className="lg:col-span-7 bg-white border border-border rounded-[6px] overflow-hidden">
-              <div className="px-4 py-2.5 border-b border-border flex items-center justify-between gap-2">
+            <section className="lg:col-span-7 wo-table-shell">
+              <div className="px-4 py-2.5 bg-secondary border-b border-border flex items-center justify-between gap-2">
                 <h3 className="font-display text-[14px] font-semibold text-ink">
                   {histSelectedWo ? (
                     <>
@@ -1140,9 +1413,10 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
               </button>
             </div>
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              <dl className="divide-y divide-border border border-border rounded-[6px] text-[13px]">
+              <dl className="divide-y divide-border border border-border rounded-[12px] text-[13px]">
                 {[
                   { label: 'Pelanggan', value: selectedWo.customerName || '—' },
+                  { label: 'Customer ID', value: selectedWo.customerId || '—', code: true },
                   { label: 'Telepon', value: selectedWo.phone1 || '—', mono: true },
                   { label: 'Alamat', value: selectedWo.address || '—' },
                   { label: 'Kontraktor', value: selectedWo.contractor || '—' },

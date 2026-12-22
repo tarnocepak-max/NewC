@@ -1,14 +1,20 @@
 import { useState, type FormEvent } from 'react';
+import { Eye, EyeOff, KeyRound } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ROLE_LABELS } from '../config/navigation';
 import type { AppRole } from '../types/app';
 
 const PREVIEW_ROLES: AppRole[] = ['superadmin', 'dispatch', 'leader', 'installer'];
 
-export function LoginPage() {
+interface LoginPageProps {
+  onNavigateSetPassword?: () => void;
+}
+
+export function LoginPage({ onNavigateSetPassword }: LoginPageProps) {
   const { signIn, authError, isConfigured, enterPreviewLayout } = useAuth();
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const [selectedPreviewRole, setSelectedPreviewRole] = useState<AppRole>('superadmin');
@@ -17,13 +23,13 @@ export function LoginPage() {
     e.preventDefault();
     setLocalError(null);
 
-    if (!email.trim() || !password) {
-      setLocalError('Email dan kata sandi wajib diisi.');
+    if (!identifier.trim() || !password) {
+      setLocalError('Email/username dan kata sandi wajib diisi.');
       return;
     }
 
     setSubmitting(true);
-    const result = await signIn(email, password);
+    const result = await signIn(identifier, password);
     if (!result.ok) {
       setLocalError(result.error);
     }
@@ -34,9 +40,9 @@ export function LoginPage() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col justify-center items-center px-4 py-8">
-      <div className="w-full max-w-[380px] bg-white border border-border rounded-[6px] p-6">
+      <div className="w-full max-w-[400px] tactile-card rounded-[18px] p-6">
         <div className="mb-5">
-          <h1 className="text-[18px] font-semibold text-ink leading-6">MoraJaws</h1>
+          <h1 className="font-display text-[20px] font-semibold text-primary leading-6">MoraJaws</h1>
           <p className="mt-1 text-[13px] text-ink-muted">
             Operasional Work Order FTTH · Asia/Jakarta (WIB)
           </p>
@@ -44,17 +50,19 @@ export function LoginPage() {
 
         <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
           <div>
-            <label htmlFor="email" className="block text-[13px] font-medium text-ink-secondary mb-1">
-              Email
+            <label htmlFor="identifier" className="block text-[13px] font-medium text-ink-secondary mb-1">
+              Email atau Username
             </label>
             <input
-              id="email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="nama@perusahaan.co.id"
-              className="w-full h-9 px-3 text-[13px] bg-white border border-border rounded-[6px] text-ink placeholder:text-ink-muted"
+              id="identifier"
+              type="text"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              placeholder="nama.pengguna atau email@morajaws.id"
+              className="w-full h-10 px-3 text-[13px] bg-surface border border-border rounded-[10px] text-ink placeholder:text-ink-muted"
             />
           </div>
 
@@ -62,19 +70,33 @@ export function LoginPage() {
             <label htmlFor="password" className="block text-[13px] font-medium text-ink-secondary mb-1">
               Kata sandi
             </label>
-            <input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Masukkan kata sandi"
-              className="w-full h-9 px-3 text-[13px] bg-white border border-border rounded-[6px] text-ink placeholder:text-ink-muted"
-            />
+            <div className="relative">
+              <input
+                id="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Masukkan kata sandi"
+                className="w-full h-10 pl-3 pr-10 text-[13px] bg-surface border border-border rounded-[10px] text-ink placeholder:text-ink-muted"
+              />
+              <button
+                type="button"
+                aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute inset-y-0 right-0 px-3 text-ink-muted hover:text-ink cursor-pointer"
+              >
+                {showPassword ? (
+                  <EyeOff className="w-4 h-4" strokeWidth={1.75} />
+                ) : (
+                  <Eye className="w-4 h-4" strokeWidth={1.75} />
+                )}
+              </button>
+            </div>
           </div>
 
           {displayError && (
-            <div className="border border-status-cancel-border bg-status-cancel-bg text-status-cancel rounded-[6px] px-3 py-2 text-[13px] leading-5">
+            <div className="border border-status-cancel-border bg-status-cancel-bg text-status-cancel rounded-[10px] px-3 py-2 text-[13px] leading-5">
               {displayError}
             </div>
           )}
@@ -82,20 +104,33 @@ export function LoginPage() {
           <button
             type="submit"
             disabled={submitting || !isConfigured}
-            className="w-full h-9 bg-primary hover:bg-primary-hover disabled:bg-lilac disabled:cursor-not-allowed text-white text-[13px] font-medium rounded-[6px] cursor-pointer"
+            className="w-full h-10 bg-primary hover:bg-primary-hover disabled:bg-lilac disabled:cursor-not-allowed text-white text-[13px] font-medium rounded-[10px] cursor-pointer"
           >
             {submitting ? 'Memeriksa sesi...' : 'Masuk'}
           </button>
         </form>
 
+        {onNavigateSetPassword && (
+          <div className="mt-4 pt-3.5 border-t border-border flex items-center justify-center">
+            <button
+              type="button"
+              onClick={onNavigateSetPassword}
+              className="text-[12.5px] font-medium text-primary hover:text-primary-hover inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <KeyRound className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>Punya token aktivasi / reset? Atur password</span>
+            </button>
+          </div>
+        )}
+
         {!isConfigured && (
           <div className="mt-5 pt-4 border-t border-border space-y-3">
-            <div className="border border-status-pending-border bg-status-pending-bg text-status-pending rounded-[6px] px-3 py-2 text-[12px] leading-5">
+            <div className="border border-status-pending-border bg-status-pending-bg text-status-pending rounded-[10px] px-3 py-2 text-[12px] leading-5">
               Koneksi Supabase belum dikonfigurasi. Tambahkan{' '}
               <span className="font-mono">VITE_SUPABASE_URL</span> dan{' '}
               <span className="font-mono">VITE_SUPABASE_ANON_KEY</span> (serta{' '}
               <span className="font-mono">SUPABASE_SERVICE_ROLE_KEY</span> khusus server{' '}
-              <span className="font-mono">/api/*</span>), lalu kirim skema SQL Anda.
+              <span className="font-mono">/api/*</span>).
             </div>
 
             <div className="space-y-2">
@@ -110,7 +145,7 @@ export function LoginPage() {
                   id="preview-role"
                   value={selectedPreviewRole}
                   onChange={(e) => setSelectedPreviewRole(e.target.value as AppRole)}
-                  className="flex-1 h-9 px-2.5 text-[13px] bg-white border border-border rounded-[6px] text-ink"
+                  className="flex-1 h-9 px-2.5 text-[13px] bg-surface border border-border rounded-[10px] text-ink"
                 >
                   {PREVIEW_ROLES.map((role) => (
                     <option key={role} value={role}>
@@ -121,7 +156,7 @@ export function LoginPage() {
                 <button
                   type="button"
                   onClick={() => enterPreviewLayout(selectedPreviewRole)}
-                  className="h-9 px-3 border border-border bg-white hover:bg-hover text-ink text-[13px] font-medium rounded-[6px] whitespace-nowrap cursor-pointer"
+                  className="h-9 px-3.5 tactile-control text-ink text-[13px] font-medium rounded-[10px] whitespace-nowrap cursor-pointer"
                 >
                   Buka
                 </button>

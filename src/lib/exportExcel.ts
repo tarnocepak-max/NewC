@@ -13,6 +13,7 @@ export interface ExportColumnDef {
     | keyof Pick<
         WorkOrderRow,
         | 'ticketCode'
+        | 'customerId'
         | 'customerName'
         | 'phone1'
         | 'address'
@@ -35,9 +36,21 @@ export function exportWorkOrdersToExcel(
   columns: ExportColumnDef[],
   filenamePrefix = 'MoraJaws_TiketWO',
 ): void {
+  const hasCustomerId = columns.some((c) => c.key === 'customerId');
+  const exportCols: ExportColumnDef[] = hasCustomerId
+    ? columns
+    : (() => {
+        const idx = columns.findIndex((c) => c.key === 'customerName');
+        const next = [...columns];
+        const colDef: ExportColumnDef = { key: 'customerId', label: 'Customer ID' };
+        if (idx >= 0) next.splice(idx + 1, 0, colDef);
+        else next.push(colDef);
+        return next;
+      })();
+
   const data = rows.map((row) => {
     const record: Record<string, string> = {};
-    for (const col of columns) {
+    for (const col of exportCols) {
       if (col.key === 'overdueDays') {
         const days = getOverdueDaysWIB(row.scheduledAt, row.status);
         record[col.label] = formatOverdueDuration(days);
@@ -53,7 +66,7 @@ export function exportWorkOrdersToExcel(
     return record;
   });
 
-  const headers = columns.map((c) => c.label);
+  const headers = exportCols.map((c) => c.label);
   const worksheet =
     data.length > 0
       ? XLSX.utils.json_to_sheet(data, { header: headers })

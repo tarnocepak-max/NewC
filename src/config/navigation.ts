@@ -113,9 +113,9 @@ const ALL_MENUS: Record<string, MenuItem> = {
   },
   installer: {
     id: 'installer',
-    label: 'Installer',
+    label: 'Management Installer',
     path: '/installer',
-    description: 'Manajemen data teknisi lapangan dan status aktif.',
+    description: 'Pendaftaran, pengelolaan akun (khusus leader), status aktif, absensi, dan kuota teknisi lapangan.',
     implementedInStage1: true,
   },
   kuota: {

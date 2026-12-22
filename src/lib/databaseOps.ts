@@ -482,7 +482,7 @@ export const BACKUP_TABLES: BackupTableTarget[] = [
   { table: SCHEMA_MAPPING.evidenceTable, sheetName: 'evidence', label: 'Bukti Foto' },
   { table: SCHEMA_MAPPING.reportsTable, sheetName: 'reports', label: 'Laporan Lapangan' },
   { table: SCHEMA_MAPPING.verificationsTable, sheetName: 'verifications', label: 'Verifikasi' },
-  { table: SCHEMA_MAPPING.detailTables.messages, sheetName: 'wo_messages', label: 'Pesan LiveChat' },
+  { table: SCHEMA_MAPPING.detailTables.messages, sheetName: 'messages', label: 'Pesan LiveChat' },
   { table: SCHEMA_MAPPING.notificationsTable, sheetName: 'notifications', label: 'Notifikasi' },
   { table: SCHEMA_MAPPING.installerLocationsTable, sheetName: 'installer_locations', label: 'Lokasi Installer' },
   { table: SCHEMA_MAPPING.auditLogsTable, sheetName: 'audit_logs', label: 'Audit Logs' },

@@ -70,12 +70,16 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   sendJson(res, 200, {
     userId: caller.userId,
     email: caller.email,
+    username: caller.username,
     fullName: caller.fullName,
     role: caller.role,
     active: caller.active,
     mustChangePassword: caller.mustChangePassword,
     contractorId: caller.contractorId,
     contractorName,
+    area: caller.area,
+    phone: caller.phone,
+    altEmail: caller.altEmail,
     quota: caller.quota,
     leaderScopes,
   });

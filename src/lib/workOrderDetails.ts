@@ -126,7 +126,7 @@ export async function fetchWoMessages(woId: string): Promise<DetailFetchResult<W
   const table = SCHEMA_MAPPING.detailTables.messages;
   const { data, error } = await supabase
     .from(table)
-    .select('*')
+    .select('id, wo_id, sender_id, body, created_at')
     .eq('wo_id', woId)
     .order('created_at', { ascending: true });
 
@@ -141,14 +141,23 @@ export async function fetchWoMessages(woId: string): Promise<DetailFetchResult<W
     return { items: [], state: 'error', message: `Gagal memuat chat: ${error.message}` };
   }
 
-  const items: WoMessageRecord[] = ((data ?? []) as Record<string, unknown>[]).map((raw, idx) => ({
-    id: pickStr(raw, ['id']) || `msg-${idx}`,
-    senderName: pickStr(raw, ['sender_name', 'author_name', 'user_name', 'created_by_name']) || 'Pengguna',
-    senderRole: pickStr(raw, ['sender_role', 'role', 'author_role']),
-    senderId: pickNullableStr(raw, ['sender_id', 'user_id', 'created_by']),
-    body: pickStr(raw, ['body', 'message', 'content', 'text']),
-    createdAt: pickNullableStr(raw, ['created_at', 'sent_at']),
-  }));
+  const rawMessages = (data ?? []) as Record<string, unknown>[];
+  const senderIds = rawMessages.map((raw) => pickNullableStr(raw, ['sender_id']));
+  const { fetchSenderProfilesMap, UNKNOWN_SENDER_LABEL } = await import('./chatOps');
+  const profilesMap = await fetchSenderProfilesMap(senderIds);
+
+  const items: WoMessageRecord[] = rawMessages.map((raw, idx) => {
+    const senderId = pickNullableStr(raw, ['sender_id']);
+    const profile = senderId ? profilesMap.get(senderId) : undefined;
+    return {
+      id: pickStr(raw, ['id']) || `msg-${idx}`,
+      senderName: profile?.fullName || UNKNOWN_SENDER_LABEL,
+      senderRole: profile?.role || '',
+      senderId,
+      body: pickStr(raw, ['body']),
+      createdAt: pickNullableStr(raw, ['created_at']),
+    };
+  });
 
   return { items, state: 'ready', message: null };
 }
@@ -158,42 +167,9 @@ export async function sendWoMessage(
   body: string,
   user: UserProfile | null,
 ): Promise<{ ok: boolean; error: string | null }> {
-  const trimmed = body.trim();
-  if (!trimmed) {
-    return { ok: false, error: 'Pesan tidak boleh kosong.' };
-  }
-  if (!isSupabaseConfigured) {
-    return { ok: false, error: 'Supabase belum dikonfigurasi.' };
-  }
-  const supabase = getSupabaseClient();
-  if (!supabase) {
-    return { ok: false, error: 'Klien Supabase belum siap.' };
-  }
-
-  const table = SCHEMA_MAPPING.detailTables.messages;
-  const payload: Record<string, unknown> = {
-    wo_id: woId,
-    body: trimmed,
-  };
-  if (user?.id) payload.sender_id = user.id;
-  if (user?.fullName || user?.email) payload.sender_name = user.fullName || user.email;
-  if (user?.role) payload.sender_role = user.role;
-
-  const { error } = await supabase.from(table).insert(payload);
-
-  if (error) {
-    // Fallback kolom minimal jika skema wo_messages hanya punya wo_id + message
-    if (/column .* does not exist/i.test(error.message)) {
-      const retry = await supabase.from(table).insert({ wo_id: woId, message: trimmed });
-      if (!retry.error) {
-        return { ok: true, error: null };
-      }
-      return { ok: false, error: `Gagal mengirim pesan: ${retry.error.message}` };
-    }
-    return { ok: false, error: `Gagal mengirim pesan: ${error.message}` };
-  }
-
-  return { ok: true, error: null };
+  const { sendWoChatMessage } = await import('./chatOps');
+  const res = await sendWoChatMessage(woId, body, user);
+  return { ok: res.ok, error: res.error };
 }
 
 export async function fetchWoEvents(woId: string): Promise<DetailFetchResult<WoEventRecord>> {

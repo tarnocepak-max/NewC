@@ -9,6 +9,10 @@ export interface SchemaMapping {
   profileIdColumn: string;
   profileRoleColumn: string;
   profileNameColumn: string;
+  profileUsernameColumn: string;
+  profileEmailColumn: string;
+  profileAreaColumn: string;
+  profilePhoneColumn: string;
   profileActiveColumn: string;
   profileContractorIdColumn: string;
   profileQuotaColumn: string;
@@ -69,6 +73,7 @@ export interface SchemaMapping {
     assignWo: string;
     submitReport: string;
     verifyReport: string;
+    endSessions: string;
   };
 }
 
@@ -79,6 +84,10 @@ export const SCHEMA_MAPPING: SchemaMapping = {
   profileIdColumn: 'id',
   profileRoleColumn: 'role',
   profileNameColumn: 'full_name',
+  profileUsernameColumn: 'username',
+  profileEmailColumn: 'email',
+  profileAreaColumn: 'area',
+  profilePhoneColumn: 'phone',
   profileActiveColumn: 'active',
   profileContractorIdColumn: 'contractor_id',
   profileQuotaColumn: quotaColOverride || 'daily_quota',
@@ -104,7 +113,7 @@ export const SCHEMA_MAPPING: SchemaMapping = {
   detailTables: {
     photos: 'wo_photos',
     reports: 'wo_reports',
-    messages: 'wo_messages',
+    messages: 'messages',
     events: 'wo_events',
   },
   woColumns: {
@@ -139,6 +148,7 @@ export const SCHEMA_MAPPING: SchemaMapping = {
     assignWo: 'assign_wo',
     submitReport: 'submit_report',
     verifyReport: 'verify_report',
+    endSessions: 'end_sessions',
   },
 };
 

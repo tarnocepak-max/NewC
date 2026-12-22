@@ -4,12 +4,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import healthHandler from './api/health.js';
+import loginHandler from './api/login.js';
 import meHandler from './api/me.js';
 import adminSummaryHandler from './api/admin/summary.js';
 import adminUsersHandler from './api/admin-users.js';
 import installersHandler from './api/installers.js';
 import notifyHandler from './api/notify.js';
 import woAdminHandler from './api/wo-admin.js';
+import chatMessagesHandler from './api/chat-messages.js';
 import { sendJson, type ApiRequest, type ApiResponse } from './api/_lib/authGuard.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -37,12 +39,14 @@ async function startServer(): Promise<void> {
 
   // Endpoint /api/* identik dengan handler fungsi serverless Vercel
   app.all('/api/health', wrap(healthHandler));
+  app.all('/api/login', wrap(loginHandler));
   app.all('/api/me', wrap(meHandler));
   app.all('/api/admin/summary', wrap(adminSummaryHandler));
   app.all('/api/admin-users', wrap(adminUsersHandler));
   app.all('/api/installers', wrap(installersHandler));
   app.all('/api/notify', wrap(notifyHandler));
   app.all('/api/wo-admin', wrap(woAdminHandler));
+  app.all('/api/chat-messages', wrap(chatMessagesHandler));
 
   app.all('/api/*', (_req: Request, res: Response) => {
     sendJson(res as unknown as ApiResponse, 404, {

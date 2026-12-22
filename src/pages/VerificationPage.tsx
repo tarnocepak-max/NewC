@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   ExternalLink,
+  Filter,
   ImageOff,
   MessageSquare,
   Phone,
@@ -12,6 +13,8 @@ import {
 } from 'lucide-react';
 import { StatusText } from '../components/StatusText';
 import { EvidenceLeafletMap } from '../components/EvidenceLeafletMap';
+import { MobileFilterSheet } from '../components/table/ColumnHeaderFilter';
+import { WorkOrderMobileCard } from '../components/table/WorkOrderMobileCard';
 import { formatDateTimeWIB, formatDateWIB, extractIsoDateWIB } from '../lib/date';
 import { formatAccuracy, formatCoords } from '../lib/geo';
 import { sendWoEmailNotification } from '../lib/notifyClient';
@@ -69,6 +72,8 @@ export function VerificationPage({
   const [contractorFilter, setContractorFilter] = useState('');
   const [areaFilter, setAreaFilter] = useState('');
   const [resultFilter, setResultFilter] = useState('');
+  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const [expandedCardIds, setExpandedCardIds] = useState<Set<string>>(() => new Set());
 
   const [selectedWoId, setSelectedWoId] = useState<string | null>(initialWoId ?? null);
 
@@ -136,7 +141,7 @@ export function VerificationPage({
         return false;
       }
       if (q) {
-        const hay = `${item.order.ticketCode} ${item.order.customerName} ${item.order.installer} ${item.order.area} ${item.order.contractor}`.toLowerCase();
+        const hay = `${item.order.ticketCode} ${item.order.customerName} ${item.order.customerId} ${item.order.installer} ${item.order.area} ${item.order.contractor}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -337,7 +342,7 @@ export function VerificationPage({
         </div>
       </section>
 
-      <section className="grid grid-cols-2 sm:grid-cols-5 border border-border bg-white rounded-[6px] divide-y sm:divide-y-0 sm:divide-x divide-border">
+      <section className="wo-table-shell grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-border overflow-hidden">
         {[
           { label: includeAllStatuses ? 'Total WO' : 'Menunggu Verifikasi', value: summaryCounts.total, tone: 'text-ink' },
           { label: 'Hasil Done', value: summaryCounts.done, tone: 'text-status-done' },
@@ -355,94 +360,171 @@ export function VerificationPage({
       </section>
 
       {/* Workspace Split: Antrean Kiri + Pemeriksaan Kanan */}
-      <div className="grid grid-cols-1 xl:grid-cols-[340px_minmax(0,1fr)] gap-4 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-[360px_minmax(0,1fr)] gap-4 items-start">
         {/* Panel Kiri: Daftar Antrean */}
-        <aside className="border border-border bg-white rounded-[6px] overflow-hidden">
-          <div className="p-3 border-b border-border space-y-2.5">
-            <div className="relative">
-              <Search
-                className="w-3.5 h-3.5 text-ink-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                strokeWidth={1.75}
-              />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari nomor WO, pelanggan, installer..."
-                className="w-full h-8 pl-8 pr-2.5 text-[12px] bg-white border border-border rounded-[6px] text-ink placeholder:text-ink-muted"
-              />
+        <aside className="space-y-2 xl:space-y-0">
+          <div className="wo-table-shell overflow-hidden">
+            <div className="p-3 border-b border-border bg-secondary/45 space-y-2">
+              {/* Single search + mobile Filter sheet trigger */}
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1 min-w-0">
+                  <Search
+                    className="w-4 h-4 md:w-3.5 md:h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    strokeWidth={1.75}
+                  />
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Cari WO, nama, Customer ID..."
+                    className="w-full min-h-[44px] xl:min-h-0 xl:h-8 pl-9 xl:pl-8 pr-2.5 text-[13px] xl:text-[12px] bg-surface border border-border rounded-[10px] text-ink placeholder:text-ink-muted"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileFilterOpen(true)}
+                  className={`xl:hidden min-h-[44px] px-3.5 rounded-[10px] border text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                    contractorFilter || areaFilter || resultFilter || includeAllStatuses
+                      ? 'bg-selected border-lilac text-primary'
+                      : 'bg-surface border-border text-ink hover:bg-hover'
+                  }`}
+                >
+                  <Filter className="w-4 h-4" strokeWidth={1.85} />
+                  <span>Filter</span>
+                </button>
+              </div>
+
+              {/* Desktop queue filters */}
+              <div className="hidden xl:grid grid-cols-2 gap-2">
+                <select
+                  aria-label="Filter kontraktor"
+                  value={contractorFilter}
+                  onChange={(e) => setContractorFilter(e.target.value)}
+                  className="h-8 px-2 text-[12px] bg-surface border border-border rounded-[8px] text-ink-secondary"
+                >
+                  <option value="">Semua Kontraktor</option>
+                  {filterOptions.contractors.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Filter area"
+                  value={areaFilter}
+                  onChange={(e) => setAreaFilter(e.target.value)}
+                  className="h-8 px-2 text-[12px] bg-surface border border-border rounded-[8px] text-ink-secondary"
+                >
+                  <option value="">Semua Area</option>
+                  {filterOptions.areas.map((a) => (
+                    <option key={a} value={a}>
+                      {a}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="hidden xl:flex items-center justify-between gap-2">
+                <select
+                  aria-label="Filter hasil laporan"
+                  value={resultFilter}
+                  onChange={(e) => setResultFilter(e.target.value)}
+                  className="flex-1 h-8 px-2 text-[12px] bg-surface border border-border rounded-[8px] text-ink-secondary"
+                >
+                  <option value="">Semua Hasil</option>
+                  {filterOptions.results.map((r) => (
+                    <option key={r} value={r}>
+                      {r.charAt(0).toUpperCase() + r.slice(1)}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => setIncludeAllStatuses((prev) => !prev)}
+                  className={`h-8 px-2.5 border rounded-[8px] text-[12px] font-semibold whitespace-nowrap cursor-pointer ${
+                    includeAllStatuses
+                      ? 'border-lilac bg-selected text-primary'
+                      : 'border-border bg-surface text-ink-secondary hover:bg-hover'
+                  }`}
+                >
+                  {includeAllStatuses ? 'Semua Status' : 'Antrean Aktif'}
+                </button>
+              </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              <select
-                aria-label="Filter kontraktor"
-                value={contractorFilter}
-                onChange={(e) => setContractorFilter(e.target.value)}
-                className="h-8 px-2 text-[12px] bg-white border border-border rounded-[6px] text-ink-secondary"
-              >
-                <option value="">Semua Kontraktor</option>
-                {filterOptions.contractors.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-              <select
-                aria-label="Filter area"
-                value={areaFilter}
-                onChange={(e) => setAreaFilter(e.target.value)}
-                className="h-8 px-2 text-[12px] bg-white border border-border rounded-[6px] text-ink-secondary"
-              >
-                <option value="">Semua Area</option>
-                {filterOptions.areas.map((a) => (
-                  <option key={a} value={a}>
-                    {a}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex items-center justify-between gap-2">
-              <select
-                aria-label="Filter hasil laporan"
-                value={resultFilter}
-                onChange={(e) => setResultFilter(e.target.value)}
-                className="flex-1 h-8 px-2 text-[12px] bg-white border border-border rounded-[6px] text-ink-secondary"
-              >
-                <option value="">Semua Hasil</option>
-                {filterOptions.results.map((r) => (
-                  <option key={r} value={r}>
-                    {r.charAt(0).toUpperCase() + r.slice(1)}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                onClick={() => setIncludeAllStatuses((prev) => !prev)}
-                className={`h-8 px-2.5 border rounded-[6px] text-[12px] font-medium whitespace-nowrap cursor-pointer ${
-                  includeAllStatuses
-                    ? 'border-primary bg-secondary text-primary'
-                    : 'border-border bg-white text-ink-secondary hover:bg-hover'
-                }`}
-              >
-                {includeAllStatuses ? 'Semua Status' : 'Antrean Aktif'}
-              </button>
+            {/* Desktop queue list */}
+            <div className="hidden xl:block max-h-[680px] overflow-y-auto divide-y divide-border">
+              {loadingQueue ? (
+                <div className="p-3 space-y-2">
+                  {[1, 2, 3, 4].map((n) => (
+                    <div key={n} className="h-[68px] rounded-[10px] skeleton-shimmer" />
+                  ))}
+                </div>
+              ) : queueState !== 'ready' ? (
+                <div className="p-4 text-[12px] text-status-cancel">
+                  {queueMessage || 'Gagal memuat antrean verifikasi.'}
+                </div>
+              ) : filteredQueue.length === 0 ? (
+                <div className="p-6 text-center text-[13px] text-ink-muted">
+                  {includeAllStatuses
+                    ? 'Tidak ada Work Order yang cocok dengan filter.'
+                    : 'Tidak ada Work Order yang menunggu verifikasi saat ini.'}
+                </div>
+              ) : (
+                filteredQueue.map((item) => {
+                  const isSelected = item.order.id === selectedWoId;
+                  const repRes = item.latestReport?.status || '';
+                  return (
+                    <button
+                      key={item.order.id}
+                      type="button"
+                      onClick={() => setSelectedWoId(item.order.id)}
+                      className={`w-full text-left px-3 py-3 transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'bg-selected shadow-[inset_3px_0_0_0_var(--color-primary)]'
+                          : 'bg-surface hover:bg-hover'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-code text-[13px] font-semibold text-primary truncate tabular-nums">
+                          {item.order.ticketCode}
+                        </span>
+                        <StatusText status={repRes || item.order.status} />
+                      </div>
+                      <p className="text-[13px] font-medium text-ink truncate mt-0.5">
+                        {item.order.customerName || '—'}
+                      </p>
+                      <p className="font-code text-[11px] text-ink-muted truncate tabular-nums">
+                        {item.order.customerId || '—'}
+                      </p>
+                      <p className="text-[11px] text-ink-secondary truncate mt-0.5 tabular-nums">
+                        {[
+                          item.order.slotTime || 'Slot —',
+                          item.order.area || 'Tanpa area',
+                          item.order.installer || 'Tanpa installer',
+                        ].join(' · ')}
+                      </p>
+                    </button>
+                  );
+                })
+              )}
             </div>
           </div>
 
-          <div className="max-h-[680px] overflow-y-auto divide-y divide-border">
+          {/* Mobile / tablet expandable 4-row cards */}
+          <div className="xl:hidden space-y-2">
             {loadingQueue ? (
-              <div className="p-4 space-y-2.5">
-                {[1, 2, 3, 4].map((n) => (
-                  <div key={n} className="h-14 bg-hover rounded-[6px] animate-pulse" />
+              <div className="space-y-2">
+                {[1, 2, 3].map((n) => (
+                  <div key={n} className="h-[104px] rounded-[14px] skeleton-shimmer" />
                 ))}
               </div>
             ) : queueState !== 'ready' ? (
-              <div className="p-4 text-[12px] text-status-cancel">
+              <div className="wo-mobile-card p-4 text-[13px] text-status-cancel">
                 {queueMessage || 'Gagal memuat antrean verifikasi.'}
               </div>
             ) : filteredQueue.length === 0 ? (
-              <div className="p-6 text-center text-[13px] text-ink-muted">
+              <div className="wo-mobile-card p-6 text-center text-[13px] text-ink-muted">
                 {includeAllStatuses
                   ? 'Tidak ada Work Order yang cocok dengan filter.'
                   : 'Tidak ada Work Order yang menunggu verifikasi saat ini.'}
@@ -451,36 +533,115 @@ export function VerificationPage({
               filteredQueue.map((item) => {
                 const isSelected = item.order.id === selectedWoId;
                 const repRes = item.latestReport?.status || '';
+                const expanded = expandedCardIds.has(item.order.id);
                 return (
-                  <button
+                  <WorkOrderMobileCard
                     key={item.order.id}
-                    type="button"
-                    onClick={() => setSelectedWoId(item.order.id)}
-                    className={`w-full text-left px-3 py-2.5 transition-colors cursor-pointer ${
-                      isSelected ? 'bg-secondary' : 'bg-white hover:bg-hover'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[13px] font-semibold text-ink truncate tabular-nums">
-                        {item.order.ticketCode}
-                      </span>
-                      <StatusText status={repRes || item.order.status} />
-                    </div>
-                    <p className="text-[12px] text-ink-secondary truncate mt-0.5">
-                      {item.order.customerName || '—'}
-                    </p>
-                    <p className="text-[11px] text-ink-muted truncate mt-0.5 tabular-nums">
-                      {[
-                        item.order.installer || 'Tanpa installer',
-                        item.order.area || 'Tanpa area',
-                        formatDateWIB(item.order.scheduledAt),
-                      ].join(' · ')}
-                    </p>
-                  </button>
+                    ticketCode={item.order.ticketCode}
+                    status={repRes || item.order.status}
+                    customerName={item.order.customerName}
+                    customerId={item.order.customerId}
+                    slotTime={item.order.slotTime}
+                    area={item.order.area}
+                    selected={isSelected}
+                    expanded={expanded}
+                    onToggleExpand={() =>
+                      setExpandedCardIds((prev) => {
+                        const next = new Set(prev);
+                        if (next.has(item.order.id)) next.delete(item.order.id);
+                        else next.add(item.order.id);
+                        return next;
+                      })
+                    }
+                    address={item.order.address}
+                    fdtCode={item.order.fdtCode}
+                    fatCode={item.order.fatCode}
+                    category={item.order.serviceType}
+                    contractor={item.order.contractor}
+                    installer={item.order.installer}
+                    phone={item.order.phone1}
+                    extraDetailFields={[
+                      { label: 'Jadwal', value: formatDateWIB(item.order.scheduledAt), mono: true },
+                    ]}
+                    actions={
+                      <button
+                        type="button"
+                        onClick={() => setSelectedWoId(item.order.id)}
+                        className="min-h-[44px] w-full px-4 rounded-[10px] bg-primary hover:bg-primary-hover text-[13px] font-semibold text-surface cursor-pointer"
+                      >
+                        {isSelected ? 'Sedang Diperiksa' : 'Periksa WO'}
+                      </button>
+                    }
+                  />
                 );
               })
             )}
           </div>
+
+          <MobileFilterSheet
+            open={mobileFilterOpen}
+            title="Filter Antrean Verifikasi"
+            onClose={() => setMobileFilterOpen(false)}
+            onReset={() => {
+              setContractorFilter('');
+              setAreaFilter('');
+              setResultFilter('');
+              setIncludeAllStatuses(false);
+            }}
+          >
+            <div className="space-y-1">
+              <label className="block text-[12px] font-semibold text-ink-secondary">Kontraktor</label>
+              <select
+                value={contractorFilter}
+                onChange={(e) => setContractorFilter(e.target.value)}
+                className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink"
+              >
+                <option value="">Semua Kontraktor</option>
+                {filterOptions.contractors.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label className="block text-[12px] font-semibold text-ink-secondary">Area</label>
+              <select
+                value={areaFilter}
+                onChange={(e) => setAreaFilter(e.target.value)}
+                className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink"
+              >
+                <option value="">Semua Area</option>
+                {filterOptions.areas.map((a) => (
+                  <option key={a} value={a}>{a}</option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label className="block text-[12px] font-semibold text-ink-secondary">Hasil Laporan</label>
+              <select
+                value={resultFilter}
+                onChange={(e) => setResultFilter(e.target.value)}
+                className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink"
+              >
+                <option value="">Semua Hasil</option>
+                {filterOptions.results.map((r) => (
+                  <option key={r} value={r}>
+                    {r.charAt(0).toUpperCase() + r.slice(1)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIncludeAllStatuses((prev) => !prev)}
+              className={`w-full min-h-[44px] px-3 rounded-[10px] border text-[13px] font-semibold cursor-pointer ${
+                includeAllStatuses
+                  ? 'border-lilac bg-selected text-primary'
+                  : 'border-border bg-surface text-ink-secondary hover:bg-hover'
+              }`}
+            >
+              {includeAllStatuses ? 'Menampilkan: Semua Status' : 'Menampilkan: Antrean Aktif'}
+            </button>
+          </MobileFilterSheet>
         </aside>
 
         {/* Panel Kanan: Inspeksi Bukti, Peta, Checklist QC & Keputusan */}

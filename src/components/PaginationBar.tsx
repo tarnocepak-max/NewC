@@ -25,7 +25,7 @@ export function PaginationBar({
   const end = Math.min(total, safePage * pageSize);
 
   return (
-    <div className="px-4 py-2.5 border-t border-border bg-white flex flex-wrap items-center justify-between gap-2 text-[12px] text-ink-secondary">
+    <div className="px-3.5 py-2.5 border-t border-border bg-surface flex flex-wrap items-center justify-between gap-2 text-[12px] text-ink-secondary">
       <div className="tabular-nums">
         {total === 0 ? 'Tidak ada data' : `Menampilkan ${start}–${end} dari ${total}`}
       </div>
@@ -37,7 +37,7 @@ export function PaginationBar({
             value={pageSize}
             onChange={(e) => onPageSizeChange(Number(e.target.value))}
             disabled={loading}
-            className="h-8 px-2 bg-white border border-border rounded-[6px] text-[12px] text-ink tabular-nums"
+            className="min-h-[44px] md:min-h-0 md:h-8 px-2.5 bg-surface border border-border rounded-[10px] text-[12px] text-ink tabular-nums"
           >
             {pageSizeOptions.map((size) => (
               <option key={size} value={size}>
@@ -52,10 +52,10 @@ export function PaginationBar({
           onClick={() => onPageChange(safePage - 1)}
           disabled={loading || safePage <= 1}
           aria-label="Halaman sebelumnya"
-          className="h-8 px-2.5 border border-border bg-white hover:bg-hover disabled:opacity-45 disabled:cursor-not-allowed rounded-[6px] text-ink inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+          className="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 md:h-8 px-3 border border-border bg-surface hover:bg-hover disabled:opacity-45 disabled:cursor-not-allowed rounded-[10px] text-ink inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
         >
-          <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.75} />
-          <span>Prev</span>
+          <ChevronLeft className="w-4 h-4 md:w-3.5 md:h-3.5" strokeWidth={1.75} />
+          <span className="hidden sm:inline">Prev</span>
         </button>
 
         <span className="px-1.5 tabular-nums text-ink font-medium whitespace-nowrap">
@@ -67,10 +67,10 @@ export function PaginationBar({
           onClick={() => onPageChange(safePage + 1)}
           disabled={loading || safePage >= totalPages}
           aria-label="Halaman berikutnya"
-          className="h-8 px-2.5 border border-border bg-white hover:bg-hover disabled:opacity-45 disabled:cursor-not-allowed rounded-[6px] text-ink inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+          className="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 md:h-8 px-3 border border-border bg-surface hover:bg-hover disabled:opacity-45 disabled:cursor-not-allowed rounded-[10px] text-ink inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
         >
-          <span>Next</span>
-          <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+          <span className="hidden sm:inline">Next</span>
+          <ChevronRight className="w-4 h-4 md:w-3.5 md:h-3.5" strokeWidth={1.75} />
         </button>
       </div>
     </div>

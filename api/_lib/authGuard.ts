@@ -22,10 +22,14 @@ export interface ApiResponse extends ServerResponse {
 export interface AuthenticatedCaller {
   userId: string;
   email: string | null;
+  username: string | null;
   role: AppRole;
   active: boolean;
   fullName: string | null;
   contractorId: string | null;
+  area: string | null;
+  phone: string | null;
+  altEmail: string | null;
   quota: number | null;
   mustChangePassword: boolean;
   appMetadata: Record<string, unknown>;
@@ -53,6 +57,52 @@ export function sendJson(res: ApiResponse, statusCode: number, payload: unknown)
 
   res.statusCode = statusCode;
   res.end(JSON.stringify(payload));
+}
+
+export async function readJsonBody(req: ApiRequest): Promise<Record<string, unknown>> {
+  if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {
+    return req.body as Record<string, unknown>;
+  }
+  if (typeof req.body === 'string') {
+    try {
+      const parsed = JSON.parse(req.body) as unknown;
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return parsed as Record<string, unknown>;
+      }
+    } catch {
+      return {};
+    }
+  }
+  return new Promise((resolve) => {
+    const chunks: Buffer[] = [];
+    let totalBytes = 0;
+    const maxBytes = 1024 * 1024;
+    req.on('data', (chunk: Buffer | string) => {
+      const buf = typeof chunk === 'string' ? Buffer.from(chunk) : chunk;
+      totalBytes += buf.length;
+      if (totalBytes <= maxBytes) {
+        chunks.push(buf);
+      }
+    });
+    req.on('end', () => {
+      try {
+        const text = Buffer.concat(chunks).toString('utf8');
+        if (!text.trim()) {
+          resolve({});
+          return;
+        }
+        const parsed = JSON.parse(text) as unknown;
+        resolve(
+          parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+            ? (parsed as Record<string, unknown>)
+            : {},
+        );
+      } catch {
+        resolve({});
+      }
+    });
+    req.on('error', () => resolve({}));
+  });
 }
 
 export function extractBearerToken(req: ApiRequest): string | null {
@@ -85,6 +135,25 @@ export function readQuotaFromRow(row: Record<string, unknown> | null, quotaColum
     if (typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value))) {
       return Number(value);
     }
+  }
+  return null;
+}
+
+export function readPhoneFromRow(row: Record<string, unknown> | null): string | null {
+  if (!row) return null;
+  const candidates = ['phone', 'wa_number', 'phone_number', 'whatsapp', 'no_hp', 'telepon'];
+  for (const key of candidates) {
+    const val = row[key];
+    if (typeof val === 'string' && val.trim()) return val.trim();
+  }
+  return null;
+}
+
+export function readAltEmailFromMetadata(appMeta: Record<string, unknown>): string | null {
+  const candidates = ['email_alternatif', 'alt_email', 'alternative_email'];
+  for (const key of candidates) {
+    const val = appMeta[key];
+    if (typeof val === 'string' && val.trim()) return val.trim();
   }
   return null;
 }
@@ -129,8 +198,9 @@ export async function requireAuth(
       ? (authUser.app_metadata as Record<string, unknown>)
       : {};
   const mustChangePassword = appMetadata.must_change_password === true;
+  const altEmail = readAltEmailFromMetadata(appMetadata);
 
-  // Tolak token lama jika akun telah di-force-logout oleh superadmin
+  // Tolak token lama jika akun telah di-force-logout / end_sessions
   const rawForceLogoutAt = appMetadata.force_logout_at;
   if (typeof rawForceLogoutAt === 'string' && rawForceLogoutAt.trim()) {
     const forceMs = Date.parse(rawForceLogoutAt);
@@ -151,7 +221,7 @@ export async function requireAuth(
       }
       if (tokenIatMs > 0 && tokenIatMs + 1000 < forceMs) {
         sendJson(res, 401, {
-          error: 'Sesi Anda telah diakhiri oleh superadmin. Silakan masuk kembali.',
+          error: 'Sesi Anda telah diakhiri. Silakan masuk kembali.',
           code: 'FORCE_LOGOUT',
         });
         return null;
@@ -179,6 +249,18 @@ export async function requireAuth(
   const active = row?.[schema.activeColumn] === true;
   const rawName = row?.[schema.nameColumn];
   const fullName = typeof rawName === 'string' && rawName.trim() ? rawName.trim() : null;
+  const rawUsername = row?.[schema.usernameColumn];
+  const username =
+    typeof rawUsername === 'string' && rawUsername.trim()
+      ? rawUsername.trim().toLowerCase()
+      : null;
+  const rawArea = row?.[schema.areaColumn];
+  const area = typeof rawArea === 'string' && rawArea.trim() ? rawArea.trim() : null;
+  const metaPhone =
+    typeof authUser.user_metadata?.phone === 'string' && authUser.user_metadata.phone.trim()
+      ? authUser.user_metadata.phone.trim()
+      : null;
+  const phone = readPhoneFromRow(row) ?? metaPhone ?? authUser.phone ?? null;
   const rawContractorId = row?.[schema.contractorIdColumn];
   const contractorId =
     typeof rawContractorId === 'string' && rawContractorId.trim() ? rawContractorId.trim() : null;
@@ -189,10 +271,14 @@ export async function requireAuth(
       return {
         userId: authUser.id,
         email: authUser.email ?? null,
+        username,
         role: 'installer',
         active: false,
         fullName,
         contractorId: null,
+        area: null,
+        phone,
+        altEmail,
         quota: null,
         mustChangePassword,
         appMetadata,
@@ -216,10 +302,14 @@ export async function requireAuth(
       return {
         userId: authUser.id,
         email: authUser.email ?? null,
+        username,
         role: 'installer',
         active: false,
         fullName,
         contractorId,
+        area,
+        phone,
+        altEmail,
         quota,
         mustChangePassword,
         appMetadata,
@@ -248,10 +338,14 @@ export async function requireAuth(
   return {
     userId: authUser.id,
     email: authUser.email ?? null,
+    username,
     role,
     active,
     fullName,
     contractorId,
+    area,
+    phone,
+    altEmail,
     quota,
     mustChangePassword,
     appMetadata,
