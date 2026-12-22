@@ -1,29 +1,38 @@
 /**
  * Direct RLS Verification Script — public.messages (PostgREST + authenticated user JWT)
  *
- * IMPORTANT:
+ * SAFETY & SCOPE:
  *   * Uses ONLY SUPABASE_URL, SUPABASE_ANON_KEY, and authenticated user JWTs.
- *   * NEVER uses or requests SUPABASE_SERVICE_ROLE_KEY.
- *   * Do NOT run in production without dedicated test Work Order IDs & cleanup plan.
+ *   * NEVER reads, requires, or uses SUPABASE_SERVICE_ROLE_KEY.
+ *   * NEVER modifies or deletes existing Work Orders or messages.
+ *   * Writes ONLY to a dedicated test Work Order explicitly confirmed via env flags.
+ *   * Exits with status BLOCKED (exit code 2) if dedicated test WO or confirmation is missing.
  *
  * Required env vars:
  *   SUPABASE_URL
  *   SUPABASE_ANON_KEY
- *   TEST_WO_ID_OWNED_BY_INSTALLER
+ *   TEST_WO_ID_OWNED_BY_INSTALLER   (UUID of a dedicated test WO, NOT a production WO)
+ *   CONFIRM_DEDICATED_TEST_WO=YES   (Explicit attestation that the WO is dedicated for testing)
+ *   TEST_ALLOW_RLS_WRITES=YES       (Explicit opt-in allowing test INSERT probes to that test WO)
  *   TEST_JWT_SUPERADMIN
  *   TEST_JWT_DISPATCH
  *   TEST_JWT_LEADER
  *   TEST_JWT_INSTALLER_OWNER
  *   TEST_JWT_INSTALLER_OTHER
+ *   TEST_JWT_INACTIVE
  *   TEST_JWT_NO_PROFILE
  *
  * Usage:
  *   node scripts/verify-livechat-rls.mjs
  */
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const url = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
 const anonKey = process.env.SUPABASE_ANON_KEY || '';
-const woId = process.env.TEST_WO_ID_OWNED_BY_INSTALLER || '';
+const woId = (process.env.TEST_WO_ID_OWNED_BY_INSTALLER || '').trim();
+const confirmDedicatedTestWo = (process.env.CONFIRM_DEDICATED_TEST_WO || '').trim();
+const allowRlsWrites = (process.env.TEST_ALLOW_RLS_WRITES || '').trim();
 
 const cases = [
   { label: 'Superadmin INSERT', jwtEnv: 'TEST_JWT_SUPERADMIN', expectAllowed: true },
@@ -31,13 +40,31 @@ const cases = [
   { label: 'Leader INSERT', jwtEnv: 'TEST_JWT_LEADER', expectAllowed: false },
   { label: 'Installer INSERT (WO sendiri)', jwtEnv: 'TEST_JWT_INSTALLER_OWNER', expectAllowed: true },
   { label: 'Installer INSERT (WO orang lain)', jwtEnv: 'TEST_JWT_INSTALLER_OTHER', expectAllowed: false },
+  { label: 'Akun nonaktif INSERT', jwtEnv: 'TEST_JWT_INACTIVE', expectAllowed: false },
   { label: 'Akun tanpa profil valid INSERT', jwtEnv: 'TEST_JWT_NO_PROFILE', expectAllowed: false },
 ];
 
-if (!url || !anonKey || !woId) {
-  console.log('[BLOCKED] Missing SUPABASE_URL, SUPABASE_ANON_KEY, or TEST_WO_ID_OWNED_BY_INSTALLER.');
-  console.log('Provide test environment variables and authenticated JWTs to execute direct RLS checks.');
+function blockAndExit(reason) {
+  console.log(`[BLOCKED] ${reason}`);
+  console.log('No database requests were sent. No service_role key is ever used by this script.');
+  console.log(`\nSummary — PASS: 0, FAIL: 0, BLOCKED: ${cases.length}`);
   process.exit(2);
+}
+
+if (!url || !anonKey) {
+  blockAndExit('Missing SUPABASE_URL or SUPABASE_ANON_KEY.');
+}
+
+if (!woId || !UUID_RE.test(woId)) {
+  blockAndExit('Missing or invalid TEST_WO_ID_OWNED_BY_INSTALLER (dedicated test Work Order UUID required).');
+}
+
+if (confirmDedicatedTestWo !== 'YES') {
+  blockAndExit('Missing CONFIRM_DEDICATED_TEST_WO=YES attestation. Refusing to run against an unconfirmed Work Order.');
+}
+
+if (allowRlsWrites !== 'YES') {
+  blockAndExit('Missing TEST_ALLOW_RLS_WRITES=YES opt-in. Refusing to perform INSERT probes.');
 }
 
 function decodeJwtSub(jwt) {
@@ -51,6 +78,7 @@ function decodeJwtSub(jwt) {
   }
 }
 
+let passed = 0;
 let blocked = 0;
 let failed = 0;
 
@@ -87,11 +115,13 @@ for (const tc of cases) {
   const allowed = res.ok;
   if (allowed === tc.expectAllowed) {
     console.log(`[PASS] ${tc.label} (HTTP ${res.status}, expected ${tc.expectAllowed ? 'ALLOWED' : 'DENIED'})`);
+    passed += 1;
   } else {
     console.log(`[FAIL] ${tc.label} (HTTP ${res.status}, expected ${tc.expectAllowed ? 'ALLOWED' : 'DENIED'})`);
     failed += 1;
   }
 }
 
+console.log(`\nSummary — PASS: ${passed}, FAIL: ${failed}, BLOCKED: ${blocked}`);
 if (failed > 0) process.exit(1);
 if (blocked > 0) process.exit(2);

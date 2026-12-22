@@ -60,21 +60,18 @@ export function isValidUuid(value: string): boolean {
 }
 
 export function isCallerAssignedToWorkOrder(
-  caller: Pick<AuthenticatedCaller, 'userId' | 'email' | 'fullName'>,
+  caller: Pick<AuthenticatedCaller, 'userId'>,
   woRow: Record<string, unknown>,
 ): boolean {
-  const installerId = pickStr(woRow, ['installer_id']);
-  if (installerId) {
-    return installerId === caller.userId;
-  }
+  if (!isValidUuid(caller.userId)) return false;
 
-  const installerText = pickStr(woRow, ['installer']).toLowerCase();
-  if (!installerText) return false;
+  const rawInstallerId = woRow.installer_id;
+  if (typeof rawInstallerId !== 'string') return false;
 
-  if (installerText === caller.userId.toLowerCase()) return true;
-  if (caller.email && installerText === caller.email.trim().toLowerCase()) return true;
-  if (caller.fullName && installerText === caller.fullName.trim().toLowerCase()) return true;
-  return false;
+  const installerId = rawInstallerId.trim();
+  if (!installerId || !isValidUuid(installerId)) return false;
+
+  return installerId.toLowerCase() === caller.userId.toLowerCase();
 }
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
@@ -135,7 +132,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   // Verifikasi keberadaan WO dan status soft-delete (deleted_at) secara fail-closed
   const { data: woData, error: woError } = await admin
     .from(schema.woTable)
-    .select('id, installer_id, installer, deleted_at')
+    .select('id, installer_id, deleted_at')
     .eq('id', rawWoId)
     .maybeSingle();
 

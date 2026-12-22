@@ -241,23 +241,97 @@ WHERE table_schema = 'public'
 
 
 -- ============================================================================
--- SECTION 5: ROLLBACK PROCEDURE (ONLY IF EMERGENCY REVERT IS REQUIRED)
+-- SECTION 5: SAFE ROLLBACK PROCEDURE (DO NOT RESTORE OLD add_m POLICY)
 -- ============================================================================
--- Simpan salinan persis definisi policy lama dari output Section 1F sebelum
--- menjalankan Section 3, lalu sesuaikan blok di bawah bila berbeda.
+-- PENTING — KEAMANAN ROLLBACK:
+--   * DILARANG mengembalikan policy lama "add_m" karena definisinya memanggil
+--     public.can_access_wo(wo_id) yang mengizinkan role Leader melakukan
+--     INSERT langsung ke public.messages melalui PostgREST.
+--   * Rollback di bawah ini tetap mempertahankan pembatasan role:
+--     - Superadmin aktif & Dispatch aktif: diizinkan INSERT
+--     - Installer aktif: HANYA diizinkan jika work_orders.installer_id = auth.uid()
+--       (dan Work Order tidak soft-deleted: deleted_at IS NULL)
+--     - Leader, akun nonaktif, tanpa profil valid, dan anon: DITOLAK
+--   * Policy SELECT yang sudah ada TIDAK diubah.
+--   * JANGAN menjalankan blok ini maupun Section 3 tanpa review & persetujuan.
+--
+-- KONDISI ROLLBACK:
+--   * Gunakan rollback ini HANYA jika policy messages_insert_authorized_roles
+--     menimbulkan regresi operasional pada pengiriman pesan sah (misalnya
+--     konflik validasi panjang/whitespace body di level DB atau kebutuhan
+--     penyederhanaan policy sementara saat investigasi insiden).
+--   * Jangan pernah melakukan rollback untuk membuka akses INSERT bagi Leader.
+--
+-- RISIKO DEPENDENCY POLICY:
+--   * PostgreSQL menggabungkan seluruh policy PERMISSIVE pada command yang sama
+--     dengan operator OR. Jika hasil Section 1F menunjukkan masih ada policy
+--     PERMISSIVE INSERT/ALL lain di luar policy ini, policy tersebut dapat
+--     menembus pembatasan rollback meskipun add_m sudah dihapus.
+--   * Subquery EXISTS pada policy bergantung pada policy SELECT tabel
+--     public.profiles dan public.work_orders serta kolom profiles.active,
+--     profiles.role, work_orders.installer_id, dan work_orders.deleted_at.
+--     Perubahan skema atau policy SELECT pada kedua tabel tersebut dapat
+--     menyebabkan pengiriman pesan sah ikut tertolak.
+--   * Fungsi public.can_access_wo() sengaja TIDAK diubah agar modul lain yang
+--     bergantung padanya tidak terdampak oleh migrasi maupun rollback ini.
+--   * Jika insiden menuntut penghentian penuh INSERT langsung dari klien,
+--     gunakan opsi darurat freeze: cukup jalankan DROP POLICY tanpa membuat
+--     policy pengganti (semua INSERT klien ditolak, akses SELECT tetap aman).
 /*
 BEGIN;
 
-DROP POLICY IF EXISTS messages_insert_authorized_roles ON public.messages;
+-- Pastikan RLS tetap aktif dan hak INSERT anon tetap dicabut
+ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
+REVOKE INSERT ON TABLE public.messages FROM anon;
+GRANT INSERT ON TABLE public.messages TO authenticated;
 
--- Pulihkan definisi policy lama (contoh berdasarkan audit sebelumnya — SESUAIKAN dengan output 1F!)
-CREATE POLICY add_m
+-- Hapus policy utama dan pastikan policy permisif lama add_m tidak aktif kembali
+DROP POLICY IF EXISTS messages_insert_authorized_roles ON public.messages;
+DROP POLICY IF EXISTS add_m ON public.messages;
+DROP POLICY IF EXISTS messages_insert_safe_rollback ON public.messages;
+
+-- Rollback aman: relaksasi validasi body DB saja, namun tetap memblokir Leader
+-- dan membatasi Installer hanya pada WO dengan installer_id = auth.uid().
+-- Validasi panjang & isi body tetap ditegakkan oleh API server.
+CREATE POLICY messages_insert_safe_rollback
   ON public.messages
   FOR INSERT
   TO authenticated
   WITH CHECK (
-    sender_id = auth.uid()
-    AND public.can_access_wo(wo_id)
+    auth.uid() IS NOT NULL
+    AND sender_id = auth.uid()
+    AND EXISTS (
+      SELECT 1
+      FROM public.profiles p
+      WHERE p.id = auth.uid()
+        AND p.active IS TRUE
+        AND lower(btrim(p.role)) IN ('superadmin', 'dispatch', 'installer')
+    )
+    AND EXISTS (
+      SELECT 1
+      FROM public.work_orders wo
+      WHERE wo.id = wo_id
+        AND wo.deleted_at IS NULL
+        AND (
+          EXISTS (
+            SELECT 1
+            FROM public.profiles p_admin
+            WHERE p_admin.id = auth.uid()
+              AND p_admin.active IS TRUE
+              AND lower(btrim(p_admin.role)) IN ('superadmin', 'dispatch')
+          )
+          OR (
+            EXISTS (
+              SELECT 1
+              FROM public.profiles p_inst
+              WHERE p_inst.id = auth.uid()
+                AND p_inst.active IS TRUE
+                AND lower(btrim(p_inst.role)) = 'installer'
+            )
+            AND wo.installer_id = auth.uid()
+          )
+        )
+    )
   );
 
 COMMIT;

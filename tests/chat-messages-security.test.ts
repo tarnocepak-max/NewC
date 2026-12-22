@@ -31,6 +31,12 @@ const IDS = {
   woActive: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
   woDeleted: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
   woMissing: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+  woNullInstallerNameMatch: '11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  woNullInstallerEmailMatch: '22222222-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  woNullInstallerUuidTextMatch: '33333333-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  woInvalidInstallerId: '44444444-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  woMismatchIdWithNameMatch: '55555555-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  woUppercaseInstallerId: '66666666-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
   msgSaved: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
 };
 
@@ -46,6 +52,12 @@ const PROFILES = new Map<string, TestProfile>([
 const WORK_ORDERS = new Map<string, TestWo>([
   [IDS.woActive, { id: IDS.woActive, installer_id: IDS.installerOwner, installer: 'Installer Pemilik', deleted_at: null }],
   [IDS.woDeleted, { id: IDS.woDeleted, installer_id: IDS.installerOwner, installer: 'Installer Pemilik', deleted_at: '2026-12-01T00:00:00.000Z' }],
+  [IDS.woNullInstallerNameMatch, { id: IDS.woNullInstallerNameMatch, installer_id: null, installer: 'Installer Pemilik', deleted_at: null }],
+  [IDS.woNullInstallerEmailMatch, { id: IDS.woNullInstallerEmailMatch, installer_id: null, installer: 'owner@test.local', deleted_at: null }],
+  [IDS.woNullInstallerUuidTextMatch, { id: IDS.woNullInstallerUuidTextMatch, installer_id: null, installer: IDS.installerOwner, deleted_at: null }],
+  [IDS.woInvalidInstallerId, { id: IDS.woInvalidInstallerId, installer_id: 'not-a-valid-uuid', installer: 'Installer Pemilik', deleted_at: null }],
+  [IDS.woMismatchIdWithNameMatch, { id: IDS.woMismatchIdWithNameMatch, installer_id: IDS.installerOther, installer: 'Installer Pemilik', deleted_at: null }],
+  [IDS.woUppercaseInstallerId, { id: IDS.woUppercaseInstallerId, installer_id: IDS.installerOwner.toUpperCase(), installer: null, deleted_at: null }],
 ]);
 
 const TOKENS = new Map<string, string>([
@@ -238,7 +250,7 @@ async function runTests(): Promise<void> {
   process.env.VITE_SUPABASE_URL = mock.url;
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'local-test-stub-key-not-a-secret';
 
-  const { default: handler } = await import('../api/chat-messages.js');
+  const { default: handler, isCallerAssignedToWorkOrder } = await import('../api/chat-messages.js');
   const results: Array<{ name: string; status: 'PASS' | 'FAIL'; detail?: string }> = [];
 
   async function testCase(name: string, fn: () => Promise<void>): Promise<void> {
@@ -305,6 +317,77 @@ async function runTests(): Promise<void> {
     assert.equal(res.status, 403);
     assert.equal(res.json.code, 'OUT_OF_SCOPE');
     assert.equal(recordedInserts.length, 0);
+  });
+
+  await testCase('Installer ditolak saat installer_id NULL walau nama cocok -> HTTP 403 OUT_OF_SCOPE', async () => {
+    const res = await invokeHandler(handler, {
+      token: 'tok-installer-owner',
+      body: { woId: IDS.woNullInstallerNameMatch, body: 'Fallback nama harus ditolak' },
+    });
+    assert.equal(res.status, 403);
+    assert.equal(res.json.code, 'OUT_OF_SCOPE');
+    assert.equal(recordedInserts.length, 0);
+    assert.equal(recordedWoSelects.length, 1);
+    assert.deepEqual(recordedWoSelects[0].split(',').map((s) => s.trim()).sort(), ['deleted_at', 'id', 'installer_id']);
+  });
+
+  await testCase('Installer ditolak saat installer_id NULL walau email cocok -> HTTP 403 OUT_OF_SCOPE', async () => {
+    const res = await invokeHandler(handler, {
+      token: 'tok-installer-owner',
+      body: { woId: IDS.woNullInstallerEmailMatch, body: 'Fallback email harus ditolak' },
+    });
+    assert.equal(res.status, 403);
+    assert.equal(res.json.code, 'OUT_OF_SCOPE');
+    assert.equal(recordedInserts.length, 0);
+  });
+
+  await testCase('Installer ditolak saat installer_id NULL walau UUID tertulis di kolom teks installer -> HTTP 403 OUT_OF_SCOPE', async () => {
+    const res = await invokeHandler(handler, {
+      token: 'tok-installer-owner',
+      body: { woId: IDS.woNullInstallerUuidTextMatch, body: 'Fallback teks UUID harus ditolak' },
+    });
+    assert.equal(res.status, 403);
+    assert.equal(res.json.code, 'OUT_OF_SCOPE');
+    assert.equal(recordedInserts.length, 0);
+  });
+
+  await testCase('Installer ditolak saat installer_id bukan UUID valid -> HTTP 403 OUT_OF_SCOPE', async () => {
+    const res = await invokeHandler(handler, {
+      token: 'tok-installer-owner',
+      body: { woId: IDS.woInvalidInstallerId, body: 'installer_id tidak valid harus ditolak' },
+    });
+    assert.equal(res.status, 403);
+    assert.equal(res.json.code, 'OUT_OF_SCOPE');
+    assert.equal(recordedInserts.length, 0);
+  });
+
+  await testCase('Installer ditolak saat installer_id milik orang lain walau nama teks cocok -> HTTP 403 OUT_OF_SCOPE', async () => {
+    const res = await invokeHandler(handler, {
+      token: 'tok-installer-owner',
+      body: { woId: IDS.woMismatchIdWithNameMatch, body: 'Mismatch UUID harus ditolak' },
+    });
+    assert.equal(res.status, 403);
+    assert.equal(res.json.code, 'OUT_OF_SCOPE');
+    assert.equal(recordedInserts.length, 0);
+  });
+
+  await testCase('Installer pemilik diterima saat installer_id UUID uppercase cocok -> 201', async () => {
+    const res = await invokeHandler(handler, {
+      token: 'tok-installer-owner',
+      body: { woId: IDS.woUppercaseInstallerId, body: 'UUID case-insensitive valid.' },
+    });
+    assert.equal(res.status, 201);
+    assert.equal(recordedInserts.length, 1);
+    assert.equal(recordedInserts[0].payload.sender_id, IDS.installerOwner);
+  });
+
+  await testCase('isCallerAssignedToWorkOrder menolak nilai null/non-string/UUID tidak valid', async () => {
+    assert.equal(isCallerAssignedToWorkOrder({ userId: IDS.installerOwner }, { installer_id: null }), false);
+    assert.equal(isCallerAssignedToWorkOrder({ userId: IDS.installerOwner }, { installer_id: undefined }), false);
+    assert.equal(isCallerAssignedToWorkOrder({ userId: IDS.installerOwner }, { installer_id: 12345 }), false);
+    assert.equal(isCallerAssignedToWorkOrder({ userId: IDS.installerOwner }, { installer_id: 'invalid-uuid' }), false);
+    assert.equal(isCallerAssignedToWorkOrder({ userId: 'invalid-caller-id' }, { installer_id: IDS.installerOwner }), false);
+    assert.equal(isCallerAssignedToWorkOrder({ userId: IDS.installerOwner }, { installer_id: IDS.installerOwner }), true);
   });
 
   await testCase('Akun nonaktif mengirim pesan -> HTTP 403', async () => {
