@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Calendar, Check, ChevronLeft, ChevronRight, RefreshCw, Save, Trash2, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ROLE_LABELS } from '../config/navigation';
+import { AttendanceCard } from '../components/installer/AttendanceCard';
+import { MyAttendanceHistorySection } from '../components/attendance/MyAttendanceHistorySection';
 import { formatDateTimeWIB, formatDateWIB, getTodayIsoWIB } from '../lib/date';
 import {
   cancelOwnLeaveRequest,
@@ -64,6 +66,7 @@ export function SchedulePage() {
   const [savingRoster, setSavingRoster] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [historyRefreshSignal, setHistoryRefreshSignal] = useState(0);
 
   // Leave form state
   const [leaveFrom, setLeaveFrom] = useState(() => getTodayIsoWIB());
@@ -453,6 +456,9 @@ export function SchedulePage() {
 
   return (
     <div className="space-y-4">
+      <AttendanceCard onChanged={() => setHistoryRefreshSignal((prev) => prev + 1)} />
+      <MyAttendanceHistorySection refreshSignal={historyRefreshSignal} />
+
       {/* Header Controls & Tabs */}
       <section className="bg-white border border-border rounded-[6px] p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">

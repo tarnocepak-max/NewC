@@ -12,7 +12,6 @@ import {
   isRevisionWorkOrder,
 } from '../lib/installerOps';
 import type { WorkOrderRow } from '../types/app';
-import { AttendanceCard } from '../components/installer/AttendanceCard';
 import { SyncStatusBanner } from '../components/installer/SyncStatusBanner';
 import { InstallerWoFlow } from '../components/installer/InstallerWoFlow';
 import { WorkOrderMobileCard } from '../components/table/WorkOrderMobileCard';
@@ -141,7 +140,6 @@ export function InstallerTasksPage() {
 
   return (
     <div className="space-y-4">
-      <AttendanceCard />
       <SyncStatusBanner />
 
       <section aria-label="Daftar Tugas Hari Ini" className="space-y-2">

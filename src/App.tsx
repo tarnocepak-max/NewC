@@ -28,7 +28,6 @@ import { ReportsPage } from './pages/ReportsPage';
 import { SlaPage } from './pages/SlaPage';
 import { LiveChatPage } from './pages/LiveChatPage';
 import { WhatsAppPage } from './pages/WhatsAppPage';
-import { AttendancePage } from './pages/AttendancePage';
 import { SchedulePage } from './pages/SchedulePage';
 import { ContractorsBasecampsPage } from './pages/ContractorsBasecampsPage';
 import { MapPage } from './pages/MapPage';
@@ -94,6 +93,28 @@ function MoraJawsWorkspace() {
     [navigate],
   );
 
+  const isLegacyAttendanceRoute = pathname === '/absensi' || pathname === '/attendance';
+  const canMonitorAttendance =
+    user?.role === 'superadmin' || user?.role === 'dispatch' || user?.role === 'leader';
+
+  const legacyAttendanceRedirect = (() => {
+    if (!isLegacyAttendanceRoute) return null;
+    const params = new URLSearchParams(searchKey);
+    const statusParam = params.get('status');
+    if (statusParam && canMonitorAttendance) {
+      return `/progress?tab=recap&subtab=staff&status=${encodeURIComponent(statusParam)}`;
+    }
+    return '/jadwal';
+  })();
+
+  useEffect(() => {
+    if (!user || !legacyAttendanceRedirect) return;
+    window.history.replaceState({}, '', legacyAttendanceRedirect);
+    const [pathOnly, queryOnly] = legacyAttendanceRedirect.split('?');
+    setPathname(pathOnly || '/jadwal');
+    setSearchKey(queryOnly ? `?${queryOnly}` : '');
+  }, [legacyAttendanceRedirect, user]);
+
   const isRecoveryRoute =
     pathname === '/atur-password' ||
     searchKey.includes('type=recovery') ||
@@ -123,7 +144,10 @@ function MoraJawsWorkspace() {
     return <ForcePasswordChangePage />;
   }
 
-  const activeMenu = findMenuByPath(user.role, pathname);
+  const effectivePath = legacyAttendanceRedirect
+    ? legacyAttendanceRedirect.split('?')[0]
+    : pathname;
+  const activeMenu = findMenuByPath(user.role, effectivePath);
 
   const renderContent = () => {
     if (activeMenu.id === 'dashboard') {
@@ -222,9 +246,6 @@ function MoraJawsWorkspace() {
     }
     if (activeMenu.id === 'whatsapp') {
       return <WhatsAppPage initialOrder={pendingWaOrder} />;
-    }
-    if (activeMenu.id === 'absensi') {
-      return <AttendancePage key={`att-${searchKey}`} />;
     }
     if (activeMenu.id === 'jadwal') {
       return <SchedulePage />;

@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   Calendar,
-  Camera,
   ClipboardList,
   Home,
   LogOut,
@@ -32,7 +31,6 @@ const ALL_ROLES: AppRole[] = ['superadmin', 'dispatch', 'leader', 'installer'];
 function InstallerBottomIcon({ id }: { id: string }) {
   if (id === 'dashboard') return <Home className="w-4 h-4" strokeWidth={1.75} />;
   if (id === 'tugas_saya') return <ClipboardList className="w-4 h-4" strokeWidth={1.75} />;
-  if (id === 'absensi') return <Camera className="w-4 h-4" strokeWidth={1.75} />;
   if (id === 'jadwal') return <Calendar className="w-4 h-4" strokeWidth={1.75} />;
   if (id === 'whatsapp') return <Phone className="w-4 h-4" strokeWidth={1.75} />;
   return <MessageSquare className="w-4 h-4" strokeWidth={1.75} />;
@@ -41,7 +39,6 @@ function InstallerBottomIcon({ id }: { id: string }) {
 const INSTALLER_SHORT_LABELS: Record<string, string> = {
   dashboard: 'Beranda',
   tugas_saya: 'Tugas',
-  absensi: 'Absensi',
   jadwal: 'Jadwal',
   whatsapp: 'WA',
   livechat: 'Chat',
@@ -151,7 +148,7 @@ export function AppShell({ activeMenu, onNavigate, onOpenWoChat, children }: App
 
         <nav
           aria-label="Navigasi bawah installer"
-          className="fixed bottom-0 left-0 right-0 z-30 h-14 bg-white border-t border-border grid grid-cols-6"
+          className="fixed bottom-0 left-0 right-0 z-30 h-14 bg-white border-t border-border grid grid-cols-5"
         >
           {menus.map((item) => {
             const active = activeMenu.path === item.path;

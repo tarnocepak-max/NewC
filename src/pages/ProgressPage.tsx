@@ -24,6 +24,10 @@ import { fetchWorkOrdersPaginatedAll } from '../lib/reportsAndSla';
 import { SCHEMA_MAPPING } from '../lib/schema';
 import { useRealtimeTables } from '../lib/useRealtimeTables';
 import { InstallerDetailPanel } from '../components/InstallerDetailPanel';
+import {
+  AllStaffAttendanceMonitoring,
+  type AllStaffStatusFilter,
+} from '../components/monitoring/AllStaffAttendanceMonitoring';
 import { MonitoringFiltersBar } from '../components/monitoring/MonitoringFiltersBar';
 import { MonitoringInstallerTable } from '../components/monitoring/MonitoringInstallerTable';
 import { MonitoringSummaryStrip } from '../components/monitoring/MonitoringSummaryStrip';
@@ -45,15 +49,97 @@ const DEFAULT_FILTERS: MonitoringFilterState = {
   sortDir: 'desc',
 };
 
+type RecapSubTab = 'installer' | 'staff';
+
+const VALID_ALL_STAFF_STATUS = new Set<AllStaffStatusFilter>([
+  'all',
+  'online',
+  'present',
+  'out',
+  'absent',
+  'leave',
+]);
+
+function readProgressUrlState(): {
+  tab: MonitoringTabId;
+  subtab: RecapSubTab;
+  staffStatus: AllStaffStatusFilter;
+} {
+  if (typeof window === 'undefined') {
+    return { tab: 'progress', subtab: 'installer', staffStatus: 'all' };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const rawTab = params.get('tab');
+  const rawSubtab = params.get('subtab');
+  const rawStatus = params.get('status') as AllStaffStatusFilter | null;
+
+  const tab: MonitoringTabId = rawTab === 'recap' ? 'recap' : 'progress';
+  const subtab: RecapSubTab = rawSubtab === 'staff' ? 'staff' : 'installer';
+  const staffStatus: AllStaffStatusFilter =
+    rawStatus && VALID_ALL_STAFF_STATUS.has(rawStatus) ? rawStatus : 'all';
+
+  return { tab, subtab, staffStatus };
+}
+
+function syncProgressUrlState(
+  tab: MonitoringTabId,
+  subtab: RecapSubTab,
+  staffStatus: AllStaffStatusFilter,
+): void {
+  if (typeof window === 'undefined') return;
+  const params = new URLSearchParams(window.location.search);
+  if (tab === 'progress') {
+    params.delete('tab');
+    params.delete('subtab');
+    params.delete('status');
+  } else {
+    params.set('tab', 'recap');
+    if (subtab === 'staff') {
+      params.set('subtab', 'staff');
+      if (staffStatus !== 'all') params.set('status', staffStatus);
+      else params.delete('status');
+    } else {
+      params.delete('subtab');
+      params.delete('status');
+    }
+  }
+  const qs = params.toString();
+  const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}`;
+  const currentUrl = `${window.location.pathname}${window.location.search}`;
+  if (nextUrl !== currentUrl) {
+    window.history.replaceState({}, '', nextUrl);
+  }
+}
+
 export function ProgressPage() {
   const { user, accessToken, isConfigured, isPreviewMode } = useAuth();
   const { onlineUserIds, presenceReady } = usePresence();
 
   const todayIso = useMemo(() => getTodayIsoWIB(), []);
-  const [activeTab, setActiveTab] = useState<MonitoringTabId>('progress');
+  const initialUrlState = useMemo(() => readProgressUrlState(), []);
+  const [activeTab, setActiveTab] = useState<MonitoringTabId>(initialUrlState.tab);
+  const [recapSubTab, setRecapSubTab] = useState<RecapSubTab>(initialUrlState.subtab);
+  const [allStaffStatus, setAllStaffStatus] = useState<AllStaffStatusFilter>(
+    initialUrlState.staffStatus,
+  );
   const [dateFrom, setDateFrom] = useState(() => todayIso);
   const [dateTo, setDateTo] = useState(() => todayIso);
   const [filters, setFilters] = useState<MonitoringFilterState>(DEFAULT_FILTERS);
+
+  useEffect(() => {
+    syncProgressUrlState(activeTab, recapSubTab, allStaffStatus);
+  }, [activeTab, allStaffStatus, recapSubTab]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const next = readProgressUrlState();
+      setActiveTab(next.tab);
+      setRecapSubTab(next.subtab);
+      setAllStaffStatus(next.staffStatus);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   const [installers, setInstallers] = useState<InstallerDirectoryItem[]>([]);
   const [workOrders, setWorkOrders] = useState<WorkOrderRow[]>([]);
@@ -272,7 +358,10 @@ export function ProgressPage() {
     targetTab?: MonitoringTabId,
   ) => {
     setFilters((prev) => ({ ...prev, status }));
-    if (targetTab) setActiveTab(targetTab);
+    if (targetTab) {
+      setActiveTab(targetTab);
+      if (targetTab === 'recap') setRecapSubTab('installer');
+    }
   };
 
   const handleDateFromChange = (nextFrom: string) => {
@@ -332,97 +421,142 @@ export function ProgressPage() {
         </div>
       </div>
 
-      {/* Filters & Export */}
-      <MonitoringFiltersBar
-        dateFrom={dateFrom}
-        dateTo={dateTo}
-        todayIso={todayIso}
-        contractors={filterOptions.contractors}
-        areas={filterOptions.areas}
-        filters={filters}
-        loading={loading}
-        canExport={visibleRows.length > 0}
-        hasActiveFilters={hasActiveFilters}
-        onDateFromChange={handleDateFromChange}
-        onDateToChange={handleDateToChange}
-        onApplyPreset={handleApplyPreset}
-        onFilterChange={(patch) => setFilters((prev) => ({ ...prev, ...patch }))}
-        onToggleSortDir={() =>
-          setFilters((prev) => ({
-            ...prev,
-            sortDir: prev.sortDir === 'asc' ? 'desc' : 'asc',
-          }))
-        }
-        onReset={() => setFilters(DEFAULT_FILTERS)}
-        onRefresh={() => void loadData()}
-        onExport={() => exportMonitoringInstallerExcel(visibleRows)}
-      />
-
-      {error && (
-        <div className="px-4 py-2.5 bg-status-cancel-bg border border-status-cancel-border rounded-[12px] text-[12.5px] text-status-cancel">
-          {error}
-        </div>
-      )}
-
-      {truncatedNotice && (
-        <div className="px-4 py-2.5 bg-status-pending-bg border border-status-pending-border rounded-[12px] text-[12.5px] text-status-pending">
-          {truncatedNotice}
-        </div>
-      )}
-
-      {/* Clickable KPI Strip */}
-      <MonitoringSummaryStrip
-        summary={summary}
-        activeStatus={filters.status}
-        activeTab={activeTab}
-        onSelectStatus={handleSelectStatusFromKpi}
-      />
-
-      {/* Active filter hint */}
-      {filters.status !== 'all' && (
-        <div className="flex items-center justify-between gap-2 text-[12px] text-ink-secondary px-1">
-          <span>
-            Menampilkan filter status:{' '}
-            <strong className="text-ink">{filters.status}</strong> ({visibleRows.length} installer)
-          </span>
+      {/* Sub-tab khusus untuk tab Rekap Absensi & Performa */}
+      {activeTab === 'recap' && (
+        <div
+          className="inline-flex items-center gap-1 p-1 rounded-[12px] bg-secondary border border-border"
+          role="tablist"
+          aria-label="Cakupan Rekap Absensi"
+        >
           <button
             type="button"
-            onClick={() => setFilters((prev) => ({ ...prev, status: 'all' }))}
-            className="min-h-[44px] px-2 inline-flex items-center text-primary hover:underline font-medium cursor-pointer"
+            role="tab"
+            aria-selected={recapSubTab === 'installer'}
+            onClick={() => setRecapSubTab('installer')}
+            className={`px-3.5 min-h-[40px] rounded-[10px] text-[12.5px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
+              recapSubTab === 'installer'
+                ? 'bg-surface text-primary shadow-sm'
+                : 'text-ink-secondary hover:text-ink'
+            }`}
           >
-            Tampilkan semua
+            Installer
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={recapSubTab === 'staff'}
+            onClick={() => setRecapSubTab('staff')}
+            className={`px-3.5 min-h-[40px] rounded-[10px] text-[12.5px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
+              recapSubTab === 'staff'
+                ? 'bg-surface text-primary shadow-sm'
+                : 'text-ink-secondary hover:text-ink'
+            }`}
+          >
+            Semua Staf
           </button>
         </div>
       )}
 
-      {/* Main Table / Mobile Cards */}
-      <MonitoringInstallerTable
-        tab={activeTab}
-        rows={visibleRows}
-        targetDate={dateTo || todayIso}
-        dateFrom={dateFrom || todayIso}
-        dateTo={dateTo || todayIso}
-        waTemplates={waTemplates}
-        loading={loading}
-        onSelectRow={(row) => setDetailRowId(row.installer.id)}
-        onResetFilters={
-          hasActiveFilters ? () => setFilters(DEFAULT_FILTERS) : undefined
-        }
-      />
+      {activeTab === 'recap' && recapSubTab === 'staff' ? (
+        <AllStaffAttendanceMonitoring
+          statusFilter={allStaffStatus}
+          onStatusFilterChange={setAllStaffStatus}
+        />
+      ) : (
+        <>
+          {/* Filters & Export */}
+          <MonitoringFiltersBar
+            dateFrom={dateFrom}
+            dateTo={dateTo}
+            todayIso={todayIso}
+            contractors={filterOptions.contractors}
+            areas={filterOptions.areas}
+            filters={filters}
+            loading={loading}
+            canExport={visibleRows.length > 0}
+            hasActiveFilters={hasActiveFilters}
+            onDateFromChange={handleDateFromChange}
+            onDateToChange={handleDateToChange}
+            onApplyPreset={handleApplyPreset}
+            onFilterChange={(patch) => setFilters((prev) => ({ ...prev, ...patch }))}
+            onToggleSortDir={() =>
+              setFilters((prev) => ({
+                ...prev,
+                sortDir: prev.sortDir === 'asc' ? 'desc' : 'asc',
+              }))
+            }
+            onReset={() => setFilters(DEFAULT_FILTERS)}
+            onRefresh={() => void loadData()}
+            onExport={() => exportMonitoringInstallerExcel(visibleRows)}
+          />
 
-      {/* Slide-over Detail Panel with Selfie Lightbox & GPS */}
-      <InstallerDetailPanel
-        row={detailRow}
-        targetDate={dateTo || todayIso}
-        dateFrom={dateFrom || todayIso}
-        waTemplates={waTemplates}
-        lastLocation={detailRow?.lastLocation ?? null}
-        isOnline={detailRow?.isOnline ?? false}
-        presenceOnline={detailRow?.presenceOnline ?? false}
-        locationOnline={detailRow?.locationOnline ?? false}
-        attendanceInRange={detailRow?.attendanceInRange}
-        onClose={() => setDetailRowId(null)}
-      />
+          {error && (
+            <div className="px-4 py-2.5 bg-status-cancel-bg border border-status-cancel-border rounded-[12px] text-[12.5px] text-status-cancel">
+              {error}
+            </div>
+          )}
+
+          {truncatedNotice && (
+            <div className="px-4 py-2.5 bg-status-pending-bg border border-status-pending-border rounded-[12px] text-[12.5px] text-status-pending">
+              {truncatedNotice}
+            </div>
+          )}
+
+          {/* Clickable KPI Strip */}
+          <MonitoringSummaryStrip
+            summary={summary}
+            activeStatus={filters.status}
+            activeTab={activeTab}
+            onSelectStatus={handleSelectStatusFromKpi}
+          />
+
+          {/* Active filter hint */}
+          {filters.status !== 'all' && (
+            <div className="flex items-center justify-between gap-2 text-[12px] text-ink-secondary px-1">
+              <span>
+                Menampilkan filter status:{' '}
+                <strong className="text-ink">{filters.status}</strong> ({visibleRows.length} installer)
+              </span>
+              <button
+                type="button"
+                onClick={() => setFilters((prev) => ({ ...prev, status: 'all' }))}
+                className="min-h-[44px] px-2 inline-flex items-center text-primary hover:underline font-medium cursor-pointer"
+              >
+                Tampilkan semua
+              </button>
+            </div>
+          )}
+
+          {/* Main Table / Mobile Cards */}
+          <MonitoringInstallerTable
+            tab={activeTab}
+            rows={visibleRows}
+            targetDate={dateTo || todayIso}
+            dateFrom={dateFrom || todayIso}
+            dateTo={dateTo || todayIso}
+            waTemplates={waTemplates}
+            loading={loading}
+            onSelectRow={(row) => setDetailRowId(row.installer.id)}
+            onResetFilters={
+              hasActiveFilters ? () => setFilters(DEFAULT_FILTERS) : undefined
+            }
+          />
+
+          {/* Slide-over Detail Panel with Selfie Lightbox & GPS */}
+          <InstallerDetailPanel
+            row={detailRow}
+            targetDate={dateTo || todayIso}
+            dateFrom={dateFrom || todayIso}
+            waTemplates={waTemplates}
+            lastLocation={detailRow?.lastLocation ?? null}
+            isOnline={detailRow?.isOnline ?? false}
+            presenceOnline={detailRow?.presenceOnline ?? false}
+            locationOnline={detailRow?.locationOnline ?? false}
+            attendanceInRange={detailRow?.attendanceInRange}
+            onClose={() => setDetailRowId(null)}
+          />
+        </>
+      )}
     </div>
   );
 }

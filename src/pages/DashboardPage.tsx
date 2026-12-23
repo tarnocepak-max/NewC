@@ -470,7 +470,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
           label: 'Belum Check-in',
           value: loading ? null : belumCheckInCount,
           helperText: `Dari ${activeInstallersCount} installer aktif`,
-          onClick: () => onNavigate('/absensi?status=absent'),
+          onClick: () => onNavigate('/progress?tab=recap&subtab=staff&status=absent'),
         },
       ];
     }
@@ -760,7 +760,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
                     onlineUsers.slice(startIdx, endIdx).map((u) => (
                       <tr
                         key={u.userId}
-                        onClick={() => onNavigate('/absensi?status=online')}
+                        onClick={() => onNavigate('/progress?tab=recap&subtab=staff&status=online')}
                         className="wo-table-row cursor-pointer"
                       >
                         <td className="wo-table-cell align-middle font-semibold text-ink whitespace-nowrap">
