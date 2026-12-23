@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Camera, ExternalLink, Image as ImageIcon, LogOut, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useInstallerRuntime } from '../../context/InstallerRuntimeContext';
-import { formatDateTimeWIB, formatDateWIB, getTodayIsoWIB } from '../../lib/date';
+import { formatDateTimeWIB, formatDateWIB } from '../../lib/date';
 import { buildGoogleMapsUrl, formatCoords } from '../../lib/geo';
 import { getAttendanceSignedUrl } from '../../lib/installerOps';
 import type { GeoFix } from '../../types/app';
@@ -18,6 +18,7 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
     attendance,
     attendanceLoading,
     attendanceError,
+    gateWorkDate,
     isClockedIn,
     isClockedOut,
     isOnline,
@@ -36,7 +37,7 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
   const busyRef = useRef(false);
 
   const staffName = user?.fullName || user?.email || 'Staf';
-  const todayLabel = formatDateWIB(getTodayIsoWIB());
+  const todayLabel = formatDateWIB(gateWorkDate);
   const isInstaller = user?.role === 'installer';
 
   const handleSelfieSubmit = async (blob: Blob, fix: GeoFix) => {

@@ -1,94 +1,180 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import * as XLSX from 'xlsx';
-import { Download, MessageCircle, RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { getFilenameStampWIB, getTodayIsoWIB } from '../lib/date';
+import { usePresence } from '../context/PresenceContext';
+import { addDaysIsoWIB, formatDateTimeWIB, getTodayIsoWIB } from '../lib/date';
 import {
-  buildInstallerProgressRows,
+  buildInstallerMonitoringRows,
+  buildInstallerMonitoringSummary,
+  exportMonitoringInstallerExcel,
+  fetchAttendanceInRange,
+  filterAndSortMonitoringRows,
+  type InstallerMonitoringRow,
+  type MonitoringFilterState,
+  type MonitoringStatusFilter,
+  type MonitoringTabId,
+} from '../lib/installerMonitoring';
+import {
   DEFAULT_QUOTA_FALLBACK,
   fetchAppSettings,
-  fetchAttendanceByDate,
   fetchInstallersDirectory,
   fetchLeavesOverlapping,
-  fetchWorkOrdersForRange,
-  isWoCancelled,
-  isWoCompleted,
-  isWoInProgress,
-  isWoWaitingVerification,
 } from '../lib/leaderOps';
-import { buildTaskListWhatsAppMessage, buildWhatsAppUrl } from '../lib/whatsapp';
+import { fetchLatestInstallerLocations } from '../lib/opsPrompt6';
+import { fetchWorkOrdersPaginatedAll } from '../lib/reportsAndSla';
+import { SCHEMA_MAPPING } from '../lib/schema';
+import { useRealtimeTables } from '../lib/useRealtimeTables';
 import { InstallerDetailPanel } from '../components/InstallerDetailPanel';
+import { MonitoringFiltersBar } from '../components/monitoring/MonitoringFiltersBar';
+import { MonitoringInstallerTable } from '../components/monitoring/MonitoringInstallerTable';
+import { MonitoringSummaryStrip } from '../components/monitoring/MonitoringSummaryStrip';
 import type {
   AttendanceRecord,
   InstallerDirectoryItem,
-  InstallerProgressRow,
+  InstallerLastLocation,
   LeaveRecord,
   WaTemplateItem,
   WorkOrderRow,
 } from '../types/app';
 
+const DEFAULT_FILTERS: MonitoringFilterState = {
+  search: '',
+  contractor: '',
+  area: '',
+  status: 'all',
+  sortBy: 'total',
+  sortDir: 'desc',
+};
+
 export function ProgressPage() {
-  const { user, accessToken, isConfigured } = useAuth();
-  const [dateFrom, setDateFrom] = useState(() => getTodayIsoWIB());
-  const [dateTo, setDateTo] = useState(() => getTodayIsoWIB());
-  const [contractorFilter, setContractorFilter] = useState('');
-  const [areaFilter, setAreaFilter] = useState('');
+  const { user, accessToken, isConfigured, isPreviewMode } = useAuth();
+  const { onlineUserIds, presenceReady } = usePresence();
+
+  const todayIso = useMemo(() => getTodayIsoWIB(), []);
+  const [activeTab, setActiveTab] = useState<MonitoringTabId>('progress');
+  const [dateFrom, setDateFrom] = useState(() => todayIso);
+  const [dateTo, setDateTo] = useState(() => todayIso);
+  const [filters, setFilters] = useState<MonitoringFilterState>(DEFAULT_FILTERS);
 
   const [installers, setInstallers] = useState<InstallerDirectoryItem[]>([]);
   const [workOrders, setWorkOrders] = useState<WorkOrderRow[]>([]);
-  const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
+  const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([]);
   const [leaves, setLeaves] = useState<LeaveRecord[]>([]);
+  const [locationsMap, setLocationsMap] = useState<Map<string, InstallerLastLocation>>(
+    () => new Map(),
+  );
   const [defaultQuota, setDefaultQuota] = useState(DEFAULT_QUOTA_FALLBACK);
   const [waTemplates, setWaTemplates] = useState<Array<string | WaTemplateItem>>([]);
   const [loading, setLoading] = useState(true);
+  const [truncatedNotice, setTruncatedNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [detailRow, setDetailRow] = useState<InstallerProgressRow | null>(null);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<string | null>(null);
+  const [detailRowId, setDetailRowId] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
-    if (!isConfigured) {
+    if (!isConfigured || isPreviewMode) {
       setLoading(false);
-      setError('Supabase belum dikonfigurasi.');
+      setError(
+        !isConfigured
+          ? 'Supabase belum dikonfigurasi.'
+          : 'Mode pratinjau tidak terhubung ke database Supabase.',
+      );
       return;
     }
 
+    const effFrom = dateFrom || todayIso;
+    const effTo = dateTo || effFrom;
+
     setLoading(true);
     setError(null);
+    setTruncatedNotice(null);
 
-    const [settingsRes, installersRes, wosRes, attRes, leavesRes] = await Promise.all([
-      fetchAppSettings(),
-      fetchInstallersDirectory(accessToken, user),
-      fetchWorkOrdersForRange({
-        dateFrom: dateFrom || undefined,
-        dateTo: dateTo || undefined,
-        contractor: contractorFilter || undefined,
-        area: areaFilter || undefined,
-        limit: 3000,
-      }),
-      fetchAttendanceByDate(dateTo || getTodayIsoWIB()),
-      fetchLeavesOverlapping(dateFrom || getTodayIsoWIB(), dateTo || getTodayIsoWIB()),
-    ]);
+    try {
+      const [settingsRes, installersRes, wosRes, attRes, leavesRes, locRes] =
+        await Promise.all([
+          fetchAppSettings(),
+          fetchInstallersDirectory(accessToken, user),
+          fetchWorkOrdersPaginatedAll({
+            dateFrom: effFrom,
+            dateTo: effTo,
+            contractor: filters.contractor || undefined,
+            area: filters.area || undefined,
+            user,
+          }),
+          fetchAttendanceInRange(effFrom, effTo),
+          fetchLeavesOverlapping(effFrom, effTo),
+          fetchLatestInstallerLocations(600),
+        ]);
 
-    setDefaultQuota(settingsRes.settings.defaultQuota);
-    setWaTemplates(settingsRes.settings.waTemplates);
-    setInstallers(installersRes.installers);
-    setWorkOrders(wosRes.rows);
-    setAttendance(attRes.records);
-    setLeaves(leavesRes.leaves);
+      setDefaultQuota(settingsRes.settings.defaultQuota);
+      setWaTemplates(settingsRes.settings.waTemplates);
+      setInstallers(installersRes.installers);
+      setWorkOrders(wosRes.rows);
+      setAttendanceRecords(attRes.records);
+      setLeaves(leavesRes.leaves);
+      setLocationsMap(locRes.byStaffId);
 
-    const firstError = installersRes.error || wosRes.error || null;
-    if (firstError) setError(firstError);
-    setLoading(false);
-  }, [accessToken, areaFilter, contractorFilter, dateFrom, dateTo, isConfigured, user]);
+      if (wosRes.truncated || attRes.truncated) {
+        setTruncatedNotice(
+          'Sebagian data melebihi batas halaman otomatis. Persempit rentang tanggal untuk akurasi penuh.',
+        );
+      }
+
+      const firstError =
+        installersRes.error || wosRes.error || attRes.error || leavesRes.error || null;
+      if (firstError) setError(firstError);
+      setLastUpdatedAt(new Date().toISOString());
+    } finally {
+      setLoading(false);
+    }
+  }, [
+    accessToken,
+    dateFrom,
+    dateTo,
+    filters.area,
+    filters.contractor,
+    isConfigured,
+    isPreviewMode,
+    todayIso,
+    user,
+  ]);
 
   useEffect(() => {
     void loadData();
   }, [loadData]);
 
+  useRealtimeTables({
+    channelName: `installer-monitoring-${user?.role ?? 'staff'}`,
+    tables: [
+      SCHEMA_MAPPING.workOrdersTable,
+      SCHEMA_MAPPING.attendanceTable,
+      SCHEMA_MAPPING.leavesTable,
+      SCHEMA_MAPPING.reportsTable,
+      SCHEMA_MAPPING.verificationsTable,
+    ],
+    enabled: Boolean(user && isConfigured && !isPreviewMode),
+    debounceMs: 450,
+    onChange: () => {
+      void loadData();
+    },
+  });
+
+  // Auto-refresh setiap 60 detik hanya saat tab terlihat
+  useEffect(() => {
+    if (!user || !isConfigured || isPreviewMode) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void loadData();
+      }
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [isConfigured, isPreviewMode, loadData, user]);
+
   const filterOptions = useMemo(() => {
     const contractors = new Set<string>();
     const areas = new Set<string>();
-    for (const i of installers) {
-      if (i.contractorName) contractors.add(i.contractorName);
+    for (const inst of installers) {
+      if (inst.contractorName) contractors.add(inst.contractorName);
+      if (inst.area) areas.add(inst.area);
     }
     for (const wo of workOrders) {
       if (wo.contractor) contractors.add(wo.contractor);
@@ -100,336 +186,242 @@ export function ProgressPage() {
     };
   }, [installers, workOrders]);
 
-  const scopedInstallers = useMemo(() => {
-    return installers.filter((inst) => {
-      if (contractorFilter && inst.contractorName !== contractorFilter) return false;
-      return true;
-    });
-  }, [contractorFilter, installers]);
-
-  const progressRows = useMemo(
+  const allRows = useMemo(
     () =>
-      buildInstallerProgressRows({
-        installers: scopedInstallers,
+      buildInstallerMonitoringRows({
+        installers,
         workOrders,
-        attendance,
+        attendanceRecords,
         leaves,
+        locationsByStaffId: locationsMap,
+        onlineUserIds,
         defaultQuota,
-        targetDate: dateTo || getTodayIsoWIB(),
-      }).sort((a, b) => b.totalWo - a.totalWo),
-    [attendance, dateTo, defaultQuota, leaves, scopedInstallers, workOrders],
+        dateFrom: dateFrom || todayIso,
+        dateTo: dateTo || todayIso,
+        todayIso,
+      }),
+    [
+      attendanceRecords,
+      dateFrom,
+      dateTo,
+      defaultQuota,
+      installers,
+      leaves,
+      locationsMap,
+      onlineUserIds,
+      todayIso,
+      workOrders,
+    ],
   );
 
-  const summary = useMemo(() => {
-    let menunggu = 0;
-    let proses = 0;
-    let waitingVerification = 0;
-    let selesai = 0;
-    let overdue = 0;
-    let batal = 0;
-    const todayIso = getTodayIsoWIB();
-
-    for (const wo of workOrders) {
-      if (isWoCancelled(wo.status)) batal += 1;
-      else if (isWoCompleted(wo.status)) selesai += 1;
-      else if (isWoWaitingVerification(wo.status)) waitingVerification += 1;
-      else if (isWoInProgress(wo.status)) proses += 1;
-      else menunggu += 1;
-
-      const d = wo.scheduledAt ? wo.scheduledAt.slice(0, 10) : '';
-      if (!isWoCancelled(wo.status) && !isWoCompleted(wo.status) && d && d < todayIso) {
-        overdue += 1;
+  // KPI strip reflects contractor & area scope before search/status pill drill-down
+  const scopeRows = useMemo(() => {
+    return allRows.filter((row) => {
+      if (filters.contractor && row.installer.contractorName !== filters.contractor) {
+        return false;
       }
-    }
-
-    return {
-      total: workOrders.length,
-      menunggu,
-      proses,
-      waitingVerification,
-      selesai,
-      overdue,
-      batal,
-    };
-  }, [workOrders]);
-
-  const handleExport = () => {
-    const data = progressRows.map((r) => {
-      const denom = Math.max(0, r.totalWo - r.batal);
-      const pct = denom > 0 ? Math.round((r.selesai / denom) * 100) : 0;
-      return {
-        Installer: r.installer.fullName || r.installer.email,
-        Email: r.installer.email,
-        Kontraktor: r.installer.contractorName || '-',
-        'Kuota Harian': r.effectiveQuota,
-        'Beban Tanggal Akhir': r.loadToday,
-        'Sisa Kuota': Math.max(0, r.remainingQuota),
-        'Total WO': r.totalWo,
-        Menunggu: r.menunggu,
-        Proses: r.proses,
-        'Menunggu Verifikasi': r.waitingVerification,
-        'Selesai / Approved': r.selesai,
-        Overdue: r.overdue,
-        Batal: r.batal,
-        'Rasio Selesai (%)': pct,
-      };
+      if (filters.area) {
+        const matchArea =
+          row.installer.area === filters.area ||
+          row.workOrders.some((wo) => wo.area === filters.area);
+        if (!matchArea) return false;
+      }
+      return true;
     });
-    const sheet = XLSX.utils.json_to_sheet(data);
-    const book = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(book, sheet, 'Progress Installer');
-    XLSX.writeFile(book, `MoraJaws_Progress_Installer_${getFilenameStampWIB()}.xlsx`);
+  }, [allRows, filters.area, filters.contractor]);
+
+  const summary = useMemo(
+    () => buildInstallerMonitoringSummary(scopeRows),
+    [scopeRows],
+  );
+
+  const visibleRows = useMemo(
+    () => filterAndSortMonitoringRows(allRows, filters),
+    [allRows, filters],
+  );
+
+  const detailRow: InstallerMonitoringRow | null = useMemo(() => {
+    if (!detailRowId) return null;
+    return allRows.find((r) => r.installer.id === detailRowId) ?? null;
+  }, [allRows, detailRowId]);
+
+  const hasActiveFilters = Boolean(
+    filters.search ||
+      filters.contractor ||
+      filters.area ||
+      filters.status !== 'all' ||
+      filters.sortBy !== DEFAULT_FILTERS.sortBy ||
+      filters.sortDir !== DEFAULT_FILTERS.sortDir,
+  );
+
+  const handleApplyPreset = (preset: 'today' | '7d' | '30d') => {
+    if (preset === 'today') {
+      setDateFrom(todayIso);
+      setDateTo(todayIso);
+    } else if (preset === '7d') {
+      setDateFrom(addDaysIsoWIB(todayIso, -6));
+      setDateTo(todayIso);
+    } else {
+      setDateFrom(addDaysIsoWIB(todayIso, -29));
+      setDateTo(todayIso);
+    }
+  };
+
+  const handleSelectStatusFromKpi = (
+    status: MonitoringStatusFilter,
+    targetTab?: MonitoringTabId,
+  ) => {
+    setFilters((prev) => ({ ...prev, status }));
+    if (targetTab) setActiveTab(targetTab);
+  };
+
+  const handleDateFromChange = (nextFrom: string) => {
+    setDateFrom(nextFrom);
+    if (nextFrom && dateTo && nextFrom > dateTo) {
+      setDateTo(nextFrom);
+    }
+  };
+
+  const handleDateToChange = (nextTo: string) => {
+    setDateTo(nextTo);
+    if (nextTo && dateFrom && nextTo < dateFrom) {
+      setDateFrom(nextTo);
+    }
   };
 
   return (
     <div className="space-y-4">
-      {/* Filter Toolbar */}
-      <div className="bg-white border border-border rounded-[6px] p-3 flex flex-wrap items-end gap-2.5">
-        <div>
-          <label htmlFor="prog-from" className="block text-[12px] font-medium text-ink-secondary mb-1">
-            Dari Tanggal (WIB)
-          </label>
-          <input
-            id="prog-from"
-            type="date"
-            value={dateFrom}
-            onChange={(e) => setDateFrom(e.target.value)}
-            className="h-9 px-2.5 border border-border bg-white rounded-[6px] text-[13px] tabular-nums text-ink"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="prog-to" className="block text-[12px] font-medium text-ink-secondary mb-1">
-            Sampai Tanggal (WIB)
-          </label>
-          <input
-            id="prog-to"
-            type="date"
-            value={dateTo}
-            onChange={(e) => setDateTo(e.target.value)}
-            className="h-9 px-2.5 border border-border bg-white rounded-[6px] text-[13px] tabular-nums text-ink"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="prog-contractor" className="block text-[12px] font-medium text-ink-secondary mb-1">
-            Kontraktor
-          </label>
-          <select
-            id="prog-contractor"
-            value={contractorFilter}
-            onChange={(e) => setContractorFilter(e.target.value)}
-            className="h-9 min-w-[140px] px-2.5 border border-border bg-white rounded-[6px] text-[13px] text-ink"
-          >
-            <option value="">Semua</option>
-            {filterOptions.contractors.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label htmlFor="prog-area" className="block text-[12px] font-medium text-ink-secondary mb-1">
-            Area
-          </label>
-          <select
-            id="prog-area"
-            value={areaFilter}
-            onChange={(e) => setAreaFilter(e.target.value)}
-            className="h-9 min-w-[130px] px-2.5 border border-border bg-white rounded-[6px] text-[13px] text-ink"
-          >
-            <option value="">Semua</option>
-            {filterOptions.areas.map((a) => (
-              <option key={a} value={a}>
-                {a}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="flex items-center gap-2 ml-auto">
+      {/* Header Tabs + Freshness */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          className="inline-flex items-center gap-1 p-1 rounded-[12px] bg-secondary border border-border"
+          role="tablist"
+          aria-label="Mode Monitoring Installer"
+        >
           <button
             type="button"
-            onClick={handleExport}
-            disabled={progressRows.length === 0}
-            className="h-9 px-3 border border-border bg-white hover:bg-hover rounded-[6px] text-[13px] font-medium text-ink-secondary inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+            role="tab"
+            aria-selected={activeTab === 'progress'}
+            onClick={() => setActiveTab('progress')}
+            className={`px-3.5 min-h-[44px] rounded-[10px] text-[13px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
+              activeTab === 'progress'
+                ? 'bg-surface text-primary shadow-sm'
+                : 'text-ink-secondary hover:text-ink'
+            }`}
           >
-            <Download className="w-3.5 h-3.5" strokeWidth={1.75} />
-            <span>Export Excel</span>
+            Monitoring Progres
           </button>
           <button
             type="button"
-            onClick={() => void loadData()}
-            disabled={loading}
-            className="h-9 px-3 border border-border bg-white hover:bg-hover rounded-[6px] text-[13px] font-medium text-ink-secondary inline-flex items-center gap-1.5 cursor-pointer"
+            role="tab"
+            aria-selected={activeTab === 'recap'}
+            onClick={() => setActiveTab('recap')}
+            className={`px-3.5 min-h-[44px] rounded-[10px] text-[13px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
+              activeTab === 'recap'
+                ? 'bg-surface text-primary shadow-sm'
+                : 'text-ink-secondary hover:text-ink'
+            }`}
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} strokeWidth={1.75} />
-            <span>Muat Ulang</span>
+            Rekap Absensi & Performa
           </button>
+        </div>
+
+        <div className="text-[12px] text-ink-muted tabular-nums">
+          Presence {presenceReady ? 'terhubung' : 'menghubungkan...'}
+          {lastUpdatedAt ? ` · Diperbarui ${formatDateTimeWIB(lastUpdatedAt)}` : ''}
         </div>
       </div>
 
+      {/* Filters & Export */}
+      <MonitoringFiltersBar
+        dateFrom={dateFrom}
+        dateTo={dateTo}
+        todayIso={todayIso}
+        contractors={filterOptions.contractors}
+        areas={filterOptions.areas}
+        filters={filters}
+        loading={loading}
+        canExport={visibleRows.length > 0}
+        hasActiveFilters={hasActiveFilters}
+        onDateFromChange={handleDateFromChange}
+        onDateToChange={handleDateToChange}
+        onApplyPreset={handleApplyPreset}
+        onFilterChange={(patch) => setFilters((prev) => ({ ...prev, ...patch }))}
+        onToggleSortDir={() =>
+          setFilters((prev) => ({
+            ...prev,
+            sortDir: prev.sortDir === 'asc' ? 'desc' : 'asc',
+          }))
+        }
+        onReset={() => setFilters(DEFAULT_FILTERS)}
+        onRefresh={() => void loadData()}
+        onExport={() => exportMonitoringInstallerExcel(visibleRows)}
+      />
+
       {error && (
-        <div className="px-3.5 py-2.5 bg-status-cancel-bg border border-status-cancel-border rounded-[6px] text-[13px] text-status-cancel">
+        <div className="px-4 py-2.5 bg-status-cancel-bg border border-status-cancel-border rounded-[12px] text-[12.5px] text-status-cancel">
           {error}
         </div>
       )}
 
-      {/* KPI Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-        {[
-          { label: 'Total WO', value: summary.total, tone: 'text-ink' },
-          { label: 'Menunggu', value: summary.menunggu, tone: 'text-status-pending' },
-          { label: 'Proses', value: summary.proses, tone: 'text-primary' },
-          { label: 'Verifikasi', value: summary.waitingVerification, tone: 'text-primary' },
-          { label: 'Selesai', value: summary.selesai, tone: 'text-status-done' },
-          { label: 'Overdue', value: summary.overdue, tone: summary.overdue > 0 ? 'text-status-cancel' : 'text-ink' },
-          { label: 'Batal', value: summary.batal, tone: 'text-ink-muted' },
-        ].map((item) => (
-          <div key={item.label} className="bg-white border border-border rounded-[6px] px-3 py-2.5">
-            <div className="text-[12px] text-ink-muted">{item.label}</div>
-            <div className={`text-[20px] font-semibold tabular-nums mt-0.5 ${item.tone}`}>
-              {item.value}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Progress per Installer Table */}
-      <div className="bg-white border border-border rounded-[6px] overflow-hidden">
-        <div className="px-4 py-2.5 border-b border-border flex items-center justify-between text-[12px] text-ink-secondary">
-          <span className="font-semibold text-ink">Progress per Installer</span>
-          <span className="tabular-nums">{progressRows.length} installer</span>
+      {truncatedNotice && (
+        <div className="px-4 py-2.5 bg-status-pending-bg border border-status-pending-border rounded-[12px] text-[12.5px] text-status-pending">
+          {truncatedNotice}
         </div>
+      )}
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-[13px]">
-            <thead className="bg-secondary border-b border-border text-[12px] text-ink-secondary">
-              <tr>
-                <th className="py-2.5 px-3 font-medium">Installer</th>
-                <th className="py-2.5 px-3 font-medium text-right">Beban / Kuota</th>
-                <th className="py-2.5 px-3 font-medium text-right">Menunggu</th>
-                <th className="py-2.5 px-3 font-medium text-right">Proses</th>
-                <th className="py-2.5 px-3 font-medium text-right">Verifikasi</th>
-                <th className="py-2.5 px-3 font-medium text-right">Selesai</th>
-                <th className="py-2.5 px-3 font-medium text-right">Overdue</th>
-                <th className="py-2.5 px-3 font-medium text-right">Batal</th>
-                <th className="py-2.5 px-3 font-medium min-w-[140px]">Penyelesaian</th>
-                <th className="py-2.5 px-3 font-medium text-right">WhatsApp</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {loading ? (
-                <tr>
-                  <td colSpan={10} className="py-10 px-4 text-center text-ink-muted">
-                    Menghitung progres per installer...
-                  </td>
-                </tr>
-              ) : progressRows.length === 0 ? (
-                <tr>
-                  <td colSpan={10} className="py-10 px-4 text-center text-ink-muted">
-                    Belum ada data installer untuk filter ini.
-                  </td>
-                </tr>
-              ) : (
-                progressRows.map((row) => {
-                  const denom = Math.max(0, row.totalWo - row.batal);
-                  const pct = denom > 0 ? Math.round((row.selesai / denom) * 100) : 0;
-                  const waMessage = buildTaskListWhatsAppMessage({
-                    installer: row.installer,
-                    workOrders: row.workOrders,
-                    targetDate: dateTo || getTodayIsoWIB(),
-                    templates: waTemplates,
-                  });
-                  const waUrl = buildWhatsAppUrl(row.installer.phone, waMessage);
+      {/* Clickable KPI Strip */}
+      <MonitoringSummaryStrip
+        summary={summary}
+        activeStatus={filters.status}
+        activeTab={activeTab}
+        onSelectStatus={handleSelectStatusFromKpi}
+      />
 
-                  return (
-                    <tr
-                      key={row.installer.id}
-                      onClick={() => setDetailRow(row)}
-                      className="hover:bg-hover cursor-pointer"
-                    >
-                      <td className="py-2.5 px-3">
-                        <div className="font-medium text-ink">
-                          {row.installer.fullName || row.installer.email || row.installer.id}
-                        </div>
-                        <div className="text-[12px] text-ink-muted">
-                          {row.installer.contractorName || '—'}
-                          {row.activeLeave && (
-                            <span className="ml-1.5 text-status-pending font-medium">
-                              · Cuti ({row.activeLeave.kind})
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="py-2.5 px-3 text-right tabular-nums text-[12px] whitespace-nowrap">
-                        <div className="font-medium text-ink">
-                          {row.loadToday} / {row.effectiveQuota}
-                        </div>
-                        <div className={row.remainingQuota <= 0 ? 'text-status-cancel' : 'text-status-done'}>
-                          Sisa {Math.max(0, row.remainingQuota)}
-                        </div>
-                      </td>
-                      <td className="py-2.5 px-3 text-right tabular-nums text-ink-secondary">
-                        {row.menunggu}
-                      </td>
-                      <td className="py-2.5 px-3 text-right tabular-nums text-primary">
-                        {row.proses}
-                      </td>
-                      <td className="py-2.5 px-3 text-right tabular-nums text-primary">
-                        {row.waitingVerification}
-                      </td>
-                      <td className="py-2.5 px-3 text-right tabular-nums font-medium text-status-done">
-                        {row.selesai}
-                      </td>
-                      <td className="py-2.5 px-3 text-right tabular-nums text-status-cancel">
-                        {row.overdue}
-                      </td>
-                      <td className="py-2.5 px-3 text-right tabular-nums text-ink-muted">
-                        {row.batal}
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <div className="flex items-center gap-2">
-                          <div className="flex-1 h-2 bg-border rounded-[2px] overflow-hidden">
-                            <div
-                              className="h-full bg-status-done"
-                              style={{ width: `${pct}%` }}
-                            />
-                          </div>
-                          <span className="text-[12px] tabular-nums text-ink-secondary w-9 text-right">
-                            {pct}%
-                          </span>
-                        </div>
-                      </td>
-                      <td
-                        className="py-2.5 px-3 text-right whitespace-nowrap"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <a
-                          href={waUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="h-7 px-2.5 border border-status-done-border bg-status-done-bg hover:bg-status-done-bg text-status-done rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1"
-                        >
-                          <MessageCircle className="w-3.5 h-3.5" strokeWidth={1.75} />
-                          <span>Kirim WA</span>
-                        </a>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
+      {/* Active filter hint */}
+      {filters.status !== 'all' && (
+        <div className="flex items-center justify-between gap-2 text-[12px] text-ink-secondary px-1">
+          <span>
+            Menampilkan filter status:{' '}
+            <strong className="text-ink">{filters.status}</strong> ({visibleRows.length} installer)
+          </span>
+          <button
+            type="button"
+            onClick={() => setFilters((prev) => ({ ...prev, status: 'all' }))}
+            className="min-h-[44px] px-2 inline-flex items-center text-primary hover:underline font-medium cursor-pointer"
+          >
+            Tampilkan semua
+          </button>
         </div>
-      </div>
+      )}
 
+      {/* Main Table / Mobile Cards */}
+      <MonitoringInstallerTable
+        tab={activeTab}
+        rows={visibleRows}
+        targetDate={dateTo || todayIso}
+        dateFrom={dateFrom || todayIso}
+        dateTo={dateTo || todayIso}
+        waTemplates={waTemplates}
+        loading={loading}
+        onSelectRow={(row) => setDetailRowId(row.installer.id)}
+        onResetFilters={
+          hasActiveFilters ? () => setFilters(DEFAULT_FILTERS) : undefined
+        }
+      />
+
+      {/* Slide-over Detail Panel with Selfie Lightbox & GPS */}
       <InstallerDetailPanel
         row={detailRow}
-        targetDate={dateTo || getTodayIsoWIB()}
+        targetDate={dateTo || todayIso}
+        dateFrom={dateFrom || todayIso}
         waTemplates={waTemplates}
-        onClose={() => setDetailRow(null)}
+        lastLocation={detailRow?.lastLocation ?? null}
+        isOnline={detailRow?.isOnline ?? false}
+        presenceOnline={detailRow?.presenceOnline ?? false}
+        locationOnline={detailRow?.locationOnline ?? false}
+        attendanceInRange={detailRow?.attendanceInRange}
+        onClose={() => setDetailRowId(null)}
       />
     </div>
   );

@@ -96,6 +96,7 @@ export function InstallerRuntimeProvider({ children }: { children: ReactNode }) 
   const locationSendingRef = useRef(false);
   const checkSeqRef = useRef(0);
   const checkedUserIdRef = useRef<string | null>(null);
+  const gateWorkDateRef = useRef<string>(gateWorkDate);
   const clockInBusyRef = useRef(false);
   const clockOutBusyRef = useRef(false);
 
@@ -146,6 +147,7 @@ export function InstallerRuntimeProvider({ children }: { children: ReactNode }) 
   // Ambil absensi dan cuti approved hari ini (WIB) untuk pengguna aktif
   const refreshAttendance = useCallback(async () => {
     const todayIso = getTodayIsoWIB();
+    gateWorkDateRef.current = todayIso;
     setGateWorkDate(todayIso);
 
     if (!user || !isActiveUser) {
@@ -229,9 +231,44 @@ export function InstallerRuntimeProvider({ children }: { children: ReactNode }) 
     void refreshAttendance();
   }, [isActiveUser, refreshAttendance, user?.id]);
 
+  // Pantau pergantian hari WIB (00.00) saat aplikasi dibiarkan terbuka
+  useEffect(() => {
+    if (!user || !isActiveUser) return;
+
+    const checkDayRollover = () => {
+      const currentTodayIso = getTodayIsoWIB();
+      if (currentTodayIso === gateWorkDateRef.current) return;
+      gateWorkDateRef.current = currentTodayIso;
+      checkedUserIdRef.current = null;
+      setGateWorkDate(currentTodayIso);
+      setAttendance(null);
+      setAttendanceError(null);
+      setTodayApprovedLeave(null);
+      setGateCheckError(null);
+      setExemptAcked(false);
+      setAttendanceChecked(false);
+      void refreshAttendance();
+    };
+
+    const timer = window.setInterval(checkDayRollover, 60_000);
+    const onFocus = () => checkDayRollover();
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') checkDayRollover();
+    };
+
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [isActiveUser, refreshAttendance, user]);
+
   const acknowledgeLeaveExempt = useCallback(() => {
     if (!user || !todayApprovedLeave) return;
     const todayIso = getTodayIsoWIB();
+    gateWorkDateRef.current = todayIso;
     setGateWorkDate(todayIso);
     saveAttendanceExemptAck(user.id, todayIso);
     setExemptAcked(true);

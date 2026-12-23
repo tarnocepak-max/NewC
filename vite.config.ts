@@ -25,6 +25,18 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
+          const mpWasmSrc = path.resolve(__dirname, 'node_modules/@mediapipe/tasks-vision/wasm');
+          const mpWasmDist = path.resolve(distDir, 'mediapipe/wasm');
+          if (fs.existsSync(distDir) && fs.existsSync(mpWasmSrc)) {
+            fs.mkdirSync(mpWasmDist, {recursive: true});
+            for (const file of ['vision_wasm_internal.wasm', 'vision_wasm_module_internal.wasm']) {
+              const from = path.join(mpWasmSrc, file);
+              const to = path.join(mpWasmDist, file);
+              if (fs.existsSync(from) && !fs.existsSync(to)) {
+                fs.copyFileSync(from, to);
+              }
+            }
+          }
         },
       },
     ],

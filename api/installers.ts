@@ -37,12 +37,12 @@ function readPhoneFromRow(row: Record<string, unknown>): string | null {
 
 /**
  * Mengembalikan daftar installer (beserta email auth.users untuk pencocokan Excel assign_wo).
- * Hanya dapat diakses oleh leader (terbatas pada contractor_id di leader_scopes) dan superadmin.
+ * Dapat diakses oleh leader (terbatas pada contractor_id di leader_scopes), dispatch, dan superadmin.
  */
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   if (!requireMethod(req, res, ['GET'])) return;
 
-  const caller = await requireAuth(req, res, ['leader', 'superadmin']);
+  const caller = await requireAuth(req, res, ['leader', 'dispatch', 'superadmin']);
   if (!caller) return;
 
   const admin = getSupabaseAdmin();
@@ -135,7 +135,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       };
     })
     .filter((item) => {
-      if (caller.role === 'superadmin') return true;
+      if (caller.role === 'superadmin' || caller.role === 'dispatch') return true;
       if (leaderScopes.length === 0) return false;
       if (!item.contractorId) return false;
       if (item.area) {

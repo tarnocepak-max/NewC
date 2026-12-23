@@ -305,9 +305,11 @@ export interface AttendanceRecord {
   lat: number | null;
   lng: number | null;
   selfiePath: string | null;
+  accuracyM?: number | null;
   outLat?: number | null;
   outLng?: number | null;
   outSelfiePath?: string | null;
+  outAccuracyM?: number | null;
 }
 
 export type LeaveStatus = 'requested' | 'approved' | 'rejected' | string;

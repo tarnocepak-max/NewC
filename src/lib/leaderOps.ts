@@ -81,8 +81,9 @@ export function isOrderMatchingInstaller(
   order: WorkOrderRow,
   installer: InstallerDirectoryItem,
 ): boolean {
-  if (order.installerId && installer.id && order.installerId === installer.id) {
-    return true;
+  const orderInstallerId = order.installerId?.trim() ?? '';
+  if (orderInstallerId) {
+    return Boolean(installer.id && orderInstallerId.toLowerCase() === installer.id.toLowerCase());
   }
   const orderInstaller = order.installer.trim().toLowerCase();
   if (!orderInstaller) return false;
@@ -381,7 +382,7 @@ export async function fetchInstallersDirectory(
     })
     .filter((item) => {
       if (user?.role !== 'leader') return true;
-      if (allowedContractorIds.size === 0) return true;
+      if (allowedContractorIds.size === 0) return false;
       return Boolean(item.contractorId && allowedContractorIds.has(item.contractorId));
     })
     .sort((a, b) => {

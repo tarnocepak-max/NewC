@@ -22,11 +22,15 @@ BEGIN
     IF auth.uid() = NEW.staff_id THEN
       NEW.in_at := now();
       NEW.work_date := (now() AT TIME ZONE 'Asia/Jakarta')::date;
+      NEW.out_at := NULL;
     END IF;
   ELSIF TG_OP = 'UPDATE' THEN
     IF auth.uid() = OLD.staff_id OR auth.uid() = NEW.staff_id THEN
       NEW.in_at := OLD.in_at;
       NEW.work_date := OLD.work_date;
+      NEW.lat := OLD.lat;
+      NEW.lng := OLD.lng;
+      NEW.selfie_path := OLD.selfie_path;
 
       IF OLD.out_at IS NULL AND NEW.out_at IS NOT NULL THEN
         NEW.out_at := now();
@@ -62,3 +66,14 @@ $$;
 --    - Kolom: staff_id, work_date, in_at, out_at, lat, lng, selfie_path
 --    - Primary key unik: attendance_pkey (staff_id, work_date)
 --    - Kolom out_lat, out_lng, out_selfie_path, accuracy_m belum ada.
+--
+-- 5) Query audit read-only untuk memverifikasi policy bucket 'attendance' di Supabase:
+-- SELECT policyname, cmd, roles, qual, with_check
+-- FROM pg_policies
+-- WHERE schemaname = 'storage'
+--   AND tablename = 'objects'
+--   AND (coalesce(qual, '') ILIKE '%attendance%' OR coalesce(with_check, '') ILIKE '%attendance%');
+--
+-- 6) Catatan tambahan keamanan policy UPDATE public.leaves:
+--    WITH CHECK saat ini hanya memeriksa my_installer(staff_id); pertimbangkan
+--    trigger/check tambahan agar leader tidak dapat mengubah staff_id/kolom pengajuan.

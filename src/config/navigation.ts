@@ -134,9 +134,9 @@ const ALL_MENUS: Record<string, MenuItem> = {
   },
   progress: {
     id: 'progress',
-    label: 'Progress',
+    label: 'Monitoring & Rekap',
     path: '/progress',
-    description: 'Pantauan progres harian pengerjaan tim lapangan.',
+    description: 'Monitoring progres harian, kehadiran, GPS online, dan rekap performa installer.',
     implementedInStage1: true,
   },
   absensi: {
@@ -243,6 +243,7 @@ export const ROLE_MENUS: Record<AppRole, MenuItem[]> = {
     ALL_MENUS.kuota,
     ALL_MENUS.jadwal,
     ALL_MENUS.absensi,
+    ALL_MENUS.progress,
     ALL_MENUS.laporan,
     ALL_MENUS.sla,
     ALL_MENUS.database,
@@ -264,6 +265,7 @@ export const ROLE_MENUS: Record<AppRole, MenuItem[]> = {
     ALL_MENUS.peta,
     ALL_MENUS.jadwal,
     ALL_MENUS.absensi,
+    ALL_MENUS.progress,
     ALL_MENUS.laporan,
     ALL_MENUS.sla,
     ALL_MENUS.database,

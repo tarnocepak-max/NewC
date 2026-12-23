@@ -178,7 +178,10 @@ function MoraJawsWorkspace() {
     ) {
       return <QuotaPage />;
     }
-    if (activeMenu.id === 'progress' && user.role === 'leader') {
+    if (
+      activeMenu.id === 'progress' &&
+      (user.role === 'leader' || user.role === 'superadmin' || user.role === 'dispatch')
+    ) {
       return <ProgressPage />;
     }
     if (activeMenu.id === 'rekap_kontraktor' && user.role === 'leader') {

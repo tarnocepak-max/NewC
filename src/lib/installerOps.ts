@@ -327,9 +327,11 @@ export function mapAttendanceRow(raw: Record<string, unknown>): AttendanceRecord
     lat: numOrNull(raw.lat),
     lng: numOrNull(raw.lng),
     selfiePath: raw.selfie_path ? String(raw.selfie_path) : null,
+    accuracyM: numOrNull(raw.accuracy_m),
     outLat: numOrNull(raw.out_lat),
     outLng: numOrNull(raw.out_lng),
     outSelfiePath: raw.out_selfie_path ? String(raw.out_selfie_path) : null,
+    outAccuracyM: numOrNull(raw.out_accuracy_m),
   };
 }
 
@@ -484,9 +486,18 @@ export async function clockInAttendance(params: {
     if (error.code === '23505' || /duplicate key|attendance_pkey/i.test(error.message)) {
       const recheck = await fetchMyTodayAttendance(params.staffId);
       if (recheck.record?.inAt) {
+        void supabase.storage
+          .from(SCHEMA_MAPPING.storageBuckets.attendance)
+          .remove([selfiePath])
+          .catch(() => undefined);
         return { ok: true, record: recheck.record, error: null, alreadySaved: true };
       }
     }
+    // Bersihkan selfie yang terlanjur terunggah agar tidak menjadi file yatim saat Kirim Ulang
+    void supabase.storage
+      .from(SCHEMA_MAPPING.storageBuckets.attendance)
+      .remove([selfiePath])
+      .catch(() => undefined);
     return { ok: false, record: null, error: `Gagal mencatat absen masuk: ${error.message}` };
   }
 
@@ -616,12 +627,14 @@ export async function clockOutAttendance(
     .select('*')
     .maybeSingle();
 
+  let usedOutFallback = false;
   // Fallback jika tabel attendance belum memiliki kolom out_lat / out_lng / out_selfie_path
   if (
     res.error &&
     Object.keys(extendedPayload).length > 1 &&
     /column .* does not exist|schema cache/i.test(res.error.message)
   ) {
+    usedOutFallback = true;
     res = await supabase
       .from(SCHEMA_MAPPING.attendanceTable)
       .update({ out_at: nowIso })
@@ -632,6 +645,12 @@ export async function clockOutAttendance(
   }
 
   if (res.error) {
+    if (outSelfiePath) {
+      void supabase.storage
+        .from(SCHEMA_MAPPING.storageBuckets.attendance)
+        .remove([outSelfiePath])
+        .catch(() => undefined);
+    }
     return {
       ok: false,
       outAt: null,
@@ -642,13 +661,21 @@ export async function clockOutAttendance(
     };
   }
 
+  if (usedOutFallback && outSelfiePath) {
+    // Kolom out_selfie_path belum tersedia di DB; bersihkan file agar tidak yatim
+    void supabase.storage
+      .from(SCHEMA_MAPPING.storageBuckets.attendance)
+      .remove([outSelfiePath])
+      .catch(() => undefined);
+  }
+
   const saved = res.data ? mapAttendanceRow(res.data as Record<string, unknown>) : null;
   return {
     ok: true,
     outAt: saved?.outAt ?? nowIso,
-    outLat: saved?.outLat ?? outLat,
-    outLng: saved?.outLng ?? outLng,
-    outSelfiePath: saved?.outSelfiePath ?? outSelfiePath,
+    outLat: usedOutFallback ? null : (saved?.outLat ?? outLat),
+    outLng: usedOutFallback ? null : (saved?.outLng ?? outLng),
+    outSelfiePath: usedOutFallback ? null : (saved?.outSelfiePath ?? outSelfiePath),
     error: null,
     alreadySaved: false,
   };

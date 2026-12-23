@@ -46,7 +46,7 @@ export function isLeaderAllowedContractor(
 ): boolean {
   if (!user || user.role !== 'leader') return true;
   const scopes = user.leaderScopes ?? [];
-  if (scopes.length === 0) return true;
+  if (scopes.length === 0) return false;
   const targetId = (contractorId ?? '').trim().toLowerCase();
   const targetName = normalizeContractorName(contractorName);
   return scopes.some((scope) => {

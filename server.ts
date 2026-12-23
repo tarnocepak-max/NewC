@@ -54,6 +54,14 @@ async function startServer(): Promise<void> {
     });
   });
 
+  // Pastikan file WebAssembly selalu dikirim dengan MIME type yang benar
+  app.use((req: Request, res: Response, next) => {
+    if (req.path.endsWith('.wasm')) {
+      res.setHeader('Content-Type', 'application/wasm');
+    }
+    next();
+  });
+
   const isProd = process.env.NODE_ENV === 'production';
 
   if (!isProd) {
@@ -62,11 +70,31 @@ async function startServer(): Promise<void> {
       server: { middlewareMode: true },
       appType: 'spa',
     });
+    app.use('/mediapipe', (req: Request, res: Response, next) => {
+      const publicAsset = path.resolve(__dirname, 'public', 'mediapipe', req.path.replace(/^\/+/, ''));
+      if (!fs.existsSync(publicAsset)) {
+        res.status(404).end();
+        return;
+      }
+      next();
+    });
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir));
-    app.get('*', (_req: Request, res: Response) => {
+    app.use(
+      express.static(distDir, {
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith('.wasm')) {
+            res.setHeader('Content-Type', 'application/wasm');
+          }
+        },
+      }),
+    );
+    app.get('*', (req: Request, res: Response) => {
+      if (req.path.startsWith('/mediapipe/')) {
+        res.status(404).end();
+        return;
+      }
       const indexFile = path.resolve(distDir, 'index.html');
       if (fs.existsSync(indexFile)) {
         res.sendFile(indexFile);

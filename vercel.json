@@ -1,6 +1,14 @@
 {
+  "headers": [
+    {
+      "source": "/mediapipe/wasm/(.*)\\.wasm",
+      "headers": [
+        { "key": "Content-Type", "value": "application/wasm" }
+      ]
+    }
+  ],
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/$1" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/((?!mediapipe/).*)", "destination": "/index.html" }
   ]
 }
