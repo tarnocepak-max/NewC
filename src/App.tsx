@@ -5,6 +5,7 @@ import { InstallerRuntimeProvider } from './context/InstallerRuntimeContext';
 import { PresenceProvider } from './context/PresenceContext';
 import { findMenuByPath } from './config/navigation';
 import { AppShell } from './components/AppShell';
+import { AttendanceGate } from './components/AttendanceGate';
 import { LoginPage } from './pages/LoginPage';
 import { SetPasswordPage } from './pages/SetPasswordPage';
 import { PendingActivationPage } from './pages/PendingActivationPage';
@@ -268,9 +269,11 @@ function MoraJawsWorkspace() {
     <SettingsProvider>
       <PresenceProvider>
         <InstallerRuntimeProvider>
-          <AppShell activeMenu={activeMenu} onNavigate={navigate} onOpenWoChat={openWoChat}>
-            {renderContent()}
-          </AppShell>
+          <AttendanceGate>
+            <AppShell activeMenu={activeMenu} onNavigate={navigate} onOpenWoChat={openWoChat}>
+              {renderContent()}
+            </AppShell>
+          </AttendanceGate>
         </InstallerRuntimeProvider>
       </PresenceProvider>
     </SettingsProvider>

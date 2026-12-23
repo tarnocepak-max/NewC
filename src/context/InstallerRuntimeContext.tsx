@@ -11,15 +11,20 @@ import {
 import { useAuth } from './AuthContext';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { getHighAccuracyPosition } from '../lib/geo';
+import { getTodayIsoWIB } from '../lib/date';
+import { hasAttendanceExemptAck, saveAttendanceExemptAck } from '../lib/attendanceGate';
 import {
   clockInAttendance,
   clockOutAttendance,
+  fetchMyTodayApprovedLeave,
   fetchMyTodayAttendance,
   insertInstallerLocation,
   retrySyncNow,
   subscribeSyncQueue,
 } from '../lib/installerOps';
-import type { AttendanceRecord, GeoFix, SyncQueueSnapshot } from '../types/app';
+import type { AttendanceRecord, GeoFix, LeaveRecord, SyncQueueSnapshot } from '../types/app';
+
+export type AttendanceGateStatus = 'checking' | 'error' | 'exempt' | 'required' | 'passed';
 
 const LOCATION_INTERVAL_MS = 120_000; // 2 menit
 const AUTO_SYNC_INTERVAL_MS = 45_000;
@@ -28,6 +33,11 @@ interface InstallerRuntimeValue {
   attendance: AttendanceRecord | null;
   attendanceLoading: boolean;
   attendanceError: string | null;
+  attendanceChecked: boolean;
+  gateWorkDate: string;
+  todayApprovedLeave: LeaveRecord | null;
+  gateCheckError: string | null;
+  gateStatus: AttendanceGateStatus;
   isClockedIn: boolean;
   isClockedOut: boolean;
   isOnline: boolean;
@@ -36,6 +46,7 @@ interface InstallerRuntimeValue {
   syncSnapshot: SyncQueueSnapshot;
   pendingCount: number;
   refreshAttendance: () => Promise<void>;
+  acknowledgeLeaveExempt: () => void;
   clockIn: (selfieBlob: Blob, fix: GeoFix) => Promise<{ ok: boolean; error: string | null }>;
   clockOut: (selfieBlob: Blob, fix: GeoFix) => Promise<{ ok: boolean; error: string | null }>;
   triggerSync: () => Promise<void>;
@@ -61,6 +72,11 @@ export function InstallerRuntimeProvider({ children }: { children: ReactNode }) 
   const [attendance, setAttendance] = useState<AttendanceRecord | null>(null);
   const [attendanceLoading, setAttendanceLoading] = useState(false);
   const [attendanceError, setAttendanceError] = useState<string | null>(null);
+  const [attendanceChecked, setAttendanceChecked] = useState(false);
+  const [gateWorkDate, setGateWorkDate] = useState<string>(() => getTodayIsoWIB());
+  const [todayApprovedLeave, setTodayApprovedLeave] = useState<LeaveRecord | null>(null);
+  const [gateCheckError, setGateCheckError] = useState<string | null>(null);
+  const [exemptAcked, setExemptAcked] = useState(false);
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true,
   );
@@ -72,6 +88,8 @@ export function InstallerRuntimeProvider({ children }: { children: ReactNode }) 
   const [syncSnapshot, setSyncSnapshot] = useState<SyncQueueSnapshot>(EMPTY_SYNC);
 
   const locationSendingRef = useRef(false);
+  const checkSeqRef = useRef(0);
+  const checkedUserIdRef = useRef<string | null>(null);
 
   // Monitor status online/offline dan visibility tab
   useEffect(() => {
@@ -117,33 +135,123 @@ export function InstallerRuntimeProvider({ children }: { children: ReactNode }) 
     return () => window.clearInterval(timer);
   }, [isActiveInstaller, isOnline, pendingCount]);
 
-  // Ambil absensi hari ini (WIB) untuk pengguna aktif
+  // Ambil absensi dan cuti approved hari ini (WIB) untuk pengguna aktif
   const refreshAttendance = useCallback(async () => {
+    const todayIso = getTodayIsoWIB();
+    setGateWorkDate(todayIso);
+
     if (!user || !isActiveUser) {
+      checkSeqRef.current += 1;
+      checkedUserIdRef.current = null;
       setAttendance(null);
       setAttendanceError(null);
+      setTodayApprovedLeave(null);
+      setGateCheckError(null);
+      setExemptAcked(false);
+      setAttendanceChecked(true);
+      setAttendanceLoading(false);
       return;
     }
+
+    const seq = ++checkSeqRef.current;
     setAttendanceLoading(true);
-    const res = await fetchMyTodayAttendance(user.id);
-    setAttendance(res.record);
-    setAttendanceError(res.error);
-    setAttendanceLoading(false);
+    setGateCheckError(null);
+
+    try {
+      const [attRes, leaveRes] = await Promise.all([
+        fetchMyTodayAttendance(user.id),
+        fetchMyTodayApprovedLeave(user.id, todayIso),
+      ]);
+
+      if (seq !== checkSeqRef.current) return;
+
+      const combinedError = attRes.error || leaveRes.error;
+      if (combinedError) {
+        setAttendance(attRes.error ? null : attRes.record);
+        setTodayApprovedLeave(leaveRes.error ? null : leaveRes.leave);
+        setAttendanceError(attRes.error);
+        setGateCheckError(combinedError);
+        setExemptAcked(false);
+      } else {
+        setAttendance(attRes.record);
+        setAttendanceError(null);
+        setTodayApprovedLeave(leaveRes.leave);
+        setGateCheckError(null);
+        // Status cuti tetap selalu dicek ulang ke server; kunci sessionStorage hanya melewati kartu jika masih approved
+        setExemptAcked(leaveRes.leave ? hasAttendanceExemptAck(user.id, todayIso) : false);
+      }
+    } catch (err) {
+      if (seq !== checkSeqRef.current) return;
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Gagal memeriksa status absensi dan cuti. Periksa koneksi jaringan Anda.';
+      setAttendanceError(msg);
+      setGateCheckError(msg);
+      setExemptAcked(false);
+    } finally {
+      if (seq === checkSeqRef.current) {
+        checkedUserIdRef.current = user.id;
+        setAttendanceChecked(true);
+        setAttendanceLoading(false);
+      }
+    }
   }, [isActiveUser, user]);
 
   useEffect(() => {
     if (!user || !isActiveUser) {
+      checkSeqRef.current += 1;
+      checkedUserIdRef.current = null;
       setAttendance(null);
       setAttendanceError(null);
+      setTodayApprovedLeave(null);
+      setGateCheckError(null);
+      setExemptAcked(false);
+      setAttendanceChecked(!isActiveUser);
+      setAttendanceLoading(false);
       setLastLocationSentAt(null);
       setLastLocationError(null);
       return;
     }
+    if (checkedUserIdRef.current === user.id) {
+      return;
+    }
+    setAttendanceChecked(false);
+    setExemptAcked(false);
     void refreshAttendance();
-  }, [isActiveUser, refreshAttendance, user]);
+  }, [isActiveUser, refreshAttendance, user?.id]);
+
+  const acknowledgeLeaveExempt = useCallback(() => {
+    if (!user || !todayApprovedLeave) return;
+    const todayIso = getTodayIsoWIB();
+    setGateWorkDate(todayIso);
+    saveAttendanceExemptAck(user.id, todayIso);
+    setExemptAcked(true);
+  }, [todayApprovedLeave, user]);
 
   const isClockedIn = Boolean(attendance && !attendance.outAt);
   const isClockedOut = Boolean(attendance && attendance.outAt);
+
+  const gateStatus: AttendanceGateStatus = useMemo(() => {
+    if (!isActiveUser) return 'passed';
+    if (!attendanceChecked || (attendanceLoading && !gateCheckError && !attendance?.inAt)) {
+      return 'checking';
+    }
+    if (gateCheckError) return 'error';
+    if (attendance?.inAt) return 'passed';
+    if (todayApprovedLeave) {
+      return exemptAcked ? 'passed' : 'exempt';
+    }
+    return 'required';
+  }, [
+    attendance?.inAt,
+    attendanceChecked,
+    attendanceLoading,
+    exemptAcked,
+    gateCheckError,
+    isActiveUser,
+    todayApprovedLeave,
+  ]);
 
   // Kirim posisi ke installer_locations tiap 2 menit hanya saat:
   // (1) user installer aktif, (2) baris attendance ada & out_at null, (3) tab aplikasi terbuka
@@ -202,6 +310,8 @@ export function InstallerRuntimeProvider({ children }: { children: ReactNode }) 
       if (res.ok && res.record) {
         setAttendance(res.record);
         setAttendanceError(null);
+        setGateCheckError(null);
+        setAttendanceChecked(true);
       }
       return { ok: res.ok, error: res.error };
     },
@@ -242,6 +352,11 @@ export function InstallerRuntimeProvider({ children }: { children: ReactNode }) 
       attendance,
       attendanceLoading,
       attendanceError,
+      attendanceChecked,
+      gateWorkDate,
+      todayApprovedLeave,
+      gateCheckError,
+      gateStatus,
       isClockedIn,
       isClockedOut,
       isOnline,
@@ -250,6 +365,7 @@ export function InstallerRuntimeProvider({ children }: { children: ReactNode }) 
       syncSnapshot,
       pendingCount,
       refreshAttendance,
+      acknowledgeLeaveExempt,
       clockIn,
       clockOut,
       triggerSync,
@@ -258,6 +374,11 @@ export function InstallerRuntimeProvider({ children }: { children: ReactNode }) 
       attendance,
       attendanceLoading,
       attendanceError,
+      attendanceChecked,
+      gateWorkDate,
+      todayApprovedLeave,
+      gateCheckError,
+      gateStatus,
       isClockedIn,
       isClockedOut,
       isOnline,
@@ -266,6 +387,7 @@ export function InstallerRuntimeProvider({ children }: { children: ReactNode }) 
       syncSnapshot,
       pendingCount,
       refreshAttendance,
+      acknowledgeLeaveExempt,
       clockIn,
       clockOut,
       triggerSync,

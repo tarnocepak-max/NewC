@@ -12,6 +12,7 @@ import type { Session } from '@supabase/supabase-js';
 import type { AppRole, LeaderScopeRecord, UserProfile } from '../types/app';
 import { getSupabaseClient, isSupabaseConfigured } from '../lib/supabase';
 import { SCHEMA_MAPPING } from '../lib/schema';
+import { clearAllAttendanceExemptAcks } from '../lib/attendanceGate';
 
 const VALID_ROLES = new Set<AppRole>(['superadmin', 'dispatch', 'leader', 'installer']);
 
@@ -74,6 +75,7 @@ async function resolveProfileFromSupabase(
         if (errPayload.code === 'FORCE_LOGOUT') {
           const client = getSupabaseClient();
           await client?.auth.signOut({ scope: 'local' }).catch(() => undefined);
+          clearAllAttendanceExemptAcks();
           return {
             profile: null,
             error: errPayload.error || 'Sesi Anda telah diakhiri oleh superadmin.',
@@ -342,6 +344,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
       if (event === 'SIGNED_OUT' || !session?.user) {
+        clearAllAttendanceExemptAcks();
         setUser(null);
         setAccessToken(null);
         setAuthError(null);
@@ -511,6 +514,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     if (isPreviewMode) {
+      clearAllAttendanceExemptAcks();
       setIsPreviewMode(false);
       setUser(null);
       setAccessToken(null);
@@ -533,6 +537,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       await supabase.auth.signOut();
     }
+    clearAllAttendanceExemptAcks();
     setUser(null);
     setAccessToken(null);
     setAuthError(null);
@@ -560,6 +565,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) {
       return { ok: false, error: error.message };
     }
+    clearAllAttendanceExemptAcks();
     setUser(null);
     setAccessToken(null);
     setAuthError(null);

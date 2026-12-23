@@ -22,6 +22,7 @@ import type {
   EvidenceRecord,
   EvidenceSlot,
   GeoFix,
+  LeaveRecord,
   QueuedReportItem,
   QueuedUploadItem,
   ReportResultType,
@@ -356,6 +357,51 @@ export async function fetchMyTodayAttendance(
   if (!data) return { record: null, error: null };
   return {
     record: mapAttendanceRow(data as Record<string, unknown>),
+    error: null,
+  };
+}
+
+export async function fetchMyTodayApprovedLeave(
+  staffId: string,
+  dateIso: string = getTodayIsoWIB(),
+): Promise<{ leave: LeaveRecord | null; error: string | null }> {
+  if (!isSupabaseConfigured || !staffId) {
+    return { leave: null, error: isSupabaseConfigured ? null : 'Supabase belum dikonfigurasi.' };
+  }
+  const supabase = getSupabaseClient();
+  if (!supabase) return { leave: null, error: 'Klien Supabase belum siap.' };
+
+  const { data, error } = await supabase
+    .from(SCHEMA_MAPPING.leavesTable)
+    .select('id, staff_id, date_from, date_to, kind, note, status, decided_by')
+    .eq('staff_id', staffId)
+    .lte('date_from', dateIso)
+    .gte('date_to', dateIso)
+    .order('date_from', { ascending: false });
+
+  if (error) {
+    return { leave: null, error: error.message };
+  }
+
+  const rows = (data ?? []) as Array<Record<string, unknown>>;
+  const approvedRow = rows.find(
+    (raw) => String(raw.status ?? '').trim().toLowerCase() === 'approved',
+  );
+  if (!approvedRow) {
+    return { leave: null, error: null };
+  }
+
+  return {
+    leave: {
+      id: String(approvedRow.id ?? ''),
+      staffId: String(approvedRow.staff_id ?? ''),
+      dateFrom: extractIsoDateWIB(approvedRow.date_from ? String(approvedRow.date_from) : ''),
+      dateTo: extractIsoDateWIB(approvedRow.date_to ? String(approvedRow.date_to) : ''),
+      kind: approvedRow.kind ? String(approvedRow.kind) : 'Cuti',
+      note: approvedRow.note ? String(approvedRow.note) : '',
+      status: approvedRow.status ? String(approvedRow.status) : 'approved',
+      decidedBy: approvedRow.decided_by ? String(approvedRow.decided_by) : null,
+    },
     error: null,
   };
 }
