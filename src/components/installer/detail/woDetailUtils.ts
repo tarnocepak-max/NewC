@@ -1,0 +1,163 @@
+import { isWoCancelled, isWoCompleted, isWoWaitingVerification } from '../../../lib/leaderOps';
+import { isRevisionWorkOrder } from '../../../lib/installerOps';
+import type { WorkOrderRow } from '../../../types/app';
+
+export async function copyTextSafe(text: string): Promise<boolean> {
+  if (!text) return false;
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fall through to execCommand fallback
+    }
+  }
+  if (typeof document === 'undefined') return false;
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', 'true');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    textarea.style.pointerEvents = 'none';
+    document.body.appendChild(textarea);
+    textarea.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+export function buildQuickCopyPayload(order: WorkOrderRow, fullAddress: string): string {
+  const lines: string[] = [];
+  if (order.ticketCode) lines.push(`WO Number: ${order.ticketCode}`);
+  if (order.customerName) lines.push(`Customer Name: ${order.customerName}`);
+  if (order.customerId) lines.push(`ID Customer: ${order.customerId}`);
+  if (fullAddress) lines.push(`Alamat: ${fullAddress}`);
+  return lines.join('\n');
+}
+
+export function getInitials(name: string): string {
+  const parts = name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length === 0) return 'TK';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+export function formatClockTimer(startIso: string | null | undefined, nowMs: number): string {
+  if (!startIso) return '00:00:00';
+  const startMs = new Date(startIso).getTime();
+  if (!Number.isFinite(startMs)) return '00:00:00';
+  const diffSec = Math.max(0, Math.floor((nowMs - startMs) / 1000));
+  const hours = Math.floor(diffSec / 3600);
+  const mins = Math.floor((diffSec % 3600) / 60);
+  const secs = diffSec % 60;
+  return [hours, mins, secs].map((n) => String(n).padStart(2, '0')).join(':');
+}
+
+export function isWorkOrderLocked(order: WorkOrderRow): boolean {
+  return (
+    isWoCompleted(order.status) ||
+    isWoCancelled(order.status) ||
+    isWoWaitingVerification(order.status)
+  );
+}
+
+export function getWoStatusMeta(order: WorkOrderRow): {
+  label: string;
+  className: string;
+  locked: boolean;
+  revision: boolean;
+} {
+  const revision = isRevisionWorkOrder(order);
+  const locked = isWorkOrderLocked(order);
+  const rawLabel = (order.status || 'Menunggu').trim();
+
+  if (isWoCompleted(order.status)) {
+    return {
+      label: rawLabel,
+      className: 'bg-[#EEFBF3] text-[#15803D] border-[#B8E7C9]',
+      locked,
+      revision,
+    };
+  }
+  if (isWoCancelled(order.status)) {
+    return {
+      label: rawLabel,
+      className: 'bg-[#FEF2F2] text-[#BA1A1A] border-[#F5C2C2]',
+      locked,
+      revision,
+    };
+  }
+  if (isWoWaitingVerification(order.status)) {
+    return {
+      label: rawLabel,
+      className: 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]',
+      locked,
+      revision,
+    };
+  }
+  if (revision) {
+    return {
+      label: rawLabel,
+      className: 'bg-[#FEF2F2] text-[#BA1A1A] border-[#F5C2C2]',
+      locked,
+      revision,
+    };
+  }
+  const low = rawLabel.toLowerCase();
+  if (low.includes('proses') || low.includes('progress') || low.includes('jalan')) {
+    return {
+      label: rawLabel,
+      className: 'bg-[#EEDBFF] text-[#35105E] border-[#D4C2F8]',
+      locked,
+      revision,
+    };
+  }
+  return {
+    label: rawLabel,
+    className: 'bg-[#FFF8EB] text-[#B45309] border-[#F5D8A8]',
+    locked,
+    revision,
+  };
+}
+
+export type UnsuccessResultType = 'pending' | 'reschedule' | 'cancel';
+
+export function getUnsuccessResults(hasCheckin: boolean): UnsuccessResultType[] {
+  return hasCheckin ? ['pending', 'reschedule', 'cancel'] : ['reschedule', 'cancel'];
+}
+
+export function validateReportSubmission(params: {
+  result: '' | 'done' | 'pending' | 'reschedule' | 'cancel';
+  hasCheckin: boolean;
+  hasFatPole: boolean;
+  hasFatAttenuation: boolean;
+  rescheduleDate: string;
+  note: string;
+}): string[] {
+  const errs: string[] = [];
+  if (!params.result) {
+    return ['Pilih hasil laporan (Complete / Pending / Reschedule / Cancel).'];
+  }
+  if (params.result === 'done') {
+    if (!params.hasCheckin) errs.push('Check-in (foto rumah)');
+    if (!params.hasFatPole) errs.push('FAT Pole');
+    if (!params.hasFatAttenuation) errs.push('Redaman FAT');
+  } else if (params.result === 'pending' && !params.hasCheckin) {
+    errs.push('Hasil Pending wajib melakukan Check-in (foto rumah).');
+  }
+  if (params.result === 'reschedule' && !params.rescheduleDate.trim()) {
+    errs.push('Tanggal jadwal ulang wajib diisi untuk hasil Reschedule.');
+  }
+  if (!params.note.trim()) {
+    errs.push('Catatan laporan wajib diisi.');
+  }
+  return errs;
+}
+

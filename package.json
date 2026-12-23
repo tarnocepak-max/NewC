@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx tests/chat-messages-security.test.ts"
+    "test": "tsx tests/chat-messages-security.test.ts && tsx tests/chat-messages-attachments.test.ts && tsx tests/chat-messages-categories.test.ts && tsx tests/message-reads.test.ts && tsx tests/chat-stage3-logic.test.ts && tsx tests/chat-stage4-camera.test.ts && tsx tests/installer-upload-retry.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

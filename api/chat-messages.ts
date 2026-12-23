@@ -6,73 +6,27 @@ import {
   sendJson,
   type ApiRequest,
   type ApiResponse,
-  type AuthenticatedCaller,
 } from './_lib/authGuard.js';
+import {
+  validateAndVerifyChatAttachments,
+  type VerifiedChatAttachment,
+} from './_lib/chatAttachmentValidation.js';
+import {
+  MAX_MESSAGE_LENGTH,
+  MESSAGES_TABLE,
+  UNKNOWN_SENDER_LABEL,
+  isCallerAssignedToWorkOrder,
+  isMissingColumnError,
+  isMissingTableError,
+  isValidUuid,
+  normalizeAttachmentsOutput,
+  pickNullableStr,
+  pickStr,
+  validateChatMessageRequest,
+} from './_lib/chatMessageHelpers.js';
+import { normalizeChatCategory } from '../src/lib/chatCategories.js';
 
-export const MESSAGES_TABLE = 'messages';
-export const MAX_MESSAGE_LENGTH = 4000;
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const UNKNOWN_SENDER_LABEL = 'Pengguna tidak dikenal';
-
-function isMissingTableError(error: { code?: string; message?: string } | null | undefined): boolean {
-  if (!error) return false;
-  const code = (error.code ?? '').toUpperCase();
-  const msg = (error.message ?? '').toLowerCase();
-  if (code === '42P01' || code === 'PGRST205') return true;
-  if (code === '42703' || code === 'PGRST204') return false;
-  return (
-    msg.includes('could not find the table') ||
-    (msg.includes('relation') && msg.includes('does not exist') && !msg.includes('column'))
-  );
-}
-
-function isMissingColumnError(
-  error: { code?: string; message?: string } | null | undefined,
-  columnName: string,
-): boolean {
-  if (!error) return false;
-  const code = (error.code ?? '').toUpperCase();
-  const msg = (error.message ?? '').toLowerCase();
-  const col = columnName.toLowerCase();
-  if (code === '42703' || code === 'PGRST204') {
-    return msg.includes(col);
-  }
-  return msg.includes(`column`) && msg.includes(col) && (msg.includes('does not exist') || msg.includes('could not find'));
-}
-
-function pickStr(raw: Record<string, unknown>, keys: string[]): string {
-  for (const key of keys) {
-    const val = raw[key];
-    if (val !== null && val !== undefined && String(val).trim() !== '') {
-      return String(val).trim();
-    }
-  }
-  return '';
-}
-
-function pickNullableStr(raw: Record<string, unknown>, keys: string[]): string | null {
-  const val = pickStr(raw, keys);
-  return val || null;
-}
-
-export function isValidUuid(value: string): boolean {
-  return UUID_RE.test(value);
-}
-
-export function isCallerAssignedToWorkOrder(
-  caller: Pick<AuthenticatedCaller, 'userId'>,
-  woRow: Record<string, unknown>,
-): boolean {
-  if (!isValidUuid(caller.userId)) return false;
-
-  const rawInstallerId = woRow.installer_id;
-  if (typeof rawInstallerId !== 'string') return false;
-
-  const installerId = rawInstallerId.trim();
-  if (!installerId || !isValidUuid(installerId)) return false;
-
-  return installerId.toLowerCase() === caller.userId.toLowerCase();
-}
+export { MAX_MESSAGE_LENGTH, MESSAGES_TABLE, isCallerAssignedToWorkOrder, isValidUuid };
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   if (!requireMethod(req, res, ['POST'])) return;
@@ -80,7 +34,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   const caller = await requireAuth(req, res, ['superadmin', 'dispatch', 'leader', 'installer']);
   if (!caller) return;
 
-  // Enforce Leader read-only policy on the server
+  // Peran Leader hanya baca (mode pantau) — ditolak di sisi server.
   if (caller.role === 'leader') {
     sendJson(res, 403, {
       error: 'Peran Leader hanya memiliki akses baca (mode pantau) dan tidak dapat mengirim pesan LiveChat.',
@@ -90,42 +44,16 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   }
 
   const payloadBody = await readJsonBody(req);
-  const rawWoId = typeof payloadBody.woId === 'string' ? payloadBody.woId.trim() : '';
-  const rawMessageValue = payloadBody.body;
-
-  if (!rawWoId || !isValidUuid(rawWoId)) {
-    sendJson(res, 400, {
-      error: 'ID Work Order tidak valid (harus berupa UUID).',
-      code: 'INVALID_WO_ID',
+  const validation = validateChatMessageRequest(payloadBody, caller.role);
+  if (!validation.ok) {
+    sendJson(res, validation.status, {
+      error: validation.error,
+      code: validation.code,
     });
     return;
   }
 
-  if (typeof rawMessageValue !== 'string') {
-    sendJson(res, 400, {
-      error: 'Format pesan tidak valid.',
-      code: 'INVALID_MESSAGE_BODY',
-    });
-    return;
-  }
-
-  const rawMessage = rawMessageValue.trim();
-  if (!rawMessage) {
-    sendJson(res, 400, {
-      error: 'Pesan tidak boleh kosong.',
-      code: 'EMPTY_MESSAGE',
-    });
-    return;
-  }
-
-  if (rawMessage.length > MAX_MESSAGE_LENGTH) {
-    sendJson(res, 400, {
-      error: `Pesan melebihi batas maksimal ${MAX_MESSAGE_LENGTH} karakter.`,
-      code: 'MESSAGE_TOO_LONG',
-    });
-    return;
-  }
-
+  const { woId: rawWoId, body: rawMessage, rawAttachments, category } = validation;
   const admin = getSupabaseAdmin();
   const schema = getServerSchemaConfig();
 
@@ -185,25 +113,72 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     return;
   }
 
-  // Kontrak INSERT tunggal sesuai kolom aktual public.messages (id, wo_id, sender_id, body, created_at).
-  // sender_id selalu berasal dari hasil verifikasi JWT server; payload frontend diabaikan.
-  const insertPayload = {
+  // Validasi lampiran foto di bucket chat-attachments
+  let verifiedAttachments: VerifiedChatAttachment[] = [];
+  if (rawAttachments.length > 0) {
+    const check = await validateAndVerifyChatAttachments({
+      admin,
+      rawAttachments,
+      woId: rawWoId,
+      userId: caller.userId,
+    });
+    if (!check.ok) {
+      sendJson(res, check.status, {
+        error: check.error,
+        code: check.code,
+      });
+      return;
+    }
+    verifiedAttachments = check.attachments;
+  }
+
+  const hasAttachments = verifiedAttachments.length > 0;
+  const hasCategory = category !== null;
+
+  const insertPayload: Record<string, unknown> = {
     wo_id: rawWoId,
     sender_id: caller.userId,
     body: rawMessage,
   };
+  const selectColList = ['id', 'wo_id', 'sender_id', 'body'];
+
+  if (hasAttachments) {
+    insertPayload.attachments = verifiedAttachments;
+    selectColList.push('attachments');
+  }
+  if (hasCategory) {
+    insertPayload.category = category;
+    selectColList.push('category');
+  }
+  selectColList.push('created_at');
 
   const insertRes = await admin
     .from(MESSAGES_TABLE)
     .insert(insertPayload)
-    .select('id, wo_id, sender_id, body, created_at')
+    .select(selectColList.join(', '))
     .single();
 
   if (insertRes.error || !insertRes.data) {
     const missingTable = isMissingTableError(insertRes.error);
-    console.error('[chat-messages] insert failed', {
-      code: insertRes.error?.code ?? 'NO_DATA',
-    });
+    const missingAttachmentsCol = hasAttachments && isMissingColumnError(insertRes.error, 'attachments');
+    const missingCategoryCol = hasCategory && isMissingColumnError(insertRes.error, 'category');
+    console.error('[chat-messages] insert failed', { code: insertRes.error?.code ?? 'NO_DATA' });
+
+    if (missingAttachmentsCol) {
+      sendJson(res, 503, {
+        error: 'Fitur lampiran foto belum aktif karena migrasi database belum dijalankan.',
+        code: 'ATTACHMENTS_SCHEMA_UNAVAILABLE',
+      });
+      return;
+    }
+    if (missingCategoryCol) {
+      sendJson(res, 503, {
+        error: 'Fitur kategori pesan belum aktif karena kolom category belum tersedia.',
+        code: 'CATEGORY_SCHEMA_UNAVAILABLE',
+      });
+      return;
+    }
+
     sendJson(res, missingTable ? 503 : 500, {
       error: missingTable
         ? 'Layanan penyimpanan pesan belum tersedia.'
@@ -213,7 +188,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     return;
   }
 
-  const raw = insertRes.data as Record<string, unknown>;
+  const raw = insertRes.data as unknown as Record<string, unknown>;
   const savedId = pickStr(raw, ['id']);
   if (!savedId) {
     sendJson(res, 500, {
@@ -231,7 +206,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       senderId: pickNullableStr(raw, ['sender_id']) || caller.userId,
       senderName: caller.fullName || UNKNOWN_SENDER_LABEL,
       senderRole: caller.role,
-      body: pickStr(raw, ['body']) || rawMessage,
+      body: typeof raw.body === 'string' ? raw.body.trim() : rawMessage,
+      attachments: hasAttachments ? normalizeAttachmentsOutput(raw.attachments) : [],
+      category: hasCategory ? normalizeChatCategory(raw.category) ?? category : null,
       createdAt: pickNullableStr(raw, ['created_at']) || new Date().toISOString(),
       deliveryState: 'sent',
       readByIds: [],

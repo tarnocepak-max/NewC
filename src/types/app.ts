@@ -639,6 +639,25 @@ export interface ManagedWaTemplate {
 
 export type ChatDeliveryState = 'sending' | 'sent' | 'read' | 'failed';
 
+export interface ChatMessageAttachment {
+  path: string;
+  mimeType: string;
+  sizeBytes: number;
+  fileName: string;
+}
+
+export interface DraftChatAttachment {
+  id: string;
+  file: File;
+  previewUrl: string;
+  mimeType: string;
+  sizeBytes: number;
+  fileName: string;
+  status: 'pending' | 'uploading' | 'uploaded' | 'error';
+  uploadedPath?: string | null;
+  errorMessage?: string | null;
+}
+
 export interface ChatMessageItem {
   id: string;
   clientTempId?: string;
@@ -647,6 +666,8 @@ export interface ChatMessageItem {
   senderName: string;
   senderRole: string;
   body: string;
+  attachments?: ChatMessageAttachment[];
+  category?: string | null;
   createdAt: string | null;
   deliveryState: ChatDeliveryState;
   readByIds: string[];

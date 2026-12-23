@@ -1,16 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Info, MessageSquare, Plus, RefreshCw, Search, X } from 'lucide-react';
+import { MessageSquare, Plus, RefreshCw, Search, X } from 'lucide-react';
 import { LiveChatThread } from '../components/LiveChatThread';
 import { StatusText } from '../components/StatusText';
 import { WoInfoModal } from '../components/WoInfoModal';
 import { useAuth } from '../context/AuthContext';
-import { usePresence } from '../context/PresenceContext';
 import { formatDateTimeWIB } from '../lib/date';
 import {
   fetchConversations,
   isWorkOrderInChatScope,
   subscribeWoChatRealtime,
-  type ChatRealtimeStatus,
 } from '../lib/chatOps';
 import { fetchWorkOrders } from '../lib/workOrders';
 import type { ConversationSummary, WorkOrderRow } from '../types/app';
@@ -32,7 +30,6 @@ function getInitials(label: string): string {
 
 export function LiveChatPage({ initialWoId }: LiveChatPageProps) {
   const { user } = useAuth();
-  const { onlineUserIds } = usePresence();
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [tableMissing, setTableMissing] = useState(false);
@@ -42,8 +39,20 @@ export function LiveChatPage({ initialWoId }: LiveChatPageProps) {
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [selectedWoId, setSelectedWoId] = useState<string | null>(initialWoId ?? null);
   const [mobileShowThread, setMobileShowThread] = useState(Boolean(initialWoId));
-  const [realtimeStatus, setRealtimeStatus] = useState<ChatRealtimeStatus | null>(null);
-  const [threadReloadTick, setThreadReloadTick] = useState(0);
+  const [isDesktopLayout, setIsDesktopLayout] = useState<boolean>(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(min-width: 1024px)').matches
+      : true,
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const handleChange = (e: MediaQueryListEvent) => setIsDesktopLayout(e.matches);
+    setIsDesktopLayout(mq.matches);
+    mq.addEventListener('change', handleChange);
+    return () => mq.removeEventListener('change', handleChange);
+  }, []);
 
   // Modal mulai percakapan WO baru
   const [newChatOpen, setNewChatOpen] = useState(false);
@@ -83,7 +92,6 @@ export function LiveChatPage({ initialWoId }: LiveChatPageProps) {
     const unsubscribe = subscribeWoChatRealtime({
       onMessageEvent: () => void loadConversations(true),
       onReadEvent: () => void loadConversations(true),
-      onStatusChange: (status) => setRealtimeStatus(status),
     });
     return unsubscribe;
   }, [loadConversations]);
@@ -162,10 +170,6 @@ export function LiveChatPage({ initialWoId }: LiveChatPageProps) {
     return isWorkOrderInChatScope(candidate, user) ? candidate : null;
   }, [selectedConversation, extraSelectedWo, selectedWoId, user]);
 
-  const isInstallerOnline = Boolean(
-    activeWorkOrder?.installerId && onlineUserIds.has(activeWorkOrder.installerId),
-  );
-
   const handleSelectConversation = (woId: string) => {
     setSelectedWoId(woId);
     setMobileShowThread(true);
@@ -188,28 +192,10 @@ export function LiveChatPage({ initialWoId }: LiveChatPageProps) {
     }
   }, []);
 
-  const handleRealtimeStatus = useCallback((status: ChatRealtimeStatus) => {
-    setRealtimeStatus(status);
-  }, []);
-
   const containerHeightClass =
     user?.role === 'installer'
       ? 'h-[calc(100dvh-148px)] min-h-[440px]'
       : 'h-[calc(100dvh-80px)] min-h-[500px]';
-
-  const headerTitle =
-    selectedConversation?.woNumber || activeWorkOrder?.ticketCode || selectedWoId || '';
-
-  const headerSubtitleParts = [
-    selectedConversation?.customerName && selectedConversation.customerName !== '—'
-      ? selectedConversation.customerName
-      : activeWorkOrder?.customerName,
-    selectedConversation?.area || activeWorkOrder?.area,
-    selectedConversation?.installerName || activeWorkOrder?.installer,
-  ].filter((v): v is string => Boolean(v && v.trim() && v !== '—'));
-
-  const isReconnecting =
-    realtimeStatus === 'TIMED_OUT' || realtimeStatus === 'CHANNEL_ERROR';
 
   return (
     <div className="w-full">
@@ -439,99 +425,16 @@ export function LiveChatPage({ initialWoId }: LiveChatPageProps) {
             </div>
           ) : (
             <div className="flex flex-col h-full min-h-0">
-              {/* Conversation Header ringkas */}
-              <header className="px-3.5 py-2.5 border-b border-border bg-white flex items-center justify-between gap-2.5 shrink-0">
-                <div className="min-w-0 flex items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setMobileShowThread(false)}
-                    aria-label="Kembali ke daftar percakapan"
-                    className="lg:hidden min-w-[40px] min-h-[40px] inline-flex items-center justify-center border border-border bg-white hover:bg-hover rounded-[8px] text-ink-secondary shrink-0 cursor-pointer transition-colors"
-                  >
-                    <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
-                  </button>
-
-                  <div
-                    aria-hidden="true"
-                    className="hidden sm:inline-flex w-9 h-9 rounded-full bg-primary-soft text-primary items-center justify-center text-[12px] font-semibold font-display shrink-0"
-                  >
-                    {getInitials(
-                      headerSubtitleParts[0] || headerTitle || 'WO',
-                    )}
-                  </div>
-
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <h3 className="text-[14px] font-semibold font-display text-ink tabular-nums truncate">
-                        {headerTitle}
-                      </h3>
-                      {(selectedConversation?.status || activeWorkOrder?.status) && (
-                        <StatusText
-                          status={selectedConversation?.status || activeWorkOrder?.status || ''}
-                        />
-                      )}
-                    </div>
-                    <p className="text-[11.5px] text-ink-muted truncate mt-0.5">
-                      {headerSubtitleParts.length > 0
-                        ? headerSubtitleParts.join(' · ')
-                        : 'Work Order'}
-                      {isInstallerOnline && (
-                        <span className="text-status-done font-medium"> · Online</span>
-                      )}
-                      {isReconnecting && (
-                        <span className="text-status-pending font-medium"> · Menyambung ulang</span>
-                      )}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (activeWorkOrder) setWoInfoOpen(true);
-                    }}
-                    disabled={!activeWorkOrder}
-                    title={
-                      activeWorkOrder
-                        ? 'Lihat ringkasan Work Order (baca saja)'
-                        : 'Tidak ada data Work Order terkait yang dapat ditampilkan'
-                    }
-                    aria-label={
-                      activeWorkOrder
-                        ? `Lihat informasi Work Order ${activeWorkOrder.ticketCode}`
-                        : 'Informasi Work Order tidak tersedia'
-                    }
-                    className="min-h-[38px] px-2.5 sm:px-3 border border-border bg-white hover:bg-hover disabled:opacity-50 disabled:cursor-not-allowed rounded-[8px] text-[12px] font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-                  >
-                    <Info className="w-4 h-4 text-primary" strokeWidth={1.75} />
-                    <span className="hidden sm:inline">Info WO</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setThreadReloadTick((t) => t + 1)}
-                    aria-label="Muat ulang pesan"
-                    title="Muat ulang pesan"
-                    className="min-w-[38px] min-h-[38px] border border-border bg-white hover:bg-hover rounded-[8px] text-ink-secondary inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} />
-                  </button>
-                </div>
-              </header>
-
-              <div className="flex-1 min-h-0">
-                <LiveChatThread
-                  woId={selectedWoId}
-                  workOrder={activeWorkOrder}
-                  hideHeader
-                  reloadTrigger={threadReloadTick}
-                  onMessagesRead={handleSilentRefresh}
-                  onMessageSent={handleSilentRefresh}
-                  onRealtimeStatusChange={handleRealtimeStatus}
-                  onWorkOrderResolved={handleWorkOrderResolved}
-                />
-              </div>
+              <LiveChatThread
+                woId={selectedWoId}
+                workOrder={activeWorkOrder}
+                isVisible={isDesktopLayout || mobileShowThread}
+                onBack={() => setMobileShowThread(false)}
+                onOpenWoInfo={activeWorkOrder ? () => setWoInfoOpen(true) : undefined}
+                onMessagesRead={handleSilentRefresh}
+                onMessageSent={handleSilentRefresh}
+                onWorkOrderResolved={handleWorkOrderResolved}
+              />
             </div>
           )}
         </section>

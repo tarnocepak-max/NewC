@@ -752,54 +752,94 @@ export async function queueEvidencePhoto(params: {
   return { item, syncedImmediately: false, error: null };
 }
 
-async function processUploadItem(item: QueuedUploadItem): Promise<{ ok: boolean; error: string | null }> {
-  const supabase = getSupabaseClient();
+export function isStorageDuplicateError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const err = error as {
+    statusCode?: string | number;
+    status?: string | number;
+    error?: string;
+    message?: string;
+  };
+  const statusCode = err.statusCode !== undefined ? String(err.statusCode).trim() : '';
+  const status = err.status !== undefined ? String(err.status).trim() : '';
+  if (statusCode === '409' || status === '409') return true;
+  const errorField = typeof err.error === 'string' ? err.error : '';
+  const message = typeof err.message === 'string' ? err.message : '';
+  return /\b(duplicate|already exists)\b/i.test(`${errorField} ${message}`);
+}
+
+export interface ProcessUploadDeps {
+  supabase?: ReturnType<typeof getSupabaseClient>;
+  putQueuedUpload?: typeof putQueuedUpload;
+  deleteQueuedUpload?: typeof deleteQueuedUpload;
+}
+
+export async function processUploadItem(
+  item: QueuedUploadItem,
+  deps?: ProcessUploadDeps,
+): Promise<{ ok: boolean; error: string | null }> {
+  const supabase = deps && 'supabase' in deps ? deps.supabase : getSupabaseClient();
   if (!supabase) return { ok: false, error: 'Klien Supabase belum siap.' };
+  const saveUpload = deps?.putQueuedUpload ?? putQueuedUpload;
+  const removeUpload = deps?.deleteQueuedUpload ?? deleteQueuedUpload;
 
   const uploading: QueuedUploadItem = {
     ...item,
     status: 'uploading',
-    attempts: item.attempts + 1,
+    attempts: (item.attempts ?? 0) + 1,
     lastError: null,
   };
-  await putQueuedUpload(uploading);
+  await saveUpload(uploading);
 
   try {
     const { error: storageError } = await supabase.storage
       .from(SCHEMA_MAPPING.storageBuckets.evidence)
       .upload(item.storagePath, item.blob, {
         contentType: item.contentType,
-        upsert: true,
+        upsert: false,
       });
 
-    if (storageError) {
+    if (storageError && !isStorageDuplicateError(storageError)) {
       throw new Error(`Upload storage gagal: ${storageError.message}`);
     }
 
     if (item.itemType === 'evidence') {
-      const { error: insertError } = await supabase
+      const { data: existingRows, error: checkError } = await supabase
         .from(SCHEMA_MAPPING.evidenceTable)
-        .insert({
-          wo_id: item.woId,
-          kind: item.kind ?? 'evidence',
-          slot: item.slot ?? 'kendala',
-          storage_path: item.storagePath,
-          lat: item.lat,
-          lng: item.lng,
-          accuracy_m: item.accuracyM,
-          meta: item.meta ?? {},
-        });
+        .select('id')
+        .eq('storage_path', item.storagePath)
+        .limit(1);
 
-      if (insertError) {
-        throw new Error(`Simpan data evidence gagal: ${insertError.message}`);
+      if (checkError) {
+        throw new Error(`Cek data evidence gagal: ${checkError.message}`);
+      }
+
+      const alreadyExists = Array.isArray(existingRows) && existingRows.length > 0;
+      if (!alreadyExists) {
+        const { error: insertError } = await supabase
+          .from(SCHEMA_MAPPING.evidenceTable)
+          .insert({
+            wo_id: item.woId,
+            kind: item.kind ?? 'evidence',
+            slot: item.slot ?? 'kendala',
+            storage_path: item.storagePath,
+            lat: item.lat,
+            lng: item.lng,
+            accuracy_m: item.accuracyM,
+            meta: item.meta ?? {},
+          });
+
+        if (insertError) {
+          throw new Error(`Simpan data evidence gagal: ${insertError.message}`);
+        }
       }
     }
 
-    await deleteQueuedUpload(item.id);
+    await removeUpload(item.id);
     return { ok: true, error: null };
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Gagal mengirim berkas.';
-    await putQueuedUpload({
+    await saveUpload({
       ...uploading,
       status: 'error',
       lastError: message,

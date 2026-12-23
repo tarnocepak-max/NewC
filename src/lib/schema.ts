@@ -34,6 +34,7 @@ export interface SchemaMapping {
   storageBuckets: {
     evidence: string;
     attendance: string;
+    chatAttachments: string;
   };
   detailTables: {
     photos: string;
@@ -109,6 +110,7 @@ export const SCHEMA_MAPPING: SchemaMapping = {
   storageBuckets: {
     evidence: 'evidence',
     attendance: 'attendance',
+    chatAttachments: 'chat-attachments',
   },
   detailTables: {
     photos: 'wo_photos',
