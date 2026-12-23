@@ -47,8 +47,14 @@ interface InstallerRuntimeValue {
   pendingCount: number;
   refreshAttendance: () => Promise<void>;
   acknowledgeLeaveExempt: () => void;
-  clockIn: (selfieBlob: Blob, fix: GeoFix) => Promise<{ ok: boolean; error: string | null }>;
-  clockOut: (selfieBlob: Blob, fix: GeoFix) => Promise<{ ok: boolean; error: string | null }>;
+  clockIn: (
+    selfieBlob: Blob,
+    fix: GeoFix,
+  ) => Promise<{ ok: boolean; error: string | null; alreadySaved?: boolean }>;
+  clockOut: (
+    selfieBlob: Blob,
+    fix: GeoFix,
+  ) => Promise<{ ok: boolean; error: string | null; alreadySaved?: boolean }>;
   triggerSync: () => Promise<void>;
 }
 
@@ -90,6 +96,8 @@ export function InstallerRuntimeProvider({ children }: { children: ReactNode }) 
   const locationSendingRef = useRef(false);
   const checkSeqRef = useRef(0);
   const checkedUserIdRef = useRef<string | null>(null);
+  const clockInBusyRef = useRef(false);
+  const clockOutBusyRef = useRef(false);
 
   // Monitor status online/offline dan visibility tab
   useEffect(() => {
@@ -302,18 +310,26 @@ export function InstallerRuntimeProvider({ children }: { children: ReactNode }) 
       if (!user || !isActiveUser) {
         return { ok: false, error: 'Supabase belum aktif atau sesi tidak valid.' };
       }
-      const res = await clockInAttendance({
-        staffId: user.id,
-        fix,
-        selfieBlob,
-      });
-      if (res.ok && res.record) {
-        setAttendance(res.record);
-        setAttendanceError(null);
-        setGateCheckError(null);
-        setAttendanceChecked(true);
+      if (clockInBusyRef.current) {
+        return { ok: false, error: 'Absen masuk sedang diproses. Mohon tunggu sebentar.' };
       }
-      return { ok: res.ok, error: res.error };
+      clockInBusyRef.current = true;
+      try {
+        const res = await clockInAttendance({
+          staffId: user.id,
+          fix,
+          selfieBlob,
+        });
+        if (res.ok && res.record) {
+          setAttendance(res.record);
+          setAttendanceError(null);
+          setGateCheckError(null);
+          setAttendanceChecked(true);
+        }
+        return { ok: res.ok, error: res.error, alreadySaved: res.alreadySaved };
+      } finally {
+        clockInBusyRef.current = false;
+      }
     },
     [isActiveUser, user],
   );
@@ -323,22 +339,30 @@ export function InstallerRuntimeProvider({ children }: { children: ReactNode }) 
       if (!user || !isActiveUser) {
         return { ok: false, error: 'Supabase belum aktif atau sesi tidak valid.' };
       }
-      const res = await clockOutAttendance(user.id, { selfieBlob, fix });
-      if (res.ok && res.outAt) {
-        setAttendance((prev) =>
-          prev
-            ? {
-                ...prev,
-                outAt: res.outAt,
-                outLat: res.outLat ?? prev.outLat ?? null,
-                outLng: res.outLng ?? prev.outLng ?? null,
-                outSelfiePath: res.outSelfiePath ?? prev.outSelfiePath ?? null,
-              }
-            : prev,
-        );
-        setAttendanceError(null);
+      if (clockOutBusyRef.current) {
+        return { ok: false, error: 'Absen pulang sedang diproses. Mohon tunggu sebentar.' };
       }
-      return { ok: res.ok, error: res.error };
+      clockOutBusyRef.current = true;
+      try {
+        const res = await clockOutAttendance(user.id, { selfieBlob, fix });
+        if (res.ok && res.outAt) {
+          setAttendance((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  outAt: res.outAt,
+                  outLat: res.outLat ?? prev.outLat ?? null,
+                  outLng: res.outLng ?? prev.outLng ?? null,
+                  outSelfiePath: res.outSelfiePath ?? prev.outSelfiePath ?? null,
+                }
+              : prev,
+          );
+          setAttendanceError(null);
+        }
+        return { ok: res.ok, error: res.error, alreadySaved: res.alreadySaved };
+      } finally {
+        clockOutBusyRef.current = false;
+      }
     },
     [isActiveUser, user],
   );

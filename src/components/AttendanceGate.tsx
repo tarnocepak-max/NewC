@@ -12,7 +12,8 @@ import { ROLE_LABELS } from '../config/navigation';
 import { useAuth } from '../context/AuthContext';
 import { useInstallerRuntime } from '../context/InstallerRuntimeContext';
 import { formatDateWIB } from '../lib/date';
-import { WatermarkCameraModal, type WatermarkCameraResult } from './installer/WatermarkCameraModal';
+import { AttendanceSelfieCamera } from './installer/AttendanceSelfieCamera';
+import type { GeoFix } from '../types/app';
 
 interface AttendanceGateProps {
   children: ReactNode;
@@ -64,23 +65,23 @@ export function AttendanceGate({ children }: AttendanceGateProps) {
     }
   };
 
-  const handleSelfieCaptured = async (result: WatermarkCameraResult) => {
-    setCameraOpen(false);
-    if (savingRef.current) return;
-    if (!result.fix) {
-      setActionError('Koordinat GPS wajib tersedia untuk mencatat absen masuk.');
-      return;
+  const handleSelfieSubmit = async (blob: Blob, fix: GeoFix) => {
+    if (savingRef.current) {
+      return { ok: false, error: 'Absen masuk sedang diproses. Mohon tunggu sebentar.' };
     }
-
     savingRef.current = true;
     setSaving(true);
     setActionError(null);
 
     try {
-      const res = await clockIn(result.blob, result.fix);
+      const res = await clockIn(blob, fix);
       if (!res.ok) {
-        setActionError(res.error || 'Gagal menyimpan absen masuk. Silakan coba lagi.');
+        const msg = res.error || 'Gagal menyimpan absen masuk. Silakan coba lagi.';
+        setActionError(msg);
+        return { ok: false, error: msg };
       }
+      setCameraOpen(false);
+      return { ok: true, error: null, alreadySaved: res.alreadySaved };
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -153,7 +154,7 @@ export function AttendanceGate({ children }: AttendanceGateProps) {
                   type="button"
                   disabled={retrying || signingOut}
                   onClick={() => void handleRetryCheck()}
-                  className="flex-1 min-h-[44px] px-4 rounded-[10px] bg-primary hover:bg-primary-hover disabled:opacity-60 text-white text-[13px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+                  className="flex-1 min-h-[44px] px-4 rounded-[10px] bg-primary hover:bg-primary-hover disabled:opacity-60 text-surface text-[13px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed shadow-[var(--shadow-tactile-primary)]"
                 >
                   <RefreshCw
                     className={`w-4 h-4 ${retrying ? 'animate-spin' : ''}`}
@@ -208,7 +209,7 @@ export function AttendanceGate({ children }: AttendanceGateProps) {
                   type="button"
                   disabled={saving || signingOut}
                   onClick={() => acknowledgeLeaveExempt()}
-                  className="w-full min-h-[44px] px-4 rounded-[10px] bg-primary hover:bg-primary-hover disabled:opacity-60 text-white text-[13px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+                  className="w-full min-h-[44px] px-4 rounded-[10px] bg-primary hover:bg-primary-hover disabled:opacity-60 text-surface text-[13px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed shadow-[var(--shadow-tactile-primary)]"
                 >
                   <span>Masuk ke Portal</span>
                 </button>
@@ -282,7 +283,7 @@ export function AttendanceGate({ children }: AttendanceGateProps) {
                     setActionError(null);
                     setCameraOpen(true);
                   }}
-                  className="flex-1 min-h-[44px] px-4 rounded-[10px] bg-primary hover:bg-primary-hover disabled:opacity-50 text-white text-[13px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+                  className="flex-1 min-h-[44px] px-4 rounded-[10px] bg-primary hover:bg-primary-hover disabled:opacity-50 text-surface text-[13px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed shadow-[var(--shadow-tactile-primary)]"
                 >
                   <Camera className="w-4 h-4" strokeWidth={1.75} />
                   <span>{saving ? 'Menyimpan...' : 'Absen Masuk'}</span>
@@ -303,16 +304,12 @@ export function AttendanceGate({ children }: AttendanceGateProps) {
         </div>
       </div>
 
-      {/* Modal kamera watermark tampil di atas gate (z-[60] > z-50) */}
-      <WatermarkCameraModal
+      {/* Modal selfie otomatis BlazeFace tampil di atas gate (z-[60] > z-50) */}
+      <AttendanceSelfieCamera
         open={cameraOpen}
-        title="Selfie Absen Masuk"
-        headerPrefix="ABSEN"
-        woNumber="MASUK"
-        installerName={staffName}
-        initialFacingMode="user"
-        requireGps
-        onCapture={(res) => void handleSelfieCaptured(res)}
+        mode="in"
+        staffName={staffName}
+        onSubmit={handleSelfieSubmit}
         onClose={() => setCameraOpen(false)}
       />
     </>

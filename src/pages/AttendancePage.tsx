@@ -201,7 +201,7 @@ export function AttendancePage() {
       <AttendanceCard onChanged={() => void loadData()} />
 
       {error && (
-        <div className="bg-status-cancel-bg border border-status-cancel-border rounded-[6px] px-4 py-2.5 text-[12px] text-status-cancel">
+        <div className="bg-status-cancel-bg border border-status-cancel-border rounded-[10px] px-4 py-3 text-[12px] text-status-cancel">
           {error}
         </div>
       )}
@@ -209,44 +209,44 @@ export function AttendancePage() {
       {canMonitor && (
         <>
           {/* Ringkasan metrik harian */}
-          <section className="grid grid-cols-2 md:grid-cols-5 bg-white border border-border rounded-[6px] divide-y md:divide-y-0 md:divide-x divide-border">
-            <div className="px-4 py-3">
+          <section className="grid grid-cols-2 md:grid-cols-5 tactile-card rounded-[18px] divide-y md:divide-y-0 md:divide-x divide-border overflow-hidden">
+            <div className="px-4 py-3.5">
               <div className="text-[12px] text-ink-muted">Total Staf</div>
-              <div className="text-[20px] font-semibold text-ink tabular-nums mt-0.5">
+              <div className="font-display text-[20px] font-semibold text-ink tabular-nums mt-0.5">
                 {summary.total}
               </div>
             </div>
-            <div className="px-4 py-3">
+            <div className="px-4 py-3.5">
               <div className="text-[12px] text-ink-muted">Online Sekarang</div>
-              <div className="text-[20px] font-semibold text-status-done tabular-nums mt-0.5">
+              <div className="font-display text-[20px] font-semibold text-status-done tabular-nums mt-0.5">
                 {summary.onlineCount}
               </div>
             </div>
-            <div className="px-4 py-3">
+            <div className="px-4 py-3.5">
               <div className="text-[12px] text-ink-muted">Sudah Absen Masuk</div>
-              <div className="text-[20px] font-semibold text-primary tabular-nums mt-0.5">
+              <div className="font-display text-[20px] font-semibold text-primary tabular-nums mt-0.5">
                 {summary.presentCount}
               </div>
             </div>
-            <div className="px-4 py-3">
+            <div className="px-4 py-3.5">
               <div className="text-[12px] text-ink-muted">Belum Absen</div>
-              <div className="text-[20px] font-semibold text-status-pending tabular-nums mt-0.5">
+              <div className="font-display text-[20px] font-semibold text-status-pending tabular-nums mt-0.5">
                 {summary.absentCount}
               </div>
             </div>
-            <div className="px-4 py-3">
+            <div className="px-4 py-3.5 col-span-2 md:col-span-1">
               <div className="text-[12px] text-ink-muted">Cuti Disetujui</div>
-              <div className="text-[20px] font-semibold text-ink-secondary tabular-nums mt-0.5">
+              <div className="font-display text-[20px] font-semibold text-status-info tabular-nums mt-0.5">
                 {summary.leaveCount}
               </div>
             </div>
           </section>
 
           {/* Daftar Staff Online (Realtime Presence + heartbeat GPS 5 mnt) */}
-          <section className="bg-white border border-border rounded-[6px] overflow-hidden">
-            <div className="px-4 py-2.5 border-b border-border flex flex-wrap items-center justify-between gap-2">
+          <section className="tactile-card rounded-[18px] overflow-hidden">
+            <div className="px-4 py-3 border-b border-border flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-[13px] font-semibold text-ink">
+                <h2 className="font-display text-[13px] font-semibold text-ink">
                   Staff Online Saat Ini
                 </h2>
                 <p className="text-[12px] text-ink-muted">
@@ -287,21 +287,21 @@ export function AttendancePage() {
           </section>
 
           {/* Filter & Tabel Monitoring Absensi */}
-          <section className="bg-white border border-border rounded-[6px] overflow-hidden">
-            <div className="px-4 py-3 border-b border-border flex flex-wrap items-center gap-2">
+          <section className="tactile-card rounded-[18px] overflow-hidden">
+            <div className="px-4 py-3 border-b border-border flex flex-wrap items-center gap-2.5">
               <input
                 type="date"
                 aria-label="Tanggal absensi"
                 value={selectedDate}
                 onChange={(e) => setSelectedDate(e.target.value)}
-                className="h-9 px-2.5 text-[12px] border border-border rounded-[6px] bg-white text-ink tabular-nums"
+                className="tactile-control min-h-[44px] px-3 text-[12px] rounded-[10px] text-ink tabular-nums flex-1 sm:flex-none min-w-[140px]"
               />
 
               <select
                 aria-label="Filter kontraktor"
                 value={contractorFilter}
                 onChange={(e) => setContractorFilter(e.target.value)}
-                className="h-9 px-2.5 text-[12px] border border-border rounded-[6px] bg-white text-ink"
+                className="tactile-control min-h-[44px] px-3 text-[12px] rounded-[10px] text-ink flex-1 sm:flex-none min-w-[150px]"
               >
                 <option value="">Semua Kontraktor</option>
                 {contractors.map((c) => (
@@ -315,7 +315,7 @@ export function AttendancePage() {
                 aria-label="Filter peran"
                 value={roleFilter}
                 onChange={(e) => setRoleFilter(e.target.value as 'all' | AppRole)}
-                className="h-9 px-2.5 text-[12px] border border-border rounded-[6px] bg-white text-ink"
+                className="tactile-control min-h-[44px] px-3 text-[12px] rounded-[10px] text-ink flex-1 sm:flex-none min-w-[130px]"
               >
                 <option value="all">Semua Peran</option>
                 <option value="installer">Installer</option>
@@ -332,7 +332,7 @@ export function AttendancePage() {
                     e.target.value as 'all' | 'online' | 'present' | 'out' | 'absent' | 'leave',
                   )
                 }
-                className="h-9 px-2.5 text-[12px] border border-border rounded-[6px] bg-white text-ink"
+                className="tactile-control min-h-[44px] px-3 text-[12px] rounded-[10px] text-ink flex-1 sm:flex-none min-w-[145px]"
               >
                 <option value="all">Semua Status</option>
                 <option value="online">Online Sekarang</option>
@@ -342,9 +342,9 @@ export function AttendancePage() {
                 <option value="leave">Sedang Cuti</option>
               </select>
 
-              <div className="relative flex-1 min-w-[180px]">
+              <div className="relative flex-1 min-w-[190px]">
                 <Search
-                  className="w-3.5 h-3.5 text-ink-muted absolute left-2.5 top-1/2 -translate-y-1/2"
+                  className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                   strokeWidth={1.75}
                 />
                 <input
@@ -352,7 +352,7 @@ export function AttendancePage() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Cari nama, email, kontraktor..."
-                  className="w-full h-9 pl-8 pr-3 text-[12px] border border-border rounded-[6px] bg-white text-ink"
+                  className="tactile-control w-full min-h-[44px] pl-9 pr-3 text-[12px] rounded-[10px] text-ink"
                 />
               </div>
 
@@ -360,9 +360,9 @@ export function AttendancePage() {
                 type="button"
                 onClick={() => void loadData()}
                 disabled={loading}
-                className="h-9 px-3 border border-border bg-white hover:bg-hover rounded-[6px] text-[12px] font-medium text-ink-secondary inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-60"
+                className="tactile-control min-h-[44px] px-3.5 rounded-[10px] text-[12px] font-semibold text-ink inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-60 w-full sm:w-auto"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} strokeWidth={1.75} />
+                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} strokeWidth={1.75} />
                 <span>Segarkan</span>
               </button>
             </div>
@@ -485,7 +485,7 @@ export function AttendancePage() {
                                         `${formatDateWIB(att.workDate)} · ${att.inAt ? formatDateTimeWIB(att.inAt) : '—'}`,
                                       )
                                     }
-                                    className="text-primary hover:underline inline-flex items-center gap-1 cursor-pointer"
+                                    className="tactile-control min-h-[44px] px-2.5 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                                   >
                                     <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
                                     <span>Masuk</span>
@@ -503,7 +503,7 @@ export function AttendancePage() {
                                         `${formatDateWIB(att.workDate)} · ${att.outAt ? formatDateTimeWIB(att.outAt) : '—'}`,
                                       )
                                     }
-                                    className="text-primary hover:underline inline-flex items-center gap-1 cursor-pointer"
+                                    className="tactile-control min-h-[44px] px-2.5 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                                   >
                                     <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
                                     <span>Pulang</span>
@@ -514,10 +514,10 @@ export function AttendancePage() {
                                     href={buildGoogleMapsUrl({ lat: att.lat, lng: att.lng })}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="text-ink-secondary hover:text-primary hover:underline inline-flex items-center gap-0.5 tabular-nums"
+                                    className="tactile-control min-h-[44px] px-2.5 rounded-[10px] text-ink-secondary hover:text-primary inline-flex items-center gap-1 tabular-nums"
                                   >
                                     <span>GPS</span>
-                                    <ExternalLink className="w-3 h-3" strokeWidth={1.75} />
+                                    <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.75} />
                                   </a>
                                 )}
                               </div>
@@ -529,10 +529,10 @@ export function AttendancePage() {
                                 })}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-ink-secondary hover:text-primary hover:underline inline-flex items-center gap-0.5 tabular-nums"
+                                className="tactile-control min-h-[44px] px-2.5 rounded-[10px] text-ink-secondary hover:text-primary inline-flex items-center gap-1 tabular-nums"
                               >
                                 <span>Lokasi Terakhir</span>
-                                <ExternalLink className="w-3 h-3" strokeWidth={1.75} />
+                                <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.75} />
                               </a>
                             ) : (
                               <span className="text-ink-muted">—</span>
@@ -550,9 +550,9 @@ export function AttendancePage() {
       )}
 
       {/* Riwayat Pribadi (14 hari terakhir) */}
-      <section className="bg-white border border-border rounded-[6px] overflow-hidden">
-        <div className="px-4 py-2.5 border-b border-border flex items-center justify-between">
-          <h2 className="text-[13px] font-semibold text-ink">
+      <section className="tactile-card rounded-[18px] overflow-hidden">
+        <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+          <h2 className="font-display text-[13px] font-semibold text-ink">
             Riwayat Absensi Saya (14 Hari Terakhir)
           </h2>
           <span className="text-[12px] text-ink-muted tabular-nums">{myHistory.length} baris</span>
@@ -605,7 +605,7 @@ export function AttendancePage() {
                                 formatDateWIB(item.workDate),
                               )
                             }
-                            className="text-primary hover:underline cursor-pointer"
+                            className="tactile-control min-h-[44px] px-3 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center cursor-pointer"
                           >
                             Masuk
                           </button>
@@ -621,7 +621,7 @@ export function AttendancePage() {
                                 formatDateWIB(item.workDate),
                               )
                             }
-                            className="text-primary hover:underline cursor-pointer"
+                            className="tactile-control min-h-[44px] px-3 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center cursor-pointer"
                           >
                             Pulang
                           </button>
@@ -641,16 +641,16 @@ export function AttendancePage() {
           role="dialog"
           aria-modal="true"
           aria-label={selfieModal.title}
-          className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-deep/75 flex items-center justify-center p-4"
           onClick={() => setSelfieModal(null)}
         >
           <div
-            className="bg-white border border-border rounded-[6px] max-w-md w-full overflow-hidden"
+            className="tactile-card rounded-[18px] max-w-md w-full overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-4 py-2.5 border-b border-border flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <div className="text-[13px] font-semibold text-ink truncate">
+                <div className="font-display text-[13px] font-semibold text-ink truncate">
                   {selfieModal.title}
                 </div>
                 <div className="text-[11px] text-ink-muted truncate">{selfieModal.subtitle}</div>
@@ -659,12 +659,12 @@ export function AttendancePage() {
                 type="button"
                 onClick={() => setSelfieModal(null)}
                 aria-label="Tutup foto"
-                className="p-1 text-ink-secondary hover:text-ink cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-[10px] hover:bg-hover flex items-center justify-center text-ink-secondary hover:text-ink cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" strokeWidth={1.75} />
               </button>
             </div>
-            <div className="bg-ink">
+            <div className="bg-deep">
               <img
                 src={selfieModal.url}
                 alt={selfieModal.title}

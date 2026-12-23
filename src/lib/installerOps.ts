@@ -406,16 +406,46 @@ export async function fetchMyTodayApprovedLeave(
   };
 }
 
+function isValidNonZeroFix(fix: GeoFix | null | undefined): fix is GeoFix {
+  if (!fix) return false;
+  if (typeof fix.lat !== 'number' || typeof fix.lng !== 'number') return false;
+  if (!Number.isFinite(fix.lat) || !Number.isFinite(fix.lng)) return false;
+  if (fix.lat < -90 || fix.lat > 90 || fix.lng < -180 || fix.lng > 180) return false;
+  if (Math.abs(fix.lat) < 1e-6 && Math.abs(fix.lng) < 1e-6) return false;
+  return true;
+}
+
 export async function clockInAttendance(params: {
   staffId: string;
   fix: GeoFix;
   selfieBlob: Blob;
-}): Promise<{ ok: boolean; record: AttendanceRecord | null; error: string | null }> {
+}): Promise<{
+  ok: boolean;
+  record: AttendanceRecord | null;
+  error: string | null;
+  alreadySaved?: boolean;
+}> {
   if (!isSupabaseConfigured) {
     return { ok: false, record: null, error: 'Supabase belum dikonfigurasi.' };
   }
+  if (!isValidNonZeroFix(params.fix)) {
+    return { ok: false, record: null, error: 'Koordinat GPS tidak valid (0,0 atau di luar batas).' };
+  }
   const supabase = getSupabaseClient();
   if (!supabase) return { ok: false, record: null, error: 'Klien Supabase belum siap.' };
+
+  // Cek dulu apakah absen masuk hari ini sudah tersimpan (mencegah duplikasi saat Kirim Ulang)
+  const existingCheck = await fetchMyTodayAttendance(params.staffId);
+  if (existingCheck.error) {
+    return {
+      ok: false,
+      record: null,
+      error: `Gagal memeriksa status absen masuk: ${existingCheck.error}`,
+    };
+  }
+  if (existingCheck.record?.inAt) {
+    return { ok: true, record: existingCheck.record, error: null, alreadySaved: true };
+  }
 
   const todayIso = getTodayIsoWIB();
   const selfiePath = buildAttendanceSelfiePath(params.staffId, todayIso, 'in');
@@ -450,6 +480,13 @@ export async function clockInAttendance(params: {
     .single();
 
   if (error) {
+    // Jika bentrok primary key (staff_id, work_date), cek ulang baris yang sudah tersimpan di server
+    if (error.code === '23505' || /duplicate key|attendance_pkey/i.test(error.message)) {
+      const recheck = await fetchMyTodayAttendance(params.staffId);
+      if (recheck.record?.inAt) {
+        return { ok: true, record: recheck.record, error: null, alreadySaved: true };
+      }
+    }
     return { ok: false, record: null, error: `Gagal mencatat absen masuk: ${error.message}` };
   }
 
@@ -457,6 +494,7 @@ export async function clockInAttendance(params: {
     ok: true,
     record: mapAttendanceRow(data as Record<string, unknown>),
     error: null,
+    alreadySaved: false,
   };
 }
 
@@ -470,13 +508,72 @@ export async function clockOutAttendance(
   outLng: number | null;
   outSelfiePath: string | null;
   error: string | null;
+  alreadySaved?: boolean;
 }> {
   if (!isSupabaseConfigured) {
-    return { ok: false, outAt: null, outLat: null, outLng: null, outSelfiePath: null, error: 'Supabase belum dikonfigurasi.' };
+    return {
+      ok: false,
+      outAt: null,
+      outLat: null,
+      outLng: null,
+      outSelfiePath: null,
+      error: 'Supabase belum dikonfigurasi.',
+    };
+  }
+  if (params?.fix && !isValidNonZeroFix(params.fix)) {
+    return {
+      ok: false,
+      outAt: null,
+      outLat: null,
+      outLng: null,
+      outSelfiePath: null,
+      error: 'Koordinat GPS pulang tidak valid (0,0 atau di luar batas).',
+    };
   }
   const supabase = getSupabaseClient();
   if (!supabase) {
-    return { ok: false, outAt: null, outLat: null, outLng: null, outSelfiePath: null, error: 'Klien Supabase belum siap.' };
+    return {
+      ok: false,
+      outAt: null,
+      outLat: null,
+      outLng: null,
+      outSelfiePath: null,
+      error: 'Klien Supabase belum siap.',
+    };
+  }
+
+  // Cek dulu apakah absen pulang hari ini sudah tersimpan (mencegah duplikasi saat Kirim Ulang)
+  const existingCheck = await fetchMyTodayAttendance(staffId);
+  if (existingCheck.error) {
+    return {
+      ok: false,
+      outAt: null,
+      outLat: null,
+      outLng: null,
+      outSelfiePath: null,
+      error: `Gagal memeriksa status absen pulang: ${existingCheck.error}`,
+    };
+  }
+  if (!existingCheck.record?.inAt) {
+    return {
+      ok: false,
+      outAt: null,
+      outLat: null,
+      outLng: null,
+      outSelfiePath: null,
+      error: 'Belum ada absen masuk hari ini untuk dicatat pulang.',
+    };
+  }
+  if (existingCheck.record.outAt) {
+    return {
+      ok: true,
+      outAt: existingCheck.record.outAt,
+      outLat: existingCheck.record.outLat ?? null,
+      outLng: existingCheck.record.outLng ?? null,
+      outSelfiePath: existingCheck.record.outSelfiePath ?? null,
+      error: null,
+      alreadySaved: true,
+    };
   }
 
   const todayIso = getTodayIsoWIB();
@@ -511,38 +608,50 @@ export async function clockOutAttendance(
   if (outLat !== null) extendedPayload.out_lat = outLat;
   if (outLng !== null) extendedPayload.out_lng = outLng;
 
-  let { error } = await supabase
+  let res = await supabase
     .from(SCHEMA_MAPPING.attendanceTable)
     .update(extendedPayload)
     .eq('staff_id', staffId)
-    .eq('work_date', todayIso);
+    .eq('work_date', todayIso)
+    .select('*')
+    .maybeSingle();
 
   // Fallback jika tabel attendance belum memiliki kolom out_lat / out_lng / out_selfie_path
   if (
-    error &&
+    res.error &&
     Object.keys(extendedPayload).length > 1 &&
-    /column .* does not exist|schema cache/i.test(error.message)
+    /column .* does not exist|schema cache/i.test(res.error.message)
   ) {
-    const fallbackRes = await supabase
+    res = await supabase
       .from(SCHEMA_MAPPING.attendanceTable)
       .update({ out_at: nowIso })
       .eq('staff_id', staffId)
-      .eq('work_date', todayIso);
-    error = fallbackRes.error;
+      .eq('work_date', todayIso)
+      .select('*')
+      .maybeSingle();
   }
 
-  if (error) {
+  if (res.error) {
     return {
       ok: false,
       outAt: null,
       outLat: null,
       outLng: null,
       outSelfiePath: null,
-      error: `Gagal mencatat absen pulang: ${error.message}`,
+      error: `Gagal mencatat absen pulang: ${res.error.message}`,
     };
   }
 
-  return { ok: true, outAt: nowIso, outLat, outLng, outSelfiePath, error: null };
+  const saved = res.data ? mapAttendanceRow(res.data as Record<string, unknown>) : null;
+  return {
+    ok: true,
+    outAt: saved?.outAt ?? nowIso,
+    outLat: saved?.outLat ?? outLat,
+    outLng: saved?.outLng ?? outLng,
+    outSelfiePath: saved?.outSelfiePath ?? outSelfiePath,
+    error: null,
+    alreadySaved: false,
+  };
 }
 
 // ---------- Installer Location Tracking (installer_locations) ----------

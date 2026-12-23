@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Camera, ExternalLink, Image as ImageIcon, LogOut, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useInstallerRuntime } from '../../context/InstallerRuntimeContext';
 import { formatDateTimeWIB, formatDateWIB, getTodayIsoWIB } from '../../lib/date';
 import { buildGoogleMapsUrl, formatCoords } from '../../lib/geo';
 import { getAttendanceSignedUrl } from '../../lib/installerOps';
-import { WatermarkCameraModal, type WatermarkCameraResult } from './WatermarkCameraModal';
+import type { GeoFix } from '../../types/app';
+import { AttendanceSelfieCamera } from './AttendanceSelfieCamera';
 
 interface AttendanceCardProps {
   onChanged?: () => void;
@@ -32,46 +33,62 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [previewSelfie, setPreviewSelfie] = useState<{ title: string; url: string } | null>(null);
   const [loadingSelfie, setLoadingSelfie] = useState(false);
+  const busyRef = useRef(false);
 
   const staffName = user?.fullName || user?.email || 'Staf';
   const todayLabel = formatDateWIB(getTodayIsoWIB());
   const isInstaller = user?.role === 'installer';
 
-  const handleSelfieCaptured = async (result: WatermarkCameraResult) => {
+  const handleSelfieSubmit = async (blob: Blob, fix: GeoFix) => {
     const mode = cameraMode;
-    setCameraMode(null);
-    if (!mode) return;
-    if (!result.fix) {
-      setActionError(
-        `Koordinat GPS wajib tersedia untuk absen ${mode === 'in' ? 'masuk' : 'pulang'}.`,
-      );
-      return;
+    if (!mode) {
+      return { ok: false, error: 'Mode absensi tidak valid.' };
+    }
+    if (busyRef.current) {
+      return { ok: false, error: 'Absensi sedang diproses. Mohon tunggu sebentar.' };
     }
 
+    busyRef.current = true;
     setBusy(true);
     setActionError(null);
     setActionMessage(null);
 
-    if (mode === 'in') {
-      const res = await clockIn(result.blob, result.fix);
-      setBusy(false);
-      if (!res.ok) {
-        setActionError(res.error || 'Gagal menyimpan absen masuk.');
-        return;
+    try {
+      if (mode === 'in') {
+        const res = await clockIn(blob, fix);
+        if (!res.ok) {
+          const msg = res.error || 'Gagal menyimpan absen masuk.';
+          setActionError(msg);
+          return { ok: false, error: msg };
+        }
+        setCameraMode(null);
+        setActionMessage(
+          res.alreadySaved
+            ? 'Absen masuk hari ini sudah tercatat sebelumnya di server.'
+            : 'Absen masuk berhasil dicatat dengan selfie & GPS.',
+        );
+        onChanged?.();
+        return { ok: true, error: null, alreadySaved: res.alreadySaved };
       }
-      setActionMessage('Absen masuk berhasil dicatat dengan selfie & GPS (bucket attendance).');
-      onChanged?.();
-      return;
-    }
 
-    const res = await clockOut(result.blob, result.fix);
-    setBusy(false);
-    if (!res.ok) {
-      setActionError(res.error || 'Gagal menyimpan absen pulang.');
-      return;
+      const res = await clockOut(blob, fix);
+      if (!res.ok) {
+        const msg = res.error || 'Gagal menyimpan absen pulang.';
+        setActionError(msg);
+        return { ok: false, error: msg };
+      }
+      setCameraMode(null);
+      setActionMessage(
+        res.alreadySaved
+          ? 'Absen pulang hari ini sudah tercatat sebelumnya di server.'
+          : 'Absen pulang berhasil dicatat dengan selfie & GPS.',
+      );
+      onChanged?.();
+      return { ok: true, error: null, alreadySaved: res.alreadySaved };
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
     }
-    setActionMessage('Absen pulang berhasil dicatat dengan selfie & GPS (bucket attendance).');
-    onChanged?.();
   };
 
   const handleViewSelfie = async (path: string | null | undefined, title: string) => {
@@ -90,16 +107,29 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
   return (
     <section
       aria-label="Status Absensi Hari Ini"
-      className="bg-white border border-border rounded-[6px] p-4 space-y-3"
+      className="tactile-card rounded-[18px] p-4 sm:p-5 space-y-3.5"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <div className="flex items-center gap-2 text-[13px] font-semibold text-ink">
-            <span>Absensi Saya</span>
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+        <div className="min-w-0 space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2 text-[13px] font-semibold text-ink">
+            <span className="font-display">Absensi Saya</span>
             <span className="text-border" aria-hidden="true">
               ·
             </span>
             <span className="font-normal text-ink-secondary tabular-nums">{todayLabel}</span>
+            {!attendanceLoading && (
+              <span
+                className={`status-badge-tactile rounded-[8px] px-2.5 inline-flex items-center font-semibold border ${
+                  isClockedIn
+                    ? 'bg-status-done-bg border-status-done-border text-status-done'
+                    : isClockedOut
+                      ? 'bg-status-neutral-bg border-status-neutral-border text-status-neutral'
+                      : 'bg-status-pending-bg border-status-pending-border text-status-pending'
+                }`}
+              >
+                {isClockedIn ? 'Hadir' : isClockedOut ? 'Selesai' : 'Belum Absen'}
+              </span>
+            )}
           </div>
 
           {attendanceLoading ? (
@@ -120,7 +150,7 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
           )}
         </div>
 
-        <div className="shrink-0 flex items-center gap-2">
+        <div className="shrink-0 flex items-center gap-2 w-full sm:w-auto">
           {!attendance && !attendanceLoading && (
             <button
               type="button"
@@ -130,7 +160,7 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
                 setActionMessage(null);
                 setCameraMode('in');
               }}
-              className="min-h-[40px] px-3.5 rounded-[6px] bg-primary hover:bg-primary-hover disabled:bg-ink-muted text-white text-[13px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:cursor-not-allowed"
+              className="w-full sm:w-auto min-h-[44px] px-4 rounded-[10px] bg-primary hover:bg-primary-hover disabled:bg-ink-muted text-surface text-[13px] font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer disabled:cursor-not-allowed shadow-[var(--shadow-tactile-primary)]"
             >
               <Camera className="w-4 h-4" strokeWidth={1.75} />
               <span>{busy ? 'Menyimpan...' : 'Absen Masuk'}</span>
@@ -146,7 +176,7 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
                 setActionMessage(null);
                 setCameraMode('out');
               }}
-              className="min-h-[40px] px-3.5 rounded-[6px] border border-border bg-white hover:bg-hover disabled:opacity-50 text-ink text-[13px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:cursor-not-allowed"
+              className="tactile-control w-full sm:w-auto min-h-[44px] px-4 rounded-[10px] disabled:opacity-50 text-ink text-[13px] font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer disabled:cursor-not-allowed"
             >
               <LogOut className="w-4 h-4" strokeWidth={1.75} />
               <span>{busy ? 'Menyimpan...' : 'Absen Pulang'}</span>
@@ -156,10 +186,10 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
       </div>
 
       {attendance && (
-        <div className="border-t border-border pt-2.5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] text-ink-secondary">
-          <div className="inline-flex items-center gap-2 tabular-nums">
+        <div className="border-t border-border pt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] text-ink-secondary">
+          <div className="flex flex-wrap items-center gap-2 tabular-nums">
             <span>Masuk:</span>
-            <span className="text-ink font-medium">
+            <span className="text-ink font-medium font-code">
               {attendance.lat !== null && attendance.lng !== null
                 ? formatCoords(attendance.lat, attendance.lng)
                 : 'Tanpa GPS'}
@@ -169,10 +199,10 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
                 href={buildGoogleMapsUrl({ lat: attendance.lat, lng: attendance.lng })}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-primary hover:underline inline-flex items-center gap-0.5"
+                className="tactile-control min-h-[44px] px-3 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center gap-1"
               >
                 <span>Peta</span>
-                <ExternalLink className="w-3 h-3" strokeWidth={1.75} />
+                <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.75} />
               </a>
             )}
             {attendance.selfiePath && (
@@ -180,7 +210,7 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
                 type="button"
                 disabled={loadingSelfie}
                 onClick={() => void handleViewSelfie(attendance.selfiePath, 'Selfie Absen Masuk')}
-                className="text-primary hover:underline inline-flex items-center gap-1 cursor-pointer"
+                className="tactile-control min-h-[44px] px-3 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
                 <span>Selfie</span>
@@ -189,9 +219,9 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
           </div>
 
           {attendance.outAt && (
-            <div className="inline-flex items-center gap-2 tabular-nums">
+            <div className="flex flex-wrap items-center gap-2 tabular-nums">
               <span>Pulang:</span>
-              <span className="text-ink font-medium">
+              <span className="text-ink font-medium font-code">
                 {attendance.outLat != null && attendance.outLng != null
                   ? formatCoords(attendance.outLat, attendance.outLng)
                   : formatDateTimeWIB(attendance.outAt)}
@@ -201,10 +231,10 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
                   href={buildGoogleMapsUrl({ lat: attendance.outLat, lng: attendance.outLng })}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-primary hover:underline inline-flex items-center gap-0.5"
+                  className="tactile-control min-h-[44px] px-3 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center gap-1"
                 >
                   <span>Peta</span>
-                  <ExternalLink className="w-3 h-3" strokeWidth={1.75} />
+                  <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.75} />
                 </a>
               )}
               {attendance.outSelfiePath && (
@@ -214,7 +244,7 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
                   onClick={() =>
                     void handleViewSelfie(attendance.outSelfiePath, 'Selfie Absen Pulang')
                   }
-                  className="text-primary hover:underline inline-flex items-center gap-1 cursor-pointer"
+                  className="tactile-control min-h-[44px] px-3 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
                   <span>Selfie</span>
@@ -239,20 +269,22 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
         </p>
       )}
 
-      {actionMessage && <p className="text-[12px] text-status-done">{actionMessage}</p>}
+      {actionMessage && (
+        <p className="rounded-[10px] bg-status-done-bg border border-status-done-border px-3.5 py-2.5 text-[12px] text-status-done">
+          {actionMessage}
+        </p>
+      )}
       {(actionError || attendanceError) && (
-        <p className="text-[12px] text-status-cancel">{actionError || attendanceError}</p>
+        <p className="rounded-[10px] bg-status-cancel-bg border border-status-cancel-border px-3.5 py-2.5 text-[12px] text-status-cancel">
+          {actionError || attendanceError}
+        </p>
       )}
 
-      <WatermarkCameraModal
+      <AttendanceSelfieCamera
         open={cameraMode !== null}
-        title={cameraMode === 'out' ? 'Selfie Absen Pulang' : 'Selfie Absen Masuk'}
-        headerPrefix="ABSEN"
-        woNumber={cameraMode === 'out' ? 'PULANG' : 'MASUK'}
-        installerName={staffName}
-        initialFacingMode="user"
-        requireGps
-        onCapture={(res) => void handleSelfieCaptured(res)}
+        mode={cameraMode === 'out' ? 'out' : 'in'}
+        staffName={staffName}
+        onSubmit={handleSelfieSubmit}
         onClose={() => setCameraMode(null)}
       />
 
@@ -261,25 +293,27 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
           role="dialog"
           aria-modal="true"
           aria-label={previewSelfie.title}
-          className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-deep/75 flex items-center justify-center p-4"
           onClick={() => setPreviewSelfie(null)}
         >
           <div
-            className="bg-white border border-border rounded-[6px] max-w-md w-full overflow-hidden"
+            className="tactile-card rounded-[18px] max-w-md w-full overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-4 py-2.5 border-b border-border flex items-center justify-between">
-              <span className="text-[13px] font-semibold text-ink">{previewSelfie.title}</span>
+            <div className="px-4 py-2.5 border-b border-border flex items-center justify-between gap-2">
+              <span className="font-display text-[13px] font-semibold text-ink truncate">
+                {previewSelfie.title}
+              </span>
               <button
                 type="button"
                 onClick={() => setPreviewSelfie(null)}
                 aria-label="Tutup pratinjau"
-                className="p-1 text-ink-secondary hover:text-ink cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-[10px] hover:bg-hover flex items-center justify-center text-ink-secondary hover:text-ink cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" strokeWidth={1.75} />
               </button>
             </div>
-            <div className="bg-ink flex items-center justify-center">
+            <div className="bg-deep flex items-center justify-center">
               <img
                 src={previewSelfie.url}
                 alt={previewSelfie.title}
