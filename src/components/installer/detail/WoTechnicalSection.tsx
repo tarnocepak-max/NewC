@@ -1,5 +1,6 @@
 import {
   Activity,
+  ChevronDown,
   Package,
   ScanBarcode,
   SlidersHorizontal,
@@ -45,15 +46,16 @@ export function WoTechnicalSection({
         : 'Draft tersimpan otomatis di perangkat.';
 
   return (
-    <section
+    <details
       id="section-technical"
       aria-label="Technical Information"
-      className="rounded-2xl bg-white border border-[#E8DDFF] p-4 space-y-4"
+      open
+      className="group rounded-2xl bg-white border border-[#E8DDFF]"
     >
       {/* Header */}
-      <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#E8DDFF]">
+      <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer select-none flex items-start justify-between gap-3 p-4 rounded-2xl group-open:rounded-b-none hover:bg-[#FAF5FF] transition-colors focus-visible:outline-2 focus-visible:outline-[#7135B5] focus-visible:outline-offset-[-2px]">
         <div className="flex items-start gap-2.5 min-w-0">
-          <span className="w-7 h-7 rounded-lg bg-[#EEDBFF] text-[#35105E] flex items-center justify-center shrink-0 mt-0.5">
+          <span className="w-8 h-8 rounded-lg bg-[#EEDBFF] text-[#35105E] flex items-center justify-center shrink-0 mt-0.5">
             <SlidersHorizontal className="w-4 h-4" strokeWidth={1.75} />
           </span>
           <div className="min-w-0 space-y-0.5">
@@ -73,10 +75,21 @@ export function WoTechnicalSection({
           </div>
         </div>
 
-        <span className="font-mono text-[12px] font-bold text-[#35105E] tabular-nums shrink-0 pt-1 whitespace-nowrap">
-          {filledCount}/4 terisi
-        </span>
-      </div>
+        <div className="flex items-center gap-2 shrink-0 pt-0.5">
+          <span className="font-mono text-[12px] font-bold text-[#35105E] tabular-nums shrink-0 whitespace-nowrap">
+            {filledCount}/4 terisi
+          </span>
+          <span className="w-7 h-7 rounded-lg flex items-center justify-center text-[#7135B5] shrink-0">
+            <ChevronDown
+              className="w-4 h-4 transition-transform duration-200 motion-reduce:transition-none group-open:rotate-180"
+              strokeWidth={2}
+              aria-hidden="true"
+            />
+          </span>
+        </div>
+      </summary>
+
+      <div className="border-t border-[#E8DDFF] p-4 space-y-4">
 
       {/* SN / MAC ONT + Redaman OPM */}
       <div className="grid grid-cols-1 sm:grid-cols-[1.45fr_1fr] gap-3.5 items-start">
@@ -194,6 +207,7 @@ export function WoTechnicalSection({
           Panjang dropcore dapat dicantumkan langsung pada kolom ini.
         </p>
       </div>
-    </section>
+      </div>
+    </details>
   );
 }

@@ -233,7 +233,7 @@ export function WatermarkCameraModal({
     const video = videoRef.current;
     if (!video || !cameraReady) return;
     if (requireGps && !gpsFix) {
-      setGpsError('Tunggu koordinat GPS terbaca sebelum mengambil foto absen.');
+      setGpsError('Tunggu koordinat GPS terbaca sebelum mengambil foto.');
       return;
     }
 
@@ -314,7 +314,7 @@ export function WatermarkCameraModal({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-50 bg-deep text-white flex flex-col"
+      className="fixed inset-0 z-[60] bg-deep text-white flex flex-col"
     >
       {/* Top Bar */}
       <div className="h-14 px-4 bg-ink border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
@@ -408,28 +408,44 @@ export function WatermarkCameraModal({
             </button>
           </div>
         ) : (
-          <div className="max-w-lg mx-auto flex items-center justify-between gap-4">
-            <button
-              type="button"
-              onClick={toggleFacingMode}
-              aria-label="Ganti kamera"
-              className="min-w-[48px] min-h-[48px] rounded-[6px] border border-white/25 bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"
-            >
-              <RefreshCw className="w-5 h-5" strokeWidth={1.75} />
-            </button>
+          <div className="max-w-lg mx-auto space-y-2.5">
+            {requireGps && !gpsFix && (
+              <div className="rounded-[6px] border border-status-pending-border/40 bg-white/10 px-3 py-2 flex items-center justify-between gap-3 text-[12px]">
+                <p className="text-status-pending-border leading-snug min-w-0">
+                  {gpsError || (gpsLoading ? 'Menunggu koordinat GPS sebelum foto dapat diambil.' : 'Koordinat GPS wajib didapat sebelum mengambil foto.')}
+                </p>
+                <button
+                  type="button"
+                  onClick={startGpsWatch}
+                  className="min-h-[36px] px-3 rounded-[6px] bg-white/15 hover:bg-white/25 text-white font-semibold whitespace-nowrap cursor-pointer shrink-0"
+                >
+                  Coba Lagi
+                </button>
+              </div>
+            )}
+            <div className="flex items-center justify-between gap-4">
+              <button
+                type="button"
+                onClick={toggleFacingMode}
+                aria-label="Ganti kamera"
+                className="min-w-[48px] min-h-[48px] rounded-[6px] border border-white/25 bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"
+              >
+                <RefreshCw className="w-5 h-5" strokeWidth={1.75} />
+              </button>
 
-            <button
-              type="button"
-              onClick={handleShutter}
-              disabled={!cameraReady || (requireGps && !gpsFix)}
-              className="flex-1 min-h-[48px] px-4 rounded-[6px] bg-primary hover:bg-primary-hover disabled:bg-white/20 disabled:text-white/50 text-[14px] font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
-            >
-              <Camera className="w-5 h-5" strokeWidth={1.75} />
-              <span>{requireGps && !gpsFix ? 'Menunggu GPS...' : 'Ambil Foto'}</span>
-            </button>
+              <button
+                type="button"
+                onClick={handleShutter}
+                disabled={!cameraReady || (requireGps && !gpsFix)}
+                className="flex-1 min-h-[48px] px-4 rounded-[6px] bg-primary hover:bg-primary-hover disabled:bg-white/20 disabled:text-white/50 text-[14px] font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+              >
+                <Camera className="w-5 h-5" strokeWidth={1.75} />
+                <span>{requireGps && !gpsFix ? 'Menunggu GPS...' : 'Ambil Foto'}</span>
+              </button>
 
-            <div className="w-[48px] text-right text-[12px] text-white/70 tabular-nums shrink-0">
-              {gpsFix ? formatAccuracy(gpsFix.accuracyM) : '...'}
+              <div className="w-[48px] text-right text-[12px] text-white/70 tabular-nums shrink-0">
+                {gpsFix ? formatAccuracy(gpsFix.accuracyM) : '...'}
+              </div>
             </div>
           </div>
         )}

@@ -5,6 +5,7 @@ import {
   Cable,
   Camera,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Gauge,
   Home,
@@ -406,39 +407,51 @@ export function WoEvidenceSection({
 
   return (
     <>
-      <section
+      <details
         id="section-evidence"
         aria-label="Bukti Foto Fisik"
-        className="rounded-2xl bg-white border border-[#E8DDFF] p-4 space-y-4"
+        open
+        className="group rounded-2xl bg-white border border-[#E8DDFF]"
       >
         {/* Header */}
-        <div className="space-y-3 pb-3 border-b border-[#E8DDFF]">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-start gap-2.5 min-w-0">
-              <span className="w-7 h-7 rounded-lg bg-[#EEDBFF] text-[#35105E] flex items-center justify-center shrink-0 mt-0.5">
-                <Camera className="w-4 h-4" strokeWidth={1.75} />
-              </span>
-              <div className="min-w-0 space-y-0.5">
-                <h2 className="text-[15px] font-bold text-[#1F1638] leading-snug">
-                  Bukti Foto Fisik
-                </h2>
-                <p className="text-[12px] text-[#655C70] leading-snug">
-                  Ambil foto langsung dari kamera aplikasi (watermark &amp; GPS otomatis, tanpa galeri). Ketuk foto untuk pratinjau lightbox.
-                </p>
-              </div>
+        <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer select-none flex items-start justify-between gap-3 p-4 rounded-2xl group-open:rounded-b-none hover:bg-[#FAF5FF] transition-colors focus-visible:outline-2 focus-visible:outline-[#7135B5] focus-visible:outline-offset-[-2px]">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <span className="w-8 h-8 rounded-lg bg-[#EEDBFF] text-[#35105E] flex items-center justify-center shrink-0 mt-0.5">
+              <Camera className="w-4 h-4" strokeWidth={1.75} />
+            </span>
+            <div className="min-w-0 space-y-0.5">
+              <h2 className="text-[15px] font-bold text-[#1F1638] leading-snug">
+                Bukti Foto Fisik
+              </h2>
+              <p className="text-[12px] text-[#655C70] leading-snug">
+                Ambil foto langsung dari kamera aplikasi (watermark &amp; GPS otomatis, tanpa galeri). Ketuk foto untuk pratinjau lightbox.
+              </p>
             </div>
+          </div>
 
+          <div className="flex items-center gap-2 shrink-0 pt-0.5">
             <span
-              className={`font-mono text-[12px] font-bold tabular-nums shrink-0 whitespace-nowrap pt-1 ${
+              className={`font-mono text-[12px] font-bold tabular-nums shrink-0 whitespace-nowrap ${
                 mandatoryReady ? 'text-[#15803D]' : 'text-[#B45309]'
               }`}
             >
               {mandatoryFilled}/{mandatoryTotal} Wajib
             </span>
+            <span className="w-7 h-7 rounded-lg flex items-center justify-center text-[#7135B5] shrink-0">
+              <ChevronDown
+                className="w-4 h-4 transition-transform duration-200 motion-reduce:transition-none group-open:rotate-180"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
+            </span>
           </div>
+        </summary>
 
-          {/* Progress Bar */}
-          <div className="space-y-1.5">
+        <div className="border-t border-[#E8DDFF] p-4 space-y-4">
+          {/* Progress Bar & Quick Strip */}
+          <div className="space-y-3 pb-3 border-b border-[#E8DDFF]">
+            {/* Progress Bar */}
+            <div className="space-y-1.5">
             <div className="flex items-center justify-between text-[11.5px] tabular-nums">
               <span className="font-medium text-[#655C70]">Kelengkapan seluruh slot foto</span>
               <span className="font-mono font-bold text-[#35105E]">
@@ -552,7 +565,8 @@ export function WoEvidenceSection({
             </div>
           </div>
         )}
-      </section>
+        </div>
+      </details>
 
       <EvidenceLightboxModal
         open={Boolean(lightbox)}

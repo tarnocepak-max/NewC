@@ -129,8 +129,8 @@ export function getWoStatusMeta(order: WorkOrderRow): {
 
 export type UnsuccessResultType = 'pending' | 'reschedule' | 'cancel';
 
-export function getUnsuccessResults(hasCheckin: boolean): UnsuccessResultType[] {
-  return hasCheckin ? ['pending', 'reschedule', 'cancel'] : ['reschedule', 'cancel'];
+export function getUnsuccessResults(_hasCheckin?: boolean): UnsuccessResultType[] {
+  return ['pending', 'reschedule', 'cancel'];
 }
 
 export function validateReportSubmission(params: {
@@ -149,8 +149,8 @@ export function validateReportSubmission(params: {
     if (!params.hasCheckin) errs.push('Check-in (foto rumah)');
     if (!params.hasFatPole) errs.push('FAT Pole');
     if (!params.hasFatAttenuation) errs.push('Redaman FAT');
-  } else if (params.result === 'pending' && !params.hasCheckin) {
-    errs.push('Hasil Pending wajib melakukan Check-in (foto rumah).');
+  } else if (!params.hasCheckin) {
+    errs.push('Ambil foto rumah pelanggan sebagai bukti kunjungan.');
   }
   if (params.result === 'reschedule' && !params.rescheduleDate.trim()) {
     errs.push('Tanggal jadwal ulang wajib diisi untuk hasil Reschedule.');

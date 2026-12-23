@@ -262,14 +262,56 @@ export function useInstallerWoState(params: {
     }
   };
 
-  const submitFinal = async (): Promise<boolean> => {
-    if (validationErrors.length > 0 || !draft.result || submitting || queuedReportForThisWo) return false;
+  const submitFinal = async (override?: {
+    result?: import('../../../types/app').ReportResultType;
+    reasonId?: string;
+    rescheduleDate?: string;
+    note?: string;
+  }): Promise<boolean> => {
+    const effectiveResult = override?.result ?? draft.result;
+    const effectiveReasonId = override?.reasonId ?? draft.reasonId;
+    const effectiveRescheduleDate = override?.rescheduleDate ?? draft.rescheduleDate;
+    const effectiveNote = override?.note ?? draft.note;
+    const currentErrors = validateReportSubmission({
+      result: effectiveResult,
+      hasCheckin,
+      hasFatPole,
+      hasFatAttenuation,
+      rescheduleDate: effectiveRescheduleDate,
+      note: effectiveNote,
+    });
+    if (currentErrors.length > 0 || !effectiveResult || submitting || queuedReportForThisWo) return false;
+    if (effectiveResult === 'done') {
+      const hasActiveDoneReasons = droplists.some(
+        (d) => d.active && d.result.trim().toLowerCase() === 'done',
+      );
+      const validDoneReason = droplists.some(
+        (d) =>
+          d.active &&
+          d.result.trim().toLowerCase() === 'done' &&
+          d.id === effectiveReasonId,
+      );
+      if (!hasActiveDoneReasons) {
+        setFeedback({
+          type: 'error',
+          text: 'Belum ada opsi Level 2 Reason WO aktif di bawah status Completed. Hubungi Superadmin.',
+        });
+        return false;
+      }
+      if (!validDoneReason) {
+        setFeedback({
+          type: 'error',
+          text: 'Pilih status penyelesaian / Reason WO (Level 2) terlebih dahulu.',
+        });
+        return false;
+      }
+    }
     setSubmitting(true);
     setFeedback(null);
     const res = await submitOrQueueReport({
-      woId: order.id, woNumber: order.ticketCode, pResult: draft.result, pNote: draft.note.trim(),
-      pDate: draft.result === 'reschedule' ? draft.rescheduleDate.trim() : null,
-      reasonId: draft.reasonId || null, actionTaken: draft.actionTaken.trim() || null,
+      woId: order.id, woNumber: order.ticketCode, pResult: effectiveResult, pNote: effectiveNote.trim(),
+      pDate: effectiveResult === 'reschedule' ? effectiveRescheduleDate.trim() : null,
+      reasonId: effectiveReasonId || null, actionTaken: draft.actionTaken.trim() || null,
       materials: draft.materials.trim() || null, opmDbm: parseOptionalNumber(draft.opmDbm),
       snOnt: draft.snOnt.trim() || null, signatureBlob: draft.signatureBlob,
       pendingUploadIdsForWo: queuedForThisWo.map((q) => q.id),
@@ -294,7 +336,7 @@ export function useInstallerWoState(params: {
     nowMs, evidenceLoading, evidenceError, slotItemsMap,
     hasCheckin, hasFatPole, hasFatAttenuation, checkinStartIso, photoCounts,
     missingRequiredForDone, validationErrors,
-    filteredDroplists, droplistFromCache, selectedReason, queuedReportForThisWo,
+    droplists, filteredDroplists, droplistFromCache, selectedReason, queuedReportForThisWo,
     submitting, feedback, setFeedback, capturePhoto, submitFinal,
   };
 }

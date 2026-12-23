@@ -175,6 +175,9 @@ async function main(): Promise<void> {
           assert.equal(html.includes('Upload'), true);
           assert.equal(html.includes('Ping'), true);
           assert.equal(html.includes('aria-label="Lihat foto FAT Pole ke-2"'), true);
+          assert.match(html, /^<details[^>]*id="section-evidence"[^>]*\bopen(?:=""|\s|>)/);
+          assert.equal(html.includes('<summary'), true);
+          assert.equal(html.includes('lucide-chevron-down'), true);
         },
       );
 
@@ -235,11 +238,14 @@ async function main(): Promise<void> {
           assert.equal(html.includes('4/4 terisi'), true);
           assert.equal(html.includes('Draft tersimpan ·'), true);
           assert.equal(html.includes('Tarik dropcore baru'), true);
+          assert.match(html, /^<details[^>]*id="section-technical"[^>]*\bopen(?:=""|\s|>)/);
+          assert.equal(html.includes('<summary'), true);
+          assert.equal(html.includes('lucide-chevron-down'), true);
         },
       );
 
       runCase(
-        'WoCheckoutResultSection: tombol Simpan Draft tetap aktif walau validasi belum lengkap',
+        'WoCheckoutResultSection: hanya menampilkan catatan, tanda tangan, dan Simpan Draft tanpa pilihan hasil / Kirim Laporan inline',
         () => {
           const html = renderToStaticMarkup(
             React.createElement(WoCheckoutResultSection, {
@@ -251,70 +257,50 @@ async function main(): Promise<void> {
               mandatoryTotal: 3,
               locked: false,
               hasQueuedReport: false,
-              isOnline: true,
               submitting: false,
-              filteredDroplists: [],
-              droplistFromCache: false,
-              selectedReason: null,
-              validationErrors: ['Pilih hasil laporan (Complete / Pending / Reschedule / Cancel).'],
               onUpdateDraft: () => {},
               onSaveDraft: () => {},
-              onSubmitFinal: () => {},
             }),
           );
 
           assert.equal(hasDisabledAttribute(extractButtonOpeningTag(html, 'Simpan Draft')), false);
-          assert.equal(
-            hasDisabledAttribute(extractButtonOpeningTag(html, 'Check-Out &amp; Kirim Laporan')),
-            true,
-          );
+          assert.equal(html.includes('Catatan Laporan (Wajib)'), true);
           assert.equal(html.includes('Tanda Tangan Pelanggan'), true);
+          assert.equal(html.includes('Complete (Done)'), false);
+          assert.equal(html.includes('Unsuccess — Pending'), false);
+          assert.equal(html.includes('Unsuccess — Reschedule'), false);
+          assert.equal(html.includes('Unsuccess — Cancel'), false);
+          assert.equal(html.includes('Check-Out &amp; Kirim Laporan'), false);
+          assert.equal(html.includes('Kirim Laporan'), false);
+          assert.match(html, /^<details[^>]*id="section-result"[^>]*\bopen(?:=""|\s|>)/);
+          assert.equal(html.includes('<summary'), true);
+          assert.equal(html.includes('lucide-chevron-down'), true);
         },
       );
 
       runCase(
-        'WoCheckoutResultSection: sebelum check-in hanya menampilkan Reschedule & Cancel dan menjaga guard antrean',
+        'WoCheckoutResultSection: menjaga info antrean offline dan tombol Simpan Draft tetap aktif',
         () => {
           const html = renderToStaticMarkup(
             React.createElement(WoCheckoutResultSection, {
               draft: makeDraft({
-                result: 'reschedule',
-                rescheduleDate: '2026-12-24',
                 note: 'Rumah kosong',
               }),
-              hasCheckin: false,
-              checkinStartIso: null,
+              hasCheckin: true,
+              checkinStartIso: '2026-12-23T01:00:00.000Z',
               nowMs: new Date('2026-12-23T01:15:00.000Z').getTime(),
-              mandatoryFilled: 0,
+              mandatoryFilled: 3,
               mandatoryTotal: 3,
               locked: false,
               hasQueuedReport: true,
-              isOnline: false,
               submitting: false,
-              filteredDroplists: [
-                {
-                  id: 'r1',
-                  result: 'reschedule',
-                  reason: 'Pelanggan tidak di rumah',
-                  remark: 'Hubungi ulang',
-                  active: true,
-                },
-              ],
-              droplistFromCache: true,
-              selectedReason: null,
-              validationErrors: [],
               onUpdateDraft: () => {},
               onSaveDraft: () => {},
-              onSubmitFinal: () => {},
             }),
           );
 
-          assert.equal(html.includes('Complete (Done)'), false);
-          assert.equal(html.includes('Unsuccess — Pending'), false);
-          assert.equal(html.includes('Unsuccess — Reschedule'), true);
-          assert.equal(html.includes('Unsuccess — Cancel'), true);
-          assert.equal(html.includes('Menunggu Sinkron'), true);
-          assert.equal(hasDisabledAttribute(extractButtonOpeningTag(html, 'Menunggu Sinkron')), true);
+          assert.equal(html.includes('Laporan sudah berada di antrean sinkronisasi offline.'), true);
+          assert.equal(html.includes('Menunggu Sinkron'), false);
           assert.equal(hasDisabledAttribute(extractButtonOpeningTag(html, 'Simpan Draft')), false);
         },
       );

@@ -20,7 +20,7 @@ import { WoLiveChatFab, WoLiveChatModal } from './detail/WoLiveChatFab';
 import { WoStatusBanners } from './detail/WoStatusBanners';
 import { WoSummaryCard } from './detail/WoSummaryCard';
 import { WoTechnicalSection } from './detail/WoTechnicalSection';
-import { WoUnsuccessModal } from './detail/WoUnsuccessModal';
+import { WoUnsuccessModal, type WoUnsuccessSubmitOverride } from './detail/WoUnsuccessModal';
 
 interface InstallerWoFlowProps {
   order: WorkOrderRow;
@@ -69,28 +69,48 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
 
   const handleFooterCompleted = () => {
     if (statusMeta.locked || hasQueuedReport) return;
-    state.updateDraft({ result: 'done', reasonId: '', rescheduleDate: '' });
+    const keepsValidDoneReason = state.droplists.some(
+      (item) =>
+        item.active &&
+        item.result.trim().toLowerCase() === 'done' &&
+        item.id === state.draft.reasonId,
+    );
+    state.updateDraft({
+      result: 'done',
+      reasonId: keepsValidDoneReason ? state.draft.reasonId : '',
+      rescheduleDate: '',
+    });
     setActiveModal('completed');
+  };
+
+  const handleGoToPhotosFromCompleted = () => {
+    setActiveModal(null);
+    const checkinDateValid = Boolean(
+      state.checkinStartIso && Number.isFinite(Date.parse(state.checkinStartIso)),
+    );
+    const targetId =
+      !state.hasCheckin || !checkinDateValid ? 'section-checkin' : 'section-evidence';
+    window.setTimeout(() => {
+      const el = document.getElementById(targetId);
+      if (targetId === 'section-evidence' && el instanceof HTMLDetailsElement) {
+        el.open = true;
+      }
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
   };
 
   const handleFooterUnsuccess = () => {
     if (statusMeta.locked || hasQueuedReport) return;
-    if (!state.hasCheckin) {
-      if (state.draft.result !== 'reschedule' && state.draft.result !== 'cancel') {
-        state.updateDraft({ result: 'reschedule', reasonId: '' });
-      }
-    } else if (
-      state.draft.result !== 'pending' &&
-      state.draft.result !== 'reschedule' &&
-      state.draft.result !== 'cancel'
-    ) {
-      state.updateDraft({ result: 'pending', reasonId: '', rescheduleDate: '' });
-    }
     setActiveModal('unsuccess');
   };
 
-  const handleSubmitFromModal = () => {
-    void state.submitFinal().then((ok) => {
+  const handleSubmitFromModal = (override?: WoUnsuccessSubmitOverride | {
+    result: 'done';
+    reasonId: string;
+    rescheduleDate: '';
+    note: string;
+  }) => {
+    void state.submitFinal(override).then((ok) => {
       if (ok) setActiveModal(null);
     });
   };
@@ -184,18 +204,12 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
             mandatoryTotal={state.photoCounts.mandatoryTotal}
             locked={statusMeta.locked}
             hasQueuedReport={hasQueuedReport}
-            isOnline={isOnline}
             submitting={state.submitting}
             draftSaving={state.draftSaving}
             draftSavedAt={state.draftSavedAt}
             draftError={state.draftError}
-            filteredDroplists={state.filteredDroplists}
-            droplistFromCache={state.droplistFromCache}
-            selectedReason={state.selectedReason}
-            validationErrors={state.validationErrors}
             onUpdateDraft={state.updateDraft}
             onSaveDraft={() => void state.saveDraftNow()}
-            onSubmitFinal={() => void state.submitFinal()}
           />
         </>
       )}
@@ -220,13 +234,10 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
       <WoCompletedModal
         open={activeModal === 'completed'}
         order={order}
-        fullAddress={fullAddress}
         draft={state.draft}
         hasCheckin={state.hasCheckin}
         hasFatPole={state.hasFatPole}
         hasFatAttenuation={state.hasFatAttenuation}
-        checkinStartIso={state.checkinStartIso}
-        nowMs={state.nowMs}
         mandatoryFilled={state.photoCounts.mandatoryFilled}
         mandatoryTotal={state.photoCounts.mandatoryTotal}
         totalFilled={state.photoCounts.totalFilled}
@@ -235,13 +246,13 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
         hasQueuedReport={hasQueuedReport}
         isOnline={isOnline}
         submitting={state.submitting}
-        draftSaving={state.draftSaving}
+        droplists={state.droplists}
         filteredDroplists={state.filteredDroplists}
         droplistFromCache={state.droplistFromCache}
         selectedReason={state.selectedReason}
         feedback={state.feedback}
         onUpdateDraft={state.updateDraft}
-        onSaveDraft={() => void state.saveDraftNow()}
+        onGoToPhotos={handleGoToPhotosFromCompleted}
         onSubmit={handleSubmitFromModal}
         onClose={() => setActiveModal(null)}
       />
@@ -251,19 +262,19 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
         order={order}
         draft={state.draft}
         hasCheckin={state.hasCheckin}
-        hasFatPole={state.hasFatPole}
-        hasFatAttenuation={state.hasFatAttenuation}
+        checkinEntries={state.slotItemsMap.get(CHECKIN_SLOT) ?? []}
         locked={statusMeta.locked}
         hasQueuedReport={hasQueuedReport}
         isOnline={isOnline}
         submitting={state.submitting}
-        draftSaving={state.draftSaving}
+        cameraOpen={Boolean(cameraTarget)}
+        droplists={state.droplists}
         filteredDroplists={state.filteredDroplists}
         droplistFromCache={state.droplistFromCache}
         selectedReason={state.selectedReason}
         feedback={state.feedback}
         onUpdateDraft={state.updateDraft}
-        onSaveDraft={() => void state.saveDraftNow()}
+        onOpenCheckinCamera={openCheckinCamera}
         onSubmit={handleSubmitFromModal}
         onClose={() => setActiveModal(null)}
       />
@@ -283,6 +294,7 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
         woNumber={order.ticketCode}
         installerName={installerName}
         initialFacingMode="environment"
+        requireGps={cameraTarget?.kind === 'checkin'}
         onCapture={(res) => {
           const target = cameraTarget;
           setCameraTarget(null);

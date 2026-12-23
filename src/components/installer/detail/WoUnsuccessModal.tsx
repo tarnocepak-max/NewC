@@ -1,76 +1,152 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlertCircle,
+  AlertTriangle,
   CalendarClock,
+  Camera,
   CheckCircle2,
   Clock,
-  CloudOff,
-  Loader2,
-  Save,
-  Send,
-  X,
   XCircle,
 } from 'lucide-react';
-import { formatDateWIB, getTodayIsoWIB } from '../../../lib/date';
+import { formatDateTimeWIB, formatDateWIB, getTodayIsoWIB } from '../../../lib/date';
+import { formatAccuracy, formatCoords } from '../../../lib/geo';
 import type { DroplistItem, InstallerWoDraft, WorkOrderRow } from '../../../types/app';
+import { SignedEvidenceImage } from '../SignedEvidenceImage';
 import {
-  getUnsuccessResults,
-  validateReportSubmission,
-  type UnsuccessResultType,
-} from './woDetailUtils';
+  SearchableReasonDropdown,
+  type SearchableReasonAccentTone,
+} from './SearchableReasonDropdown';
+import type { CheckinEntry } from './WoCheckinCard';
+import {
+  WoStatusModalErrorBanner,
+  WoStatusModalFooter,
+  WoStatusModalQueueNotices,
+  WoStatusModalShell,
+} from './WoStatusModalShell';
+import { getUnsuccessResults, type UnsuccessResultType } from './woDetailUtils';
 
-const UNSUCCESS_OPTIONS: Record<
-  UnsuccessResultType,
-  {
-    label: string;
-    helper: string;
-    icon: typeof Clock;
-    activeClass: string;
-    iconActiveClass: string;
+function getEntryTimestampMs(entry: CheckinEntry): number {
+  const raw = entry.source === 'queue' ? entry.item : entry.record;
+  const capturedIso =
+    raw.meta && typeof raw.meta.captured_at_iso === 'string'
+      ? raw.meta.captured_at_iso
+      : raw.createdAt;
+  if (!capturedIso) return 0;
+  const ms = Date.parse(capturedIso);
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+function getLatestCheckinEntry(entries: CheckinEntry[]): CheckinEntry | null {
+  if (entries.length === 0) return null;
+  let latest = entries[0];
+  let latestMs = getEntryTimestampMs(latest);
+  for (let i = 1; i < entries.length; i += 1) {
+    const candidate = entries[i];
+    const candidateMs = getEntryTimestampMs(candidate);
+    if (candidateMs >= latestMs) {
+      latest = candidate;
+      latestMs = candidateMs;
+    }
   }
-> = {
+  return latest;
+}
+
+interface SemanticCategoryStyle {
+  title: string;
+  description: string;
+  cardSelected: string;
+  cardIdle: string;
+  iconSelected: string;
+  iconIdle: string;
+  radioSelected: string;
+  badge: string;
+  focusRing: string;
+  dot: string;
+  dropdownTone: SearchableReasonAccentTone;
+}
+
+const UNSUCCESS_CATEGORY_META: Record<UnsuccessResultType, SemanticCategoryStyle> = {
   pending: {
-    label: 'Pending',
-    helper: 'Ditunda / butuh tindak lanjut',
-    icon: Clock,
-    activeClass: 'bg-[#FFF8EB] border-[#B45309] text-[#B45309]',
-    iconActiveClass: 'text-[#B45309]',
+    title: 'Pending',
+    description:
+      'Pekerjaan tertunda atau terkendala di lapangan (termasuk kendala teknis, akses lokasi, atau material).',
+    cardSelected:
+      'bg-[#FFFBEB]/95 border-[#FBBF24] text-[#B45309] shadow-[0_2px_10px_-2px_rgba(217,119,6,0.2)]',
+    cardIdle: 'bg-[#FAF5FF] border-[#E7DDF2] text-[#21152F] hover:border-[#FBBF24]/80',
+    iconSelected: 'bg-[#D97706] text-white shadow-[0_0_8px_rgba(217,119,6,0.45)]',
+    iconIdle: 'bg-[#FFFBEB] text-[#B45309]',
+    radioSelected: 'bg-[#D97706] border-[#D97706] text-white',
+    badge:
+      'bg-[#FFFBEB]/95 text-[#B45309] border-[#FBBF24]/90 shadow-[0_2px_8px_-2px_rgba(217,119,6,0.22)]',
+    focusRing: 'focus:ring-[#D97706]',
+    dot: 'bg-[#D97706] shadow-[0_0_6px_rgba(217,119,6,0.85)]',
+    dropdownTone: 'amber',
   },
   reschedule: {
-    label: 'Reschedule',
-    helper: 'Jadwalkan ulang ke tanggal lain',
-    icon: CalendarClock,
-    activeClass: 'bg-[#EEDBFF] border-[#7135B5] text-[#35105E]',
-    iconActiveClass: 'text-[#7135B5]',
+    title: 'Reschedule',
+    description:
+      'Kunjungan perlu dijadwalkan ulang sesuai ketersediaan pelanggan atau kondisi teknis.',
+    cardSelected:
+      'bg-[#EFF6FF]/95 border-[#60A5FA] text-[#1D4ED8] shadow-[0_2px_10px_-2px_rgba(37,99,235,0.22)]',
+    cardIdle: 'bg-[#FAF5FF] border-[#E7DDF2] text-[#21152F] hover:border-[#60A5FA]/80',
+    iconSelected: 'bg-[#2563EB] text-white shadow-[0_0_8px_rgba(37,99,235,0.45)]',
+    iconIdle: 'bg-[#EFF6FF] text-[#1D4ED8]',
+    radioSelected: 'bg-[#2563EB] border-[#2563EB] text-white',
+    badge:
+      'bg-[#EFF6FF]/95 text-[#1D4ED8] border-[#60A5FA]/85 shadow-[0_2px_8px_-2px_rgba(37,99,235,0.24)]',
+    focusRing: 'focus:ring-[#2563EB]',
+    dot: 'bg-[#2563EB] shadow-[0_0_6px_rgba(37,99,235,0.85)]',
+    dropdownTone: 'blue',
   },
   cancel: {
-    label: 'Cancel',
-    helper: 'Pekerjaan dibatalkan',
-    icon: XCircle,
-    activeClass: 'bg-[#FEF2F2] border-[#BA1A1A] text-[#BA1A1A]',
-    iconActiveClass: 'text-[#BA1A1A]',
+    title: 'Cancel',
+    description:
+      'Pekerjaan dibatalkan di lapangan berdasarkan permintaan pelanggan atau validasi kondisi lokasi.',
+    cardSelected:
+      'bg-[#FFF1F2]/95 border-[#FB7185] text-[#BE123C] shadow-[0_2px_10px_-2px_rgba(225,29,72,0.22)]',
+    cardIdle: 'bg-[#FAF5FF] border-[#E7DDF2] text-[#21152F] hover:border-[#FB7185]/80',
+    iconSelected: 'bg-[#E11D48] text-white shadow-[0_0_8px_rgba(225,29,72,0.45)]',
+    iconIdle: 'bg-[#FFF1F2] text-[#BE123C]',
+    radioSelected: 'bg-[#E11D48] border-[#E11D48] text-white',
+    badge:
+      'bg-[#FFF1F2]/95 text-[#BE123C] border-[#FB7185]/85 shadow-[0_2px_8px_-2px_rgba(225,29,72,0.22)]',
+    focusRing: 'focus:ring-[#E11D48]',
+    dot: 'bg-[#E11D48] shadow-[0_0_6px_rgba(225,29,72,0.85)]',
+    dropdownTone: 'red',
   },
 };
 
-interface WoUnsuccessModalProps {
+function renderCategoryIcon(key: UnsuccessResultType) {
+  if (key === 'pending') return <Clock className="w-4 h-4" />;
+  if (key === 'reschedule') return <CalendarClock className="w-4 h-4" />;
+  return <XCircle className="w-4 h-4" />;
+}
+
+export interface WoUnsuccessSubmitOverride {
+  result: UnsuccessResultType;
+  reasonId: string;
+  rescheduleDate: string;
+  note: string;
+}
+
+export interface WoUnsuccessModalProps {
   open: boolean;
   order: WorkOrderRow;
   draft: InstallerWoDraft;
   hasCheckin: boolean;
-  hasFatPole: boolean;
-  hasFatAttenuation: boolean;
+  checkinEntries?: CheckinEntry[];
   locked: boolean;
   hasQueuedReport: boolean;
   isOnline: boolean;
   submitting: boolean;
-  draftSaving: boolean;
+  cameraOpen?: boolean;
+  droplists?: DroplistItem[];
   filteredDroplists: DroplistItem[];
   droplistFromCache: boolean;
-  selectedReason: DroplistItem | null;
+  selectedReason?: DroplistItem | null;
   feedback?: { type: 'ok' | 'error' | 'info'; text: string } | null;
   onUpdateDraft: (patch: Partial<InstallerWoDraft>) => void;
-  onSaveDraft: () => void;
-  onSubmit: () => void;
+  onOpenCheckinCamera?: () => void;
+  onSubmit: (override?: WoUnsuccessSubmitOverride) => void;
   onClose: () => void;
 }
 
@@ -79,346 +155,472 @@ export function WoUnsuccessModal({
   order,
   draft,
   hasCheckin,
-  hasFatPole,
-  hasFatAttenuation,
+  checkinEntries = [],
   locked,
   hasQueuedReport,
   isOnline,
   submitting,
-  draftSaving,
+  cameraOpen = false,
+  droplists,
   filteredDroplists,
   droplistFromCache,
-  selectedReason,
+  selectedReason = null,
   feedback = null,
   onUpdateDraft,
-  onSaveDraft,
+  onOpenCheckinCamera,
   onSubmit,
   onClose,
 }: WoUnsuccessModalProps) {
+  const [selectedCategoryKey, setSelectedCategoryKey] = useState<UnsuccessResultType | null>(null);
+  const [selectedReasonId, setSelectedReasonId] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
+  const [dismissedFeedbackText, setDismissedFeedbackText] = useState<string | null>(null);
+  const prevOpenRef = useRef(false);
+  const prevOrderIdRef = useRef(order.id);
+
+  // Reset category, reason, and error every time the modal opens or switches WO
   useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !submitting) onClose();
+    const justOpened = open && !prevOpenRef.current;
+    const orderChanged = order.id !== prevOrderIdRef.current;
+    if (justOpened || (open && orderChanged)) {
+      setSelectedCategoryKey(null);
+      setSelectedReasonId('');
+      setFormError(null);
+      setDismissedFeedbackText(null);
+    }
+    prevOpenRef.current = open;
+    prevOrderIdRef.current = order.id;
+  }, [open, order.id]);
+
+  // Clear dismissal whenever parent reports a new error text
+  useEffect(() => {
+    if (feedback?.type === 'error' && feedback.text !== dismissedFeedbackText) {
+      setDismissedFeedbackText(null);
+    }
+  }, [feedback, dismissedFeedbackText]);
+
+  const categoryKeys = useMemo(() => getUnsuccessResults(hasCheckin), [hasCheckin]);
+
+  const reasonsByCategory = useMemo(() => {
+    const source = droplists && droplists.length > 0 ? droplists : filteredDroplists;
+    const grouped: Record<UnsuccessResultType, DroplistItem[]> = {
+      pending: [],
+      reschedule: [],
+      cancel: [],
     };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onClose, open, submitting]);
+    for (const item of source) {
+      if (!item || !item.active) continue;
+      const key = String(item.result || '').trim().toLowerCase();
+      if (key === 'pending' || key === 'reschedule' || key === 'cancel') {
+        grouped[key].push(item);
+      }
+    }
+    return grouped;
+  }, [droplists, filteredDroplists]);
+
+  const activeCategoryMeta = selectedCategoryKey
+    ? UNSUCCESS_CATEGORY_META[selectedCategoryKey]
+    : null;
+  const activeReasons = selectedCategoryKey ? reasonsByCategory[selectedCategoryKey] : [];
+
+  const effectiveSelectedReason = useMemo(() => {
+    if (!selectedCategoryKey || activeReasons.length === 0) return null;
+    if (selectedReasonId) {
+      const found = activeReasons.find((r) => r.id === selectedReasonId);
+      if (found) return found;
+    }
+    if (
+      selectedReason &&
+      selectedReason.active &&
+      String(selectedReason.result || '').trim().toLowerCase() === selectedCategoryKey
+    ) {
+      return selectedReason;
+    }
+    return null;
+  }, [selectedCategoryKey, activeReasons, selectedReasonId, selectedReason]);
 
   if (!open) return null;
 
-  const allowedResults = getUnsuccessResults(hasCheckin);
-  const effectiveResult: '' | UnsuccessResultType =
-    draft.result === 'pending' || draft.result === 'reschedule' || draft.result === 'cancel'
-      ? draft.result
-      : '';
+  const latestCheckin = getLatestCheckinEntry(checkinEntries);
+  const canTakeCheckinPhoto =
+    Boolean(onOpenCheckinCamera) && !locked && !hasQueuedReport && !submitting;
 
-  const errors = validateReportSubmission({
-    result: effectiveResult,
-    hasCheckin,
-    hasFatPole,
-    hasFatAttenuation,
-    rescheduleDate: draft.rescheduleDate,
-    note: draft.note,
-  });
-
-  const checklist: Array<{ label: string; ok: boolean; status: string }> = [];
-  if (effectiveResult === 'pending') {
-    checklist.push({
-      label: 'Check-In (Foto Rumah)',
-      ok: hasCheckin,
-      status: hasCheckin ? 'Lengkap' : 'Wajib',
+  const handleChooseCategory = (key: UnsuccessResultType) => {
+    if (locked || submitting) return;
+    setFormError(null);
+    setSelectedCategoryKey(key);
+    const list = reasonsByCategory[key];
+    const autoReasonId = list.length === 1 ? list[0].id : '';
+    setSelectedReasonId(autoReasonId);
+    onUpdateDraft({
+      result: key,
+      reasonId: autoReasonId,
+      rescheduleDate: key === 'reschedule' ? draft.rescheduleDate : '',
     });
-  }
-  if (effectiveResult === 'reschedule') {
-    checklist.push({
-      label: 'Tanggal Jadwal Ulang',
-      ok: Boolean(draft.rescheduleDate.trim()),
-      status: draft.rescheduleDate.trim() ? formatDateWIB(draft.rescheduleDate) : 'Wajib',
-    });
-  }
-  checklist.push({
-    label: 'Catatan Kendala / Alasan',
-    ok: Boolean(draft.note.trim()),
-    status: draft.note.trim() ? 'Terisi' : 'Wajib',
-  });
+  };
 
-  const submitDisabled =
-    locked || submitting || hasQueuedReport || !effectiveResult || errors.length > 0;
+  const handleSave = () => {
+    if (locked || submitting || hasQueuedReport) return;
+    if (!selectedCategoryKey || !activeCategoryMeta) {
+      setFormError('Pilih kategori Unsuccess terlebih dahulu (Pending, Reschedule, atau Cancel).');
+      return;
+    }
+    if (!hasCheckin) {
+      setFormError(
+        'Foto Rumah Belum Tersedia: Ambil foto rumah pelanggan sebagai bukti kunjungan.',
+      );
+      return;
+    }
+    if (activeReasons.length === 0) {
+      setFormError(
+        `Status WO "${activeCategoryMeta.title}" belum memiliki Reason WO aktif di Setting Droplist.`,
+      );
+      return;
+    }
+    if (!effectiveSelectedReason) {
+      setFormError(`Pilih alasan (Reason WO) untuk status ${activeCategoryMeta.title}.`);
+      return;
+    }
+    if (selectedCategoryKey === 'reschedule' && !draft.rescheduleDate.trim()) {
+      setFormError('Tanggal jadwal ulang wajib diisi untuk status Reschedule.');
+      return;
+    }
+    if (!draft.note.trim()) {
+      setFormError('Remarks wajib diisi untuk menjelaskan penyebab atau kondisi pekerjaan.');
+      return;
+    }
+
+    setFormError(null);
+    onSubmit({
+      result: selectedCategoryKey,
+      reasonId: effectiveSelectedReason.id,
+      rescheduleDate: selectedCategoryKey === 'reschedule' ? draft.rescheduleDate.trim() : '',
+      note: draft.note.trim(),
+    });
+  };
+
+  const externalError =
+    feedback && feedback.type === 'error' && feedback.text !== dismissedFeedbackText
+      ? feedback.text
+      : null;
+  const visibleError = formError || externalError;
+
+  const dismissError = () => {
+    if (formError) {
+      setFormError(null);
+    } else if (externalError) {
+      setDismissedFeedbackText(externalError);
+    }
+  };
+
+  const saveDisabled =
+    locked || submitting || hasQueuedReport || !selectedCategoryKey || !hasCheckin;
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-[#1F1638]/55 flex items-end sm:items-center justify-center p-0 sm:p-4"
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !submitting) onClose();
-      }}
+    <WoStatusModalShell
+      open={open}
+      titleId="modal-unsuccess-title"
+      title="STATUS WO UNSUCCESS"
+      subtitle={`WO ${order.ticketCode || order.id} • ${order.customerName || '—'}`}
+      icon={<AlertTriangle className="w-4 h-4 text-[#9B2C37]" />}
+      submitting={submitting}
+      blockDismiss={cameraOpen}
+      onClose={onClose}
+      footer={
+        <WoStatusModalFooter
+          tone="danger"
+          submitting={submitting}
+          hasQueuedReport={hasQueuedReport}
+          saveDisabled={saveDisabled}
+          saveIcon={<AlertTriangle className="w-4 h-4" />}
+          saveDataTestId="unsuccess-modal-save-btn"
+          onCancel={onClose}
+          onSave={handleSave}
+        />
+      }
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="modal-unsuccess-title"
-        className="w-full sm:max-w-lg max-h-[92dvh] bg-white rounded-t-3xl sm:rounded-2xl border border-[#E8DDFF] flex flex-col overflow-hidden text-[#1F1638]"
-      >
-        {/* Header */}
-        <header className="px-4 py-3.5 border-b border-[#F5C2C2] bg-[#FEF2F2] flex items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-8 h-8 rounded-xl bg-[#BA1A1A] text-white flex items-center justify-center shrink-0">
-              <XCircle className="w-4.5 h-4.5" strokeWidth={2} />
-            </span>
-            <div className="min-w-0">
-              <h2
-                id="modal-unsuccess-title"
-                className="text-[15px] font-bold text-[#BA1A1A] leading-tight truncate"
+            {/* Photo Requirement Counter (Only Foto Rumah 0/1 or 1/1) */}
+            <div className="flex items-center justify-between gap-2 flex-wrap px-3 py-2 rounded-xl bg-[#FAF5FF] border border-[#E7DDF2] text-[11px] font-mono">
+              <span className="font-bold text-[#655B72]">Syarat Foto Unsuccess</span>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span
+                  data-testid="unsuccess-house-photo-counter"
+                  className={`px-2 py-0.5 rounded-full font-bold border ${
+                    hasCheckin
+                      ? 'bg-[#E4F5EC] text-[#218A63] border-[#B7E4CC]'
+                      : 'bg-[#FCE9EB] text-[#9B2C37] border-[#F2BCC2]'
+                  }`}
+                >
+                  Foto Rumah {hasCheckin ? '1' : '0'}/1
+                </span>
+              </div>
+            </div>
+
+            {/* Warning + Ambil Foto Rumah OR Preview + Ambil Ulang */}
+            {!hasCheckin ? (
+              <div
+                data-testid="unsuccess-photo-requirement-warning"
+                className="p-3 rounded-xl bg-[#FFF2D9] border border-[#F2CF95] flex items-center justify-between gap-2.5 text-xs text-[#9D661F]"
               >
-                Laporan UNSUCCESS
-              </h2>
-              <p className="text-[11.5px] font-mono text-[#991B1B] tabular-nums truncate">
-                {order.ticketCode || order.id} · {order.customerName || '—'}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={onClose}
-            aria-label="Tutup modal Unsuccess"
-            className="w-9 h-9 rounded-xl bg-white/85 hover:bg-white border border-[#F5C2C2] text-[#BA1A1A] flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-50"
-          >
-            <X className="w-4.5 h-4.5" strokeWidth={2} />
-          </button>
-        </header>
+                <div className="flex items-start gap-2 min-w-0">
+                  <Camera className="w-4 h-4 shrink-0 mt-0.5" />
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="font-bold">Foto Rumah Belum Tersedia</div>
+                    <div className="text-[11px] leading-snug">
+                      Ambil foto rumah pelanggan sebagai bukti kunjungan.
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={!canTakeCheckinPhoto}
+                  onClick={() => onOpenCheckinCamera?.()}
+                  className="min-h-[36px] px-3 py-1.5 rounded-xl border border-[#B45309]/40 bg-gradient-to-b from-[#F59E0B] to-[#D97706] hover:from-[#D97706] hover:to-[#B45309] text-white shadow-[0_1px_0_rgba(255,255,255,0.28)_inset,0_2px_6px_-1px_rgba(217,119,6,0.35)] text-[11px] font-bold shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+                >
+                  Ambil Foto Rumah
+                </button>
+              </div>
+            ) : (
+              <div className="rounded-xl border border-[#E7DDF2] bg-[#FAF5FF] overflow-hidden">
+                {latestCheckin ? (
+                  <>
+                    {latestCheckin.source === 'queue' ? (
+                      <SignedEvidenceImage
+                        blob={latestCheckin.item.blob}
+                        alt="Preview foto check-in rumah (antrean offline)"
+                        className="w-full h-40 object-cover"
+                      />
+                    ) : (
+                      <SignedEvidenceImage
+                        storagePath={latestCheckin.record.storagePath}
+                        alt="Preview foto check-in rumah pelanggan"
+                        className="w-full h-40 object-cover"
+                      />
+                    )}
+                    <div className="px-3 py-2.5 flex items-center justify-between gap-2.5">
+                      <div className="min-w-0 text-[11px] leading-snug tabular-nums">
+                        {latestCheckin.source === 'queue' ? (
+                          <p className="font-semibold text-[#B45309]">
+                            Menunggu sinkron ·{' '}
+                            {formatDateTimeWIB(
+                              typeof latestCheckin.item.meta?.captured_at_iso === 'string'
+                                ? latestCheckin.item.meta.captured_at_iso
+                                : latestCheckin.item.createdAt,
+                            )}
+                          </p>
+                        ) : (
+                          <p className="font-semibold text-[#218A63]">
+                            Tersimpan ·{' '}
+                            {latestCheckin.record.createdAt ||
+                            typeof latestCheckin.record.meta?.captured_at_iso === 'string'
+                              ? formatDateTimeWIB(
+                                  typeof latestCheckin.record.meta?.captured_at_iso === 'string'
+                                    ? latestCheckin.record.meta.captured_at_iso
+                                    : latestCheckin.record.createdAt || '',
+                                )
+                              : 'Baru saja'}
+                          </p>
+                        )}
+                        <p className="text-[#655B72] truncate font-mono">
+                          {latestCheckin.source === 'queue'
+                            ? `${formatCoords(latestCheckin.item.lat, latestCheckin.item.lng)} (${formatAccuracy(latestCheckin.item.accuracyM)})`
+                            : `${formatCoords(latestCheckin.record.lat, latestCheckin.record.lng)} (${formatAccuracy(latestCheckin.record.accuracyM)})`}
+                        </p>
+                      </div>
+                      {!locked && !hasQueuedReport && (
+                        <button
+                          type="button"
+                          disabled={submitting || !onOpenCheckinCamera}
+                          onClick={() => onOpenCheckinCamera?.()}
+                          className="min-h-[36px] px-3 py-1.5 rounded-xl border border-[#D4C2F8] bg-white hover:bg-[#F5EEFF] text-[#35105E] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0 whitespace-nowrap transition-colors"
+                        >
+                          <Camera className="w-3.5 h-3.5 shrink-0" />
+                          <span>Ambil Ulang</span>
+                        </button>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <div className="px-3 py-2.5 flex items-center justify-between gap-2 text-xs text-[#218A63]">
+                    <span className="font-semibold">Foto rumah check-in sudah tersedia.</span>
+                    {!locked && !hasQueuedReport && (
+                      <button
+                        type="button"
+                        disabled={submitting || !onOpenCheckinCamera}
+                        onClick={() => onOpenCheckinCamera?.()}
+                        className="min-h-[36px] px-3 py-1.5 rounded-xl border border-[#D4C2F8] bg-white hover:bg-[#F5EEFF] text-[#35105E] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0 whitespace-nowrap transition-colors"
+                      >
+                        <Camera className="w-3.5 h-3.5 shrink-0" />
+                        <span>Ambil Ulang</span>
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
 
-        {/* Body */}
-        <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
-          {!hasCheckin && (
-            <div className="rounded-xl border border-[#F5D8A8] bg-[#FFF8EB] px-3 py-2 text-[12px] text-[#B45309] leading-snug">
-              Belum check-in: hanya <strong>Reschedule</strong> atau <strong>Cancel</strong> yang dapat dikirim tanpa foto check-in.
-            </div>
-          )}
+            {/* Strictly 3 Level-1 Category Cards: Pending, Reschedule, Cancel */}
+            <div className="space-y-2">
+              <label className="block text-[11px] font-mono uppercase tracking-wider font-bold text-[#655B72]">
+                Pilih Kategori Unsuccess *
+              </label>
+              <div className="grid grid-cols-1 gap-2">
+                {categoryKeys.map((key) => {
+                  const meta = UNSUCCESS_CATEGORY_META[key];
+                  const isSelected = selectedCategoryKey === key;
+                  const reasonCount = reasonsByCategory[key].length;
 
-          {/* Pilihan Jenis Unsuccess */}
-          <div className="space-y-2">
-            <p className="text-[12.5px] font-bold text-[#1F1638]">Pilih Hasil Unsuccess</p>
-            <div
-              className={`grid gap-2 ${
-                allowedResults.length === 3 ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2'
-              }`}
-            >
-              {allowedResults.map((key) => {
-                const opt = UNSUCCESS_OPTIONS[key];
-                const Icon = opt.icon;
-                const selected = effectiveResult === key;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    disabled={locked || submitting}
-                    aria-pressed={selected}
-                    onClick={() =>
-                      onUpdateDraft({
-                        result: key,
-                        reasonId: '',
-                        rescheduleDate: key === 'reschedule' ? draft.rescheduleDate : '',
-                      })
-                    }
-                    className={`min-h-[60px] px-3 py-2.5 rounded-xl border text-left flex sm:flex-col items-center sm:items-start justify-between gap-1.5 cursor-pointer disabled:opacity-50 transition-colors ${
-                      selected
-                        ? opt.activeClass
-                        : 'bg-[#FAF5FF] border-[#E8DDFF] text-[#1F1638] hover:bg-[#EEDBFF]/50'
-                    }`}
-                  >
-                    <div className="min-w-0 space-y-0.5">
-                      <p className="text-[13px] font-bold leading-tight">{opt.label}</p>
-                      <p
-                        className={`text-[11px] leading-tight ${
-                          selected ? 'opacity-85' : 'text-[#655C70]'
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      disabled={locked || submitting}
+                      aria-pressed={isSelected}
+                      data-testid={`unsuccess-option-${key}`}
+                      onClick={() => handleChooseCategory(key)}
+                      className={`w-full min-h-[54px] px-3.5 py-3 rounded-xl border text-left flex items-start justify-between gap-3 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                        isSelected ? meta.cardSelected : meta.cardIdle
+                      }`}
+                    >
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <div
+                          className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                            isSelected ? meta.iconSelected : meta.iconIdle
+                          }`}
+                        >
+                          {renderCategoryIcon(key)}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-extrabold leading-snug flex items-center gap-2 flex-wrap">
+                            <span>{meta.title}</span>
+                            <span
+                              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border font-mono text-[9.5px] font-bold ${meta.badge}`}
+                            >
+                              <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
+                              <span>{reasonCount} Alasan</span>
+                            </span>
+                          </div>
+                          <p className="text-[11px] opacity-85 leading-snug mt-0.5">
+                            {meta.description}
+                          </p>
+                        </div>
+                      </div>
+                      <div
+                        className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-1 border ${
+                          isSelected ? meta.radioSelected : 'border-[#CBD5E1]'
                         }`}
                       >
-                        {opt.helper}
-                      </p>
+                        {isSelected && <CheckCircle2 className="w-3.5 h-3.5" />}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Level-2 Searchable Reason Dropdown, Reschedule Date & Mandatory Remarks */}
+            {selectedCategoryKey && activeCategoryMeta && (
+              <div className="space-y-3 pt-2 border-t border-[#E7DDF2]">
+                <div className="space-y-2">
+                  <label className="block text-[11px] font-mono uppercase tracking-wider font-bold text-[#655B72]">
+                    Reason WO ({activeCategoryMeta.title}) *
+                    {droplistFromCache ? ' (cache offline)' : ''}
+                  </label>
+                  {activeReasons.length === 0 ? (
+                    <div
+                      data-testid="unsuccess-reason-empty-warning"
+                      className="p-3 rounded-xl bg-[#FFF2D9] border border-[#F2CF95] text-xs text-[#9D661F]"
+                    >
+                      Belum ada Reason WO aktif untuk status{' '}
+                      <strong>{activeCategoryMeta.title}</strong> di Setting Droplist.
                     </div>
-                    <Icon
-                      className={`w-4.5 h-4.5 shrink-0 ${
-                        selected ? opt.iconActiveClass : 'text-[#82778E]'
-                      }`}
-                      strokeWidth={2}
+                  ) : (
+                    <SearchableReasonDropdown
+                      reasons={activeReasons}
+                      selectedReasonId={effectiveSelectedReason?.id || selectedReasonId}
+                      selectedReasonName={effectiveSelectedReason?.reason}
+                      accentTone={activeCategoryMeta.dropdownTone}
+                      disabled={locked || submitting}
+                      placeholder={`-- Pilih Alasan ${activeCategoryMeta.title} (Level 2) --`}
+                      searchPlaceholder="Cari alasan atau kategori pekerjaan..."
+                      dataTestId="unsuccess-reason-dropdown"
+                      onSelectReason={(reason) => {
+                        setSelectedReasonId(reason.id);
+                        setFormError(null);
+                        onUpdateDraft({ reasonId: reason.id });
+                      }}
                     />
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+                  )}
+                </div>
 
-          {/* Alasan (Droplist) */}
-          {effectiveResult && (
-            <label className="block space-y-1.5">
-              <span className="block text-[12.5px] font-semibold text-[#1F1638]">
-                Alasan{droplistFromCache ? ' (dari cache offline)' : ''}
-              </span>
-              <select
-                disabled={locked || submitting}
-                value={draft.reasonId}
-                onChange={(e) => onUpdateDraft({ reasonId: e.target.value })}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-[#E8DDFF] bg-[#FAF5FF] text-[13.5px] text-[#1F1638] focus:border-[#7135B5] disabled:opacity-60"
-              >
-                <option value="">
-                  {filteredDroplists.length > 0 ? '— Pilih alasan —' : 'Tidak ada alasan aktif'}
-                </option>
-                {filteredDroplists.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.reason}
-                  </option>
-                ))}
-              </select>
-              {selectedReason?.remark && (
-                <p className="rounded-xl bg-[#FAF5FF] border border-[#E8DDFF] px-3 py-2 text-[11.5px] text-[#655C70] leading-snug">
-                  {selectedReason.remark}
-                </p>
-              )}
-            </label>
-          )}
-
-          {/* Tanggal Jadwal Ulang */}
-          {effectiveResult === 'reschedule' && (
-            <label className="block space-y-1.5">
-              <span className="block text-[12.5px] font-semibold text-[#1F1638]">
-                Tanggal Jadwal Ulang (Wajib)
-              </span>
-              <input
-                type="date"
-                min={getTodayIsoWIB()}
-                disabled={locked || submitting}
-                value={draft.rescheduleDate}
-                onChange={(e) => onUpdateDraft({ rescheduleDate: e.target.value })}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-[#E8DDFF] bg-[#FAF5FF] text-[13.5px] font-mono tabular-nums text-[#1F1638] focus:border-[#7135B5] disabled:opacity-60"
-              />
-            </label>
-          )}
-
-          {/* Catatan Wajib */}
-          <label className="block space-y-1.5">
-            <span className="block text-[12.5px] font-semibold text-[#1F1638]">
-              Catatan Laporan (Wajib)
-            </span>
-            <textarea
-              rows={3}
-              disabled={locked || submitting}
-              value={draft.note}
-              onChange={(e) => onUpdateDraft({ note: e.target.value })}
-              placeholder="Jelaskan kendala lapangan atau alasan hasil unsuccess..."
-              className="w-full px-3 py-2.5 rounded-xl border border-[#E8DDFF] bg-[#FAF5FF] text-[13.5px] text-[#1F1638] focus:border-[#7135B5] disabled:opacity-60"
-            />
-          </label>
-
-          {/* Ringkasan Checklist */}
-          {effectiveResult && (
-            <ul className="divide-y divide-[#E8DDFF] rounded-2xl border border-[#E8DDFF] bg-white overflow-hidden">
-              {checklist.map((item) => (
-                <li
-                  key={item.label}
-                  className="px-3.5 py-2 flex items-center justify-between gap-2 text-[12px]"
-                >
-                  <span className="flex items-center gap-2 min-w-0 text-[#1F1638]">
-                    {item.ok ? (
-                      <CheckCircle2 className="w-4 h-4 text-[#15803D] shrink-0" strokeWidth={2} />
-                    ) : (
-                      <AlertCircle className="w-4 h-4 text-[#BA1A1A] shrink-0" strokeWidth={2} />
+                {/* Required by server when Reschedule is chosen */}
+                {selectedCategoryKey === 'reschedule' && (
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="unsuccess-reschedule-date"
+                      className="block text-[11px] font-mono uppercase tracking-wider font-bold text-[#655B72]"
+                    >
+                      Tanggal Jadwal Ulang *
+                    </label>
+                    <input
+                      id="unsuccess-reschedule-date"
+                      type="date"
+                      min={getTodayIsoWIB()}
+                      disabled={locked || submitting}
+                      value={draft.rescheduleDate}
+                      onChange={(e) => {
+                        onUpdateDraft({ rescheduleDate: e.target.value });
+                        if (formError) setFormError(null);
+                      }}
+                      className="w-full min-h-[44px] px-3 rounded-xl bg-[#FAF5FF] border border-[#E7DDF2] text-xs font-mono tabular-nums text-[#21152F] focus:outline-none focus:ring-2 focus:ring-[#2563EB] disabled:opacity-60"
+                    />
+                    {draft.rescheduleDate && (
+                      <p className="text-[11px] font-medium text-[#1D4ED8] tabular-nums">
+                        Dijadwalkan ulang ke: {formatDateWIB(draft.rescheduleDate)}
+                      </p>
                     )}
-                    <span className="truncate font-medium">{item.label}</span>
-                  </span>
-                  <span
-                    className={`font-semibold shrink-0 tabular-nums ${
-                      item.ok ? 'text-[#15803D]' : 'text-[#BA1A1A]'
-                    }`}
-                  >
-                    {item.status}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
+                  </div>
+                )}
 
-          {/* Alerts */}
-          {hasQueuedReport && (
-            <div className="rounded-xl border border-[#D4C2F8] bg-[#EEDBFF]/50 px-3 py-2.5 text-[12.5px] font-semibold text-[#35105E] flex items-center gap-2">
-              <Clock className="w-4 h-4 shrink-0 text-[#7135B5]" strokeWidth={2} />
-              <span>Laporan sudah berada di antrean sinkronisasi offline.</span>
-            </div>
-          )}
-
-          {!isOnline && !hasQueuedReport && (
-            <div className="rounded-xl border border-[#F5D8A8] bg-[#FFF8EB] px-3 py-2 text-[12px] text-[#B45309] flex items-center gap-2">
-              <CloudOff className="w-4 h-4 shrink-0" strokeWidth={2} />
-              <span>Sedang offline: laporan akan masuk antrean IndexedDB dan dikirim otomatis saat online.</span>
-            </div>
-          )}
-
-          {!locked && errors.length > 0 && (
-            <div className="rounded-xl border border-[#F5C2C2] bg-[#FEF2F2] p-3 space-y-1 text-[12px] text-[#BA1A1A]">
-              <p className="font-bold flex items-center gap-1.5">
-                <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={2} />
-                <span>Belum dapat mengirim laporan:</span>
-              </p>
-              <ul className="list-disc pl-5 space-y-0.5">
-                {errors.map((err) => (
-                  <li key={err}>{err}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {feedback && feedback.type === 'error' && (
-            <div className="rounded-xl border border-[#F5C2C2] bg-[#FEF2F2] px-3 py-2 text-[12px] font-medium text-[#BA1A1A]">
-              {feedback.text}
-            </div>
-          )}
-        </div>
-
-        {/* Footer */}
-        <footer className="px-4 py-3 border-t border-[#E8DDFF] bg-white pb-[max(0.75rem,env(safe-area-inset-bottom))] grid grid-cols-[auto_1fr] gap-2.5 shrink-0">
-          <button
-            type="button"
-            disabled={draftSaving || submitting}
-            onClick={onSaveDraft}
-            className="min-h-[48px] px-4 rounded-xl border border-[#D4C2F8] bg-[#FAF5FF] hover:bg-[#EEDBFF] disabled:opacity-55 text-[#35105E] text-[13px] font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
-          >
-            {draftSaving ? (
-              <Loader2 className="w-4 h-4 animate-spin shrink-0" strokeWidth={2} />
-            ) : (
-              <Save className="w-4 h-4 shrink-0 text-[#7135B5]" strokeWidth={1.9} />
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="unsuccess-remarks-input"
+                      className="block text-[11px] font-mono uppercase tracking-wider font-bold text-[#655B72]"
+                    >
+                      Remarks *
+                    </label>
+                    <span className="font-mono text-[10px] text-[#82778E]">
+                      {draft.note.trim().length} karakter
+                    </span>
+                  </div>
+                  <textarea
+                    id="unsuccess-remarks-input"
+                    rows={3}
+                    value={draft.note}
+                    disabled={locked || submitting}
+                    onChange={(e) => {
+                      onUpdateDraft({ note: e.target.value });
+                      if (formError) setFormError(null);
+                    }}
+                    placeholder="Masukkan keterangan penyebab atau kondisi pekerjaan..."
+                    className={`w-full px-3 py-2.5 rounded-xl bg-[#FAF5FF] border border-[#E7DDF2] text-xs text-[#21152F] placeholder:text-[#82778E] focus:outline-none focus:ring-2 resize-none disabled:opacity-60 ${activeCategoryMeta.focusRing}`}
+                  />
+                </div>
+              </div>
             )}
-            <span>Simpan Draft</span>
-          </button>
 
-          <button
-            type="button"
-            disabled={submitDisabled}
-            onClick={onSubmit}
-            className="w-full min-h-[48px] px-4 rounded-xl bg-[#BA1A1A] hover:bg-[#991B1B] disabled:bg-[#E8DDFF] disabled:text-[#655C70] text-white text-[13.5px] font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed transition-colors whitespace-nowrap"
-          >
-            {submitting ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin shrink-0" strokeWidth={2} />
-                <span>Mengirim...</span>
-              </>
-            ) : hasQueuedReport ? (
-              <>
-                <Clock className="w-4 h-4 shrink-0" strokeWidth={2} />
-                <span>Menunggu Sinkron</span>
-              </>
-            ) : !isOnline ? (
-              <>
-                <CloudOff className="w-4 h-4 shrink-0" strokeWidth={2} />
-                <span>Simpan Antrean Offline</span>
-              </>
-            ) : (
-              <>
-                <Send className="w-4 h-4 shrink-0" strokeWidth={2} />
-                <span>Kirim UNSUCCESS</span>
-              </>
+            {/* Offline / Queue Info */}
+            <WoStatusModalQueueNotices hasQueuedReport={hasQueuedReport} isOnline={isOnline} />
+
+            {/* Dismissible In-Modal Error Banner */}
+            {visibleError && (
+              <WoStatusModalErrorBanner
+                message={visibleError}
+                dataTestId="unsuccess-form-error"
+                onDismiss={dismissError}
+              />
             )}
-          </button>
-        </footer>
-      </div>
-    </div>
+    </WoStatusModalShell>
   );
 }
