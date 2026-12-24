@@ -1,8 +1,10 @@
 import { getSupabaseClient, isSupabaseConfigured } from './supabase';
 import { SCHEMA_MAPPING } from './schema';
+import { fetchVerificationsByWoId } from './verificationOps';
 import type {
   DetailFetchResult,
   UserProfile,
+  VerificationRecord,
   WoEventRecord,
   WoMessageRecord,
   WoPhotoRecord,
@@ -139,6 +141,16 @@ export async function fetchWoPhotos(woId: string): Promise<DetailFetchResult<WoP
   return { items, state: 'ready', message: null };
 }
 
+const UUID_LIKE_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export interface WoHistoryReportBundle {
+  reports: WoReportRecord[];
+  verifications: VerificationRecord[];
+  reportsError: string | null;
+  verificationsError: string | null;
+  verificationsTableMissing: boolean;
+}
+
 export async function fetchWoReports(woId: string): Promise<DetailFetchResult<WoReportRecord>> {
   if (!isSupabaseConfigured) {
     return { items: [], state: 'unconfigured', message: 'Supabase belum dikonfigurasi.' };
@@ -167,23 +179,67 @@ export async function fetchWoReports(woId: string): Promise<DetailFetchResult<Wo
       return { items: [], state: 'error', message: `Gagal memuat laporan: ${error.message}` };
     }
 
-    const items: WoReportRecord[] = ((data ?? []) as Record<string, unknown>[]).map((raw, idx) => {
-      const resultLabel = pickStr(raw, ['status', 'result', 'outcome']);
+    const rawRows = (data ?? []) as Record<string, unknown>[];
+    const authorIdsToLookup = Array.from(
+      new Set(
+        rawRows
+          .filter(
+            (raw) =>
+              !pickStr(raw, ['author_name', 'submitted_by_name', 'installer_name', 'created_by_name']),
+          )
+          .map((raw) => pickStr(raw, ['submitted_by', 'created_by', 'installer_id', 'author']))
+          .filter((val) => UUID_LIKE_RE.test(val)),
+      ),
+    );
+
+    const profileNameMap = new Map<string, string>();
+    if (authorIdsToLookup.length > 0) {
+      try {
+        const { data: profiles } = await supabase
+          .from(SCHEMA_MAPPING.profilesTable)
+          .select('id, full_name, email')
+          .in('id', authorIdsToLookup);
+        for (const p of (profiles ?? []) as Record<string, unknown>[]) {
+          const id = pickStr(p, ['id']);
+          const display = pickStr(p, ['full_name', 'email']);
+          if (id && display) profileNameMap.set(id, display);
+        }
+      } catch {
+        // Biarkan fallback author memakai field asli bila lookup profiles tidak diizinkan RLS
+      }
+    }
+
+    const items: WoReportRecord[] = rawRows.map((raw, idx) => {
+      const resultLabel = pickStr(raw, ['result', 'status', 'outcome', 'report_result']);
+      const explicitAuthorName = pickStr(raw, [
+        'author_name',
+        'submitted_by_name',
+        'installer_name',
+        'created_by_name',
+      ]);
+      const authorRef = pickStr(raw, ['submitted_by', 'created_by', 'installer_id', 'author']);
+      const resolvedAuthor =
+        explicitAuthorName ||
+        (authorRef && profileNameMap.get(authorRef)) ||
+        (authorRef && UUID_LIKE_RE.test(authorRef) ? authorRef.slice(0, 8) : authorRef);
+
       return {
         id: pickStr(raw, ['id']) || `report-${idx}`,
         title:
           pickStr(raw, ['title', 'report_type', 'category', 'subject', 'action_taken']) ||
-          'Laporan Lapangan',
-        summary: pickStr(raw, ['summary', 'notes', 'note', 'findings', 'body', 'content', 'description']),
-        status: resultLabel,
-        author: pickStr(raw, [
-          'author_name',
-          'submitted_by_name',
-          'created_by_name',
-          'installer_name',
-          'created_by',
-          'author',
+          (resultLabel ? `Laporan ${resultLabel}` : 'Laporan Lapangan'),
+        summary: pickStr(raw, [
+          'note',
+          'notes',
+          'summary',
+          'findings',
+          'body',
+          'content',
+          'description',
+          'remark',
         ]),
+        status: resultLabel,
+        author: resolvedAuthor,
         createdAt: pickNullableStr(raw, ['created_at', 'submitted_at', 'updated_at']),
         raw,
       };
@@ -194,6 +250,58 @@ export async function fetchWoReports(woId: string): Promise<DetailFetchResult<Wo
 
   // Bila tabel laporan belum tersedia, kembalikan empty state bersih tanpa error "Tabel detail belum tersedia"
   return { items: [], state: 'ready', message: null };
+}
+
+/**
+ * Memuat gabungan Report Installer dan Report Dispatch secara paralel
+ * untuk satu WO tanpa mengubah schema, API, atau hak akses RLS existing.
+ * Bila salah satu sumber gagal atau tabel verifications belum tersedia,
+ * data dari sumber lainnya tetap dikembalikan agar tidak hilang.
+ */
+export async function fetchWoHistoryReportBundle(
+  woId: string,
+): Promise<DetailFetchResult<WoHistoryReportBundle>> {
+  if (!isSupabaseConfigured) {
+    return { items: [], state: 'unconfigured', message: 'Supabase belum dikonfigurasi.' };
+  }
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    return { items: [], state: 'unconfigured', message: 'Klien Supabase belum siap.' };
+  }
+
+  const [reportsRes, verRes] = await Promise.all([
+    fetchWoReports(woId),
+    fetchVerificationsByWoId(woId),
+  ]);
+
+  const reportsFailed = reportsRes.state === 'error' || reportsRes.state === 'unconfigured';
+  const verificationsFailed = Boolean(verRes.error) && !verRes.tableMissing;
+
+  if (reportsFailed && verificationsFailed) {
+    return {
+      items: [],
+      state: reportsRes.state === 'unconfigured' ? 'unconfigured' : 'error',
+      message: [reportsRes.message, verRes.error ? `Gagal memuat verifikasi: ${verRes.error}` : '']
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  return {
+    items: [
+      {
+        reports: reportsRes.state === 'ready' ? reportsRes.items : [],
+        verifications: !verRes.error && !verRes.tableMissing ? verRes.items : [],
+        reportsError: reportsFailed ? reportsRes.message || 'Gagal memuat laporan Installer.' : null,
+        verificationsError: verificationsFailed
+          ? `Gagal memuat verifikasi Dispatch: ${verRes.error}`
+          : null,
+        verificationsTableMissing: verRes.tableMissing,
+      },
+    ],
+    state: 'ready',
+    message: null,
+  };
 }
 
 export async function fetchWoMessages(woId: string): Promise<DetailFetchResult<WoMessageRecord>> {

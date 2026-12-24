@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
@@ -23,12 +23,20 @@ import {
 } from 'lucide-react';
 import { formatDateTimeWIB, formatDateWIB, formatOverdueDuration } from '../../lib/date';
 import {
+  buildReportSessions,
+  getDefaultExpandedSessionKeys,
+  getDispatchDecisionLabel,
+  type ReportSessionItem,
+} from '../../lib/reportSessions';
+import {
   fetchWoEvents,
+  fetchWoHistoryReportBundle,
   fetchWoPhotos,
-  fetchWoReports,
+  type WoHistoryReportBundle,
 } from '../../lib/workOrderDetails';
 import type {
   DetailFetchResult,
+  VerificationRecord,
   WoEventRecord,
   WoPhotoRecord,
   WoReportRecord,
@@ -619,45 +627,388 @@ export function TicketPhotosSection({
 }
 
 /* =========================================================================
- * Laporan Pekerjaan (Lazy-Loaded + Cache)
+ * History Report — Satu Accordion per Sesi Report (Reusable Global)
+ * Menggabungkan Report Installer & Report Dispatch dalam satu container
+ * berdasarkan relasi eksak `report_id`, untuk seluruh role & halaman Detail WO.
  * ========================================================================= */
+export interface TicketReportsSectionProps {
+  orderId: string;
+  scrollRoot: HTMLElement | null;
+  onLoadedCount?: (orderId: string, count: number) => void;
+  /** Mode terkontrol (mis. VerificationPage) agar tidak fetch ulang data bundle */
+  prefetchedReports?: WoReportRecord[];
+  prefetchedVerifications?: VerificationRecord[];
+  prefetchedLoading?: boolean;
+  prefetchedError?: string | null;
+  verificationsTableMissing?: boolean;
+  onRefresh?: () => void;
+  /** Override opsional kondisi buka/tutup section luar */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  sectionId?: string;
+  /** Fallback nama teknisi bila field author di record report kosong */
+  defaultInstallerName?: string;
+  /** Gunakan 'stacked' pada panel samping sempit agar bagian A dan B tidak terlalu sempit di desktop */
+  layout?: 'responsive' | 'stacked';
+}
+
+function ReportSessionAccordionItem({
+  session,
+  isExpanded,
+  onToggle,
+  defaultInstallerName,
+  reportsError,
+  verificationsError,
+  verificationsTableMissing,
+  layout = 'responsive',
+}: {
+  session: ReportSessionItem;
+  isExpanded: boolean;
+  onToggle: () => void;
+  defaultInstallerName?: string;
+  reportsError?: string | null;
+  verificationsError?: string | null;
+  verificationsTableMissing?: boolean;
+  layout?: 'responsive' | 'stacked';
+}) {
+  const safeId = session.sessionKey.replace(/[^a-zA-Z0-9_-]/g, '-');
+  const headerId = `history-session-btn-${safeId}`;
+  const panelId = `history-session-panel-${safeId}`;
+  const rep = session.installerReport;
+  const timestampLabel = formatDateTimeWIB(session.sessionTimestamp);
+
+  return (
+    <article
+      className={`rounded-[14px] border overflow-hidden transition-colors ${
+        isExpanded ? 'border-lilac-soft bg-surface' : 'border-border bg-surface hover:border-lilac-soft'
+      }`}
+    >
+      {/* Header Accordion: Report #[REPORT_ID] | Status | Tanggal & Waktu WIB | Chevron */}
+      <button
+        id={headerId}
+        type="button"
+        aria-expanded={isExpanded}
+        aria-controls={panelId}
+        onClick={onToggle}
+        className={`w-full min-h-[48px] px-3.5 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-left cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px] ${
+          isExpanded ? 'bg-secondary/55 hover:bg-secondary/80' : 'bg-surface hover:bg-hover/60'
+        }`}
+      >
+        <div className="flex items-center justify-between sm:justify-start gap-2 min-w-0 flex-1">
+          <span
+            title={`Report #${session.displayId}`}
+            className="font-code text-[13px] sm:text-[13.5px] font-bold text-primary truncate tabular-nums min-w-0"
+          >
+            Report #{session.displayId}
+          </span>
+          {/* Chevron di kanan baris atas pada mobile agar mudah dijangkau */}
+          <ChevronDown
+            className={`w-4 h-4 text-primary shrink-0 sm:hidden transition-transform duration-200 motion-reduce:transition-none ${
+              isExpanded ? 'rotate-180' : ''
+            }`}
+            strokeWidth={2}
+            aria-hidden="true"
+          />
+        </div>
+
+        <div className="flex items-center justify-between sm:justify-end gap-2.5 flex-wrap sm:flex-nowrap shrink-0">
+          {session.headerStatus && <StatusText status={session.headerStatus} />}
+          <span className="font-code text-[11.5px] text-ink-secondary tabular-nums whitespace-nowrap">
+            {timestampLabel}
+          </span>
+          <ChevronDown
+            className={`hidden sm:block w-4 h-4 text-primary shrink-0 transition-transform duration-200 motion-reduce:transition-none ${
+              isExpanded ? 'rotate-180' : ''
+            }`}
+            strokeWidth={2}
+            aria-hidden="true"
+          />
+        </div>
+      </button>
+
+      {/* Isi Accordion: A. Report Installer & B. Report Dispatch dalam satu container */}
+      {isExpanded && (
+        <div
+          id={panelId}
+          role="region"
+          aria-labelledby={headerId}
+          className={`border-t border-border bg-surface grid grid-cols-1 divide-y animate-panel-in divide-border ${
+            layout === 'stacked' ? '' : 'lg:grid-cols-2 lg:divide-y-0 lg:divide-x'
+          }`}
+        >
+          {/* A. REPORT INSTALLER */}
+          <section aria-label="Report Installer" className="p-4 space-y-3 min-w-0">
+            <h3 className="font-display text-[13px] font-bold text-ink">
+              A. Report Installer
+            </h3>
+
+            {rep ? (
+              <dl className="space-y-2.5 text-[12.5px]">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
+                  <div className="min-w-0 space-y-0.5">
+                    <dt className="text-[11px] font-medium text-ink-muted">Hasil / Status</dt>
+                    <dd className="flex items-center gap-2 flex-wrap">
+                      {rep.status ? (
+                        <StatusText status={rep.status} />
+                      ) : (
+                        <span className="font-semibold text-ink">—</span>
+                      )}
+                    </dd>
+                  </div>
+                  <div className="min-w-0 space-y-0.5">
+                    <dt className="text-[11px] font-medium text-ink-muted">Nama Installer</dt>
+                    <dd className="font-semibold text-ink break-words">
+                      {rep.author || defaultInstallerName || '—'}
+                    </dd>
+                  </div>
+                </div>
+
+                <div className="min-w-0 space-y-0.5">
+                  <dt className="text-[11px] font-medium text-ink-muted">Summary / Remarks</dt>
+                  <dd className="text-[13px] text-ink-secondary whitespace-pre-wrap break-words leading-relaxed">
+                    {rep.summary || '—'}
+                  </dd>
+                </div>
+
+                <div className="pt-2 border-t border-border/70 flex items-center justify-between gap-2 text-[11px] text-ink-muted">
+                  <span>Waktu Kirim</span>
+                  <span className="font-code tabular-nums text-ink-secondary">
+                    {formatDateTimeWIB(rep.createdAt)}
+                  </span>
+                </div>
+              </dl>
+            ) : (
+              <p className="text-[12.5px] text-ink-muted leading-relaxed">
+                {reportsError
+                  ? `Data Report Installer belum dapat dimuat: ${reportsError}`
+                  : 'Data Report Installer belum tersedia untuk sesi ini.'}
+              </p>
+            )}
+          </section>
+
+          {/* B. REPORT DISPATCH */}
+          <section aria-label="Report Dispatch" className="p-4 space-y-3 min-w-0">
+            <h3 className="font-display text-[13px] font-bold text-ink">
+              B. Report Dispatch
+            </h3>
+
+            {session.dispatchReports.length > 0 ? (
+              <div className="divide-y divide-border/80">
+                {session.dispatchReports.map((ver, idx) => (
+                  <dl
+                    key={ver.id}
+                    className={`space-y-2.5 text-[12.5px] ${idx > 0 ? 'pt-3' : ''} ${
+                      idx < session.dispatchReports.length - 1 ? 'pb-3' : ''
+                    }`}
+                  >
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
+                      <div className="min-w-0 space-y-0.5">
+                        <dt className="text-[11px] font-medium text-ink-muted">Hasil Verifikasi</dt>
+                        <dd className="flex items-center gap-2 flex-wrap">
+                          <StatusText status={getDispatchDecisionLabel(ver.decision)} />
+                        </dd>
+                      </div>
+                      <div className="min-w-0 space-y-0.5">
+                        <dt className="text-[11px] font-medium text-ink-muted">Nama Dispatch</dt>
+                        <dd className="font-semibold text-ink break-words">
+                          {ver.verifiedByName || 'Dispatch'}
+                        </dd>
+                      </div>
+                    </div>
+
+                    {ver.resultStatus && (
+                      <div className="min-w-0 space-y-0.5">
+                        <dt className="text-[11px] font-medium text-ink-muted">Result Status</dt>
+                        <dd className="font-semibold text-ink break-words">{ver.resultStatus}</dd>
+                      </div>
+                    )}
+
+                    <div className="min-w-0 space-y-0.5">
+                      <dt className="text-[11px] font-medium text-ink-muted">Remarks Dispatch</dt>
+                      <dd className="text-[13px] text-ink-secondary whitespace-pre-wrap break-words leading-relaxed">
+                        {ver.note || '—'}
+                      </dd>
+                    </div>
+
+                    <div className="pt-2 border-t border-border/70 flex items-center justify-between gap-2 text-[11px] text-ink-muted">
+                      <span>Waktu Verifikasi</span>
+                      <span className="font-code tabular-nums text-ink-secondary">
+                        {formatDateTimeWIB(ver.createdAt)}
+                      </span>
+                    </div>
+                  </dl>
+                ))}
+              </div>
+            ) : (
+              <p className="text-[12.5px] text-ink-muted leading-relaxed">
+                {verificationsTableMissing
+                  ? 'Tabel verifications belum tersedia di Supabase.'
+                  : verificationsError
+                    ? `Data Report Dispatch belum dapat dimuat: ${verificationsError}`
+                    : 'Belum ada verifikasi Dispatch untuk sesi ini.'}
+              </p>
+            )}
+          </section>
+        </div>
+      )}
+    </article>
+  );
+}
+
 export function TicketReportsSection({
   orderId,
   scrollRoot,
   onLoadedCount,
-}: {
-  orderId: string;
-  scrollRoot: HTMLElement | null;
-  onLoadedCount?: (orderId: string, count: number) => void;
-}) {
-  const [open, setOpen] = useState(true);
+  prefetchedReports,
+  prefetchedVerifications,
+  prefetchedLoading = false,
+  prefetchedError = null,
+  verificationsTableMissing: prefetchedVerificationsTableMissing = false,
+  onRefresh,
+  open: controlledOpen,
+  onOpenChange,
+  sectionId = 'section-reports',
+  defaultInstallerName,
+  layout = 'responsive',
+}: TicketReportsSectionProps) {
+  const [internalOpen, setInternalOpen] = useState(true);
+  const isSectionOpen = controlledOpen ?? internalOpen;
+  const setSectionOpen = (next: boolean) => {
+    if (onOpenChange) {
+      onOpenChange(next);
+    } else {
+      setInternalOpen(next);
+    }
+  };
+
+  const isControlled =
+    prefetchedReports !== undefined || prefetchedVerifications !== undefined;
 
   const { containerRef, data, loading, hasAttempted, refresh } =
-    useLazyWoSection<WoReportRecord>({
+    useLazyWoSection<WoHistoryReportBundle>({
       sectionKey: 'reports',
       orderId,
       scrollRoot,
-      fetcher: fetchWoReports,
-      isOpen: open,
+      fetcher: fetchWoHistoryReportBundle,
+      isOpen: isSectionOpen,
+      enabled: !isControlled,
     });
 
-  useEffect(() => {
-    if (!orderId || loading || !hasAttempted || !data || data.state !== 'ready') return;
-    onLoadedCount?.(orderId, data.items.length);
-  }, [data, hasAttempted, loading, onLoadedCount, orderId]);
+  const bundle = !isControlled && data?.state === 'ready' ? (data.items[0] ?? null) : null;
+  const activeReports = isControlled ? (prefetchedReports ?? []) : (bundle?.reports ?? []);
+  const activeVerifications = isControlled
+    ? (prefetchedVerifications ?? [])
+    : (bundle?.verifications ?? []);
+  const activeLoading = isControlled ? prefetchedLoading : loading || !hasAttempted;
+  const activeError = isControlled ? prefetchedError : null;
+  const reportsError = isControlled ? null : (bundle?.reportsError ?? null);
+  const verificationsError = isControlled ? null : (bundle?.verificationsError ?? null);
+  const verificationsTableMissing = isControlled
+    ? prefetchedVerificationsTableMissing
+    : Boolean(bundle?.verificationsTableMissing);
 
-  const countLabel =
-    data?.state === 'ready' ? `${data.items.length} laporan` : loading ? 'Memuat...' : 'Lazy';
+  const sessions = useMemo(
+    () => buildReportSessions(activeReports, activeVerifications),
+    [activeReports, activeVerifications],
+  );
+
+  // State expand/collapse per WO: sesi paling baru otomatis terbuka, sesi lama tertutup.
+  // Saat berpindah WO, state selalu direset sesuai aturan.
+  const [expandedState, setExpandedState] = useState<{
+    orderId: string;
+    initialized: boolean;
+    keys: Set<string>;
+  }>({
+    orderId,
+    initialized: false,
+    keys: new Set(),
+  });
+
+  useEffect(() => {
+    setExpandedState((prev) => {
+      if (prev.orderId !== orderId) {
+        if (!activeLoading && sessions.length > 0) {
+          return {
+            orderId,
+            initialized: true,
+            keys: getDefaultExpandedSessionKeys(sessions),
+          };
+        }
+        return {
+          orderId,
+          initialized: false,
+          keys: new Set(),
+        };
+      }
+      if (!prev.initialized && !activeLoading && sessions.length > 0) {
+        return {
+          orderId,
+          initialized: true,
+          keys: getDefaultExpandedSessionKeys(sessions),
+        };
+      }
+      return prev;
+    });
+  }, [activeLoading, orderId, sessions]);
+
+  const activeExpandedKeys =
+    expandedState.orderId === orderId && expandedState.initialized
+      ? expandedState.keys
+      : getDefaultExpandedSessionKeys(sessions);
+
+  const toggleSession = (sessionKey: string) => {
+    setExpandedState((prev) => {
+      const baseKeys =
+        prev.orderId === orderId && prev.initialized
+          ? prev.keys
+          : getDefaultExpandedSessionKeys(sessions);
+      const nextKeys = new Set(baseKeys);
+      if (nextKeys.has(sessionKey)) {
+        nextKeys.delete(sessionKey);
+      } else {
+        nextKeys.add(sessionKey);
+      }
+      return {
+        orderId,
+        initialized: true,
+        keys: nextKeys,
+      };
+    });
+  };
+
+  useEffect(() => {
+    if (!orderId || activeLoading) return;
+    if (!isControlled && (!data || data.state !== 'ready')) return;
+    onLoadedCount?.(orderId, sessions.length);
+  }, [activeLoading, data, isControlled, onLoadedCount, orderId, sessions.length]);
+
+  const handleRefresh = () => {
+    if (isControlled) {
+      onRefresh?.();
+    } else {
+      refresh();
+    }
+  };
+
+  const countLabel = activeLoading
+    ? 'Memuat...'
+    : !isControlled && data && data.state !== 'ready'
+      ? '—'
+      : `${sessions.length} sesi`;
+
+  const hasFatalSectionError =
+    (!isControlled && data && data.state !== 'ready') ||
+    (isControlled && Boolean(activeError) && sessions.length === 0);
 
   return (
     <CollapsibleCardSection
-      id="section-reports"
+      id={sectionId}
       ariaLabel="History Report"
       title="History Report"
-      subtitle="Riwayat laporan pekerjaan dan catatan hasil kunjungan teknisi."
+      subtitle="Riwayat sesi laporan pekerjaan Installer dan verifikasi Dispatch dalam satu accordion per sesi."
       icon={<FileText className="w-4 h-4" strokeWidth={1.75} />}
-      open={open}
-      onToggle={setOpen}
+      open={isSectionOpen}
+      onToggle={setSectionOpen}
       detailsRef={containerRef}
       metaRight={
         <span className="font-code text-[12px] font-bold text-primary tabular-nums whitespace-nowrap">
@@ -667,60 +1018,79 @@ export function TicketReportsSection({
     >
       <div className="flex items-center justify-between gap-2 pb-2 border-b border-border">
         <p className="text-[12px] text-ink-secondary">
-          {data?.state === 'ready'
-            ? `${data.items.length} laporan tercatat.`
-            : 'Dimuat otomatis saat section terlihat.'}
+          {activeLoading
+            ? 'Memuat sesi laporan...'
+            : hasFatalSectionError
+              ? 'Gagal memuat riwayat sesi laporan.'
+              : `${sessions.length} sesi report tercatat.`}
         </p>
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={loading}
-          onClick={refresh}
-          leftIcon={
-            <RefreshCw
-              className={`w-3.5 h-3.5 shrink-0 ${loading ? 'animate-spin' : ''}`}
-              strokeWidth={1.75}
-            />
-          }
-        >
-          Muat Ulang
-        </Button>
+        {(!isControlled || onRefresh) && (
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={activeLoading}
+            onClick={handleRefresh}
+            leftIcon={
+              <RefreshCw
+                className={`w-3.5 h-3.5 shrink-0 ${activeLoading ? 'animate-spin' : ''}`}
+                strokeWidth={1.75}
+              />
+            }
+          >
+            Muat Ulang
+          </Button>
+        )}
       </div>
 
-      {loading || !hasAttempted ? (
-        <LoadingSkeleton variant="list" count={2} ariaLabel="Memuat laporan..." />
-      ) : !data || data.state !== 'ready' ? (
-        data ? (
-          <SectionNotice result={data} onRetry={refresh} />
-        ) : null
-      ) : data.items.length === 0 ? (
+      {/* Peringatan terisolasi bila hanya salah satu sumber mengalami kendala */}
+      {!activeLoading && !hasFatalSectionError && (reportsError || verificationsError) && (
+        <div
+          role="status"
+          className="rounded-[12px] border border-status-pending-border bg-status-pending-bg px-3.5 py-2.5 text-[12px] text-status-pending flex items-start gap-2"
+        >
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.85} />
+          <div className="min-w-0 space-y-0.5">
+            {reportsError && <p className="break-words">{reportsError}</p>}
+            {verificationsError && <p className="break-words">{verificationsError}</p>}
+          </div>
+        </div>
+      )}
+
+      {activeLoading ? (
+        <LoadingSkeleton variant="list" count={2} ariaLabel="Memuat sesi report..." />
+      ) : hasFatalSectionError ? (
+        <SectionNotice
+          result={
+            !isControlled && data
+              ? data
+              : {
+                  items: [],
+                  state: 'error',
+                  message: activeError || 'Gagal memuat History Report.',
+                }
+          }
+          onRetry={handleRefresh}
+        />
+      ) : sessions.length === 0 ? (
         <EmptyState
           icon={<FileText className="w-5 h-5" strokeWidth={1.75} />}
-          title="Belum ada laporan"
-          description="Belum ada laporan lapangan untuk tiket ini."
+          title="Belum ada History Report"
+          description="Belum ada laporan Installer maupun verifikasi Dispatch untuk Work Order ini."
         />
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-          {data.items.map((rep) => (
-            <article
-              key={rep.id}
-              className="rounded-[14px] border border-border bg-secondary/35 p-3.5 space-y-2 min-w-0"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <h3 className="font-display text-[13.5px] font-semibold text-ink break-words">
-                  {rep.title}
-                </h3>
-                {rep.status && <StatusText status={rep.status} />}
-              </div>
-              <p className="text-[13px] text-ink-secondary whitespace-pre-wrap break-words leading-relaxed">
-                {rep.summary || '—'}
-              </p>
-              <p className="text-[11px] text-ink-muted tabular-nums pt-1 border-t border-border">
-                {[rep.author || 'Anonim', formatDateTimeWIB(rep.createdAt)]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </p>
-            </article>
+        <div className="space-y-3">
+          {sessions.map((session) => (
+            <ReportSessionAccordionItem
+              key={session.sessionKey}
+              session={session}
+              isExpanded={activeExpandedKeys.has(session.sessionKey)}
+              onToggle={() => toggleSession(session.sessionKey)}
+              defaultInstallerName={defaultInstallerName}
+              reportsError={reportsError}
+              verificationsError={verificationsError}
+              verificationsTableMissing={verificationsTableMissing}
+              layout={layout}
+            />
           ))}
         </div>
       )}

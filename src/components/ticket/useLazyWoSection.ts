@@ -41,6 +41,7 @@ interface UseLazyWoSectionOptions<T> {
   scrollRoot: HTMLElement | null;
   fetcher: (woId: string) => Promise<DetailFetchResult<T>>;
   isOpen: boolean;
+  enabled?: boolean;
 }
 
 export function useLazyWoSection<T>({
@@ -49,6 +50,7 @@ export function useLazyWoSection<T>({
   scrollRoot,
   fetcher,
   isOpen,
+  enabled = true,
 }: UseLazyWoSectionOptions<T>) {
   const containerRef = useRef<HTMLDetailsElement | null>(null);
   const fetcherRef = useRef(fetcher);
@@ -91,7 +93,7 @@ export function useLazyWoSection<T>({
 
   // Pantau visibilitas section terhadap container scroll Fullview
   useEffect(() => {
-    if (!orderId) return;
+    if (!enabled || !orderId) return;
     const node = containerRef.current;
     if (!node) return;
 
@@ -116,7 +118,7 @@ export function useLazyWoSection<T>({
 
     observer.observe(node);
     return () => observer.disconnect();
-  }, [orderId, scrollRoot]);
+  }, [enabled, orderId, scrollRoot]);
 
   const load = useCallback(
     async (force = false) => {
@@ -176,11 +178,11 @@ export function useLazyWoSection<T>({
 
   // Picu lazy fetch saat section terlihat ATAU saat pengguna membuka <details>
   useEffect(() => {
-    if (!orderId) return;
+    if (!enabled || !orderId) return;
     if ((inView || isOpen) && !hasAttempted && !loading) {
       void load(false);
     }
-  }, [hasAttempted, inView, isOpen, load, loading, orderId]);
+  }, [enabled, hasAttempted, inView, isOpen, load, loading, orderId]);
 
   const refresh = useCallback(() => {
     void load(true);

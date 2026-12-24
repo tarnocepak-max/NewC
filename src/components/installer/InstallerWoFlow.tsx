@@ -21,6 +21,7 @@ import { WoStatusBanners } from './detail/WoStatusBanners';
 import { WoSummaryCard } from './detail/WoSummaryCard';
 import { WoTechnicalSection } from './detail/WoTechnicalSection';
 import { WoUnsuccessModal, type WoUnsuccessSubmitOverride } from './detail/WoUnsuccessModal';
+import { TicketReportsSection } from '../ticket/TicketDetailParts';
 
 interface InstallerWoFlowProps {
   order: WorkOrderRow;
@@ -213,6 +214,12 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
           />
         </>
       )}
+
+      <TicketReportsSection
+        orderId={order.id}
+        scrollRoot={null}
+        defaultInstallerName={installerName}
+      />
 
       <WoLiveChatFab unreadCount={unreadCount} onClick={() => setChatOpen(true)} />
 

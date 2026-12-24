@@ -10,7 +10,6 @@ import {
   ExternalLink,
   FileText,
   Filter,
-  History,
   ImageOff,
   MapPin,
   MessageSquare,
@@ -31,6 +30,7 @@ import { PaginationBar } from '../components/PaginationBar';
 import {
   CollapsibleCardSection,
   TicketDetailHeader,
+  TicketReportsSection,
   TicketSummaryCard,
 } from '../components/ticket/TicketDetailParts';
 import { WoCustomerLocationCards } from '../components/installer/detail/WoCustomerLocationCards';
@@ -1375,62 +1375,21 @@ export function VerificationPage({
                       </div>
                     </CollapsibleCardSection>
 
-                    {/* Riwayat Verifikasi WO Ini (terbuka default) */}
-                    <CollapsibleCardSection
-                      id="ver-section-history"
-                      ariaLabel="Riwayat Verifikasi WO Ini"
-                      title="Riwayat Verifikasi WO Ini"
-                      subtitle="Jejak keputusan verifikasi sebelumnya dari tim Dispatch."
-                      icon={<History className="w-4 h-4" strokeWidth={1.75} />}
+                    {/* History Report — Satu Accordion per Sesi Report (gabungan Installer & Dispatch) */}
+                    <TicketReportsSection
+                      orderId={selectedItem.order.id}
+                      scrollRoot={bodyScrollRef.current}
+                      sectionId="ver-section-history"
+                      prefetchedReports={reports}
+                      prefetchedVerifications={verifications}
+                      prefetchedLoading={loadingDetail}
+                      prefetchedError={detailError}
+                      verificationsTableMissing={verificationsTableMissing}
+                      onRefresh={() => void loadDetail(selectedItem.order.id)}
                       open={sectionsOpen.history}
-                      onToggle={(next) => handleToggleSection('history', next)}
-                      metaRight={
-                        <span className="font-code text-[12px] font-bold text-primary tabular-nums whitespace-nowrap">
-                          {verifications.length} catatan
-                        </span>
-                      }
-                    >
-                      {verificationsTableMissing ? (
-                        <p className="text-[12.5px] text-ink-muted">
-                          Tabel verifications belum tersedia di Supabase.
-                        </p>
-                      ) : verifications.length === 0 ? (
-                        <EmptyState
-                          icon={<History className="w-5 h-5" strokeWidth={1.75} />}
-                          title="Belum ada riwayat verifikasi"
-                          description="Belum ada keputusan verifikasi sebelumnya untuk tiket ini."
-                        />
-                      ) : (
-                        <ol className="divide-y divide-border rounded-[14px] border border-border overflow-hidden bg-surface">
-                          {verifications.map((ver) => (
-                            <li
-                              key={ver.id}
-                              className="px-3.5 py-3 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 text-[12px]"
-                            >
-                              <div className="space-y-1 min-w-0">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                  <StatusText status={ver.decision} />
-                                  {ver.resultStatus && (
-                                    <span className="text-ink-secondary">· {ver.resultStatus}</span>
-                                  )}
-                                  <span className="text-ink font-semibold">
-                                    · {ver.verifiedByName}
-                                  </span>
-                                </div>
-                                {ver.note && (
-                                  <p className="text-ink-secondary whitespace-pre-wrap break-words leading-relaxed">
-                                    {ver.note}
-                                  </p>
-                                )}
-                              </div>
-                              <span className="font-code text-[11px] text-ink-muted tabular-nums shrink-0">
-                                {formatDateTimeWIB(ver.createdAt)}
-                              </span>
-                            </li>
-                          ))}
-                        </ol>
-                      )}
-                    </CollapsibleCardSection>
+                      onOpenChange={(next) => handleToggleSection('history', next)}
+                      defaultInstallerName={selectedItem.order.installer || undefined}
+                    />
                   </>
                 )}
               </>

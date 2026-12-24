@@ -349,6 +349,7 @@ export function WorkOrderSidePanel({
             orderId={order.id}
             scrollRoot={scrollRoot}
             onLoadedCount={handleReportsLoadedCount}
+            defaultInstallerName={order.installer || undefined}
           />
 
           {/* LiveChat Tersemat — Setelah Informasi Teknis & Sebelum Riwayat Event */}
