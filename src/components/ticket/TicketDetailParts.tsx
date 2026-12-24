@@ -657,24 +657,21 @@ function ReportSessionAccordionItem({
   isExpanded,
   onToggle,
   defaultInstallerName,
-  reportsError,
-  verificationsError,
-  verificationsTableMissing,
   layout = 'responsive',
 }: {
   session: ReportSessionItem;
   isExpanded: boolean;
   onToggle: () => void;
   defaultInstallerName?: string;
-  reportsError?: string | null;
-  verificationsError?: string | null;
-  verificationsTableMissing?: boolean;
   layout?: 'responsive' | 'stacked';
 }) {
   const safeId = session.sessionKey.replace(/[^a-zA-Z0-9_-]/g, '-');
   const headerId = `history-session-btn-${safeId}`;
   const panelId = `history-session-panel-${safeId}`;
   const rep = session.installerReport;
+  const hasInstaller = Boolean(rep);
+  const hasDispatch = session.dispatchReports.length > 0;
+  const showBothSections = hasInstaller && hasDispatch;
   const timestampLabel = formatDateTimeWIB(session.sessionTimestamp);
 
   return (
@@ -683,7 +680,7 @@ function ReportSessionAccordionItem({
         isExpanded ? 'border-lilac-soft bg-surface' : 'border-border bg-surface hover:border-lilac-soft'
       }`}
     >
-      {/* Header Accordion: Report #[REPORT_ID] | Status | Tanggal & Waktu WIB | Chevron */}
+      {/* Header Accordion: Report | Status | Tanggal & Waktu WIB | Chevron */}
       <button
         id={headerId}
         type="button"
@@ -695,11 +692,8 @@ function ReportSessionAccordionItem({
         }`}
       >
         <div className="flex items-center justify-between sm:justify-start gap-2 min-w-0 flex-1">
-          <span
-            title={`Report #${session.displayId}`}
-            className="font-code text-[13px] sm:text-[13.5px] font-bold text-primary truncate tabular-nums min-w-0"
-          >
-            Report #{session.displayId}
+          <span className="font-display text-[13px] sm:text-[13.5px] font-bold text-ink min-w-0">
+            Report
           </span>
           {/* Chevron di kanan baris atas pada mobile agar mudah dijangkau */}
           <ChevronDown
@@ -726,23 +720,25 @@ function ReportSessionAccordionItem({
         </div>
       </button>
 
-      {/* Isi Accordion: A. Report Installer & B. Report Dispatch dalam satu container */}
-      {isExpanded && (
+      {/* Isi Accordion: Installer Results & Dispatch Results dalam satu container */}
+      {isExpanded && (hasInstaller || hasDispatch) && (
         <div
           id={panelId}
           role="region"
           aria-labelledby={headerId}
           className={`border-t border-border bg-surface grid grid-cols-1 divide-y animate-panel-in divide-border ${
-            layout === 'stacked' ? '' : 'lg:grid-cols-2 lg:divide-y-0 lg:divide-x'
+            showBothSections && layout !== 'stacked'
+              ? 'lg:grid-cols-2 lg:divide-y-0 lg:divide-x'
+              : ''
           }`}
         >
-          {/* A. REPORT INSTALLER */}
-          <section aria-label="Report Installer" className="p-4 space-y-3 min-w-0">
-            <h3 className="font-display text-[13px] font-bold text-ink">
-              A. Report Installer
-            </h3>
+          {/* Installer Results */}
+          {hasInstaller && rep && (
+            <section aria-label="Installer Results" className="p-4 space-y-3 min-w-0">
+              <h3 className="font-display text-[12.5px] font-bold text-primary pb-2 border-b border-border/70">
+                Installer Results
+              </h3>
 
-            {rep ? (
               <dl className="space-y-2.5 text-[12.5px]">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
                   <div className="min-w-0 space-y-0.5">
@@ -777,22 +773,16 @@ function ReportSessionAccordionItem({
                   </span>
                 </div>
               </dl>
-            ) : (
-              <p className="text-[12.5px] text-ink-muted leading-relaxed">
-                {reportsError
-                  ? `Data Report Installer belum dapat dimuat: ${reportsError}`
-                  : 'Data Report Installer belum tersedia untuk sesi ini.'}
-              </p>
-            )}
-          </section>
+            </section>
+          )}
 
-          {/* B. REPORT DISPATCH */}
-          <section aria-label="Report Dispatch" className="p-4 space-y-3 min-w-0">
-            <h3 className="font-display text-[13px] font-bold text-ink">
-              B. Report Dispatch
-            </h3>
+          {/* Dispatch Results */}
+          {hasDispatch && (
+            <section aria-label="Dispatch Results" className="p-4 space-y-3 min-w-0">
+              <h3 className="font-display text-[12.5px] font-bold text-ink pb-2 border-b border-border/70">
+                Dispatch Results
+              </h3>
 
-            {session.dispatchReports.length > 0 ? (
               <div className="divide-y divide-border/80">
                 {session.dispatchReports.map((ver, idx) => (
                   <dl
@@ -839,16 +829,8 @@ function ReportSessionAccordionItem({
                   </dl>
                 ))}
               </div>
-            ) : (
-              <p className="text-[12.5px] text-ink-muted leading-relaxed">
-                {verificationsTableMissing
-                  ? 'Tabel verifications belum tersedia di Supabase.'
-                  : verificationsError
-                    ? `Data Report Dispatch belum dapat dimuat: ${verificationsError}`
-                    : 'Belum ada verifikasi Dispatch untuk sesi ini.'}
-              </p>
-            )}
-          </section>
+            </section>
+          )}
         </div>
       )}
     </article>
@@ -1043,7 +1025,7 @@ export function TicketReportsSection({
       </div>
 
       {/* Peringatan terisolasi bila hanya salah satu sumber mengalami kendala */}
-      {!activeLoading && !hasFatalSectionError && (reportsError || verificationsError) && (
+      {!activeLoading && !hasFatalSectionError && (reportsError || verificationsError || verificationsTableMissing) && (
         <div
           role="status"
           className="rounded-[12px] border border-status-pending-border bg-status-pending-bg px-3.5 py-2.5 text-[12px] text-status-pending flex items-start gap-2"
@@ -1052,6 +1034,9 @@ export function TicketReportsSection({
           <div className="min-w-0 space-y-0.5">
             {reportsError && <p className="break-words">{reportsError}</p>}
             {verificationsError && <p className="break-words">{verificationsError}</p>}
+            {verificationsTableMissing && !verificationsError && (
+              <p className="break-words">Tabel verifications belum tersedia di Supabase.</p>
+            )}
           </div>
         </div>
       )}
@@ -1086,9 +1071,6 @@ export function TicketReportsSection({
               isExpanded={activeExpandedKeys.has(session.sessionKey)}
               onToggle={() => toggleSession(session.sessionKey)}
               defaultInstallerName={defaultInstallerName}
-              reportsError={reportsError}
-              verificationsError={verificationsError}
-              verificationsTableMissing={verificationsTableMissing}
               layout={layout}
             />
           ))}

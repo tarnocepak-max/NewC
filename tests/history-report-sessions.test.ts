@@ -261,9 +261,12 @@ async function runTests(): Promise<void> {
     assert.ok(reportsPageSrc.includes('<TicketReportsSection'), 'ReportsPage Detail WO drawer must reuse TicketReportsSection');
 
     assert.ok(detailPartsSrc.includes('buildReportSessions'), 'TicketReportsSection must use shared buildReportSessions');
-    assert.ok(detailPartsSrc.includes('A. Report Installer'), 'Accordion must render A. Report Installer');
-    assert.ok(detailPartsSrc.includes('B. Report Dispatch'), 'Accordion must render B. Report Dispatch');
-    assert.ok(detailPartsSrc.includes('Report #{session.displayId}'), 'Header must follow Report #[REPORT_ID] format');
+    assert.ok(detailPartsSrc.includes('Installer Results'), 'Accordion must render Installer Results');
+    assert.ok(detailPartsSrc.includes('Dispatch Results'), 'Accordion must render Dispatch Results');
+    assert.equal(detailPartsSrc.includes('A. Report Installer'), false, 'Old A. Report Installer label must be removed');
+    assert.equal(detailPartsSrc.includes('B. Report Dispatch'), false, 'Old B. Report Dispatch label must be removed');
+    assert.equal(detailPartsSrc.includes('session.displayId'), false, 'Header must not expose UUID/displayId');
+    assert.equal(detailPartsSrc.includes('Report #'), false, 'Header must not include Report # prefix or ID');
 
     console.log('history-report-sessions.test.ts: PASS');
   } finally {
