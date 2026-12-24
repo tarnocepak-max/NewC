@@ -90,6 +90,12 @@ interface TicketDetailHeaderProps {
   copyError: boolean;
   onCopySummary: () => void;
   onBack: () => void;
+  title?: string;
+  subtitle?: ReactNode;
+  backAriaLabel?: string;
+  extraActions?: ReactNode;
+  compactCopyOnMobile?: boolean;
+  stickyMode?: 'fixed' | 'inline';
 }
 
 export function TicketDetailHeader({
@@ -98,44 +104,58 @@ export function TicketDetailHeader({
   copyError,
   onCopySummary,
   onBack,
+  title = 'Detail Tiket',
+  subtitle,
+  backAriaLabel = 'Kembali ke daftar tiket',
+  extraActions,
+  compactCopyOnMobile = false,
+  stickyMode = 'fixed',
 }: TicketDetailHeaderProps) {
   const statusMeta = getWoStatusMeta(order);
+  const positionClass =
+    stickyMode === 'inline' ? 'shrink-0 relative z-20' : 'fixed top-0 left-0 right-0 z-40';
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-sm border-b border-border pt-[env(safe-area-inset-top)] shadow-[0_2px_10px_-6px_rgba(22,13,41,0.12)]">
+    <header
+      className={`${positionClass} bg-surface/95 backdrop-blur-sm border-b border-border pt-[env(safe-area-inset-top)] shadow-[0_2px_10px_-6px_rgba(22,13,41,0.12)]`}
+    >
       <div className="max-w-[1240px] mx-auto h-[56px] px-3 sm:px-5 lg:px-6 flex items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <Button
             variant="secondary"
             size="icon"
             onClick={onBack}
-            aria-label="Kembali ke daftar tiket"
+            aria-label={backAriaLabel}
           >
             <ArrowLeft className="w-5 h-5" strokeWidth={1.75} />
           </Button>
 
           <div className="min-w-0 flex-1">
             <h1 className="font-display text-[14px] sm:text-[15px] font-semibold text-ink leading-tight truncate">
-              Detail Tiket
+              {title}
             </h1>
-            <p className="text-[11.5px] text-ink-secondary leading-tight truncate tabular-nums">
-              <span className="font-code font-semibold text-primary">
-                {order.ticketCode || '—'}
-              </span>
-              <span className="mx-1.5 text-border" aria-hidden="true">
-                ·
-              </span>
-              <span>{statusMeta.label}</span>
-            </p>
+            {subtitle ?? (
+              <p className="text-[11.5px] text-ink-secondary leading-tight truncate tabular-nums">
+                <span className="font-code font-semibold text-primary">
+                  {order.ticketCode || '—'}
+                </span>
+                <span className="mx-1.5 text-border" aria-hidden="true">
+                  ·
+                </span>
+                <span>{statusMeta.label}</span>
+              </p>
+            )}
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {extraActions}
           <Button
             variant={copied ? 'soft' : 'secondary'}
             size="sm"
             onClick={onCopySummary}
             aria-label={copied ? 'Ringkasan tersalin' : 'Salin ringkasan tiket'}
+            title={copied ? 'Ringkasan tersalin' : 'Salin ringkasan'}
             leftIcon={
               copied ? (
                 <Check className="w-3.5 h-3.5 text-status-done shrink-0" strokeWidth={2} />
@@ -143,18 +163,22 @@ export function TicketDetailHeader({
                 <Copy className="w-3.5 h-3.5 text-primary shrink-0" strokeWidth={1.75} />
               )
             }
-            className={
+            className={`${compactCopyOnMobile ? 'px-2.5 sm:px-3 min-w-[44px] sm:min-w-0' : ''} ${
               copied
                 ? '!bg-status-done-bg !border-status-done-border !text-status-done'
                 : copyError
                   ? '!bg-status-cancel-bg !border-status-cancel-border !text-status-cancel'
                   : ''
-            }
+            }`}
           >
             <span className="hidden sm:inline">
               {copied ? 'Tersalin' : copyError ? 'Gagal Salin' : 'Salin Ringkasan'}
             </span>
-            <span className="sm:hidden">{copied ? 'Tersalin' : 'Salin'}</span>
+            {compactCopyOnMobile ? (
+              <span className="sr-only sm:hidden">{copied ? 'Tersalin' : 'Salin'}</span>
+            ) : (
+              <span className="sm:hidden">{copied ? 'Tersalin' : 'Salin'}</span>
+            )}
           </Button>
         </div>
       </div>
@@ -191,7 +215,19 @@ export function TicketOverdueBanner({
 /* =========================================================================
  * Kartu Ringkasan WO — Pola WoSummaryCard, responsif desktop
  * ========================================================================= */
-export function TicketSummaryCard({ order }: { order: WorkOrderRow }) {
+interface TicketSummaryCardProps {
+  order: WorkOrderRow;
+  extraBadges?: ReactNode;
+  actions?: ReactNode;
+  footerContent?: ReactNode;
+}
+
+export function TicketSummaryCard({
+  order,
+  extraBadges,
+  actions,
+  footerContent,
+}: TicketSummaryCardProps) {
   const statusMeta = getWoStatusMeta(order);
   const mitraArea = [order.contractor, order.area].filter(Boolean).join(' · ');
 
@@ -224,33 +260,42 @@ export function TicketSummaryCard({ order }: { order: WorkOrderRow }) {
       radius="md"
       className="space-y-4"
     >
-      <div className="space-y-1.5 min-w-0">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span
-            className={`status-badge-tactile px-2.5 rounded-[8px] border inline-flex items-center font-semibold ${statusMeta.className}`}
-          >
-            {statusMeta.label}
-          </span>
-          {statusMeta.revision && (
-            <Badge tone="cancel" icon={<RotateCcw className="w-3 h-3" strokeWidth={2} />}>
-              Revisi
-            </Badge>
-          )}
-          {statusMeta.locked && (
-            <Badge tone="neutral" icon={<Lock className="w-3 h-3" strokeWidth={2} />}>
-              Terkunci
-            </Badge>
-          )}
+      <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
+        <div className="space-y-1.5 min-w-0 flex-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span
+              className={`status-badge-tactile px-2.5 rounded-[8px] border inline-flex items-center font-semibold ${statusMeta.className}`}
+            >
+              {statusMeta.label}
+            </span>
+            {statusMeta.revision && (
+              <Badge tone="cancel" icon={<RotateCcw className="w-3 h-3" strokeWidth={2} />}>
+                Revisi
+              </Badge>
+            )}
+            {statusMeta.locked && (
+              <Badge tone="neutral" icon={<Lock className="w-3 h-3" strokeWidth={2} />}>
+                Terkunci
+              </Badge>
+            )}
+            {extraBadges}
+          </div>
+
+          <div>
+            <p className="font-code text-[22px] sm:text-[26px] font-bold text-primary tracking-tight tabular-nums break-all leading-tight">
+              {order.ticketCode || '—'}
+            </p>
+            {mitraArea && (
+              <p className="text-[13px] font-medium text-ink-secondary mt-0.5">{mitraArea}</p>
+            )}
+          </div>
         </div>
 
-        <div>
-          <p className="font-code text-[22px] sm:text-[26px] font-bold text-primary tracking-tight tabular-nums break-all leading-tight">
-            {order.ticketCode || '—'}
-          </p>
-          {mitraArea && (
-            <p className="text-[13px] font-medium text-ink-secondary mt-0.5">{mitraArea}</p>
-          )}
-        </div>
+        {actions && (
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2 shrink-0 md:pt-0.5">
+            {actions}
+          </div>
+        )}
       </div>
 
       <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-3 pt-3 border-t border-border">
@@ -273,6 +318,8 @@ export function TicketSummaryCard({ order }: { order: WorkOrderRow }) {
           );
         })}
       </dl>
+
+      {footerContent}
     </Card>
   );
 }
@@ -280,7 +327,7 @@ export function TicketSummaryCard({ order }: { order: WorkOrderRow }) {
 /* =========================================================================
  * Collapsible Section Wrapper — Pola WoTechnicalSection / WoEvidenceSection
  * ========================================================================= */
-interface CollapsibleCardSectionProps {
+export interface CollapsibleCardSectionProps {
   id: string;
   ariaLabel: string;
   title: string;
@@ -294,7 +341,7 @@ interface CollapsibleCardSectionProps {
   children: ReactNode;
 }
 
-function CollapsibleCardSection({
+export function CollapsibleCardSection({
   id,
   ariaLabel,
   title,
@@ -313,7 +360,12 @@ function CollapsibleCardSection({
       id={id}
       aria-label={ariaLabel}
       open={open}
-      onToggle={(e) => onToggle((e.currentTarget as HTMLDetailsElement).open)}
+      onToggle={(e) => {
+        const nextOpen = (e.currentTarget as HTMLDetailsElement).open;
+        if (nextOpen !== open) {
+          onToggle(nextOpen);
+        }
+      }}
       className={`group tactile-card rounded-[18px] scroll-mt-[calc(56px+env(safe-area-inset-top)+1rem)] ${className}`}
     >
       <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer select-none flex items-start justify-between gap-3 p-4 rounded-[18px] group-open:rounded-b-none hover:bg-secondary/60 transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]">
@@ -339,7 +391,7 @@ function CollapsibleCardSection({
         </div>
       </summary>
 
-      <div className="border-t border-border p-4 space-y-4">{children}</div>
+      <div className="border-t border-border p-4 space-y-4 group-open:animate-panel-in">{children}</div>
     </details>
   );
 }
