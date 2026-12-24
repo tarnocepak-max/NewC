@@ -1,6 +1,7 @@
 import { isWoCancelled, isWoCompleted, isWoWaitingVerification } from '../../../lib/leaderOps';
 import { isRevisionWorkOrder } from '../../../lib/installerOps';
 import type { WorkOrderRow } from '../../../types/app';
+import { resolveStatusBadge, type NeonBadgeVariant } from '../../ui';
 
 export async function copyTextSafe(text: string): Promise<boolean> {
   if (!text) return false;
@@ -70,6 +71,8 @@ export function isWorkOrderLocked(order: WorkOrderRow): boolean {
 
 export function getWoStatusMeta(order: WorkOrderRow): {
   label: string;
+  variant: NeonBadgeVariant;
+  showDot: boolean;
   className: string;
   locked: boolean;
   revision: boolean;
@@ -77,51 +80,53 @@ export function getWoStatusMeta(order: WorkOrderRow): {
   const revision = isRevisionWorkOrder(order);
   const locked = isWorkOrderLocked(order);
   const rawLabel = (order.status || 'Menunggu').trim();
+  const resolved = resolveStatusBadge(rawLabel);
 
   if (isWoCompleted(order.status)) {
     return {
-      label: rawLabel,
-      className: 'bg-[#EEFBF3] text-[#15803D] border-[#B8E7C9]',
+      label: resolved.label,
+      variant: 'neon-success',
+      showDot: false,
+      className: 'neon-badge neon-badge-default neon-success',
       locked,
       revision,
     };
   }
   if (isWoCancelled(order.status)) {
     return {
-      label: rawLabel,
-      className: 'bg-[#FEF2F2] text-[#BA1A1A] border-[#F5C2C2]',
+      label: resolved.label,
+      variant: 'neon-danger',
+      showDot: false,
+      className: 'neon-badge neon-badge-default neon-danger',
       locked,
       revision,
     };
   }
   if (isWoWaitingVerification(order.status)) {
     return {
-      label: rawLabel,
-      className: 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]',
+      label: resolved.label,
+      variant: 'neon-warning',
+      showDot: true,
+      className: 'neon-badge neon-badge-default neon-warning',
       locked,
       revision,
     };
   }
   if (revision) {
     return {
-      label: rawLabel,
-      className: 'bg-[#FEF2F2] text-[#BA1A1A] border-[#F5C2C2]',
-      locked,
-      revision,
-    };
-  }
-  const low = rawLabel.toLowerCase();
-  if (low.includes('proses') || low.includes('progress') || low.includes('jalan')) {
-    return {
-      label: rawLabel,
-      className: 'bg-[#EEDBFF] text-[#35105E] border-[#D4C2F8]',
+      label: resolved.label,
+      variant: 'neon-revision',
+      showDot: true,
+      className: 'neon-badge neon-badge-default neon-revision',
       locked,
       revision,
     };
   }
   return {
-    label: rawLabel,
-    className: 'bg-[#FFF8EB] text-[#B45309] border-[#F5D8A8]',
+    label: resolved.label,
+    variant: resolved.variant,
+    showDot: resolved.showDot,
+    className: `neon-badge neon-badge-default ${resolved.variant}`,
     locked,
     revision,
   };

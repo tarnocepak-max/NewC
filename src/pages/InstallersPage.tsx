@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { Badge } from '../components/ui';
 import { formatDateTimeWIB, getTodayIsoWIB } from '../lib/date';
 import {
   buildInstallerProgressRows,
@@ -1053,21 +1054,22 @@ export function InstallersPage() {
                           {acc.quota !== null && acc.quota !== undefined ? acc.quota : '—'}
                         </td>
                         <td className="py-2.5 px-3 text-[12px] whitespace-nowrap">
-                          <span
-                            className={
-                              acc.active
-                                ? 'text-status-done font-medium'
-                                : 'text-status-pending font-medium'
-                            }
+                          <Badge
+                            variant={acc.active ? 'neon-success' : 'neon-neutral'}
+                            size="compact"
                           >
                             {acc.active ? 'Aktif' : 'Nonaktif'}
-                          </span>
+                          </Badge>
                         </td>
                         <td className="py-2.5 px-3 text-[12px] whitespace-nowrap">
                           {acc.mustChangePassword ? (
-                            <span className="text-status-pending font-medium">Wajib ganti</span>
+                            <Badge variant="neon-pending" size="compact">
+                              Wajib ganti
+                            </Badge>
                           ) : (
-                            <span className="text-ink-muted">Normal</span>
+                            <Badge variant="neon-neutral" size="compact">
+                              Normal
+                            </Badge>
                           )}
                         </td>
                         <td className="py-2.5 px-3 text-right whitespace-nowrap">
@@ -1186,33 +1188,40 @@ export function InstallersPage() {
                           {row.installer.contractorName || '—'}
                         </td>
                         <td className="py-2.5 px-3 text-[12px] whitespace-nowrap">
-                          <span
-                            className={
-                              row.installer.active ? 'text-status-done font-medium' : 'text-ink-muted'
-                            }
+                          <Badge
+                            variant={row.installer.active ? 'neon-success' : 'neon-neutral'}
+                            size="compact"
                           >
                             {row.installer.active ? 'Aktif' : 'Nonaktif'}
-                          </span>
+                          </Badge>
                         </td>
                         <td className="py-2.5 px-3 text-[12px]">
                           {row.activeLeave ? (
-                            <div className="text-status-pending font-medium">
-                              Cuti ({row.activeLeave.kind})
+                            <div className="space-y-0.5">
+                              <Badge variant="neon-info" size="compact">
+                                Cuti ({row.activeLeave.kind})
+                              </Badge>
                               <div className="font-normal text-ink-muted tabular-nums">
                                 {row.activeLeave.dateFrom} s.d. {row.activeLeave.dateTo}
                               </div>
                             </div>
                           ) : row.attendance?.inAt ? (
-                            <div>
-                              <span className="text-status-done font-medium">
+                            <div className="space-y-0.5">
+                              <Badge
+                                variant={row.attendance.outAt ? 'neon-neutral' : 'neon-success'}
+                                dot={!row.attendance.outAt}
+                                size="compact"
+                              >
                                 {row.attendance.outAt ? 'Sudah Pulang' : 'Hadir'}
-                              </span>
+                              </Badge>
                               <div className="text-ink-muted tabular-nums">
                                 In: {formatDateTimeWIB(row.attendance.inAt)}
                               </div>
                             </div>
                           ) : (
-                            <span className="text-ink-muted">Belum Absen</span>
+                            <Badge variant="neon-pending" size="compact">
+                              Belum Absen
+                            </Badge>
                           )}
                         </td>
                         <td className="py-2.5 px-3 text-right tabular-nums whitespace-nowrap text-[12px]">
@@ -1234,7 +1243,11 @@ export function InstallersPage() {
                         <td className="py-2.5 px-3 text-right tabular-nums whitespace-nowrap text-[12px] text-ink-secondary">
                           {row.selesai} / {Math.max(0, row.totalWo - row.batal)}
                           {row.overdue > 0 && (
-                            <div className="text-status-cancel">{row.overdue} overdue</div>
+                            <div className="mt-1">
+                              <Badge variant="neon-danger" size="compact">
+                                {row.overdue} overdue
+                              </Badge>
+                            </div>
                           )}
                         </td>
                         <td

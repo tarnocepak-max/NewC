@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ExternalLink, MapPin, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { BasecampMapPicker } from '../components/BasecampMapPicker';
+import { Badge } from '../components/ui';
 import { buildGoogleMapsUrl, formatCoords } from '../lib/geo';
 import {
   createContractor,
@@ -532,9 +533,12 @@ export function ContractorsBasecampsPage({
                       )}
                     </td>
                     <td className="px-3 py-2.5 whitespace-nowrap">
-                      <span className={bc.active ? 'text-status-done font-medium' : 'text-ink-muted'}>
+                      <Badge
+                        variant={bc.active ? 'neon-success' : 'neon-neutral'}
+                        size="compact"
+                      >
                         {bc.active ? 'Aktif' : 'Nonaktif'}
-                      </span>
+                      </Badge>
                     </td>
                     {canEditBasecamps && (
                       <td className="px-4 py-2.5 text-right whitespace-nowrap">

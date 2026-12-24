@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { StatusText } from '../components/StatusText';
 import { Calendar, Check, ChevronLeft, ChevronRight, RefreshCw, Save, Trash2, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ROLE_LABELS } from '../config/navigation';
@@ -739,12 +740,6 @@ export function SchedulePage() {
                       const isOwn = lv.staffId === user?.id;
                       const statusLabel =
                         st === 'approved' ? 'Disetujui' : st === 'rejected' ? 'Ditolak' : 'Menunggu';
-                      const statusCls =
-                        st === 'approved'
-                          ? 'text-status-done font-medium'
-                          : st === 'rejected'
-                            ? 'text-status-cancel'
-                            : 'text-status-pending font-medium';
 
                       return (
                         <tr key={lv.id} className="hover:bg-hover">
@@ -764,8 +759,17 @@ export function SchedulePage() {
                             <div className="text-ink font-medium">{lv.kind}</div>
                             {lv.note && <div className="text-[11px] text-ink-muted">{lv.note}</div>}
                           </td>
-                          <td className={`px-3 py-2.5 whitespace-nowrap ${statusCls}`}>
-                            {statusLabel}
+                          <td className="px-3 py-2.5 whitespace-nowrap">
+                            <StatusText
+                              status={
+                                st === 'approved'
+                                  ? 'approved'
+                                  : st === 'rejected'
+                                    ? 'rejected'
+                                    : 'pending'
+                              }
+                              labelOverride={statusLabel}
+                            />
                           </td>
                           <td className="px-3 py-2.5 text-right whitespace-nowrap">
                             {canManageRoster && st === 'requested' && (

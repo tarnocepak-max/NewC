@@ -34,7 +34,7 @@ import {
   TicketSummaryCard,
 } from '../components/ticket/TicketDetailParts';
 import { WoCustomerLocationCards } from '../components/installer/detail/WoCustomerLocationCards';
-import { Badge, Button, Card, EmptyState } from '../components/ui';
+import { Badge, Button, Card, EmptyState, resolveStatusBadge } from '../components/ui';
 import { formatDateTimeWIB, formatDateWIB, extractIsoDateWIB } from '../lib/date';
 import { formatAccuracy, formatCoords } from '../lib/geo';
 import { sendWoEmailNotification } from '../lib/notifyClient';
@@ -773,14 +773,8 @@ export function VerificationPage({
             stickyMode="inline"
             compactCopyOnMobile
             subtitle={
-              <p className="text-[11.5px] text-ink-secondary leading-tight truncate flex items-center gap-1.5 min-w-0">
-                <span className="truncate font-medium text-ink-secondary">
-                  {selectedItem.order.customerName || '—'}
-                </span>
-                <span className="text-border shrink-0" aria-hidden="true">
-                  ·
-                </span>
-                <span className="shrink-0">{selectedItem.order.status || 'Menunggu'}</span>
+              <p className="text-[11.5px] text-ink-secondary leading-tight truncate font-medium min-w-0">
+                {selectedItem.order.customerName || '—'}
               </p>
             }
             extraActions={
@@ -850,10 +844,23 @@ export function VerificationPage({
                   order={selectedItem.order}
                   extraBadges={
                     <>
-                      {activeReport?.status && (
-                        <Badge tone="info">Hasil: {activeReport.status}</Badge>
+                      {activeReport?.status && (() => {
+                        const resultBadge = resolveStatusBadge(activeReport.status);
+                        return (
+                          <Badge
+                            variant={resultBadge.variant}
+                            dot={resultBadge.showDot}
+                            size="default"
+                          >
+                            Hasil: {activeReport.status}
+                          </Badge>
+                        );
+                      })()}
+                      {hasProgress && (
+                        <Badge variant="neon-progress" dot size="default">
+                          Ada Progress
+                        </Badge>
                       )}
-                      {hasProgress && <Badge tone="primary">Ada Progress</Badge>}
                     </>
                   }
                   actions={

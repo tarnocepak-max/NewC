@@ -84,10 +84,11 @@ export function ChatHeader({
           {compact && badgeLabel && (
             <span
               data-testid="livechat-wo-status-badge"
-              className={`inline-flex items-center px-2 py-0.5 rounded-[8px] border text-[10.5px] font-semibold whitespace-nowrap shrink-0 ${
-                woStatusClassName ||
-                'bg-status-neutral-bg text-status-neutral border-status-neutral-border'
-              }`}
+              className={
+                woStatusClassName
+                  ? `${woStatusClassName} neon-badge-compact`
+                  : 'neon-badge neon-badge-compact neon-neutral'
+              }
             >
               {badgeLabel}
             </span>

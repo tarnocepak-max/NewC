@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Badge, type NeonBadgeVariant } from '../ui';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { ExternalLink, Image as ImageIcon, MapPin, X } from 'lucide-react';
@@ -305,16 +306,18 @@ export function AttendanceDetailModal({
   const workDate = attendance?.workDate || todayIso;
 
   let statusLabel = 'Belum Absen';
-  let statusBadgeTone = 'bg-status-pending-bg border-status-pending-border text-status-pending';
+  let statusVariant: NeonBadgeVariant = 'neon-pending';
+  let statusDot = false;
   if (attendance?.outAt) {
     statusLabel = 'Selesai (Pulang)';
-    statusBadgeTone = 'bg-status-neutral-bg border-status-neutral-border text-status-neutral';
+    statusVariant = 'neon-neutral';
   } else if (attendance?.inAt) {
     statusLabel = 'Hadir';
-    statusBadgeTone = 'bg-status-done-bg border-status-done-border text-status-done';
+    statusVariant = 'neon-success';
+    statusDot = true;
   } else if (activeLeave) {
     statusLabel = `Cuti (${activeLeave.kind})`;
-    statusBadgeTone = 'bg-status-info-bg border-status-info-border text-status-info';
+    statusVariant = 'neon-info';
   }
 
   const durationEndMs = attendance?.outAt
@@ -356,11 +359,9 @@ export function AttendanceDetailModal({
               <h2 className="font-display text-[15px] font-semibold text-ink truncate">
                 {staffName}
               </h2>
-              <span
-                className={`status-badge-tactile rounded-[8px] px-2.5 inline-flex items-center font-semibold border whitespace-nowrap ${statusBadgeTone}`}
-              >
+              <Badge variant={statusVariant} dot={statusDot} size="default">
                 {statusLabel}
-              </span>
+              </Badge>
             </div>
             <p className="text-[12px] text-ink-muted tabular-nums truncate">
               {subtitleParts.join(' · ')}

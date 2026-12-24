@@ -5,6 +5,8 @@ import { usePresence } from '../context/PresenceContext';
 import { getSupabaseClient, isSupabaseConfigured } from '../lib/supabase';
 import { formatDateTimeWIB } from '../lib/date';
 import { fetchTableSummaries, runSystemHealthCheck } from '../lib/settingsOps';
+import { Badge } from '../components/ui';
+import { StatusText } from '../components/StatusText';
 import type { SystemHealthSnapshot, TableSummaryItem } from '../types/app';
 
 export function SyncStatusPage() {
@@ -90,28 +92,22 @@ export function SyncStatusPage() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-white border border-border rounded-[6px] p-3.5">
+        <div className="bg-white border border-border rounded-[6px] p-3.5 space-y-1.5">
           <p className="text-[12px] text-ink-secondary">Jaringan Browser</p>
-          <p
-            className={`text-[18px] font-semibold mt-0.5 ${
-              isOnline ? 'text-status-done' : 'text-status-cancel'
-            }`}
-          >
-            {isOnline ? 'Online' : 'Offline'}
-          </p>
+          <div>
+            <Badge variant={isOnline ? 'neon-success' : 'neon-danger'} dot={isOnline} size="default">
+              {isOnline ? 'Online' : 'Offline'}
+            </Badge>
+          </div>
           <p className="text-[12px] text-ink-secondary tabular-nums">
             Database: {health?.dbLatencyMs !== null && health?.dbLatencyMs !== undefined ? `${health.dbLatencyMs} ms` : '—'}
           </p>
         </div>
-        <div className="bg-white border border-border rounded-[6px] p-3.5">
+        <div className="bg-white border border-border rounded-[6px] p-3.5 space-y-1.5">
           <p className="text-[12px] text-ink-secondary">Supabase Realtime</p>
-          <p
-            className={`text-[18px] font-semibold mt-0.5 ${
-              realtimeState === 'Terhubung' ? 'text-status-done' : 'text-status-pending'
-            }`}
-          >
-            {realtimeState}
-          </p>
+          <div>
+            <StatusText status={realtimeState} size="default" />
+          </div>
           <p className="text-[12px] text-ink-secondary tabular-nums">
             Staff online: {onlineUsers.length}
           </p>
@@ -163,9 +159,7 @@ export function SyncStatusPage() {
                       {item.lastError || `Percobaan ${item.attempts} · ${item.status}`}
                     </p>
                   </div>
-                  <span className="text-[12px] font-medium text-status-pending shrink-0">
-                    {item.status}
-                  </span>
+                  <StatusText status={item.status} size="compact" />
                 </div>
               ))}
               {syncSnapshot.reports.map((item) => (
@@ -178,9 +172,7 @@ export function SyncStatusPage() {
                       {item.lastError || `Percobaan ${item.attempts} · ${item.status}`}
                     </p>
                   </div>
-                  <span className="text-[12px] font-medium text-status-pending shrink-0">
-                    {item.status}
-                  </span>
+                  <StatusText status={item.status} size="compact" />
                 </div>
               ))}
             </div>
@@ -201,17 +193,18 @@ export function SyncStatusPage() {
                     {t.label}{' '}
                     <span className="text-[12px] font-mono text-ink-secondary">({t.table})</span>
                   </span>
-                  <span
-                    className={`tabular-nums text-[12px] font-medium ${
+                  <Badge
+                    variant={
                       t.status === 'ready'
-                        ? 'text-status-done'
+                        ? 'neon-success'
                         : t.status === 'missing'
-                          ? 'text-status-pending'
-                          : 'text-status-cancel'
-                    }`}
+                          ? 'neon-pending'
+                          : 'neon-danger'
+                    }
+                    size="compact"
                   >
                     {t.status === 'ready' ? `${t.count ?? 0} baris` : t.status}
-                  </span>
+                  </Badge>
                 </div>
               ))
             )}

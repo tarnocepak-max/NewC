@@ -1470,12 +1470,9 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
             className="relative z-10 w-full max-w-[540px] h-full bg-white border-l border-border flex flex-col"
           >
             <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-2 shrink-0">
-              <div className="flex items-center gap-2 min-w-0">
-                <h3 className="font-code text-[14px] font-semibold text-primary truncate">
-                  {selectedWo.ticketCode}
-                </h3>
-                <StatusText status={selectedWo.status} />
-              </div>
+              <h3 className="font-display text-[15px] font-semibold text-ink truncate">
+                Detail Work Order
+              </h3>
               <button
                 type="button"
                 onClick={() => setSelectedWo(null)}
@@ -1486,7 +1483,21 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
               </button>
             </div>
             <div ref={setWoDetailScrollRoot} className="flex-1 overflow-y-auto p-4 space-y-4">
-              <dl className="divide-y divide-border border border-border rounded-[12px] text-[13px]">
+              <section className="border border-border rounded-[12px] bg-surface p-4 space-y-3">
+                <div className="space-y-1.5 min-w-0">
+                  <div>
+                    <StatusText status={selectedWo.status} size="default" />
+                  </div>
+                  <p className="font-code text-[20px] sm:text-[22px] font-bold text-primary tracking-tight tabular-nums break-all leading-tight">
+                    {selectedWo.ticketCode}
+                  </p>
+                  {(selectedWo.contractor || selectedWo.area) && (
+                    <p className="text-[12.5px] font-medium text-ink-secondary">
+                      {[selectedWo.contractor, selectedWo.area].filter(Boolean).join(' · ')}
+                    </p>
+                  )}
+                </div>
+                <dl className="divide-y divide-border border-t border-border pt-1 text-[13px]">
                 {[
                   { label: 'Pelanggan', value: selectedWo.customerName || '—' },
                   { label: 'Customer ID', value: selectedWo.customerId || '—', code: true },
@@ -1512,6 +1523,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                   </div>
                 ))}
               </dl>
+              </section>
 
               <TicketReportsSection
                 orderId={selectedWo.id}
@@ -1550,12 +1562,9 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
             className="relative z-10 w-full max-w-[540px] h-full bg-white border-l border-border flex flex-col"
           >
             <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-2 shrink-0">
-              <div className="flex items-center gap-2 min-w-0">
-                <h3 className="font-code text-[14px] font-semibold text-primary truncate">
-                  {selectedDispatch.woNumber}
-                </h3>
-                <StatusText status={selectedDispatch.decision === 'approve' ? 'approve' : 'revision'} />
-              </div>
+              <h3 className="font-display text-[15px] font-semibold text-ink truncate">
+                Detail Verifikasi
+              </h3>
               <button
                 type="button"
                 onClick={() => setSelectedDispatch(null)}
@@ -1566,7 +1575,24 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
               </button>
             </div>
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              <dl className="divide-y divide-border border border-border rounded-[6px] text-[13px]">
+              <section className="border border-border rounded-[12px] bg-surface p-4 space-y-3">
+                <div className="space-y-1.5 min-w-0">
+                  <div>
+                    <StatusText
+                      status={selectedDispatch.decision === 'approve' ? 'approve' : 'revision'}
+                      size="default"
+                    />
+                  </div>
+                  <p className="font-code text-[20px] sm:text-[22px] font-bold text-primary tracking-tight tabular-nums break-all leading-tight">
+                    {selectedDispatch.woNumber}
+                  </p>
+                  {(selectedDispatch.contractor || selectedDispatch.area) && (
+                    <p className="text-[12.5px] font-medium text-ink-secondary">
+                      {[selectedDispatch.contractor, selectedDispatch.area].filter(Boolean).join(' · ')}
+                    </p>
+                  )}
+                </div>
+                <dl className="divide-y divide-border border-t border-border pt-1 text-[13px]">
                 {[
                   { label: 'Waktu Verifikasi', value: formatDateTimeWIB(selectedDispatch.verifiedAt), mono: true },
                   { label: 'Dispatcher', value: selectedDispatch.dispatchName },
@@ -1585,6 +1611,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                   </div>
                 ))}
               </dl>
+              </section>
 
               {selectedDispatch.checklist && (
                 <div className="border border-border rounded-[6px] p-3 space-y-2">

@@ -62,18 +62,25 @@ export function WoSummaryCard({
     >
       <div className="space-y-2">
         <div className="flex items-center gap-2 flex-wrap">
-          <span
-            className={`status-badge-tactile px-2.5 rounded-[8px] border inline-flex items-center font-semibold ${statusMeta.className}`}
-          >
+          <Badge variant={statusMeta.variant} dot={statusMeta.showDot} size="default">
             {statusMeta.label}
-          </span>
-          {statusMeta.revision && (
-            <Badge tone="cancel" icon={<RotateCcw className="w-3 h-3" strokeWidth={2} />}>
+          </Badge>
+          {statusMeta.revision && statusMeta.variant !== 'neon-revision' && (
+            <Badge
+              variant="neon-revision"
+              size="default"
+              dot
+              icon={<RotateCcw className="w-3 h-3" strokeWidth={2} />}
+            >
               Revisi
             </Badge>
           )}
           {statusMeta.locked && (
-            <Badge tone="neutral" icon={<Lock className="w-3 h-3" strokeWidth={2} />}>
+            <Badge
+              variant="neon-neutral"
+              size="default"
+              icon={<Lock className="w-3 h-3" strokeWidth={2} />}
+            >
               Terkunci
             </Badge>
           )}

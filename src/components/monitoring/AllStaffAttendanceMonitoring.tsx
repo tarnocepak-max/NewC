@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Badge, type NeonBadgeVariant } from '../ui';
 import {
   Download,
   ExternalLink,
@@ -70,29 +71,17 @@ interface AllStaffAttendanceMonitoringProps {
 function getAttendanceBadgeMeta(row: {
   attendance: AttendanceRecord | null;
   activeLeave: LeaveRecord | null;
-}): { label: string; className: string } {
+}): { label: string; variant: NeonBadgeVariant; showDot: boolean } {
   if (row.attendance?.outAt) {
-    return {
-      label: 'Selesai',
-      className: 'bg-status-neutral-bg border-status-neutral-border text-status-neutral',
-    };
+    return { label: 'Selesai', variant: 'neon-neutral', showDot: false };
   }
   if (row.attendance?.inAt) {
-    return {
-      label: 'Hadir',
-      className: 'bg-status-done-bg border-status-done-border text-status-done',
-    };
+    return { label: 'Hadir', variant: 'neon-success', showDot: true };
   }
   if (row.activeLeave) {
-    return {
-      label: `Cuti (${row.activeLeave.kind})`,
-      className: 'bg-status-info-bg border-status-info-border text-status-info',
-    };
+    return { label: `Cuti (${row.activeLeave.kind})`, variant: 'neon-info', showDot: false };
   }
-  return {
-    label: 'Belum Absen',
-    className: 'bg-status-pending-bg border-status-pending-border text-status-pending',
-  };
+  return { label: 'Belum Absen', variant: 'neon-pending', showDot: false };
 }
 
 export function AllStaffAttendanceMonitoring({
@@ -379,9 +368,9 @@ export function AllStaffAttendanceMonitoring({
               {lastUpdatedAt ? ` · diperbarui ${formatDateTimeWIB(lastUpdatedAt)}` : ''}
             </p>
           </div>
-          <span className="status-badge-tactile rounded-[8px] px-2.5 inline-flex items-center font-semibold border bg-status-done-bg border-status-done-border text-status-done tabular-nums">
+          <Badge variant="neon-success" dot size="default">
             {onlineStaffRows.length > 0 ? onlineStaffRows.length : onlineUsers.length} aktif
-          </span>
+          </Badge>
         </div>
 
         {onlineStaffRows.length === 0 ? (
@@ -408,9 +397,9 @@ export function AllStaffAttendanceMonitoring({
                   </span>
                   <span className="text-ink-muted" aria-hidden="true">·</span>
                   <span className="text-ink-secondary">{ROLE_LABELS[row.staff.role]}</span>
-                  <span className="status-badge-tactile rounded-[8px] px-2 inline-flex items-center font-semibold border bg-status-done-bg border-status-done-border text-status-done">
+                  <Badge variant="neon-success" size="compact" dot>
                     {signals.join(' + ')}
-                  </span>
+                  </Badge>
                 </button>
               );
             })}
@@ -633,9 +622,9 @@ export function AllStaffAttendanceMonitoring({
                       <td className="px-3 py-2.5 whitespace-nowrap">
                         {row.isOnline ? (
                           <div className="space-y-1">
-                            <span className="status-badge-tactile rounded-[8px] px-2.5 inline-flex items-center font-semibold border bg-status-done-bg border-status-done-border text-status-done">
+                            <Badge variant="neon-success" size="compact" dot>
                               Online
-                            </span>
+                            </Badge>
                             <div className="text-[11px] text-ink-muted">
                               {[
                                 row.presenceOnline ? 'Presence' : null,
@@ -647,9 +636,9 @@ export function AllStaffAttendanceMonitoring({
                           </div>
                         ) : (
                           <div className="space-y-1">
-                            <span className="status-badge-tactile rounded-[8px] px-2.5 inline-flex items-center font-semibold border bg-status-neutral-bg border-status-neutral-border text-status-neutral">
+                            <Badge variant="neon-neutral" size="compact">
                               Offline
-                            </span>
+                            </Badge>
                             {row.lastLocation && (
                               <div className="text-[11px] text-ink-muted tabular-nums">
                                 {formatDateTimeWIB(row.lastLocation.recordedAt)}
@@ -659,11 +648,9 @@ export function AllStaffAttendanceMonitoring({
                         )}
                       </td>
                       <td className="px-3 py-2.5 whitespace-nowrap">
-                        <span
-                          className={`status-badge-tactile rounded-[8px] px-2.5 inline-flex items-center font-semibold border ${badge.className}`}
-                        >
+                        <Badge variant={badge.variant} size="compact" dot={badge.showDot}>
                           {badge.label}
-                        </span>
+                        </Badge>
                       </td>
                       <td className="px-3 py-2.5 whitespace-nowrap tabular-nums text-ink-secondary">
                         {isRange ? (
@@ -762,15 +749,13 @@ export function AllStaffAttendanceMonitoring({
                       </div>
                     </div>
                     <div className="flex flex-wrap justify-end gap-1 shrink-0">
-                      <span
-                        className={`status-badge-tactile rounded-[8px] px-2 inline-flex items-center font-semibold border ${badge.className}`}
-                      >
+                      <Badge variant={badge.variant} size="compact" dot={badge.showDot}>
                         {badge.label}
-                      </span>
+                      </Badge>
                       {row.isOnline && (
-                        <span className="status-badge-tactile rounded-[8px] px-2 inline-flex items-center font-semibold border bg-status-done-bg border-status-done-border text-status-done">
+                        <Badge variant="neon-success" size="compact" dot>
                           Online
-                        </span>
+                        </Badge>
                       )}
                     </div>
                   </div>
@@ -893,9 +878,9 @@ export function AllStaffAttendanceMonitoring({
                         <span className="font-medium text-[13px] text-ink tabular-nums">
                           {formatDateWIB(rec.workDate)}
                         </span>
-                        <span className="status-badge-tactile rounded-[8px] px-2.5 inline-flex items-center font-semibold border bg-status-done-bg border-status-done-border text-status-done tabular-nums">
+                        <Badge variant="neon-success" size="compact">
                           {duration}
-                        </span>
+                        </Badge>
                       </div>
                       <div className="text-[12px] text-ink-secondary tabular-nums">
                         Masuk: {rec.inAt ? formatDateTimeWIB(rec.inAt) : '—'} · Pulang:{' '}

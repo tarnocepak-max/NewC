@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { WorkOrderTable } from '../components/WorkOrderTable';
 import { RescheduleExcelPanel } from '../components/RescheduleExcelPanel';
+import { Badge } from '../components/ui';
 import { formatOverdueDuration, getOverdueDaysWIB } from '../lib/date';
 import type { WorkOrderRow } from '../types/app';
 
@@ -57,7 +58,9 @@ export function OverduePage({ onNavigate }: OverduePageProps) {
         <div className="text-[12px] text-ink-secondary pb-2 tabular-nums">
           {overdueTotal !== null ? (
             <>
-              <span className="font-medium text-status-cancel">{overdueTotal} tiket overdue</span>
+              <Badge variant="neon-danger" size="compact">
+                {overdueTotal} tiket overdue
+              </Badge>
               {maxOverdueDays > 0 && (
                 <>
                   <span className="mx-1.5" aria-hidden="true">·</span>

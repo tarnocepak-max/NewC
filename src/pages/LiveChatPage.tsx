@@ -3,6 +3,7 @@ import { MessageSquare, Plus, RefreshCw, Search, X } from 'lucide-react';
 import { LiveChatThread } from '../components/LiveChatThread';
 import { StatusText } from '../components/StatusText';
 import { WoInfoModal } from '../components/WoInfoModal';
+import { CounterBadge } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { formatDateTimeWIB } from '../lib/date';
 import {
@@ -391,9 +392,10 @@ export function LiveChatPage({ initialWoId }: LiveChatPageProps) {
                           {conv.lastMessageBody}
                         </p>
                         {conv.unreadCount > 0 && (
-                          <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-primary text-white text-[10.5px] font-semibold inline-flex items-center justify-center tabular-nums shrink-0">
-                            {conv.unreadCount > 99 ? '99+' : conv.unreadCount}
-                          </span>
+                          <CounterBadge
+                            count={conv.unreadCount}
+                            variant="neon-reschedule"
+                          />
                         )}
                       </div>
                     </div>

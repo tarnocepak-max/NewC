@@ -119,7 +119,6 @@ export function TicketDetailHeader({
   compactCopyOnMobile = false,
   stickyMode = 'fixed',
 }: TicketDetailHeaderProps) {
-  const statusMeta = getWoStatusMeta(order);
   const positionClass =
     stickyMode === 'inline' ? 'shrink-0 relative z-20' : 'fixed top-0 left-0 right-0 z-40';
 
@@ -147,10 +146,6 @@ export function TicketDetailHeader({
                 <span className="font-code font-semibold text-primary">
                   {order.ticketCode || '—'}
                 </span>
-                <span className="mx-1.5 text-border" aria-hidden="true">
-                  ·
-                </span>
-                <span>{statusMeta.label}</span>
               </p>
             )}
           </div>
@@ -271,18 +266,25 @@ export function TicketSummaryCard({
       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
         <div className="space-y-1.5 min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <span
-              className={`status-badge-tactile px-2.5 rounded-[8px] border inline-flex items-center font-semibold ${statusMeta.className}`}
-            >
+            <Badge variant={statusMeta.variant} dot={statusMeta.showDot} size="default">
               {statusMeta.label}
-            </span>
-            {statusMeta.revision && (
-              <Badge tone="cancel" icon={<RotateCcw className="w-3 h-3" strokeWidth={2} />}>
+            </Badge>
+            {statusMeta.revision && statusMeta.variant !== 'neon-revision' && (
+              <Badge
+                variant="neon-revision"
+                size="default"
+                dot
+                icon={<RotateCcw className="w-3 h-3" strokeWidth={2} />}
+              >
                 Revisi
               </Badge>
             )}
             {statusMeta.locked && (
-              <Badge tone="neutral" icon={<Lock className="w-3 h-3" strokeWidth={2} />}>
+              <Badge
+                variant="neon-neutral"
+                size="default"
+                icon={<Lock className="w-3 h-3" strokeWidth={2} />}
+              >
                 Terkunci
               </Badge>
             )}

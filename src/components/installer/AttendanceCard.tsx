@@ -7,6 +7,7 @@ import { buildGoogleMapsUrl } from '../../lib/geo';
 import { getAttendanceSignedUrl } from '../../lib/installerOps';
 import { OSM_ATTRIBUTION_TEXT, useReverseGeocodeAddress } from '../../lib/reverseGeocode';
 import type { GeoFix } from '../../types/app';
+import { Badge } from '../ui';
 import { AttendanceSelfieCamera } from './AttendanceSelfieCamera';
 
 interface AttendanceCardProps {
@@ -134,17 +135,19 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
             </span>
             <span className="font-normal text-ink-secondary tabular-nums">{todayLabel}</span>
             {!attendanceLoading && (
-              <span
-                className={`status-badge-tactile rounded-[8px] px-2.5 inline-flex items-center font-semibold border ${
+              <Badge
+                variant={
                   isClockedIn
-                    ? 'bg-status-done-bg border-status-done-border text-status-done'
+                    ? 'neon-success'
                     : isClockedOut
-                      ? 'bg-status-neutral-bg border-status-neutral-border text-status-neutral'
-                      : 'bg-status-pending-bg border-status-pending-border text-status-pending'
-                }`}
+                      ? 'neon-neutral'
+                      : 'neon-pending'
+                }
+                dot={isClockedIn}
+                size="default"
               >
                 {isClockedIn ? 'Hadir' : isClockedOut ? 'Selesai' : 'Belum Absen'}
-              </span>
+              </Badge>
             )}
           </div>
 

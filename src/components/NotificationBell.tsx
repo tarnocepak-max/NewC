@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell, CheckCheck } from 'lucide-react';
+import { CounterBadge } from './ui';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { formatDateTimeWIB } from '../lib/date';
@@ -123,9 +124,7 @@ export function NotificationBell({ onNavigate, onOpenWoChat }: NotificationBellP
       >
         <Bell className="w-4 h-4 shrink-0" strokeWidth={1.75} />
         {unreadCount > 0 && (
-          <span className="tabular-nums text-primary font-bold">
-            {unreadCount > 99 ? '99+' : unreadCount}
-          </span>
+          <CounterBadge count={unreadCount} variant="neon-reschedule" />
         )}
       </button>
 

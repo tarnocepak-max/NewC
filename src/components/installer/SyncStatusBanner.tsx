@@ -3,7 +3,7 @@ import { RefreshCw, Trash2, WifiOff } from 'lucide-react';
 import { useInstallerRuntime } from '../../context/InstallerRuntimeContext';
 import { formatDateTimeWIB } from '../../lib/date';
 import { discardQueuedReport, discardQueuedUpload } from '../../lib/installerOps';
-import { Button } from '../ui';
+import { Badge, Button } from '../ui';
 
 export function SyncStatusBanner() {
   const { isOnline, syncSnapshot, pendingCount, triggerSync } = useInstallerRuntime();
@@ -27,14 +27,37 @@ export function SyncStatusBanner() {
       <div className="flex items-center justify-between gap-2.5 flex-wrap">
         <div className="min-w-0 flex items-center gap-2.5 flex-1">
           {!isOnline && <WifiOff className="w-4 h-4 shrink-0" strokeWidth={1.75} />}
-          <div className="min-w-0">
-            <p className="font-display font-semibold truncate">
-              {!isOnline
-                ? 'Sedang offline'
-                : syncSnapshot.syncing
-                  ? 'Menyinkronkan antrean...'
-                  : `${pendingCount} item menunggu sinkron`}
-            </p>
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-display font-semibold truncate">
+                {!isOnline
+                  ? 'Sedang offline'
+                  : syncSnapshot.syncing
+                    ? 'Menyinkronkan antrean...'
+                    : `${pendingCount} item menunggu sinkron`}
+              </p>
+              <Badge
+                variant={
+                  !isOnline
+                    ? 'neon-danger'
+                    : syncSnapshot.syncing
+                      ? 'neon-progress'
+                      : syncSnapshot.lastError
+                        ? 'neon-danger'
+                        : 'neon-pending'
+                }
+                dot={isOnline && (syncSnapshot.syncing || (!syncSnapshot.lastError && pendingCount > 0))}
+                size="compact"
+              >
+                {!isOnline
+                  ? 'Offline'
+                  : syncSnapshot.syncing
+                    ? 'Syncing'
+                    : syncSnapshot.lastError
+                      ? 'Error'
+                      : 'Antrean'}
+              </Badge>
+            </div>
             <p className="text-[12px] opacity-90 tabular-nums">
               {syncSnapshot.uploads.length} foto/berkas · {syncSnapshot.reports.length} laporan
               {syncSnapshot.lastSyncAt

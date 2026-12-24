@@ -24,7 +24,8 @@ export function WoStatusBanners({
     <div className="space-y-2.5">
       <div className="flex items-center gap-2 flex-wrap">
         <Badge
-          tone={hasCheckin ? 'done' : 'pending'}
+          variant={hasCheckin ? 'neon-success' : 'neon-pending'}
+          dot={hasCheckin}
           icon={
             hasCheckin ? (
               <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={2} />

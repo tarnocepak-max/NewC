@@ -9,6 +9,7 @@ import {
 } from '../../lib/installerMonitoring';
 import { buildTaskListWhatsAppMessage, buildWhatsAppUrl } from '../../lib/whatsapp';
 import type { WaTemplateItem } from '../../types/app';
+import { Badge, type NeonBadgeVariant } from '../ui';
 
 interface MonitoringInstallerTableProps {
   tab: MonitoringTabId;
@@ -24,22 +25,22 @@ interface MonitoringInstallerTableProps {
 
 function renderAttendanceCell(row: InstallerMonitoringRow) {
   const statusLabel = getAttendanceStatusLabel(row);
-  let badgeTone = 'bg-status-pending-bg border-status-pending-border text-status-pending';
+  let variant: NeonBadgeVariant = 'neon-pending';
+  let showDot = false;
   if (row.attendance?.outAt) {
-    badgeTone = 'bg-status-neutral-bg border-status-neutral-border text-status-neutral';
+    variant = 'neon-neutral';
   } else if (row.attendance?.inAt) {
-    badgeTone = 'bg-status-done-bg border-status-done-border text-status-done';
+    variant = 'neon-success';
+    showDot = true;
   } else if (row.activeLeave) {
-    badgeTone = 'bg-status-info-bg border-status-info-border text-status-info';
+    variant = 'neon-info';
   }
 
   return (
     <div className="min-w-0 space-y-1">
-      <span
-        className={`status-badge-tactile rounded-[8px] px-2.5 inline-flex items-center font-semibold border whitespace-nowrap ${badgeTone}`}
-      >
+      <Badge variant={variant} size="compact" dot={showDot}>
         {statusLabel}
-      </span>
+      </Badge>
       <div className="text-[11px] text-ink-muted tabular-nums">
         {row.attendance?.inAt
           ? formatDateTimeWIB(row.attendance.inAt)
@@ -62,14 +63,14 @@ function renderInstallerIdentity(row: InstallerMonitoringRow) {
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="font-medium text-ink truncate">{name}</span>
         {row.isOnline && (
-          <span className="status-badge-tactile rounded-[8px] px-2 inline-flex items-center font-semibold border bg-status-done-bg border-status-done-border text-status-done whitespace-nowrap">
+          <Badge variant="neon-success" size="compact" dot>
             Online
-          </span>
+          </Badge>
         )}
         {!row.installer.active && (
-          <span className="status-badge-tactile rounded-[8px] px-2 inline-flex items-center font-semibold border bg-status-neutral-bg border-status-neutral-border text-status-neutral whitespace-nowrap">
+          <Badge variant="neon-neutral" size="compact">
             Nonaktif
-          </span>
+          </Badge>
         )}
       </div>
       <div className="text-[11.5px] text-ink-muted truncate mt-0.5">

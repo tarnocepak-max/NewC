@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   /* Typography */
@@ -217,12 +218,406 @@
   box-shadow: var(--shadow-tactile-menu);
 }
 
-/* Status Badge Tactile Micro-Highlight */
-.status-badge-tactile {
-  height: 24px;
-  font-size: 10.5px;
-  line-height: 1;
-  box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.65) inset;
+/* =========================================================
+   Global Neon Glass Status Label System — MoraJaws 2.0
+   Light mode (subtle glass glow, AA contrast) + Dark tokens
+   ========================================================= */
+:root {
+  /* Default: Neutral (Silver / Slate Neon) */
+  --neon-neutral-fg: #475569;
+  --neon-neutral-bg: rgba(148, 163, 184, 0.12);
+  --neon-neutral-border: rgba(100, 116, 139, 0.42);
+  --neon-neutral-glow: rgba(100, 116, 139, 0.18);
+  --neon-neutral-inner: rgba(255, 255, 255, 0.72);
+  --neon-neutral-text-glow: 0 0 8px rgba(100, 116, 139, 0.2);
+  --neon-neutral-dot: #64748b;
+
+  /* Info / Assigned (Blue Neon) */
+  --neon-info-fg: #1d4ed8;
+  --neon-info-bg: rgba(59, 130, 246, 0.1);
+  --neon-info-border: rgba(59, 130, 246, 0.48);
+  --neon-info-glow: rgba(59, 130, 246, 0.22);
+  --neon-info-inner: rgba(255, 255, 255, 0.75);
+  --neon-info-text-glow: 0 0 9px rgba(37, 99, 235, 0.24);
+  --neon-info-dot: #2563eb;
+
+  /* Progress / On Progress (Cyan Neon) */
+  --neon-progress-fg: #0e7490;
+  --neon-progress-bg: rgba(6, 182, 212, 0.1);
+  --neon-progress-border: rgba(6, 182, 212, 0.54);
+  --neon-progress-glow: rgba(6, 182, 212, 0.24);
+  --neon-progress-inner: rgba(255, 255, 255, 0.75);
+  --neon-progress-text-glow: 0 0 9px rgba(6, 182, 212, 0.28);
+  --neon-progress-dot: #06b6d4;
+
+  /* Pending (Yellow Neon) */
+  --neon-pending-fg: #854d0e;
+  --neon-pending-bg: rgba(234, 179, 8, 0.12);
+  --neon-pending-border: rgba(202, 138, 4, 0.52);
+  --neon-pending-glow: rgba(234, 179, 8, 0.24);
+  --neon-pending-inner: rgba(255, 255, 255, 0.78);
+  --neon-pending-text-glow: 0 0 8px rgba(202, 138, 4, 0.24);
+  --neon-pending-dot: #eab308;
+
+  /* Warning / Waiting Verification (Amber Neon) */
+  --neon-warning-fg: #b45309;
+  --neon-warning-bg: rgba(245, 158, 11, 0.12);
+  --neon-warning-border: rgba(217, 119, 6, 0.52);
+  --neon-warning-glow: rgba(245, 158, 11, 0.24);
+  --neon-warning-inner: rgba(255, 255, 255, 0.76);
+  --neon-warning-text-glow: 0 0 8px rgba(217, 119, 6, 0.24);
+  --neon-warning-dot: #f59e0b;
+
+  /* Revision (Orange Neon) */
+  --neon-revision-fg: #c2410c;
+  --neon-revision-bg: rgba(249, 115, 22, 0.11);
+  --neon-revision-border: rgba(234, 88, 12, 0.52);
+  --neon-revision-glow: rgba(249, 115, 22, 0.24);
+  --neon-revision-inner: rgba(255, 255, 255, 0.76);
+  --neon-revision-text-glow: 0 0 9px rgba(234, 88, 12, 0.24);
+  --neon-revision-dot: #f97316;
+
+  /* Success / Approved (Green Neon) */
+  --neon-success-fg: #15803d;
+  --neon-success-bg: rgba(34, 197, 94, 0.1);
+  --neon-success-border: rgba(22, 163, 74, 0.48);
+  --neon-success-glow: rgba(34, 197, 94, 0.22);
+  --neon-success-inner: rgba(255, 255, 255, 0.76);
+  --neon-success-text-glow: 0 0 9px rgba(22, 163, 74, 0.22);
+  --neon-success-dot: #16a34a;
+
+  /* Reschedule (Violet Neon — harmonized with MoraJaws primary) */
+  --neon-reschedule-fg: #6d28d9;
+  --neon-reschedule-bg: rgba(139, 92, 246, 0.11);
+  --neon-reschedule-border: rgba(124, 58, 237, 0.48);
+  --neon-reschedule-glow: rgba(139, 92, 246, 0.22);
+  --neon-reschedule-inner: rgba(255, 255, 255, 0.76);
+  --neon-reschedule-text-glow: 0 0 9px rgba(124, 58, 237, 0.24);
+  --neon-reschedule-dot: #8b5cf6;
+
+  /* Danger / Cancelled (Red Neon) */
+  --neon-danger-fg: #b91c1c;
+  --neon-danger-bg: rgba(239, 68, 68, 0.1);
+  --neon-danger-border: rgba(220, 38, 38, 0.48);
+  --neon-danger-glow: rgba(239, 68, 68, 0.22);
+  --neon-danger-inner: rgba(255, 255, 255, 0.76);
+  --neon-danger-text-glow: 0 0 9px rgba(220, 38, 38, 0.22);
+  --neon-danger-dot: #ef4444;
+}
+
+.dark,
+[data-theme="dark"] {
+  --neon-neutral-fg: #e2e8f0;
+  --neon-neutral-bg: rgba(148, 163, 184, 0.14);
+  --neon-neutral-border: rgba(203, 213, 225, 0.46);
+  --neon-neutral-glow: rgba(148, 163, 184, 0.28);
+  --neon-neutral-inner: rgba(226, 232, 240, 0.16);
+  --neon-neutral-text-glow: 0 0 10px rgba(203, 213, 225, 0.35);
+  --neon-neutral-dot: #cbd5e1;
+
+  --neon-info-fg: #93c5fd;
+  --neon-info-bg: rgba(59, 130, 246, 0.16);
+  --neon-info-border: rgba(96, 165, 250, 0.56);
+  --neon-info-glow: rgba(59, 130, 246, 0.34);
+  --neon-info-inner: rgba(147, 197, 253, 0.2);
+  --neon-info-text-glow: 0 0 10px rgba(96, 165, 250, 0.46);
+  --neon-info-dot: #60a5fa;
+
+  --neon-progress-fg: #67e8f9;
+  --neon-progress-bg: rgba(6, 182, 212, 0.16);
+  --neon-progress-border: rgba(34, 211, 238, 0.58);
+  --neon-progress-glow: rgba(6, 182, 212, 0.36);
+  --neon-progress-inner: rgba(103, 232, 249, 0.22);
+  --neon-progress-text-glow: 0 0 10px rgba(34, 211, 238, 0.48);
+  --neon-progress-dot: #22d3ee;
+
+  --neon-pending-fg: #fde047;
+  --neon-pending-bg: rgba(234, 179, 8, 0.15);
+  --neon-pending-border: rgba(250, 204, 21, 0.56);
+  --neon-pending-glow: rgba(234, 179, 8, 0.34);
+  --neon-pending-inner: rgba(253, 224, 71, 0.2);
+  --neon-pending-text-glow: 0 0 10px rgba(250, 204, 21, 0.45);
+  --neon-pending-dot: #facc15;
+
+  --neon-warning-fg: #fcd34d;
+  --neon-warning-bg: rgba(245, 158, 11, 0.16);
+  --neon-warning-border: rgba(251, 191, 36, 0.58);
+  --neon-warning-glow: rgba(245, 158, 11, 0.34);
+  --neon-warning-inner: rgba(252, 211, 77, 0.2);
+  --neon-warning-text-glow: 0 0 10px rgba(251, 191, 36, 0.45);
+  --neon-warning-dot: #fbbf24;
+
+  --neon-revision-fg: #fdba74;
+  --neon-revision-bg: rgba(249, 115, 22, 0.17);
+  --neon-revision-border: rgba(251, 146, 60, 0.58);
+  --neon-revision-glow: rgba(249, 115, 22, 0.36);
+  --neon-revision-inner: rgba(253, 186, 116, 0.2);
+  --neon-revision-text-glow: 0 0 10px rgba(251, 146, 60, 0.48);
+  --neon-revision-dot: #fb923c;
+
+  --neon-success-fg: #86efac;
+  --neon-success-bg: rgba(34, 197, 94, 0.15);
+  --neon-success-border: rgba(74, 222, 128, 0.56);
+  --neon-success-glow: rgba(34, 197, 94, 0.34);
+  --neon-success-inner: rgba(134, 239, 172, 0.2);
+  --neon-success-text-glow: 0 0 10px rgba(74, 222, 128, 0.46);
+  --neon-success-dot: #4ade80;
+
+  --neon-reschedule-fg: #d8b4fe;
+  --neon-reschedule-bg: rgba(168, 85, 247, 0.17);
+  --neon-reschedule-border: rgba(192, 132, 252, 0.58);
+  --neon-reschedule-glow: rgba(168, 85, 247, 0.36);
+  --neon-reschedule-inner: rgba(216, 180, 254, 0.2);
+  --neon-reschedule-text-glow: 0 0 10px rgba(192, 132, 252, 0.48);
+  --neon-reschedule-dot: #c084fc;
+
+  --neon-danger-fg: #fca5a5;
+  --neon-danger-bg: rgba(239, 68, 68, 0.16);
+  --neon-danger-border: rgba(248, 113, 113, 0.58);
+  --neon-danger-glow: rgba(239, 68, 68, 0.35);
+  --neon-danger-inner: rgba(252, 165, 165, 0.2);
+  --neon-danger-text-glow: 0 0 10px rgba(248, 113, 113, 0.46);
+  --neon-danger-dot: #f87171;
+}
+
+@layer components {
+  .neon-badge {
+    --nb-fg: var(--neon-neutral-fg);
+    --nb-bg: var(--neon-neutral-bg);
+    --nb-border: var(--neon-neutral-border);
+    --nb-glow: var(--neon-neutral-glow);
+    --nb-inner: var(--neon-neutral-inner);
+    --nb-text-glow: var(--neon-neutral-text-glow);
+    --nb-dot: var(--neon-neutral-dot);
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    max-width: 100%;
+    height: 24px;
+    padding: 0 9px;
+    border-radius: var(--radius-badge);
+    border: 1.25px solid var(--nb-border);
+    background-color: var(--nb-bg);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    color: var(--nb-fg);
+    font-family: var(--font-display);
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    text-shadow: var(--nb-text-glow);
+    box-shadow:
+      inset 0 1px 0 0 var(--nb-inner),
+      inset 0 0 8px 0 var(--nb-bg),
+      0 0 10px -2px var(--nb-glow);
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition:
+      color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      text-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .neon-badge-compact {
+    height: 22px;
+    padding: 0 7.5px;
+    gap: 4px;
+    font-size: 10px;
+    letter-spacing: 0.075em;
+  }
+
+  .neon-badge-default {
+    height: 25px;
+    padding: 0 10px;
+    gap: 5px;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+  }
+
+  .neon-badge-wrap {
+    white-space: normal;
+    height: auto;
+    min-height: 22px;
+    padding-top: 3px;
+    padding-bottom: 3px;
+    text-align: left;
+  }
+
+  .neon-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background-color: var(--nb-dot);
+    box-shadow:
+      0 0 0 1.5px rgba(255, 255, 255, 0.65),
+      0 0 6px 1px var(--nb-glow);
+    flex-shrink: 0;
+  }
+
+  .dark .neon-dot,
+  [data-theme="dark"] .neon-dot {
+    box-shadow:
+      0 0 0 1px rgba(15, 23, 42, 0.5),
+      0 0 7px 1.5px var(--nb-glow);
+  }
+
+  .neon-counter {
+    --nb-fg: var(--neon-reschedule-fg);
+    --nb-bg: var(--neon-reschedule-bg);
+    --nb-border: var(--neon-reschedule-border);
+    --nb-glow: var(--neon-reschedule-glow);
+    --nb-inner: var(--neon-reschedule-inner);
+    --nb-text-glow: var(--neon-reschedule-text-glow);
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 9999px;
+    border: 1.25px solid var(--nb-border);
+    background-color: var(--nb-bg);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    color: var(--nb-fg);
+    font-family: var(--font-display);
+    font-size: 10.5px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+    text-shadow: var(--nb-text-glow);
+    box-shadow:
+      inset 0 1px 0 0 var(--nb-inner),
+      0 0 10px -1px var(--nb-glow);
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition:
+      color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .neon-neutral {
+    --nb-fg: var(--neon-neutral-fg);
+    --nb-bg: var(--neon-neutral-bg);
+    --nb-border: var(--neon-neutral-border);
+    --nb-glow: var(--neon-neutral-glow);
+    --nb-inner: var(--neon-neutral-inner);
+    --nb-text-glow: var(--neon-neutral-text-glow);
+    --nb-dot: var(--neon-neutral-dot);
+  }
+
+  .neon-info {
+    --nb-fg: var(--neon-info-fg);
+    --nb-bg: var(--neon-info-bg);
+    --nb-border: var(--neon-info-border);
+    --nb-glow: var(--neon-info-glow);
+    --nb-inner: var(--neon-info-inner);
+    --nb-text-glow: var(--neon-info-text-glow);
+    --nb-dot: var(--neon-info-dot);
+  }
+
+  .neon-progress {
+    --nb-fg: var(--neon-progress-fg);
+    --nb-bg: var(--neon-progress-bg);
+    --nb-border: var(--neon-progress-border);
+    --nb-glow: var(--neon-progress-glow);
+    --nb-inner: var(--neon-progress-inner);
+    --nb-text-glow: var(--neon-progress-text-glow);
+    --nb-dot: var(--neon-progress-dot);
+  }
+
+  .neon-pending {
+    --nb-fg: var(--neon-pending-fg);
+    --nb-bg: var(--neon-pending-bg);
+    --nb-border: var(--neon-pending-border);
+    --nb-glow: var(--neon-pending-glow);
+    --nb-inner: var(--neon-pending-inner);
+    --nb-text-glow: var(--neon-pending-text-glow);
+    --nb-dot: var(--neon-pending-dot);
+  }
+
+  .neon-warning {
+    --nb-fg: var(--neon-warning-fg);
+    --nb-bg: var(--neon-warning-bg);
+    --nb-border: var(--neon-warning-border);
+    --nb-glow: var(--neon-warning-glow);
+    --nb-inner: var(--neon-warning-inner);
+    --nb-text-glow: var(--neon-warning-text-glow);
+    --nb-dot: var(--neon-warning-dot);
+  }
+
+  .neon-revision {
+    --nb-fg: var(--neon-revision-fg);
+    --nb-bg: var(--neon-revision-bg);
+    --nb-border: var(--neon-revision-border);
+    --nb-glow: var(--neon-revision-glow);
+    --nb-inner: var(--neon-revision-inner);
+    --nb-text-glow: var(--neon-revision-text-glow);
+    --nb-dot: var(--neon-revision-dot);
+  }
+
+  .neon-success {
+    --nb-fg: var(--neon-success-fg);
+    --nb-bg: var(--neon-success-bg);
+    --nb-border: var(--neon-success-border);
+    --nb-glow: var(--neon-success-glow);
+    --nb-inner: var(--neon-success-inner);
+    --nb-text-glow: var(--neon-success-text-glow);
+    --nb-dot: var(--neon-success-dot);
+  }
+
+  .neon-reschedule {
+    --nb-fg: var(--neon-reschedule-fg);
+    --nb-bg: var(--neon-reschedule-bg);
+    --nb-border: var(--neon-reschedule-border);
+    --nb-glow: var(--neon-reschedule-glow);
+    --nb-inner: var(--neon-reschedule-inner);
+    --nb-text-glow: var(--neon-reschedule-text-glow);
+    --nb-dot: var(--neon-reschedule-dot);
+  }
+
+  .neon-danger {
+    --nb-fg: var(--neon-danger-fg);
+    --nb-bg: var(--neon-danger-bg);
+    --nb-border: var(--neon-danger-border);
+    --nb-glow: var(--neon-danger-glow);
+    --nb-inner: var(--neon-danger-inner);
+    --nb-text-glow: var(--neon-danger-text-glow);
+    --nb-dot: var(--neon-danger-dot);
+  }
+
+  /* High-contrast variant for dark surface overlays (e.g., LiveChat self bubbles & wallpaper) */
+  .neon-badge-on-dark {
+    --nb-inner: rgba(255, 255, 255, 0.22);
+    background-color: rgba(15, 23, 42, 0.28);
+  }
+
+  /* High-contrast floating counter badge sitting on primary buttons / avatars */
+  .neon-counter-solid-surface {
+    background-color: var(--color-surface);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  /* Legacy alias for any remaining tactile badge callers */
+  .status-badge-tactile {
+    height: 22px;
+    font-size: 10px;
+    line-height: 1;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.65);
+  }
 }
 
 /* Skeleton Shimmer (fixed-size loading placeholders) */
@@ -327,7 +722,9 @@
   .tactile-card-interactive,
   .tactile-control,
   .wo-table-row,
-  .wo-mobile-card {
+  .wo-mobile-card,
+  .neon-badge,
+  .neon-counter {
     transition: none;
   }
 

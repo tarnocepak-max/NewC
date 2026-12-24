@@ -11,6 +11,7 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
+import { Badge } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { ROLE_LABELS } from '../config/navigation';
 import { getSupabaseClient } from '../lib/supabase';
@@ -1228,19 +1229,22 @@ export function StaffManagementPage({ onNavigateInstallers }: StaffManagementPag
                           ) : null}
                         </td>
                         <td className="py-2.5 px-3 whitespace-nowrap">
-                          <span
-                            className={`font-medium ${
-                              member.active ? 'text-status-done' : 'text-status-pending'
-                            }`}
+                          <Badge
+                            variant={member.active ? 'neon-success' : 'neon-neutral'}
+                            size="compact"
                           >
                             {member.active ? 'Aktif' : 'Nonaktif'}
-                          </span>
+                          </Badge>
                         </td>
                         <td className="py-2.5 px-3 whitespace-nowrap text-[12px]">
                           {member.mustChangePassword ? (
-                            <span className="text-status-pending font-medium">Wajib ganti</span>
+                            <Badge variant="neon-pending" size="compact">
+                              Wajib ganti
+                            </Badge>
                           ) : (
-                            <span className="text-ink-muted">Normal</span>
+                            <Badge variant="neon-neutral" size="compact">
+                              Normal
+                            </Badge>
                           )}
                         </td>
                         <td className="py-2.5 px-3 text-right whitespace-nowrap">

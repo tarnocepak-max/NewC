@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { MessageSquare } from 'lucide-react';
 import type { WorkOrderRow } from '../../../types/app';
 import { LiveChatThread } from '../../LiveChatThread';
+import { CounterBadge } from '../../ui';
 import { getWoStatusMeta } from './woDetailUtils';
 
 interface WoLiveChatFabProps {
@@ -12,7 +13,6 @@ interface WoLiveChatFabProps {
 
 export function WoLiveChatFab({ unreadCount, onClick }: WoLiveChatFabProps) {
   const safeUnread = Math.max(0, Math.floor(unreadCount));
-  const badgeText = safeUnread > 99 ? '99+' : String(safeUnread);
   const label =
     safeUnread > 0
       ? `Buka LiveChat WO (${safeUnread} pesan belum dibaca)`
@@ -28,12 +28,13 @@ export function WoLiveChatFab({ unreadCount, onClick }: WoLiveChatFabProps) {
     >
       <MessageSquare className="w-5.5 h-5.5" strokeWidth={2} />
       {safeUnread > 0 && (
-        <span
+        <CounterBadge
+          count={safeUnread}
+          variant="neon-danger"
+          solidSurface
           aria-hidden="true"
-          className="absolute -top-1 -right-1 min-w-[20px] h-[20px] px-1 rounded-full bg-status-cancel border-2 border-surface text-white text-[10.5px] font-bold tabular-nums leading-none flex items-center justify-center"
-        >
-          {badgeText}
-        </span>
+          className="absolute -top-1 -right-1"
+        />
       )}
     </button>
   );

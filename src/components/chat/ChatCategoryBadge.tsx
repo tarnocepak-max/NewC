@@ -1,9 +1,17 @@
 import { CHAT_CATEGORY_META, normalizeChatCategory } from '../../lib/chatCategories';
+import { Badge, type NeonBadgeVariant } from '../ui';
 
 interface ChatCategoryBadgeProps {
   category: string | null | undefined;
   isSelf: boolean;
 }
+
+const CATEGORY_VARIANT: Record<string, NeonBadgeVariant> = {
+  PROGRESS: 'neon-progress',
+  KONFIRMASI: 'neon-success',
+  PROVISIONING: 'neon-info',
+  KENDALA: 'neon-danger',
+};
 
 /**
  * Badge kategori pesan. Sesuai konfirmasi Tahap 3, tampil untuk semua peran
@@ -13,17 +21,20 @@ export function ChatCategoryBadge({ category, isSelf }: ChatCategoryBadgeProps) 
   const normalized = normalizeChatCategory(category);
   if (!normalized) return null;
   const meta = CHAT_CATEGORY_META[normalized];
+  const variant = CATEGORY_VARIANT[normalized] ?? 'neon-neutral';
 
   return (
     <div className="mb-1.5">
-      <span
+      <Badge
         data-category={normalized}
-        className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[10px] font-semibold tracking-wide uppercase leading-none ${
-          isSelf ? meta.badgeOnSelfClass : meta.badgeOnOtherClass
-        }`}
+        variant={variant}
+        size="compact"
+        dot={normalized === 'PROGRESS'}
+        onDark
+        className={isSelf ? 'opacity-95' : ''}
       >
         {meta.label}
-      </span>
+      </Badge>
     </div>
   );
 }
