@@ -20,6 +20,7 @@ export function AuditLogPage() {
   const [users, setUsers] = useState<Array<{ id: string; label: string; email: string; role: string }>>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [truncated, setTruncated] = useState(false);
   const [selected, setSelected] = useState<AuditLogEntry | null>(null);
 
   const loadLogs = useCallback(async () => {
@@ -36,6 +37,7 @@ export function AuditLogPage() {
     setEntries(res.entries);
     setActions(res.availableActions);
     setUsers(res.users);
+    setTruncated(Boolean(res.truncated));
     setError(res.error);
     setLoading(false);
   }, [actionFilter, dateFrom, dateTo, search, userFilter]);
@@ -140,8 +142,13 @@ export function AuditLogPage() {
       </section>
 
       <section className="bg-white border border-border rounded-[6px] overflow-hidden">
-        <div className="px-4 py-2 border-b border-border text-[12px] text-ink-secondary tabular-nums">
-          Menampilkan {entries.length} entri audit log
+        <div className="px-4 py-2 border-b border-border text-[12px] text-ink-secondary tabular-nums flex flex-wrap items-center justify-between gap-2">
+          <span>Menampilkan {entries.length} entri audit log</span>
+          {truncated && (
+            <span className="text-status-pending font-medium">
+              Dibatasi 500 entri terbaru — persempit rentang tanggal untuk melihat seluruh data.
+            </span>
+          )}
         </div>
 
         {error ? (

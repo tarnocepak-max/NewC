@@ -1,8 +1,25 @@
 import { formatDateTimeWIB } from './date';
-import { formatAccuracy, formatCoords } from './geo';
+import { formatAccuracy } from './geo';
 import type { GeoFix } from '../types/app';
 
 const ZERO_COORD_EPSILON = 1e-6;
+const WATERMARK_ADDRESS_UNAVAILABLE = 'Alamat tidak tersedia';
+
+export function buildAttendanceWatermarkLines(params: {
+  mode: 'in' | 'out';
+  staffName: string;
+  address?: string | null;
+  accuracyM?: number | null;
+  capturedAtIso: string;
+}): string[] {
+  const phaseLabel = params.mode === 'out' ? 'PULANG' : 'MASUK';
+  const cleanAddress = params.address?.trim() || WATERMARK_ADDRESS_UNAVAILABLE;
+  return [
+    `ABSEN: ${phaseLabel} · ${params.staffName || 'Staf'}`,
+    `Waktu: ${formatDateTimeWIB(params.capturedAtIso)} · Akurasi: ${formatAccuracy(params.accuracyM ?? null)}`,
+    `Lokasi: ${cleanAddress}`,
+  ];
+}
 
 export function isValidAttendanceGeoFix(fix: GeoFix | null | undefined): fix is GeoFix {
   if (!fix) return false;
@@ -15,6 +32,33 @@ export function isValidAttendanceGeoFix(fix: GeoFix | null | undefined): fix is 
   return true;
 }
 
+function wrapTextLine(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+  maxLines = 2,
+): string[] {
+  if (ctx.measureText(text).width <= maxWidth) return [text];
+  const words = text.split(/\s+/);
+  const out: string[] = [];
+  let current = '';
+
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (ctx.measureText(candidate).width <= maxWidth || !current) {
+      current = candidate;
+    } else {
+      out.push(current);
+      current = word;
+    }
+    if (out.length >= maxLines) break;
+  }
+  if (current && out.length < maxLines) {
+    out.push(current);
+  }
+  return out;
+}
+
 export function drawAttendanceWatermarkLines(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -25,7 +69,19 @@ export function drawAttendanceWatermarkLines(
   const lineHeight = Math.round(fontSize * 1.45);
   const padX = Math.max(14, Math.round(width * 0.025));
   const padY = Math.max(12, Math.round(fontSize * 0.9));
-  const bandHeight = lines.length * lineHeight + padY * 2;
+  const maxTextWidth = Math.max(120, width - padX * 2);
+
+  const renderedLines: Array<{ text: string; isPrimary: boolean }> = [];
+  lines.forEach((rawLine, idx) => {
+    const isPrimary = idx === 0;
+    ctx.font = isPrimary
+      ? `700 ${Math.round(fontSize * 1.05)}px system-ui, -apple-system, sans-serif`
+      : `500 ${fontSize}px system-ui, -apple-system, sans-serif`;
+    const wrapped = idx === lines.length - 1 ? wrapTextLine(ctx, rawLine, maxTextWidth, 2) : [rawLine];
+    wrapped.forEach((line) => renderedLines.push({ text: line, isPrimary }));
+  });
+
+  const bandHeight = renderedLines.length * lineHeight + padY * 2;
   const bandTop = height - bandHeight;
 
   const styles = getComputedStyle(document.documentElement);
@@ -42,13 +98,12 @@ export function drawAttendanceWatermarkLines(
   ctx.textBaseline = 'top';
   ctx.textAlign = 'left';
 
-  lines.forEach((line, idx) => {
-    const isPrimary = idx === 0;
-    ctx.font = isPrimary
+  renderedLines.forEach((entry, idx) => {
+    ctx.font = entry.isPrimary
       ? `700 ${Math.round(fontSize * 1.05)}px system-ui, -apple-system, sans-serif`
-      : `500 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-    ctx.fillStyle = isPrimary ? inkWhite : secondaryText;
-    ctx.fillText(line, padX, bandTop + padY + idx * lineHeight, width - padX * 2);
+      : `500 ${fontSize}px system-ui, -apple-system, sans-serif`;
+    ctx.fillStyle = entry.isPrimary ? inkWhite : secondaryText;
+    ctx.fillText(entry.text, padX, bandTop + padY + idx * lineHeight, maxTextWidth);
   });
 }
 
@@ -89,6 +144,7 @@ export async function stampWatermarkToJpegBlob(params: {
   mode: 'in' | 'out';
   staffName: string;
   fix: GeoFix;
+  address?: string | null;
   capturedAtIso?: string;
 }): Promise<Blob | null> {
   const out = document.createElement('canvas');
@@ -100,12 +156,13 @@ export async function stampWatermarkToJpegBlob(params: {
   ctx.drawImage(params.sourceCanvas, 0, 0);
 
   const stampIso = params.capturedAtIso || new Date().toISOString();
-  const phaseLabel = params.mode === 'out' ? 'PULANG' : 'MASUK';
-  const lines = [
-    `ABSEN: ${phaseLabel} · ${params.staffName || 'Staf'}`,
-    `Waktu: ${formatDateTimeWIB(stampIso)}`,
-    `GPS: ${formatCoords(params.fix.lat, params.fix.lng)} · Akurasi: ${formatAccuracy(params.fix.accuracyM)}`,
-  ];
+  const lines = buildAttendanceWatermarkLines({
+    mode: params.mode,
+    staffName: params.staffName,
+    address: params.address,
+    accuracyM: params.fix.accuracyM,
+    capturedAtIso: stampIso,
+  });
   drawAttendanceWatermarkLines(ctx, out.width, out.height, lines);
 
   return new Promise<Blob | null>((resolve) => {

@@ -4,7 +4,7 @@ import { build } from 'esbuild';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { WoActionFooter } from '../src/components/installer/detail/WoActionFooter.js';
-import type { QueuedUploadItem } from '../src/types/app.js';
+import type { QueuedReportItem, QueuedUploadItem, ReportResultType, SubmitReportExtra, SyncQueueSnapshot } from '../src/types/app.js';
 
 interface InstallerOpsModule {
   isStorageDuplicateError: (error: unknown) => boolean;
@@ -16,6 +16,45 @@ interface InstallerOpsModule {
       deleteQueuedUpload?: (id: string) => Promise<void>;
     },
   ) => Promise<{ ok: boolean; error: string | null }>;
+  processReportItem: (
+    item: QueuedReportItem,
+    remainingUploadIds: Set<string>,
+    deps?: {
+      supabase?: unknown;
+      putQueuedReport?: (item: QueuedReportItem) => Promise<void>;
+      deleteQueuedReport?: (id: string) => Promise<void>;
+      deleteDraft?: (woId: string) => Promise<void>;
+    },
+  ) => Promise<{ ok: boolean; deferred: boolean; error: string | null }>;
+  submitOrQueueReport: (
+    params: {
+      woId: string;
+      woNumber: string;
+      pResult: ReportResultType;
+      pNote: string;
+      pDate: string | null;
+      reasonId: string | null;
+      actionTaken?: string | null;
+      materials: string | null;
+      opmDbm: number | null;
+      snOnt: string | null;
+      signatureBlob: Blob | null;
+      pendingUploadIdsForWo: string[];
+      hasCheckin?: boolean;
+      hasFatPole?: boolean;
+      hasFatAttenuation?: boolean;
+    },
+    deps?: {
+      getAllQueuedUploads?: () => Promise<QueuedUploadItem[]>;
+      putQueuedUpload?: (item: QueuedUploadItem) => Promise<void>;
+      putQueuedReport?: (item: QueuedReportItem) => Promise<void>;
+      deleteDraft?: (woId: string) => Promise<void>;
+      emitSyncSnapshot?: () => Promise<void>;
+      runSyncQueue?: () => Promise<SyncQueueSnapshot>;
+      isOnline?: boolean;
+      isConfigured?: boolean;
+    },
+  ) => Promise<{ ok: boolean; queuedOffline: boolean; error: string | null }>;
 }
 
 async function loadInstallerOps(): Promise<InstallerOpsModule> {
@@ -137,7 +176,12 @@ async function testCase(name: string, fn: () => void | Promise<void>): Promise<v
 }
 
 async function runTests(): Promise<void> {
-  const { isStorageDuplicateError, processUploadItem } = await loadInstallerOps();
+  const {
+    isStorageDuplicateError,
+    processUploadItem,
+    processReportItem,
+    submitOrQueueReport,
+  } = await loadInstallerOps();
 
   await testCase('isStorageDuplicateError mendeteksi error 409/Duplicate dan menolak error lain', () => {
     assert.equal(isStorageDuplicateError({ statusCode: '409', message: 'Conflict' }), true);
@@ -318,6 +362,186 @@ async function runTests(): Promise<void> {
     assert.equal(mock.calls.selectCalls.length, 0);
     assert.equal(mock.calls.insertCalls.length, 0);
     assert.deepEqual(deleted, ['sig_1']);
+  });
+
+  await testCase('processUploadItem mengunci item yang sama agar tidak diunggah atau di-insert dua kali secara paralel', async () => {
+    let uploadCalls = 0;
+    let insertCalls = 0;
+    const deleted: string[] = [];
+    const slowSupabase = {
+      storage: {
+        from() {
+          return {
+            async upload(storagePath: string) {
+              uploadCalls += 1;
+              await new Promise((r) => setTimeout(r, 25));
+              return { data: { path: storagePath }, error: null };
+            },
+          };
+        },
+      },
+      from() {
+        return {
+          select() {
+            return {
+              eq() {
+                return {
+                  async limit() {
+                    await new Promise((r) => setTimeout(r, 10));
+                    return { data: [], error: null };
+                  },
+                };
+              },
+            };
+          },
+          async insert() {
+            insertCalls += 1;
+            return { data: null, error: null };
+          },
+        };
+      },
+    };
+    const item = makeQueueItem({ id: 'up_race_1', kind: 'checkin', slot: 'customer_house' });
+
+    const [resA, resB] = await Promise.all([
+      processUploadItem(item, {
+        supabase: slowSupabase,
+        putQueuedUpload: async () => {},
+        deleteQueuedUpload: async (id) => { deleted.push(id); },
+      }),
+      processUploadItem(item, {
+        supabase: slowSupabase,
+        putQueuedUpload: async () => {},
+        deleteQueuedUpload: async (id) => { deleted.push(id); },
+      }),
+    ]);
+
+    assert.equal(resA.ok, true);
+    assert.equal(resB.ok, true);
+    assert.equal(uploadCalls, 1);
+    assert.equal(insertCalls, 1);
+    assert.deepEqual(deleted, ['up_race_1']);
+  });
+
+  await testCase('submitOrQueueReport menolak antrean Unsuccess baru bila <3/3 foto, menerima bila dilengkapi foto antrean offline, dan tidak menyertakan kunci action_taken', async () => {
+    const queuedReports: QueuedReportItem[] = [];
+    const baseParams = {
+      woId: 'wo-unsuccess-1',
+      woNumber: 'WO-U-1',
+      pResult: 'pending' as ReportResultType,
+      pNote: 'Rumah terkunci',
+      pDate: null,
+      reasonId: 'p1',
+      materials: 'Dropcore 40m',
+      opmDbm: -19.5,
+      snOnt: 'ZTE123',
+      signatureBlob: null,
+      pendingUploadIdsForWo: [],
+    };
+
+    const blocked = await submitOrQueueReport(
+      { ...baseParams, hasCheckin: true, hasFatPole: false, hasFatAttenuation: false },
+      {
+        getAllQueuedUploads: async () => [],
+        putQueuedReport: async (r) => { queuedReports.push(r); },
+        emitSyncSnapshot: async () => {},
+        deleteDraft: async () => {},
+        isOnline: false,
+        isConfigured: true,
+      },
+    );
+    assert.equal(blocked.ok, false);
+    assert.equal(blocked.queuedOffline, false);
+    assert.match(blocked.error ?? '', /1\/3/);
+    assert.match(blocked.error ?? '', /FAT Pole/);
+    assert.match(blocked.error ?? '', /Redaman FAT/);
+    assert.equal(queuedReports.length, 0);
+
+    // Dilengkapi foto FAT Pole & Redaman FAT dari antrean offline -> berhasil antre & tanpa kunci action_taken
+    const queuedFatPole = makeQueueItem({
+      id: 'q-fp',
+      woId: 'wo-unsuccess-1',
+      itemType: 'evidence',
+      kind: 'evidence',
+      slot: 'fat_pole',
+    });
+    const queuedFatAtt = makeQueueItem({
+      id: 'q-fa',
+      woId: 'wo-unsuccess-1',
+      itemType: 'evidence',
+      kind: 'evidence',
+      slot: 'fat_attenuation',
+    });
+    const allowed = await submitOrQueueReport(
+      { ...baseParams, hasCheckin: true, hasFatPole: false, hasFatAttenuation: false },
+      {
+        getAllQueuedUploads: async () => [queuedFatPole, queuedFatAtt],
+        putQueuedReport: async (r) => { queuedReports.push(r); },
+        emitSyncSnapshot: async () => {},
+        deleteDraft: async () => {},
+        isOnline: false,
+        isConfigured: true,
+      },
+    );
+    assert.equal(allowed.ok, true);
+    assert.equal(allowed.queuedOffline, true);
+    assert.equal(queuedReports.length, 1);
+    assert.equal('action_taken' in queuedReports[0].pExtra, false);
+  });
+
+  await testCase('processReportItem tetap mengirim laporan antrean lama beserta action_taken tanpa penolakan', async () => {
+    const rpcCalls: Array<{ name: string; args: Record<string, unknown> }> = [];
+    const deletedReports: string[] = [];
+    const deletedDrafts: string[] = [];
+    const legacySupabase = {
+      async rpc(name: string, args: Record<string, unknown>) {
+        rpcCalls.push({ name, args });
+        return { data: null, error: null };
+      },
+    };
+    const legacyReport: QueuedReportItem = {
+      id: 'rep_legacy_1',
+      woId: 'wo-legacy',
+      woNumber: 'WO-LEG-1',
+      pWo: 'wo-legacy',
+      pResult: 'pending',
+      pNote: 'Laporan lama sebelum wajib 3 foto',
+      pDate: null,
+      pExtra: {
+        reason_id: 'p1',
+        action_taken: 'Pengecekan kabel lama',
+        materials: 'Dropcore 20m',
+        opm_dbm: -18,
+        sn_ont: 'ZTEOLD',
+        signature_path: null,
+      } as SubmitReportExtra,
+      dependsOnUploadIds: [],
+      signatureQueueId: null,
+      capturedAtIso: '2026-12-22T00:00:00.000Z',
+      status: 'pending',
+      attempts: 0,
+      lastError: null,
+      createdAt: '2026-12-22T00:00:00.000Z',
+    };
+
+    const res = await processReportItem(legacyReport, new Set(), {
+      supabase: legacySupabase,
+      putQueuedReport: async () => {},
+      deleteQueuedReport: async (id) => { deletedReports.push(id); },
+      deleteDraft: async (woId) => { deletedDrafts.push(woId); },
+    });
+
+    assert.equal(res.ok, true);
+    assert.equal(res.deferred, false);
+    assert.equal(rpcCalls.length, 1);
+    assert.equal(rpcCalls[0].name, 'submit_report');
+    assert.deepEqual(rpcCalls[0].args.p_extra, legacyReport.pExtra);
+    assert.equal(
+      (rpcCalls[0].args.p_extra as unknown as Record<string, unknown>).action_taken,
+      'Pengecekan kabel lama',
+    );
+    assert.deepEqual(deletedReports, ['rep_legacy_1']);
+    assert.deepEqual(deletedDrafts, ['wo-legacy']);
   });
 
   const baseFooterProps = {

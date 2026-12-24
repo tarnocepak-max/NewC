@@ -23,6 +23,7 @@ interface ChatMessagesProps {
   canSend: boolean;
   isSending: boolean;
   hasUnseenBelow: boolean;
+  compact?: boolean;
   onRetryLoad: () => void;
   onLoadOlder: () => void;
   onJumpToLatest: () => void;
@@ -45,6 +46,7 @@ export function ChatMessages({
   canSend,
   isSending,
   hasUnseenBelow,
+  compact = false,
   onRetryLoad,
   onLoadOlder,
   onJumpToLatest,
@@ -72,7 +74,9 @@ export function ChatMessages({
       <div
         ref={scrollContainerRef}
         onScroll={onScroll}
-        className="mj-livechat-wallpaper flex-1 min-h-[220px] overflow-y-auto px-3 sm:px-4 py-4"
+        className={`mj-livechat-wallpaper flex-1 ${
+          compact ? 'min-h-0' : 'min-h-[220px]'
+        } overflow-y-auto overscroll-contain px-3 sm:px-4 py-4`}
       >
         <div className="w-full max-w-[768px] mx-auto">
           {loading || dataState !== 'ready' || messages.length === 0 ? (

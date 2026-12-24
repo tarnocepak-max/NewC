@@ -10,6 +10,7 @@ import type { InstallerWoDraft } from '../src/types/app.js';
 
 interface Stage2ComponentsModule {
   EvidenceLightboxModal: React.ComponentType<Record<string, unknown>>;
+  WoCheckinCard: React.ComponentType<Record<string, unknown>>;
   WoEvidenceSection: React.ComponentType<Record<string, unknown>>;
   WoTechnicalSection: React.ComponentType<Record<string, unknown>>;
   WoCheckoutResultSection: React.ComponentType<Record<string, unknown>>;
@@ -19,6 +20,7 @@ async function withStage2Components<T>(fn: (mods: Stage2ComponentsModule) => T |
   const outFile = path.resolve('tests/.stage2-components.tmp.mjs');
   const virtualEntry = `
     export { EvidenceLightboxModal } from ${JSON.stringify(path.resolve('src/components/installer/detail/EvidenceLightboxModal.tsx'))};
+    export { WoCheckinCard } from ${JSON.stringify(path.resolve('src/components/installer/detail/WoCheckinCard.tsx'))};
     export { WoEvidenceSection } from ${JSON.stringify(path.resolve('src/components/installer/detail/WoEvidenceSection.tsx'))};
     export { WoTechnicalSection } from ${JSON.stringify(path.resolve('src/components/installer/detail/WoTechnicalSection.tsx'))};
     export { WoCheckoutResultSection } from ${JSON.stringify(path.resolve('src/components/installer/detail/WoCheckoutResultSection.tsx'))};
@@ -127,7 +129,7 @@ function runCase(name: string, fn: () => void): void {
 
 async function main(): Promise<void> {
   await withStage2Components(
-    ({ EvidenceLightboxModal, WoEvidenceSection, WoTechnicalSection, WoCheckoutResultSection }) => {
+    ({ EvidenceLightboxModal, WoCheckinCard, WoEvidenceSection, WoTechnicalSection, WoCheckoutResultSection }) => {
       runCase(
         'WoEvidenceSection merender matriks 8 slot bukti, strip 3 wajib, progressbar, dan input speedtest',
         () => {
@@ -213,7 +215,100 @@ async function main(): Promise<void> {
       );
 
       runCase(
-        'WoTechnicalSection merender field teknis dan status draft tanpa indikator batas dBm atau preset',
+        'WoCheckinCard hanya menampilkan SATU foto check-in terbaru dan mengutamakan antrean offline',
+        () => {
+          const olderRemote: CheckinEntry = {
+            source: 'remote',
+            record: {
+              id: 'ev-old',
+              woId: 'wo-1',
+              kind: 'checkin',
+              slot: 'customer_house',
+              storagePath: 'wo-1/old.jpg',
+              lat: -6.111111,
+              lng: 106.111111,
+              accuracyM: 12,
+              meta: { captured_at_iso: '2026-12-23T01:00:00.000Z' },
+              createdAt: '2026-12-23T01:00:00.000Z',
+            },
+          };
+          const sameTimeQueue: CheckinEntry = {
+            source: 'queue',
+            item: {
+              id: 'up-tie',
+              woId: 'wo-1',
+              woNumber: 'WO-001',
+              itemType: 'evidence',
+              kind: 'checkin',
+              slot: 'customer_house',
+              storagePath: 'wo-1/tie.jpg',
+              contentType: 'image/jpeg',
+              blob: new Blob([new Uint8Array([1, 2])], { type: 'image/jpeg' }),
+              lat: -6.333333,
+              lng: 106.333333,
+              accuracyM: 5,
+              meta: { captured_at_iso: '2026-12-23T01:00:00.000Z' },
+              status: 'pending',
+              attempts: 0,
+              lastError: null,
+              createdAt: '2026-12-23T01:00:00.000Z',
+            },
+          };
+          const newerRemote: CheckinEntry = {
+            source: 'remote',
+            record: {
+              id: 'ev-new',
+              woId: 'wo-1',
+              kind: 'checkin',
+              slot: 'customer_house',
+              storagePath: 'wo-1/new.jpg',
+              lat: -6.222222,
+              lng: 106.222222,
+              accuracyM: 4,
+              meta: { captured_at_iso: '2026-12-23T03:00:00.000Z' },
+              createdAt: '2026-12-23T03:00:00.000Z',
+            },
+          };
+
+          const htmlQueueTie = renderToStaticMarkup(
+            React.createElement(WoCheckinCard, {
+              hasCheckin: true,
+              checkinStartIso: '2026-12-23T01:00:00.000Z',
+              nowMs: new Date('2026-12-23T01:15:00.000Z').getTime(),
+              entries: [olderRemote, sameTimeQueue],
+              evidenceLoading: false,
+              evidenceError: null,
+              locked: false,
+              onOpenCheckinCamera: () => {},
+            }),
+          );
+          assert.equal((htmlQueueTie.match(/data-testid="checkin-latest-photo"/g) ?? []).length, 1);
+          assert.equal(htmlQueueTie.includes('Menunggu sinkron'), true);
+          assert.equal(htmlQueueTie.includes('-6.333333'), true);
+          assert.equal(htmlQueueTie.includes('-6.111111'), false);
+
+          const htmlNewerRemote = renderToStaticMarkup(
+            React.createElement(WoCheckinCard, {
+              hasCheckin: true,
+              checkinStartIso: '2026-12-23T01:00:00.000Z',
+              nowMs: new Date('2026-12-23T03:15:00.000Z').getTime(),
+              entries: [olderRemote, sameTimeQueue, newerRemote],
+              evidenceLoading: false,
+              evidenceError: null,
+              locked: false,
+              onOpenCheckinCamera: () => {},
+            }),
+          );
+          assert.equal((htmlNewerRemote.match(/data-testid="checkin-latest-photo"/g) ?? []).length, 1);
+          assert.equal(htmlNewerRemote.includes('Tersimpan'), true);
+          assert.equal(htmlNewerRemote.includes('-6.222222'), true);
+          assert.equal(htmlNewerRemote.includes('-6.333333'), false);
+          assert.equal(htmlNewerRemote.includes('-6.111111'), false);
+        },
+      );
+
+      runCase(
+        'WoTechnicalSection merender 3 field teknis (tanpa Tindakan) dan status draft tanpa indikator batas dBm atau preset',
         () => {
           const html = renderToStaticMarkup(
             React.createElement(WoTechnicalSection, {
@@ -232,12 +327,17 @@ async function main(): Promise<void> {
 
           assert.equal(html.includes('SN / MAC ONT'), true);
           assert.equal(html.includes('Redaman OPM'), true);
+          assert.equal(html.includes('Material'), true);
+          assert.equal(html.includes('Data perangkat ONT, redaman, dan material.'), true);
           assert.equal(html.includes('Sinyal optik ideal (-14 s/d -25 dBm)'), false);
           assert.equal(html.includes('+ Splicing ulang'), false);
           assert.equal(html.includes('+ 2x fast connector'), false);
-          assert.equal(html.includes('4/4 terisi'), true);
+          assert.equal(html.includes('3/3 terisi'), true);
+          assert.equal(html.includes('4/4 terisi'), false);
           assert.equal(html.includes('Draft tersimpan ·'), true);
-          assert.equal(html.includes('Tarik dropcore baru'), true);
+          assert.equal(html.includes('wo-action-taken'), false);
+          assert.equal(html.includes('Tindakan'), false);
+          assert.equal(html.includes('Tarik dropcore baru'), false);
           assert.match(html, /^<details[^>]*id="section-technical"[^>]*\bopen(?:=""|\s|>)/);
           assert.equal(html.includes('<summary'), true);
           assert.equal(html.includes('lucide-chevron-down'), true);

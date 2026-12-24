@@ -6,10 +6,13 @@ import { formatDateTimeWIB, formatDateWIB, getTodayIsoWIB } from '../../lib/date
 import {
   buildGoogleMapsUrl,
   formatAccuracy,
-  formatCoords,
   formatWorkDuration,
 } from '../../lib/geo';
 import { getAttendanceSignedUrl } from '../../lib/installerOps';
+import {
+  OSM_ATTRIBUTION_TEXT,
+  useReverseGeocodeAddress,
+} from '../../lib/reverseGeocode';
 import type { AttendanceRecord, InstallerLastLocation, LeaveRecord } from '../../types/app';
 
 export interface AttendanceDetailModalProps {
@@ -28,6 +31,7 @@ interface AttendanceMapPoint {
   label: string;
   lat: number;
   lng: number;
+  address: string;
   accuracyM: number | null;
   timestampIso: string | null;
   bgColor: string;
@@ -107,7 +111,7 @@ function AttendanceMap({ points }: { points: AttendanceMapPoint[] }) {
 
       const metaLines = [
         `<strong>${escapeHtml(pt.label)}</strong>`,
-        `<div>${escapeHtml(formatCoords(pt.lat, pt.lng))}</div>`,
+        `<div>${escapeHtml(pt.address)}</div>`,
         pt.timestampIso ? `<div>${escapeHtml(formatDateTimeWIB(pt.timestampIso))}</div>` : '',
         pt.accuracyM !== null ? `<div>Akurasi: ${escapeHtml(formatAccuracy(pt.accuracyM))}</div>` : '',
       ].filter(Boolean);
@@ -226,6 +230,34 @@ export function AttendanceDetailModal({
     };
   }, [inPath, open, outPath]);
 
+  const inAddr = useReverseGeocodeAddress(
+    attendance?.lat ?? null,
+    attendance?.lng ?? null,
+    attendance?.inAddress ?? null,
+    open && Boolean(attendance && isValidCoord(attendance.lat, attendance.lng)),
+  );
+  const outAddr = useReverseGeocodeAddress(
+    attendance?.outLat ?? null,
+    attendance?.outLng ?? null,
+    attendance?.outAddress ?? null,
+    open && Boolean(attendance && isValidCoord(attendance.outLat, attendance.outLng)),
+  );
+  const hasEntryOrExitCoords = Boolean(
+    attendance &&
+      (isValidCoord(attendance.lat, attendance.lng) ||
+        isValidCoord(attendance.outLat, attendance.outLng)),
+  );
+  const lastAddr = useReverseGeocodeAddress(
+    lastLocation?.lat ?? null,
+    lastLocation?.lng ?? null,
+    null,
+    open && !hasEntryOrExitCoords && Boolean(lastLocation && isValidCoord(lastLocation.lat, lastLocation.lng)),
+  );
+  const showOsmAttribution =
+    inAddr.source === 'nominatim' ||
+    outAddr.source === 'nominatim' ||
+    lastAddr.source === 'nominatim';
+
   const mapPoints = useMemo<AttendanceMapPoint[]>(() => {
     const pts: AttendanceMapPoint[] = [];
     if (attendance && isValidCoord(attendance.lat, attendance.lng)) {
@@ -234,6 +266,7 @@ export function AttendanceDetailModal({
         label: 'Masuk',
         lat: attendance.lat,
         lng: attendance.lng as number,
+        address: inAddr.address,
         accuracyM: attendance.accuracyM ?? null,
         timestampIso: attendance.inAt,
         bgColor: 'var(--color-primary)',
@@ -245,6 +278,7 @@ export function AttendanceDetailModal({
         label: 'Pulang',
         lat: attendance.outLat,
         lng: attendance.outLng as number,
+        address: outAddr.address,
         accuracyM: attendance.outAccuracyM ?? null,
         timestampIso: attendance.outAt,
         bgColor: 'var(--color-status-done)',
@@ -256,13 +290,14 @@ export function AttendanceDetailModal({
         label: 'GPS Terakhir',
         lat: lastLocation.lat,
         lng: lastLocation.lng,
+        address: lastAddr.address,
         accuracyM: lastLocation.accuracyM ?? null,
         timestampIso: lastLocation.recordedAt,
         bgColor: 'var(--color-status-info)',
       });
     }
     return pts;
-  }, [attendance, lastLocation]);
+  }, [attendance, inAddr.address, lastAddr.address, lastLocation, outAddr.address]);
 
   if (!open) return null;
 
@@ -430,10 +465,10 @@ export function AttendanceDetailModal({
                 </div>
               )}
               {attendance?.lat != null && attendance?.lng != null && (
-                <div className="px-3.5 py-2 border-t border-border text-[11.5px] text-ink-secondary font-code tabular-nums flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-primary shrink-0" strokeWidth={1.75} />
-                  <span className="truncate">
-                    {formatCoords(attendance.lat, attendance.lng)}
+                <div className="px-3.5 py-2 border-t border-border text-[11.5px] text-ink-secondary flex items-start gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" strokeWidth={1.75} />
+                  <span className="break-words">
+                    {inAddr.address}
                     {attendance.accuracyM != null ? ` · ${formatAccuracy(attendance.accuracyM)}` : ''}
                   </span>
                 </div>
@@ -490,10 +525,10 @@ export function AttendanceDetailModal({
                 </div>
               )}
               {attendance?.outLat != null && attendance?.outLng != null && (
-                <div className="px-3.5 py-2 border-t border-border text-[11.5px] text-ink-secondary font-code tabular-nums flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-status-done shrink-0" strokeWidth={1.75} />
-                  <span className="truncate">
-                    {formatCoords(attendance.outLat, attendance.outLng)}
+                <div className="px-3.5 py-2 border-t border-border text-[11.5px] text-ink-secondary flex items-start gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-status-done shrink-0 mt-0.5" strokeWidth={1.75} />
+                  <span className="break-words">
+                    {outAddr.address}
                     {attendance.outAccuracyM != null
                       ? ` · ${formatAccuracy(attendance.outAccuracyM)}`
                       : ''}
@@ -502,6 +537,10 @@ export function AttendanceDetailModal({
               )}
             </div>
           </div>
+
+          {showOsmAttribution && (
+            <p className="text-[11px] text-ink-muted -mt-2">Alamat: {OSM_ATTRIBUTION_TEXT}</p>
+          )}
 
           {/* Peta Leaflet */}
           <div className="space-y-2">

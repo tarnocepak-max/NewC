@@ -15,6 +15,7 @@ import type { WorkOrderRow } from '../types/app';
 import { SyncStatusBanner } from '../components/installer/SyncStatusBanner';
 import { InstallerWoFlow } from '../components/installer/InstallerWoFlow';
 import { WorkOrderMobileCard } from '../components/table/WorkOrderMobileCard';
+import { Button, EmptyState, LoadingSkeleton } from '../components/ui';
 
 export function InstallerTasksPage() {
   const { user, isPreviewMode } = useAuth();
@@ -142,7 +143,7 @@ export function InstallerTasksPage() {
     <div className="space-y-4">
       <SyncStatusBanner />
 
-      <section aria-label="Daftar Tugas Hari Ini" className="space-y-2">
+      <section aria-label="Daftar Tugas Hari Ini" className="space-y-2.5">
         <div className="flex items-center justify-between gap-3 px-0.5 pb-1">
           <div className="min-w-0">
             <h2 className="font-display text-[15px] font-semibold text-ink">
@@ -153,22 +154,18 @@ export function InstallerTasksPage() {
               {revisionCount > 0 ? ` · ${revisionCount} revisi di atas` : ''}
             </p>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => void loadTasks()}
-            className="tactile-control min-h-[44px] px-3.5 rounded-[10px] text-[12px] font-semibold text-ink-secondary inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+            leftIcon={<RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} />}
           >
-            <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} />
-            <span>Muat Ulang</span>
-          </button>
+            Muat Ulang
+          </Button>
         </div>
 
         {loading && (
-          <div className="space-y-2">
-            {[1, 2, 3].map((idx) => (
-              <div key={idx} className="h-[104px] rounded-[14px] skeleton-shimmer" />
-            ))}
-          </div>
+          <LoadingSkeleton variant="list" count={3} ariaLabel="Memuat daftar tugas hari ini..." />
         )}
 
         {!loading && error && (
@@ -178,18 +175,24 @@ export function InstallerTasksPage() {
         )}
 
         {!loading && !error && tasks.length === 0 && (
-          <div className="wo-mobile-card p-6 text-center space-y-1">
-            <p className="text-[14px] font-semibold text-ink">
-              Belum ada tugas hari ini
-            </p>
-            <p className="text-[12px] text-ink-muted">
-              Work Order yang ditugaskan untuk hari ini atau berstatus revisi akan tampil di sini.
-            </p>
-          </div>
+          <EmptyState
+            title="Belum ada tugas hari ini"
+            description="Work Order yang ditugaskan untuk hari ini atau berstatus revisi akan tampil di sini."
+            action={
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void loadTasks()}
+                leftIcon={<RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} />}
+              >
+                Periksa Lagi
+              </Button>
+            }
+          />
         )}
 
         {!loading && tasks.length > 0 && (
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {tasks.map((order) => {
               const revision = isRevisionWorkOrder(order);
               const checkinIso = checkinMap.get(order.id) ?? null;
@@ -252,14 +255,15 @@ export function InstallerTasksPage() {
                   extraDetailFields={extraDetailFields}
                   actions={
                     <div className="w-full space-y-2">
-                      <button
-                        type="button"
+                      <Button
+                        variant="primary"
+                        size="md"
+                        fullWidth
                         onClick={() => openWo(order.id)}
-                        className="min-h-[44px] w-full px-4 rounded-[10px] bg-primary hover:bg-primary-hover text-[13px] font-semibold text-surface inline-flex items-center justify-center gap-2 cursor-pointer"
+                        rightIcon={<ArrowRight className="w-4 h-4" strokeWidth={1.75} />}
                       >
-                        <span>Buka Tugas</span>
-                        <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
-                      </button>
+                        Buka Tugas
+                      </Button>
 
                       <div className="grid grid-cols-3 gap-2 text-[12px] font-semibold">
                         <a

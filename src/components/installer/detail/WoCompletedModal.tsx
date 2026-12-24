@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Camera, CheckCircle2, ClipboardCheck } from 'lucide-react';
 import type { DroplistItem, InstallerWoDraft, WorkOrderRow } from '../../../types/app';
+import { Badge, Button } from '../../ui';
 import { SearchableReasonDropdown } from './SearchableReasonDropdown';
 import {
   WoStatusModalErrorBanner,
@@ -70,6 +71,7 @@ export function WoCompletedModal({
 }: WoCompletedModalProps) {
   const [formError, setFormError] = useState<string | null>(null);
   const [dismissedFeedbackText, setDismissedFeedbackText] = useState<string | null>(null);
+  const [hasUserEdited, setHasUserEdited] = useState(false);
   const prevOpenRef = useRef(false);
   const prevOrderIdRef = useRef(order.id);
 
@@ -112,6 +114,7 @@ export function WoCompletedModal({
     if (justOpened || (open && orderChanged)) {
       setFormError(null);
       setDismissedFeedbackText(null);
+      setHasUserEdited(false);
     }
     prevOpenRef.current = open;
     prevOrderIdRef.current = order.id;
@@ -215,8 +218,9 @@ export function WoCompletedModal({
       titleId="modal-completed-title"
       title="STATUS WO COMPLETED"
       subtitle={`WO ${order.ticketCode || order.id} • ${order.customerName || '—'}`}
-      icon={<CheckCircle2 className="w-4 h-4 text-[#218A63]" />}
+      icon={<CheckCircle2 className="w-4 h-4 text-status-done" />}
       submitting={submitting}
+      isDirty={hasUserEdited && !locked && !hasQueuedReport}
       onClose={onClose}
       footer={
         <WoStatusModalFooter
@@ -232,26 +236,19 @@ export function WoCompletedModal({
       }
     >
       {/* Photo Requirement Box (Mandatory x/3 + Total) */}
-      <div className="space-y-2.5 px-3 py-2.5 rounded-xl bg-[#FAF5FF] border border-[#E7DDF2] text-[11px] font-mono">
+      <div className="space-y-2.5 px-3 py-2.5 rounded-[14px] bg-surface border border-border text-[11px] font-mono">
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <span className="font-bold text-[#655B72]">Syarat Foto Completed</span>
+          <span className="font-bold text-ink-secondary">Syarat Foto Completed</span>
           <div className="flex items-center gap-1.5 flex-wrap tabular-nums">
-            <span
+            <Badge
+              tone={isMandatoryEvidenceReady ? 'done' : 'cancel'}
               data-testid="completed-mandatory-photo-counter"
-              className={`px-2 py-0.5 rounded-full font-bold border ${
-                isMandatoryEvidenceReady
-                  ? 'bg-[#E4F5EC] text-[#218A63] border-[#B7E4CC]'
-                  : 'bg-[#FCE9EB] text-[#9B2C37] border-[#F2BCC2]'
-              }`}
             >
               Wajib {mandatoryFilled}/{mandatoryTotal}
-            </span>
-            <span
-              data-testid="completed-total-photo-counter"
-              className="px-2 py-0.5 rounded-full font-bold border bg-white text-[#655B72] border-[#E7DDF2]"
-            >
+            </Badge>
+            <Badge tone="neutral" data-testid="completed-total-photo-counter">
               Total {totalFilled}/{totalSlots}
-            </span>
+            </Badge>
           </div>
         </div>
 
@@ -259,15 +256,15 @@ export function WoCompletedModal({
           {mandatoryItems.map((item) => (
             <span
               key={item.label}
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[10.5px] font-semibold ${
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[8px] border text-[10.5px] font-semibold ${
                 item.ok
-                  ? 'bg-[#E4F5EC]/80 text-[#1B6B4D] border-[#B7E4CC]'
-                  : 'bg-white text-[#9B2C37] border-[#F2BCC2]'
+                  ? 'bg-status-done-bg text-status-done border-status-done-border'
+                  : 'bg-surface text-status-cancel border-status-cancel-border'
               }`}
             >
               <span
                 aria-hidden="true"
-                className={`w-1.5 h-1.5 rounded-full ${item.ok ? 'bg-[#218A63]' : 'bg-[#BA1A1A]'}`}
+                className={`w-1.5 h-1.5 rounded-full ${item.ok ? 'bg-status-done' : 'bg-status-cancel'}`}
               />
               <span>{item.label}</span>
             </span>
@@ -279,7 +276,7 @@ export function WoCompletedModal({
       {!isMandatoryEvidenceReady && (
         <div
           data-testid="completed-photo-requirement-warning"
-          className="p-3 rounded-xl bg-[#FFF2D9] border border-[#F2CF95] flex items-center justify-between gap-2.5 text-xs text-[#9D661F]"
+          className="p-3 rounded-[14px] bg-status-pending-bg border border-status-pending-border flex items-center justify-between gap-2.5 text-xs text-status-pending"
         >
           <div className="flex items-start gap-2 min-w-0">
             <Camera className="w-4 h-4 shrink-0 mt-0.5" />
@@ -294,40 +291,42 @@ export function WoCompletedModal({
               </div>
             </div>
           </div>
-          <button
+          <Button
             type="button"
+            variant="warning"
+            size="sm"
             disabled={submitting}
             onClick={onGoToPhotos}
-            className="min-h-[36px] px-3 py-1.5 rounded-xl border border-[#B45309]/40 bg-gradient-to-b from-[#F59E0B] to-[#D97706] hover:from-[#D97706] hover:to-[#B45309] text-white shadow-[0_1px_0_rgba(255,255,255,0.28)_inset,0_2px_6px_-1px_rgba(217,119,6,0.35)] text-[11px] font-bold shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+            className="shrink-0"
           >
             Lengkapi Foto
-          </button>
+          </Button>
         </div>
       )}
 
       {/* Level 1 · Status WO: Completed */}
-      <div className="rounded-xl bg-[#E4F5EC] border border-[#B7E4CC] px-3.5 py-2.5 flex items-center justify-between gap-2">
+      <div className="rounded-[14px] bg-status-done-bg border border-status-done-border px-3.5 py-2.5 flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#218A63] block">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-status-done block">
             Level 1 · Status WO
           </span>
-          <span className="font-display text-sm font-extrabold text-[#1B6B4D]">Completed</span>
+          <span className="font-display text-sm font-extrabold text-status-done">Completed</span>
         </div>
-        <span className="px-2.5 py-1 rounded-lg bg-white/80 border border-[#B7E4CC] font-mono text-[10px] font-bold text-[#218A63] shrink-0">
+        <Badge tone="done" className="bg-surface shrink-0">
           {activeReasons.length} Opsi
-        </span>
+        </Badge>
       </div>
 
       {/* Level 2 Searchable Reason WO Dropdown (emerald, result = done, mandatory) */}
       <div className="space-y-2">
-        <label className="block text-[11px] font-mono uppercase tracking-wider font-bold text-[#655B72]">
+        <label className="block text-[11px] font-mono uppercase tracking-wider font-bold text-ink-secondary">
           Level 2 · Reason WO *
           {droplistFromCache ? ' (cache offline)' : ''}
         </label>
         {activeReasons.length === 0 ? (
           <div
             data-testid="completed-reason-empty-warning"
-            className="p-3 rounded-xl bg-[#FFF2D9] border border-[#F2CF95] text-xs text-[#9D661F]"
+            className="p-3 rounded-[14px] bg-status-pending-bg border border-status-pending-border text-xs text-status-pending"
           >
             Belum ada opsi Level 2 Reason WO aktif di bawah status Completed. Hubungi Superadmin.
           </div>
@@ -347,6 +346,7 @@ export function WoCompletedModal({
                 reasonId: reason.id,
                 rescheduleDate: '',
               });
+              setHasUserEdited(true);
               setFormError(null);
             }}
           />
@@ -356,7 +356,7 @@ export function WoCompletedModal({
       {/* Quick Remarks Template Chip (only when selected reason has remark; never auto-filled) */}
       {remarkTemplates.length > 0 && (
         <div className="space-y-1.5">
-          <span className="block text-[10px] font-mono uppercase tracking-wider font-bold text-[#82778E]">
+          <span className="block text-[10px] font-mono uppercase tracking-wider font-bold text-ink-muted">
             Template Catatan Cepat
           </span>
           <div className="flex flex-wrap gap-1.5">
@@ -368,9 +368,10 @@ export function WoCompletedModal({
                 data-testid="completed-remark-template-chip"
                 onClick={() => {
                   onUpdateDraft({ note: tpl });
+                  setHasUserEdited(true);
                   setFormError(null);
                 }}
-                className="px-2.5 py-1.5 rounded-xl border border-[#B7E4CC] bg-[#E4F5EC]/60 hover:bg-[#E4F5EC] text-[#1B6B4D] text-[11px] font-semibold text-left cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="min-h-[38px] px-2.5 py-1.5 rounded-[10px] border border-status-done-border bg-status-done-bg/65 hover:bg-status-done-bg text-status-done text-[11px] font-semibold text-left cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 {tpl}
               </button>
@@ -384,11 +385,11 @@ export function WoCompletedModal({
         <div className="flex items-center justify-between gap-2">
           <label
             htmlFor="completed-remarks-input"
-            className="block text-[11px] font-mono uppercase tracking-wider font-bold text-[#655B72]"
+            className="block text-[11px] font-mono uppercase tracking-wider font-bold text-ink-secondary"
           >
             Remarks *
           </label>
-          <span className="font-mono text-[10px] text-[#82778E]">
+          <span className="font-mono text-[10px] text-ink-muted tabular-nums">
             {draft.note.trim().length} karakter
           </span>
         </div>
@@ -399,10 +400,11 @@ export function WoCompletedModal({
           disabled={locked || submitting || hasQueuedReport}
           onChange={(e) => {
             onUpdateDraft({ note: e.target.value });
+            setHasUserEdited(true);
             if (formError) setFormError(null);
           }}
           placeholder="Masukkan keterangan tambahan hasil pekerjaan..."
-          className="w-full px-3 py-2.5 rounded-xl bg-[#FAF5FF] border border-[#E7DDF2] text-xs text-[#21152F] placeholder:text-[#82778E] focus:outline-none focus:ring-2 focus:ring-[#27A074] resize-none disabled:opacity-60"
+          className="w-full px-3 py-2.5 rounded-[10px] bg-surface border border-border text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-status-done resize-none disabled:opacity-60"
         />
       </div>
 

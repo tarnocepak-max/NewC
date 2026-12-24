@@ -149,6 +149,7 @@ export interface WorkOrderFilter {
   page: number;
   pageSize: number;
   overdueOnly?: boolean;
+  activeOnly?: boolean;
 }
 
 export interface WorkOrderFilterOptions {
@@ -242,7 +243,6 @@ export interface RescheduleResultRow {
   woNumber: string;
   oldDate: string | null;
   newDate: string;
-  slotTime: string;
   ok: boolean;
   error: string | null;
 }
@@ -260,8 +260,6 @@ export interface RescheduleExcelPreviewRow {
   woNumber: string;
   newDate: string;
   rawDate: string;
-  slotTime: string;
-  reason: string;
   previewStatus: ReschedulePreviewStatus;
   message: string;
   matchedOrder: WorkOrderRow | null;
@@ -306,10 +304,12 @@ export interface AttendanceRecord {
   lng: number | null;
   selfiePath: string | null;
   accuracyM?: number | null;
+  inAddress?: string | null;
   outLat?: number | null;
   outLng?: number | null;
   outSelfiePath?: string | null;
   outAccuracyM?: number | null;
+  outAddress?: string | null;
 }
 
 export type LeaveStatus = 'requested' | 'approved' | 'rejected' | string;
@@ -522,7 +522,7 @@ export interface QueuedUploadItem {
 
 export interface SubmitReportExtra {
   reason_id: string | null;
-  action_taken: string | null;
+  action_taken?: string | null;
   materials: string | null;
   opm_dbm: number | null;
   sn_ont: string | null;

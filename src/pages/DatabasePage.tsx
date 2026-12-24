@@ -14,6 +14,7 @@ import {
   runDataQualityScan,
   setWoDeletedRpc,
 } from '../lib/databaseOps';
+import { PaginationBar } from '../components/PaginationBar';
 import { StatusText } from '../components/StatusText';
 import {
   ActiveFilterChipsBar,
@@ -54,6 +55,10 @@ export function DatabasePage({
   // Hapus / pulihkan WO
   const [woMode, setWoMode] = useState<'active' | 'deleted'>('active');
   const [woSearch, setWoSearch] = useState('');
+  const [woSearchApplied, setWoSearchApplied] = useState('');
+  const [woPage, setWoPage] = useState(1);
+  const [woPageSize, setWoPageSize] = useState(25);
+  const [woTotal, setWoTotal] = useState(0);
   const [woRows, setWoRows] = useState<ManagedWorkOrderRow[]>([]);
   const [deletedSupported, setDeletedSupported] = useState(true);
   const [loadingWo, setLoadingWo] = useState(false);
@@ -95,19 +100,32 @@ export function DatabasePage({
     setLoadingSummary(false);
   }, []);
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setWoSearchApplied((prev) => {
+        if (prev === woSearch) return prev;
+        setWoPage(1);
+        return woSearch;
+      });
+    }, 280);
+    return () => window.clearTimeout(timer);
+  }, [woSearch]);
+
   const loadWoRows = useCallback(async () => {
     setLoadingWo(true);
     setWoError(null);
     const res = await fetchManagedWorkOrders({
       mode: woMode,
-      search: woSearch,
-      limit: 200,
+      search: woSearchApplied,
+      page: woPage,
+      pageSize: woPageSize,
     });
     setWoRows(res.rows);
+    setWoTotal(res.total);
     setDeletedSupported(res.deletedColumnSupported);
     setWoError(res.error);
     setLoadingWo(false);
-  }, [woMode, woSearch]);
+  }, [woMode, woPage, woPageSize, woSearchApplied]);
 
   const executeQualityScan = useCallback(async () => {
     setScanningQuality(true);
@@ -131,19 +149,26 @@ export function DatabasePage({
         id: 'db-wo-mode',
         label: 'Daftar',
         value: 'WO Terhapus',
-        onRemove: () => setWoMode('active'),
+        onRemove: () => {
+          setWoMode('active');
+          setWoPage(1);
+        },
       });
     }
-    if (woSearch.trim()) {
+    if (woSearchApplied.trim()) {
       list.push({
         id: 'db-wo-search',
         label: 'Cari',
-        value: woSearch.trim(),
-        onRemove: () => setWoSearch(''),
+        value: woSearchApplied.trim(),
+        onRemove: () => {
+          setWoSearch('');
+          setWoSearchApplied('');
+          setWoPage(1);
+        },
       });
     }
     return list;
-  }, [woMode, woSearch]);
+  }, [woMode, woSearchApplied]);
 
   if (!user) return null;
 
@@ -403,12 +428,17 @@ export function DatabasePage({
             onResetAll={() => {
               setWoMode('active');
               setWoSearch('');
+              setWoSearchApplied('');
+              setWoPage(1);
             }}
             uncolumnedFiltersSlot={
               <div className="flex items-center gap-1 p-1 bg-secondary border border-border rounded-[10px]">
                 <button
                   type="button"
-                  onClick={() => setWoMode('active')}
+                  onClick={() => {
+                    setWoMode('active');
+                    setWoPage(1);
+                  }}
                   className={`px-3 py-1 text-[12px] font-medium rounded-[8px] whitespace-nowrap cursor-pointer ${
                     woMode === 'active'
                       ? 'bg-surface text-primary border border-border font-semibold'
@@ -419,7 +449,10 @@ export function DatabasePage({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setWoMode('deleted')}
+                  onClick={() => {
+                    setWoMode('deleted');
+                    setWoPage(1);
+                  }}
                   className={`px-3 py-1 text-[12px] font-medium rounded-[8px] whitespace-nowrap cursor-pointer ${
                     woMode === 'deleted'
                       ? 'bg-surface text-primary border border-border font-semibold'
@@ -445,7 +478,10 @@ export function DatabasePage({
               value: woSearch,
               placeholder: 'Cari WO / pelanggan / Customer ID / telepon',
               onChange: setWoSearch,
-              onSubmit: () => void loadWoRows(),
+              onSubmit: () => {
+                setWoSearchApplied(woSearch);
+                setWoPage(1);
+              },
               activeFilterCount: woMode === 'deleted' ? 1 : 0,
               onOpenSheet: () => setWoMobileFilterOpen(true),
             }}
@@ -477,17 +513,25 @@ export function DatabasePage({
                       <th className="wo-table-cell">
                         <ColumnSearchPopover
                           label="WO Number"
-                          value={woSearch}
+                          value={woSearchApplied}
                           placeholder="Nomor WO / Customer ID..."
-                          onApply={(val) => setWoSearch(val)}
+                          onApply={(val) => {
+                            setWoSearch(val);
+                            setWoSearchApplied(val);
+                            setWoPage(1);
+                          }}
                         />
                       </th>
                       <th className="wo-table-cell">
                         <ColumnSearchPopover
                           label="Pelanggan"
-                          value={woSearch}
+                          value={woSearchApplied}
                           placeholder="Nama / telepon / Customer ID..."
-                          onApply={(val) => setWoSearch(val)}
+                          onApply={(val) => {
+                            setWoSearch(val);
+                            setWoSearchApplied(val);
+                            setWoPage(1);
+                          }}
                         />
                       </th>
                       <th className="wo-table-cell font-semibold whitespace-nowrap">Kontraktor</th>
@@ -656,6 +700,18 @@ export function DatabasePage({
             </>
           )}
 
+          <PaginationBar
+            page={woPage}
+            pageSize={woPageSize}
+            total={woTotal}
+            loading={loadingWo}
+            onPageChange={setWoPage}
+            onPageSizeChange={(s) => {
+              setWoPageSize(s);
+              setWoPage(1);
+            }}
+          />
+
           <MobileFilterSheet
             open={woMobileFilterOpen}
             title="Filter Daftar WO"
@@ -663,6 +719,8 @@ export function DatabasePage({
             onReset={() => {
               setWoMode('active');
               setWoSearch('');
+              setWoSearchApplied('');
+              setWoPage(1);
             }}
           >
             <div className="space-y-1.5">
@@ -672,7 +730,10 @@ export function DatabasePage({
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  onClick={() => setWoMode('active')}
+                  onClick={() => {
+                    setWoMode('active');
+                    setWoPage(1);
+                  }}
                   className={`min-h-[44px] px-3 rounded-[10px] border text-[13px] font-semibold cursor-pointer ${
                     woMode === 'active'
                       ? 'bg-selected border-lilac text-primary'
@@ -683,7 +744,10 @@ export function DatabasePage({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setWoMode('deleted')}
+                  onClick={() => {
+                    setWoMode('deleted');
+                    setWoPage(1);
+                  }}
                   className={`min-h-[44px] px-3 rounded-[10px] border text-[13px] font-semibold cursor-pointer ${
                     woMode === 'deleted'
                       ? 'bg-selected border-lilac text-primary'
@@ -912,7 +976,8 @@ export function DatabasePage({
               <h3 className="text-[14px] font-semibold text-ink">Backup Export Database</h3>
               <p className="text-[12px] text-ink-secondary">
                 Unduh snapshot lengkap seluruh tabel terpilih dalam format JSON terstruktur atau
-                Excel (.xlsx) multi-sheet (maksimal 10.000 baris per tabel per unduhan).
+                Excel (.xlsx) multi-sheet (diambil bertahap per 1.000 baris hingga tuntas; jika
+                gagal di tengah, proses dibatalkan tanpa membuat file tidak lengkap).
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">

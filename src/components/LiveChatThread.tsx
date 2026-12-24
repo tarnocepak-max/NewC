@@ -11,6 +11,9 @@ interface LiveChatThreadProps {
   workOrder?: WorkOrderRow | null;
   reloadTrigger?: number;
   isVisible?: boolean;
+  compact?: boolean;
+  woStatusLabel?: string;
+  woStatusClassName?: string;
   onBack?: () => void;
   onOpenWoInfo?: () => void;
   onMessagesRead?: () => void;
@@ -24,6 +27,9 @@ export function LiveChatThread({
   workOrder = null,
   reloadTrigger = 0,
   isVisible = true,
+  compact = false,
+  woStatusLabel,
+  woStatusClassName,
   onBack,
   onOpenWoInfo,
   onMessagesRead,
@@ -49,6 +55,9 @@ export function LiveChatThread({
         workOrder={thread.activeWo}
         counterpartName={thread.counterpart.name}
         isOnline={thread.counterpart.isOnline}
+        compact={compact}
+        woStatusLabel={woStatusLabel}
+        woStatusClassName={woStatusClassName}
         onBack={onBack}
         onOpenWoInfo={onOpenWoInfo}
       />
@@ -68,6 +77,7 @@ export function LiveChatThread({
         canSend={thread.canSend}
         isSending={thread.isSending}
         hasUnseenBelow={thread.hasUnseenBelow}
+        compact={compact}
         onRetryLoad={() => void thread.loadMessages(false)}
         onLoadOlder={() => void thread.loadOlderMessages()}
         onJumpToLatest={() => thread.scrollToBottom('smooth')}

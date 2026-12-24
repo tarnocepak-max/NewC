@@ -15,6 +15,7 @@ export function WorkOrdersPage({
       defaultPageSize={25}
       exportPrefix="MoraJaws_TiketWO"
       forceCardLayout={forceCardLayout}
+      defaultTodayActive
     />
   );
 }

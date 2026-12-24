@@ -3,8 +3,9 @@ import { Camera, ExternalLink, Image as ImageIcon, LogOut, X } from 'lucide-reac
 import { useAuth } from '../../context/AuthContext';
 import { useInstallerRuntime } from '../../context/InstallerRuntimeContext';
 import { formatDateTimeWIB, formatDateWIB } from '../../lib/date';
-import { buildGoogleMapsUrl, formatCoords } from '../../lib/geo';
+import { buildGoogleMapsUrl } from '../../lib/geo';
 import { getAttendanceSignedUrl } from '../../lib/installerOps';
+import { OSM_ATTRIBUTION_TEXT, useReverseGeocodeAddress } from '../../lib/reverseGeocode';
 import type { GeoFix } from '../../types/app';
 import { AttendanceSelfieCamera } from './AttendanceSelfieCamera';
 
@@ -40,7 +41,21 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
   const todayLabel = formatDateWIB(gateWorkDate);
   const isInstaller = user?.role === 'installer';
 
-  const handleSelfieSubmit = async (blob: Blob, fix: GeoFix) => {
+  const inAddr = useReverseGeocodeAddress(
+    attendance?.lat ?? null,
+    attendance?.lng ?? null,
+    attendance?.inAddress ?? null,
+    Boolean(attendance && attendance.lat !== null && attendance.lng !== null),
+  );
+  const outAddr = useReverseGeocodeAddress(
+    attendance?.outLat ?? null,
+    attendance?.outLng ?? null,
+    attendance?.outAddress ?? null,
+    Boolean(attendance?.outAt && attendance.outLat != null && attendance.outLng != null),
+  );
+  const showOsmAttribution = inAddr.source === 'nominatim' || outAddr.source === 'nominatim';
+
+  const handleSelfieSubmit = async (blob: Blob, fix: GeoFix, address?: string | null) => {
     const mode = cameraMode;
     if (!mode) {
       return { ok: false, error: 'Mode absensi tidak valid.' };
@@ -56,7 +71,7 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
 
     try {
       if (mode === 'in') {
-        const res = await clockIn(blob, fix);
+        const res = await clockIn(blob, fix, address);
         if (!res.ok) {
           const msg = res.error || 'Gagal menyimpan absen masuk.';
           setActionError(msg);
@@ -72,7 +87,7 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
         return { ok: true, error: null, alreadySaved: res.alreadySaved };
       }
 
-      const res = await clockOut(blob, fix);
+      const res = await clockOut(blob, fix, address);
       if (!res.ok) {
         const msg = res.error || 'Gagal menyimpan absen pulang.';
         setActionError(msg);
@@ -187,71 +202,76 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
       </div>
 
       {attendance && (
-        <div className="border-t border-border pt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] text-ink-secondary">
-          <div className="flex flex-wrap items-center gap-2 tabular-nums">
-            <span>Masuk:</span>
-            <span className="text-ink font-medium font-code">
-              {attendance.lat !== null && attendance.lng !== null
-                ? formatCoords(attendance.lat, attendance.lng)
-                : 'Tanpa GPS'}
-            </span>
-            {attendance.lat !== null && attendance.lng !== null && (
-              <a
-                href={buildGoogleMapsUrl({ lat: attendance.lat, lng: attendance.lng })}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="tactile-control min-h-[44px] px-3 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center gap-1"
-              >
-                <span>Peta</span>
-                <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.75} />
-              </a>
-            )}
-            {attendance.selfiePath && (
-              <button
-                type="button"
-                disabled={loadingSelfie}
-                onClick={() => void handleViewSelfie(attendance.selfiePath, 'Selfie Absen Masuk')}
-                className="tactile-control min-h-[44px] px-3 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-              >
-                <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
-                <span>Selfie</span>
-              </button>
-            )}
-          </div>
-
-          {attendance.outAt && (
-            <div className="flex flex-wrap items-center gap-2 tabular-nums">
-              <span>Pulang:</span>
-              <span className="text-ink font-medium font-code">
-                {attendance.outLat != null && attendance.outLng != null
-                  ? formatCoords(attendance.outLat, attendance.outLng)
-                  : formatDateTimeWIB(attendance.outAt)}
+        <div className="border-t border-border pt-3 space-y-2 text-[12px] text-ink-secondary">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <span>Masuk:</span>
+              <span className="text-ink font-medium break-words">
+                {attendance.lat !== null && attendance.lng !== null
+                  ? inAddr.address
+                  : 'Tanpa GPS'}
               </span>
-              {attendance.outLat != null && attendance.outLng != null && (
+              {attendance.lat !== null && attendance.lng !== null && (
                 <a
-                  href={buildGoogleMapsUrl({ lat: attendance.outLat, lng: attendance.outLng })}
+                  href={buildGoogleMapsUrl({ lat: attendance.lat, lng: attendance.lng })}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="tactile-control min-h-[44px] px-3 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center gap-1"
+                  className="tactile-control min-h-[44px] px-3 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center gap-1 shrink-0"
                 >
                   <span>Peta</span>
                   <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.75} />
                 </a>
               )}
-              {attendance.outSelfiePath && (
+              {attendance.selfiePath && (
                 <button
                   type="button"
                   disabled={loadingSelfie}
-                  onClick={() =>
-                    void handleViewSelfie(attendance.outSelfiePath, 'Selfie Absen Pulang')
-                  }
-                  className="tactile-control min-h-[44px] px-3 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  onClick={() => void handleViewSelfie(attendance.selfiePath, 'Selfie Absen Masuk')}
+                  className="tactile-control min-h-[44px] px-3 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
                 >
                   <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
                   <span>Selfie</span>
                 </button>
               )}
             </div>
+
+            {attendance.outAt && (
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <span>Pulang:</span>
+                <span className="text-ink font-medium break-words">
+                  {attendance.outLat != null && attendance.outLng != null
+                    ? outAddr.address
+                    : formatDateTimeWIB(attendance.outAt)}
+                </span>
+                {attendance.outLat != null && attendance.outLng != null && (
+                  <a
+                    href={buildGoogleMapsUrl({ lat: attendance.outLat, lng: attendance.outLng })}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="tactile-control min-h-[44px] px-3 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center gap-1 shrink-0"
+                  >
+                    <span>Peta</span>
+                    <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  </a>
+                )}
+                {attendance.outSelfiePath && (
+                  <button
+                    type="button"
+                    disabled={loadingSelfie}
+                    onClick={() =>
+                      void handleViewSelfie(attendance.outSelfiePath, 'Selfie Absen Pulang')
+                    }
+                    className="tactile-control min-h-[44px] px-3 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
+                  >
+                    <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    <span>Selfie</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+          {showOsmAttribution && (
+            <p className="text-[11px] text-ink-muted">Alamat: {OSM_ATTRIBUTION_TEXT}</p>
           )}
         </div>
       )}

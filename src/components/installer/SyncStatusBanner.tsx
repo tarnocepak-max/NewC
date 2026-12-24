@@ -3,6 +3,7 @@ import { RefreshCw, Trash2, WifiOff } from 'lucide-react';
 import { useInstallerRuntime } from '../../context/InstallerRuntimeContext';
 import { formatDateTimeWIB } from '../../lib/date';
 import { discardQueuedReport, discardQueuedUpload } from '../../lib/installerOps';
+import { Button } from '../ui';
 
 export function SyncStatusBanner() {
   const { isOnline, syncSnapshot, pendingCount, triggerSync } = useInstallerRuntime();
@@ -15,7 +16,7 @@ export function SyncStatusBanner() {
   return (
     <section
       aria-label="Status Sinkronisasi Offline"
-      className={`border rounded-[6px] p-3 text-[13px] space-y-2 ${
+      className={`border rounded-[14px] p-3.5 text-[13px] space-y-2.5 shadow-[var(--shadow-tactile-card)] ${
         !isOnline
           ? 'bg-status-pending-bg border-status-pending-border text-status-pending'
           : syncSnapshot.lastError
@@ -23,11 +24,11 @@ export function SyncStatusBanner() {
             : 'bg-secondary border-lilac-soft text-deep'
       }`}
     >
-      <div className="flex items-center justify-between gap-2">
-        <div className="min-w-0 flex items-center gap-2">
+      <div className="flex items-center justify-between gap-2.5 flex-wrap">
+        <div className="min-w-0 flex items-center gap-2.5 flex-1">
           {!isOnline && <WifiOff className="w-4 h-4 shrink-0" strokeWidth={1.75} />}
           <div className="min-w-0">
-            <p className="font-medium truncate">
+            <p className="font-display font-semibold truncate">
               {!isOnline
                 ? 'Sedang offline'
                 : syncSnapshot.syncing
@@ -45,40 +46,37 @@ export function SyncStatusBanner() {
 
         <div className="flex items-center gap-1.5 shrink-0">
           {pendingCount > 0 && (
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => setExpanded((prev) => !prev)}
-              className="min-h-[36px] px-2.5 rounded-[6px] border border-current/25 bg-white/70 text-[12px] font-medium cursor-pointer whitespace-nowrap"
             >
               {expanded ? 'Tutup' : 'Detail'}
-            </button>
+            </Button>
           )}
           {pendingCount > 0 && isOnline && (
-            <button
-              type="button"
-              disabled={syncSnapshot.syncing}
+            <Button
+              variant="primary"
+              size="sm"
+              loading={syncSnapshot.syncing}
               onClick={() => void triggerSync()}
-              className="min-h-[36px] px-2.5 rounded-[6px] bg-primary hover:bg-primary-hover disabled:opacity-50 text-white text-[12px] font-medium inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              leftIcon={<RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} />}
             >
-              <RefreshCw
-                className={`w-3.5 h-3.5 ${syncSnapshot.syncing ? 'animate-spin' : ''}`}
-                strokeWidth={1.75}
-              />
-              <span>Kirim Ulang</span>
-            </button>
+              Kirim Ulang
+            </Button>
           )}
         </div>
       </div>
 
       {expanded && pendingCount > 0 && (
-        <div className="border-t border-current/15 pt-2 space-y-1.5 text-[12px]">
+        <div className="border-t border-current/15 pt-2.5 space-y-2 text-[12px]">
           {syncSnapshot.uploads.map((item) => (
             <div
               key={item.id}
-              className="flex items-start justify-between gap-2 bg-white/80 rounded-[6px] px-2.5 py-2 text-ink"
+              className="flex items-start justify-between gap-2 bg-surface/90 border border-border rounded-[10px] px-3 py-2.5 text-ink"
             >
               <div className="min-w-0">
-                <p className="font-medium truncate">
+                <p className="font-semibold truncate">
                   {item.itemType === 'signature'
                     ? `Tanda Tangan · WO ${item.woNumber}`
                     : `${item.slot || 'Foto'} · WO ${item.woNumber}`}
@@ -91,24 +89,25 @@ export function SyncStatusBanner() {
                       : 'Menunggu koneksi'}
                 </p>
               </div>
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="icon"
                 aria-label="Hapus item antrean"
                 onClick={() => void discardQueuedUpload(item.id)}
-                className="min-w-[32px] min-h-[32px] flex items-center justify-center text-ink-muted hover:text-status-cancel cursor-pointer shrink-0"
+                className="text-ink-muted hover:text-status-cancel shrink-0"
               >
-                <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
-              </button>
+                <Trash2 className="w-4 h-4" strokeWidth={1.75} />
+              </Button>
             </div>
           ))}
 
           {syncSnapshot.reports.map((item) => (
             <div
               key={item.id}
-              className="flex items-start justify-between gap-2 bg-white/80 rounded-[6px] px-2.5 py-2 text-ink"
+              className="flex items-start justify-between gap-2 bg-surface/90 border border-border rounded-[10px] px-3 py-2.5 text-ink"
             >
               <div className="min-w-0">
-                <p className="font-medium truncate">
+                <p className="font-semibold truncate">
                   Laporan ({item.pResult}) · WO {item.woNumber}
                 </p>
                 <p className="text-ink-secondary tabular-nums">
@@ -121,14 +120,15 @@ export function SyncStatusBanner() {
                         : 'Menunggu koneksi'}
                 </p>
               </div>
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="icon"
                 aria-label="Hapus laporan antrean"
                 onClick={() => void discardQueuedReport(item.id)}
-                className="min-w-[32px] min-h-[32px] flex items-center justify-center text-ink-muted hover:text-status-cancel cursor-pointer shrink-0"
+                className="text-ink-muted hover:text-status-cancel shrink-0"
               >
-                <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
-              </button>
+                <Trash2 className="w-4 h-4" strokeWidth={1.75} />
+              </Button>
             </div>
           ))}
         </div>

@@ -133,6 +133,57 @@ export function getUnsuccessResults(_hasCheckin?: boolean): UnsuccessResultType[
   return ['pending', 'reschedule', 'cancel'];
 }
 
+export function getEntryTimestampMs(entry: {
+  source: 'remote' | 'queue';
+  record?: { meta?: Record<string, unknown> | null; createdAt?: string | null };
+  item?: { meta?: Record<string, unknown> | null; createdAt?: string | null };
+}): number {
+  const raw = entry.source === 'queue' ? entry.item : entry.record;
+  const capturedIso =
+    raw?.meta && typeof raw.meta.captured_at_iso === 'string'
+      ? raw.meta.captured_at_iso
+      : raw?.createdAt;
+  if (!capturedIso) return 0;
+  const ms = Date.parse(capturedIso);
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+export function getLatestCheckinEntry<
+  T extends {
+    source: 'remote' | 'queue';
+    record?: { meta?: Record<string, unknown> | null; createdAt?: string | null };
+    item?: { meta?: Record<string, unknown> | null; createdAt?: string | null };
+  },
+>(entries: T[]): T | null {
+  if (entries.length === 0) return null;
+  let latest = entries[0];
+  let latestMs = getEntryTimestampMs(latest);
+  for (let i = 1; i < entries.length; i += 1) {
+    const candidate = entries[i];
+    const candidateMs = getEntryTimestampMs(candidate);
+    if (
+      candidateMs > latestMs ||
+      (candidateMs === latestMs && candidate.source === 'queue' && latest.source !== 'queue')
+    ) {
+      latest = candidate;
+      latestMs = candidateMs;
+    }
+  }
+  return latest;
+}
+
+export function getMissingMandatoryPhotos(params: {
+  hasCheckin: boolean;
+  hasFatPole: boolean;
+  hasFatAttenuation: boolean;
+}): string[] {
+  const missing: string[] = [];
+  if (!params.hasCheckin) missing.push('Foto Rumah');
+  if (!params.hasFatPole) missing.push('FAT Pole');
+  if (!params.hasFatAttenuation) missing.push('Redaman FAT');
+  return missing;
+}
+
 export function validateReportSubmission(params: {
   result: '' | 'done' | 'pending' | 'reschedule' | 'cancel';
   hasCheckin: boolean;
@@ -145,13 +196,9 @@ export function validateReportSubmission(params: {
   if (!params.result) {
     return ['Pilih hasil laporan (Complete / Pending / Reschedule / Cancel).'];
   }
-  if (params.result === 'done') {
-    if (!params.hasCheckin) errs.push('Check-in (foto rumah)');
-    if (!params.hasFatPole) errs.push('FAT Pole');
-    if (!params.hasFatAttenuation) errs.push('Redaman FAT');
-  } else if (!params.hasCheckin) {
-    errs.push('Ambil foto rumah pelanggan sebagai bukti kunjungan.');
-  }
+  if (!params.hasCheckin) errs.push('Check-in (foto rumah)');
+  if (!params.hasFatPole) errs.push('FAT Pole');
+  if (!params.hasFatAttenuation) errs.push('Redaman FAT');
   if (params.result === 'reschedule' && !params.rescheduleDate.trim()) {
     errs.push('Tanggal jadwal ulang wajib diisi untuk hasil Reschedule.');
   }
@@ -160,4 +207,3 @@ export function validateReportSubmission(params: {
   }
   return errs;
 }
-

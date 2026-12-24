@@ -20,6 +20,7 @@ export async function fetchAuditLogs(query: AuditLogQuery): Promise<{
   entries: AuditLogEntry[];
   availableActions: string[];
   users: Array<{ id: string; label: string; email: string; role: string }>;
+  truncated?: boolean;
   error: string | null;
 }> {
   if (!isSupabaseConfigured) {
@@ -27,6 +28,7 @@ export async function fetchAuditLogs(query: AuditLogQuery): Promise<{
       entries: [],
       availableActions: [],
       users: [],
+      truncated: false,
       error: 'Supabase belum dikonfigurasi.',
     };
   }
@@ -36,6 +38,7 @@ export async function fetchAuditLogs(query: AuditLogQuery): Promise<{
       entries: [],
       availableActions: [],
       users: [],
+      truncated: false,
       error: 'Klien Supabase belum siap.',
     };
   }
@@ -153,10 +156,12 @@ export async function fetchAuditLogs(query: AuditLogQuery): Promise<{
       );
     });
 
+  const rawLogRows = (logsRes.data ?? []) as Array<Record<string, unknown>>;
   return {
     entries,
     availableActions: Array.from(actionSet).sort(),
     users: usersList,
+    truncated: rawLogRows.length >= maxRows,
     error: null,
   };
 }

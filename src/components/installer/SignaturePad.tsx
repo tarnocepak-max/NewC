@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { CheckCircle2, PenTool, RotateCcw } from 'lucide-react';
+import { Button } from '../ui';
 
 interface SignaturePadProps {
   existingBlob: Blob | null;
@@ -144,32 +145,33 @@ export function SignaturePad({ existingBlob, disabled = false, onChange }: Signa
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
-          <PenTool className="w-3.5 h-3.5 text-[#7135B5] shrink-0" strokeWidth={1.75} />
-          <span className="text-[12.5px] font-semibold text-[#1F1638] truncate">
+          <PenTool className="w-3.5 h-3.5 text-primary shrink-0" strokeWidth={1.75} />
+          <span className="text-[12.5px] font-semibold text-ink truncate">
             Tanda Tangan Pelanggan
           </span>
         </div>
         {!disabled && (
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            size="sm"
             onClick={handleClear}
             disabled={!hasSignature}
-            className="min-h-[40px] px-3 rounded-xl border border-[#E8DDFF] bg-[#FAF5FF] hover:bg-[#EEDBFF] disabled:opacity-45 text-[12px] font-semibold text-[#35105E] inline-flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+            leftIcon={<RotateCcw className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />}
           >
-            <RotateCcw className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
-            <span>Ulangi</span>
-          </button>
+            Ulangi
+          </Button>
         )}
       </div>
 
       {previewUrl ? (
-        <div className="border border-[#B8E7C9] rounded-xl bg-white overflow-hidden">
+        <div className="border border-status-done-border rounded-[12px] bg-surface overflow-hidden">
           <img
             src={previewUrl}
             alt="Tanda tangan pelanggan"
-            className="w-full h-[180px] object-contain bg-white"
+            className="w-full h-[180px] object-contain bg-surface"
           />
-          <p className="px-3 py-2 border-t border-[#B8E7C9] bg-[#EEFBF3] text-[11.5px] font-medium text-[#15803D] flex items-center gap-1.5">
+          <p className="px-3 py-2 border-t border-status-done-border bg-status-done-bg text-[11.5px] font-medium text-status-done flex items-center gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
             <span>
               {disabled
@@ -180,12 +182,12 @@ export function SignaturePad({ existingBlob, disabled = false, onChange }: Signa
         </div>
       ) : (
         <div
-          className={`border rounded-xl bg-white overflow-hidden ${
+          className={`border rounded-[12px] bg-surface overflow-hidden ${
             disabled
-              ? 'border-dashed border-[#E8DDFF] opacity-60'
+              ? 'border-dashed border-border opacity-60'
               : hasSignature
-                ? 'border-[#B8E7C9]'
-                : 'border-dashed border-[#D4C2F8]'
+                ? 'border-status-done-border'
+                : 'border-dashed border-lilac-soft'
           }`}
         >
           <canvas
@@ -196,15 +198,15 @@ export function SignaturePad({ existingBlob, disabled = false, onChange }: Signa
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
-            className={`w-full h-[180px] block touch-none bg-white ${
+            className={`w-full h-[180px] block touch-none bg-surface ${
               disabled ? 'cursor-not-allowed' : 'cursor-crosshair'
             }`}
           />
           <p
             className={`px-3 py-2 border-t text-[11.5px] flex items-center gap-1.5 ${
               hasSignature && !disabled
-                ? 'border-[#B8E7C9] bg-[#EEFBF3] text-[#15803D] font-medium'
-                : 'border-[#E8DDFF] bg-[#FAF5FF] text-[#655C70]'
+                ? 'border-status-done-border bg-status-done-bg text-status-done font-medium'
+                : 'border-border bg-secondary/60 text-ink-secondary'
             }`}
           >
             {hasSignature && !disabled ? (

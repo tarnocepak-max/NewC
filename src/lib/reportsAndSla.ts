@@ -9,17 +9,22 @@ import {
   getTodayIsoWIB,
 } from './date';
 import { mapWorkOrderRow } from './workOrders';
+import { UNASSIGNED_EXCLUDED_STATUSES, normalizeWoStatusFilter } from './woStatus';
 import {
+  DEFAULT_QUOTA_FALLBACK,
   DEFAULT_SLA_HOURS_FALLBACK,
+  getEffectiveQuota,
   isOrderWithinLeaderScope,
   isWoCancelled,
   isWoCompleted,
   isWoInProgress,
   isWoUnassigned,
   isWoWaitingVerification,
+  normalizeContractorName,
 } from './leaderOps';
 import type {
   DispatchReportRow,
+  InstallerDirectoryItem,
   QcChecklistState,
   UserProfile,
   VerificationDecision,
@@ -28,8 +33,7 @@ import type {
   WorkOrderRow,
 } from '../types/app';
 
-const CHUNK_SIZE = 500;
-const MAX_AGGREGATE_ROWS = 20000;
+const CHUNK_SIZE = 1000;
 const THREE_HOURS_MS = 3 * 3_600_000;
 
 function isMissingRelationError(error: { code?: string; message?: string } | null | undefined): boolean {
@@ -133,7 +137,7 @@ export async function fetchWorkOrdersPaginatedAll(params: {
   let totalCount = 0;
   const collected: WorkOrderRow[] = [];
 
-  while (offset < MAX_AGGREGATE_ROWS) {
+  while (true) {
     const runChunk = async (usePlain: boolean) => {
       let query = supabase
         .from(SCHEMA_MAPPING.workOrdersTable)
@@ -179,7 +183,7 @@ export async function fetchWorkOrdersPaginatedAll(params: {
         rows: [],
         totalCount: 0,
         truncated: false,
-        error: `Gagal memuat Work Order: ${res.error.message}`,
+        error: `Gagal memuat Work Order (baris ${offset + 1}+): ${res.error.message}`,
       };
     }
 
@@ -201,7 +205,7 @@ export async function fetchWorkOrdersPaginatedAll(params: {
   return {
     rows: scoped,
     totalCount: params.user?.role === 'leader' ? scoped.length : Math.max(totalCount, collected.length),
-    truncated: collected.length >= MAX_AGGREGATE_ROWS && totalCount > MAX_AGGREGATE_ROWS,
+    truncated: false,
     error: null,
   };
 }
@@ -260,12 +264,15 @@ export async function fetchWorkOrdersReportPage(params: {
     }
     if (params.status && params.status !== 'SEMUA') {
       if (params.status === '__UNASSIGNED__') {
-        query = query
-          .or(`${cols.installer}.is.null,${cols.installer}.eq.`)
-          .not(cols.status, 'ilike', 'cancelled')
-          .not(cols.status, 'ilike', 'batal');
+        query = query.or(`${cols.installer}.is.null,${cols.installer}.eq.`);
+        for (const excluded of UNASSIGNED_EXCLUDED_STATUSES) {
+          query = query.neq(cols.status, excluded);
+        }
       } else {
-        query = query.ilike(cols.status, params.status);
+        const validStatus = normalizeWoStatusFilter(params.status);
+        if (validStatus) {
+          query = query.eq(cols.status, validStatus);
+        }
       }
     }
     if (params.search?.trim()) {
@@ -286,6 +293,15 @@ export async function fetchWorkOrdersReportPage(params: {
     }
     return query;
   };
+
+  if (
+    params.status &&
+    params.status !== 'SEMUA' &&
+    params.status !== '__UNASSIGNED__' &&
+    !normalizeWoStatusFilter(params.status)
+  ) {
+    return { rows: [], total: 0, error: null };
+  }
 
   let res = await run(false);
   if (
@@ -611,33 +627,72 @@ export interface FlatRecapRow {
   key: string;
   contractor: string;
   area: string;
+  activeInstallers: number;
+  totalDailyQuota: number;
   total: number;
   belumAssign: number;
+  menunggu: number;
   proses: number;
   verifikasi: number;
   approved: number;
+  overdue: number;
   cancelled: number;
   completionPct: number;
 }
 
-export function buildFlatRecapRows(workOrders: WorkOrderRow[]): FlatRecapRow[] {
+export function buildFlatRecapRows(
+  workOrders: WorkOrderRow[],
+  options?: {
+    installers?: InstallerDirectoryItem[];
+    defaultQuota?: number;
+  },
+): FlatRecapRow[] {
+  const todayIso = getTodayIsoWIB();
+  const defaultQuota = options?.defaultQuota ?? DEFAULT_QUOTA_FALLBACK;
+  const capacityByContractor = new Map<
+    string,
+    { label: string; activeInstallers: number; totalDailyQuota: number }
+  >();
+
+  for (const inst of options?.installers ?? []) {
+    if (!inst.active) continue;
+    const label = (inst.contractorName || inst.contractorId || 'Tanpa Kontraktor').trim();
+    const norm = normalizeContractorName(label);
+    const existing = capacityByContractor.get(norm) ?? {
+      label,
+      activeInstallers: 0,
+      totalDailyQuota: 0,
+    };
+    existing.activeInstallers += 1;
+    existing.totalDailyQuota += getEffectiveQuota(inst, defaultQuota);
+    capacityByContractor.set(norm, existing);
+  }
+
   const map = new Map<string, FlatRecapRow>();
+  const contractorsSeen = new Set<string>();
 
   for (const wo of workOrders) {
     const contractor = wo.contractor.trim() || 'Tanpa Kontraktor';
+    const normContractor = normalizeContractorName(contractor);
+    contractorsSeen.add(normContractor);
     const area = wo.area.trim() || 'Tanpa Area';
     const key = `${contractor}::${area}`;
     let row = map.get(key);
     if (!row) {
+      const cap = capacityByContractor.get(normContractor);
       row = {
         key,
         contractor,
         area,
+        activeInstallers: cap?.activeInstallers ?? 0,
+        totalDailyQuota: cap?.totalDailyQuota ?? 0,
         total: 0,
         belumAssign: 0,
+        menunggu: 0,
         proses: 0,
         verifikasi: 0,
         approved: 0,
+        overdue: 0,
         cancelled: 0,
         completionPct: 0,
       };
@@ -648,6 +703,8 @@ export function buildFlatRecapRows(workOrders: WorkOrderRow[]): FlatRecapRow[] {
     const completed = isWoCompleted(wo.status);
     const waiting = isWoWaitingVerification(wo.status);
     const inProg = isWoInProgress(wo.status);
+    const woDate = extractIsoDateWIB(wo.scheduledAt);
+    const isOverdue = Boolean(!cancelled && !completed && woDate && woDate < todayIso);
 
     row.total += 1;
     if (cancelled) {
@@ -663,7 +720,34 @@ export function buildFlatRecapRows(workOrders: WorkOrderRow[]): FlatRecapRow[] {
       row.verifikasi += 1;
     } else if (inProg) {
       row.proses += 1;
+    } else {
+      row.menunggu += 1;
     }
+    if (isOverdue) {
+      row.overdue += 1;
+    }
+  }
+
+  // Sertakan kontraktor dengan installer aktif meski belum ada WO pada rentang tanggal ini
+  for (const [norm, cap] of capacityByContractor.entries()) {
+    if (contractorsSeen.has(norm)) continue;
+    const key = `${cap.label}::—`;
+    map.set(key, {
+      key,
+      contractor: cap.label,
+      area: '—',
+      activeInstallers: cap.activeInstallers,
+      totalDailyQuota: cap.totalDailyQuota,
+      total: 0,
+      belumAssign: 0,
+      menunggu: 0,
+      proses: 0,
+      verifikasi: 0,
+      approved: 0,
+      overdue: 0,
+      cancelled: 0,
+      completionPct: 0,
+    });
   }
 
   return Array.from(map.values())
@@ -991,23 +1075,31 @@ export function exportFlatRecapExcel(rows: FlatRecapRow[]): void {
   const headers = [
     'Kontraktor',
     'Area',
+    'Installer Aktif (Kontraktor)',
+    'Kapasitas/Hari (Kontraktor)',
     'Total',
     'Belum Assign',
+    'Menunggu',
     'Proses',
     'Verifikasi',
     'Approved',
-    'Cancelled',
+    'Overdue',
+    'Batal',
     '% Selesai',
   ];
   const data = rows.map((r) => ({
     Kontraktor: r.contractor,
     Area: r.area,
+    'Installer Aktif (Kontraktor)': r.activeInstallers,
+    'Kapasitas/Hari (Kontraktor)': r.totalDailyQuota,
     Total: r.total,
     'Belum Assign': r.belumAssign,
+    Menunggu: r.menunggu,
     Proses: r.proses,
     Verifikasi: r.verifikasi,
     Approved: r.approved,
-    Cancelled: r.cancelled,
+    Overdue: r.overdue,
+    Batal: r.cancelled,
     '% Selesai': r.completionPct,
   }));
   const ws = data.length > 0 ? XLSX.utils.json_to_sheet(data, { header: headers }) : XLSX.utils.aoa_to_sheet([headers]);

@@ -13,9 +13,11 @@ interface Stage3Module {
   SearchableReasonDropdown: React.ComponentType<Record<string, unknown>>;
   WoLiveChatFab: React.ComponentType<Record<string, unknown>>;
   WoLiveChatModal: React.ComponentType<Record<string, unknown>>;
+  ChatHeader: React.ComponentType<Record<string, unknown>>;
   WoActionFooter: React.ComponentType<Record<string, unknown>>;
   WatermarkCameraModal: React.ComponentType<Record<string, unknown>>;
   getUnsuccessResults: (hasCheckin: boolean) => string[];
+  getWoStatusMeta: (order: WorkOrderRow) => { label: string; className: string; locked: boolean; revision: boolean };
   validateReportSubmission: (params: {
     result: '' | 'done' | 'pending' | 'reschedule' | 'cancel';
     hasCheckin: boolean;
@@ -33,9 +35,10 @@ async function withStage3Modules<T>(fn: (mods: Stage3Module) => T | Promise<T>):
     export { WoUnsuccessModal } from ${JSON.stringify(path.resolve('src/components/installer/detail/WoUnsuccessModal.tsx'))};
     export { SearchableReasonDropdown } from ${JSON.stringify(path.resolve('src/components/installer/detail/SearchableReasonDropdown.tsx'))};
     export { WoLiveChatFab, WoLiveChatModal } from ${JSON.stringify(path.resolve('src/components/installer/detail/WoLiveChatFab.tsx'))};
+    export { ChatHeader } from ${JSON.stringify(path.resolve('src/components/chat/ChatHeader.tsx'))};
     export { WoActionFooter } from ${JSON.stringify(path.resolve('src/components/installer/detail/WoActionFooter.tsx'))};
     export { WatermarkCameraModal } from ${JSON.stringify(path.resolve('src/components/installer/WatermarkCameraModal.tsx'))};
-    export { getUnsuccessResults, validateReportSubmission } from ${JSON.stringify(path.resolve('src/components/installer/detail/woDetailUtils.ts'))};
+    export { getUnsuccessResults, getWoStatusMeta, validateReportSubmission } from ${JSON.stringify(path.resolve('src/components/installer/detail/woDetailUtils.ts'))};
   `;
   await build({
     stdin: {
@@ -49,6 +52,31 @@ async function withStage3Modules<T>(fn: (mods: Stage3Module) => T | Promise<T>):
     target: 'es2022',
     outfile: outFile,
     packages: 'external',
+    plugins: [
+      {
+        name: 'stub-live-chat-thread-for-modal-shell',
+        setup(buildApi) {
+          buildApi.onResolve({ filter: /^\.\.\/\.\.\/LiveChatThread$/ }, () => ({
+            path: 'live-chat-thread-stub',
+            namespace: 'stub',
+          }));
+          buildApi.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({
+            contents: `
+              import React from 'react';
+              export function LiveChatThread(props) {
+                return React.createElement('div', {
+                  'data-testid': 'stub-livechat-thread',
+                  'data-compact': String(Boolean(props.compact)),
+                  'data-status-label': props.woStatusLabel || '',
+                });
+              }
+            `,
+            loader: 'js',
+            resolveDir: path.resolve('.'),
+          }));
+        },
+      },
+    ],
     define: {
       'import.meta.env': '{}',
     },
@@ -148,17 +176,18 @@ async function main(): Promise<void> {
       SearchableReasonDropdown,
       WoLiveChatFab,
       WoLiveChatModal,
+      ChatHeader,
       WoActionFooter,
       WatermarkCameraModal,
       getUnsuccessResults,
+      getWoStatusMeta,
       validateReportSubmission,
     }) => {
-      runCase('Validasi UNSUCCESS: semua opsi tampil sejak awal & wajib foto check-in untuk pending/reschedule/cancel', () => {
-        const expectedMsg = 'Ambil foto rumah pelanggan sebagai bukti kunjungan.';
+      runCase('Validasi UNSUCCESS & DONE: wajib 3 foto (Foto Rumah, FAT Pole, Redaman FAT) untuk semua hasil', () => {
         assert.deepEqual(getUnsuccessResults(false), ['pending', 'reschedule', 'cancel']);
         assert.deepEqual(getUnsuccessResults(true), ['pending', 'reschedule', 'cancel']);
 
-        // DONE tetap memakai 4 pesan syarat lama termasuk 'Check-in (foto rumah)'
+        // DONE wajib 3 foto + catatan
         const doneErrs = validateReportSubmission({
           result: 'done',
           hasCheckin: false,
@@ -169,6 +198,8 @@ async function main(): Promise<void> {
         });
         assert.equal(doneErrs.length, 4);
         assert.equal(doneErrs.includes('Check-in (foto rumah)'), true);
+        assert.equal(doneErrs.includes('FAT Pole'), true);
+        assert.equal(doneErrs.includes('Redaman FAT'), true);
         assert.equal(
           validateReportSubmission({
             result: 'done',
@@ -181,17 +212,8 @@ async function main(): Promise<void> {
           0,
         );
 
-        // PENDING wajib check-in + catatan
-        const pendingErrs = validateReportSubmission({
-          result: 'pending',
-          hasCheckin: false,
-          hasFatPole: false,
-          hasFatAttenuation: false,
-          rescheduleDate: '',
-          note: 'Tunggu pelanggan',
-        });
-        assert.deepEqual(pendingErrs, [expectedMsg]);
-        assert.equal(
+        // PENDING wajib 3 foto + catatan
+        assert.deepEqual(
           validateReportSubmission({
             result: 'pending',
             hasCheckin: true,
@@ -199,12 +221,23 @@ async function main(): Promise<void> {
             hasFatAttenuation: false,
             rescheduleDate: '',
             note: 'Tunggu pelanggan',
+          }),
+          ['FAT Pole', 'Redaman FAT'],
+        );
+        assert.equal(
+          validateReportSubmission({
+            result: 'pending',
+            hasCheckin: true,
+            hasFatPole: true,
+            hasFatAttenuation: true,
+            rescheduleDate: '',
+            note: 'Tunggu pelanggan',
           }).length,
           0,
         );
 
-        // RESCHEDULE wajib check-in + tanggal + catatan
-        const rescheduleMissingBoth = validateReportSubmission({
+        // RESCHEDULE wajib 3 foto + tanggal + catatan
+        const rescheduleMissing = validateReportSubmission({
           result: 'reschedule',
           hasCheckin: false,
           hasFatPole: false,
@@ -212,48 +245,54 @@ async function main(): Promise<void> {
           rescheduleDate: '',
           note: 'Rumah kosong',
         });
-        assert.equal(rescheduleMissingBoth.length, 2);
-        assert.equal(rescheduleMissingBoth.includes(expectedMsg), true);
+        assert.equal(rescheduleMissing.length, 4);
+        assert.equal(rescheduleMissing.includes('Check-in (foto rumah)'), true);
+        assert.equal(rescheduleMissing.includes('FAT Pole'), true);
+        assert.equal(rescheduleMissing.includes('Redaman FAT'), true);
 
-        const rescheduleNoCheckin = validateReportSubmission({
-          result: 'reschedule',
-          hasCheckin: false,
-          hasFatPole: false,
-          hasFatAttenuation: false,
-          rescheduleDate: '2026-12-25',
-          note: 'Rumah kosong',
-        });
-        assert.deepEqual(rescheduleNoCheckin, [expectedMsg]);
+        assert.deepEqual(
+          validateReportSubmission({
+            result: 'reschedule',
+            hasCheckin: true,
+            hasFatPole: true,
+            hasFatAttenuation: false,
+            rescheduleDate: '2026-12-25',
+            note: 'Rumah kosong',
+          }),
+          ['Redaman FAT'],
+        );
 
         assert.equal(
           validateReportSubmission({
             result: 'reschedule',
             hasCheckin: true,
-            hasFatPole: false,
-            hasFatAttenuation: false,
+            hasFatPole: true,
+            hasFatAttenuation: true,
             rescheduleDate: '2026-12-25',
             note: 'Rumah kosong',
           }).length,
           0,
         );
 
-        // CANCEL wajib check-in + catatan
-        const cancelNoCheckin = validateReportSubmission({
-          result: 'cancel',
-          hasCheckin: false,
-          hasFatPole: false,
-          hasFatAttenuation: false,
-          rescheduleDate: '',
-          note: 'Pelanggan batal pasang',
-        });
-        assert.deepEqual(cancelNoCheckin, [expectedMsg]);
+        // CANCEL wajib 3 foto + catatan
+        assert.deepEqual(
+          validateReportSubmission({
+            result: 'cancel',
+            hasCheckin: false,
+            hasFatPole: true,
+            hasFatAttenuation: false,
+            rescheduleDate: '',
+            note: 'Pelanggan batal pasang',
+          }),
+          ['Check-in (foto rumah)', 'Redaman FAT'],
+        );
 
         assert.equal(
           validateReportSubmission({
             result: 'cancel',
             hasCheckin: true,
-            hasFatPole: false,
-            hasFatAttenuation: false,
+            hasFatPole: true,
+            hasFatAttenuation: true,
             rescheduleDate: '',
             note: 'Pelanggan batal pasang',
           }).length,
@@ -462,7 +501,7 @@ async function main(): Promise<void> {
         assert.equal(hasDisabledAttribute(extractButtonOpeningTag(htmlQueued, 'Menunggu Sinkron')), true);
       });
 
-      runCase('WoUnsuccessModal: layout webC light mode, Foto Rumah 0/1-1/1, 3 kartu semantik kosong di awal, error bisa ditutup, tanpa Simpan Draft & tanda tangan', () => {
+      runCase('WoUnsuccessModal: penghitung x/3, 3 baris foto (Sudah/Belum/Menunggu sinkron), hint kurang dekat Simpan, dan Simpan nonaktif sampai 3/3', () => {
         const sampleDroplists = [
           { id: 'p1', result: 'pending', reason: 'Menunggu material', remark: 'Koordinasi logistik', active: true },
           { id: 'p2', result: 'pending', reason: 'Akses lokasi tertutup', remark: '', active: true },
@@ -470,13 +509,17 @@ async function main(): Promise<void> {
           { id: 'c1', result: 'cancel', reason: 'Pelanggan batal pasang', remark: '', active: false },
         ];
 
-        const htmlPreCheckin = renderToStaticMarkup(
+        const htmlEmpty = renderToStaticMarkup(
           React.createElement(WoUnsuccessModal, {
             open: true,
             order: makeOrder(),
             draft: makeDraft({ result: 'reschedule', rescheduleDate: '2026-12-25', note: 'Rumah kosong' }),
             hasCheckin: false,
+            hasFatPole: false,
+            hasFatAttenuation: false,
             checkinEntries: [],
+            fatPoleEntries: [],
+            fatAttenuationEntries: [],
             locked: false,
             hasQueuedReport: false,
             isOnline: true,
@@ -486,40 +529,27 @@ async function main(): Promise<void> {
             droplistFromCache: true,
             selectedReason: null,
             onUpdateDraft: () => {},
-            onOpenCheckinCamera: () => {},
+            onOpenCameraSlot: () => {},
             onSubmit: () => {},
             onClose: () => {},
           }),
         );
-        // Header persis webC
-        assert.equal(htmlPreCheckin.includes('STATUS WO UNSUCCESS'), true);
-        assert.equal(htmlPreCheckin.includes('WO WO-2026-0100 • Siti Aminah'), true);
-        // Syarat Foto hanya Foto Rumah 0/1
-        assert.equal(htmlPreCheckin.includes('Syarat Foto Unsuccess'), true);
-        assert.equal(htmlPreCheckin.includes('Foto Rumah 0/1'), true);
-        assert.equal(htmlPreCheckin.includes('Foto Valid:'), false);
-        assert.equal(htmlPreCheckin.includes('Ambil foto rumah pelanggan sebagai bukti kunjungan.'), true);
-        assert.equal(hasDisabledAttribute(extractButtonOpeningTag(htmlPreCheckin, 'Ambil Foto Rumah')), false);
-        // 3 kartu semantik tampil dengan jumlah alasan aktif & belum terpilih saat dibuka
-        assert.equal(htmlPreCheckin.includes('Pilih Kategori Unsuccess *'), true);
-        assert.equal(htmlPreCheckin.includes('2 Alasan'), true);
-        assert.equal(htmlPreCheckin.includes('1 Alasan'), true);
-        assert.equal(htmlPreCheckin.includes('0 Alasan'), true);
-        const pendingTag = extractButtonOpeningTag(htmlPreCheckin, 'Pending');
-        const rescheduleTag = extractButtonOpeningTag(htmlPreCheckin, 'Reschedule');
-        const cancelTag = extractButtonOpeningTag(htmlPreCheckin, 'Cancel');
-        assert.equal(hasDisabledAttribute(pendingTag), false);
-        assert.equal(hasDisabledAttribute(rescheduleTag), false);
-        assert.equal(hasDisabledAttribute(cancelTag), false);
-        assert.equal(pendingTag.includes('aria-pressed="false"'), true);
-        assert.equal(rescheduleTag.includes('aria-pressed="false"'), true);
-        assert.equal(cancelTag.includes('aria-pressed="false"'), true);
-        // Tidak ada Simpan Draft dan tanda tangan di modal
-        assert.equal(htmlPreCheckin.includes('Simpan Draft'), false);
-        assert.equal(htmlPreCheckin.includes('Tanda Tangan Pelanggan'), false);
-        // Footer Batal & Simpan
-        assert.equal(hasDisabledAttribute(extractButtonOpeningTag(htmlPreCheckin, 'Batal')), false);
-        assert.equal(hasDisabledAttribute(extractButtonOpeningTag(htmlPreCheckin, 'Simpan')), true);
+        assert.equal(htmlEmpty.includes('STATUS WO UNSUCCESS'), true);
+        assert.equal(htmlEmpty.includes('WO WO-2026-0100 • Siti Aminah'), true);
+        assert.equal(htmlEmpty.includes('Syarat Foto Unsuccess'), true);
+        assert.equal(htmlEmpty.includes('Wajib 0/3'), true);
+        assert.equal(htmlEmpty.includes('unsuccess-photo-row-customer_house'), true);
+        assert.equal(htmlEmpty.includes('unsuccess-photo-row-fat_pole'), true);
+        assert.equal(htmlEmpty.includes('unsuccess-photo-row-fat_attenuation'), true);
+        assert.equal((htmlEmpty.match(/>Belum</g) ?? []).length, 3);
+        assert.equal((htmlEmpty.match(/>Ambil Foto</g) ?? []).length, 3);
+        assert.equal(htmlEmpty.includes('Foto kurang (0/3): Foto Rumah, FAT Pole, Redaman FAT'), true);
+        assert.equal(htmlEmpty.includes('aria-label="Ambil Foto Foto Rumah"'), true);
+        const houseBtnMatch = htmlEmpty.match(/<button\b[^>]*data-testid="unsuccess-photo-btn-customer_house"[^>]*>/);
+        assert.ok(houseBtnMatch, 'Tombol unsuccess-photo-btn-customer_house tidak ditemukan');
+        assert.equal(hasDisabledAttribute(houseBtnMatch[0]), false);
+        assert.equal(hasDisabledAttribute(extractButtonOpeningTag(htmlEmpty, 'Ambil Foto')), false);
+        assert.equal(hasDisabledAttribute(extractButtonOpeningTag(htmlEmpty, 'Simpan')), true);
 
         const olderRemote = {
           source: 'remote',
@@ -536,16 +566,16 @@ async function main(): Promise<void> {
             createdAt: '2026-12-23T01:00:00.000Z',
           },
         };
-        const newerQueued = {
+        const queuedFatPole = {
           source: 'queue',
           item: {
-            id: 'up-new',
+            id: 'up-fat',
             woId: 'wo-100',
             woNumber: 'WO-2026-0100',
             itemType: 'evidence',
-            kind: 'checkin',
-            slot: 'customer_house',
-            storagePath: 'wo-100/new.jpg',
+            kind: 'evidence',
+            slot: 'fat_pole',
+            storagePath: 'wo-100/fat.jpg',
             contentType: 'image/jpeg',
             blob: new Blob([new Uint8Array([1, 2, 3])], { type: 'image/jpeg' }),
             lat: -6.222222,
@@ -559,13 +589,18 @@ async function main(): Promise<void> {
           },
         };
 
-        const htmlPostOfflinePreview = renderToStaticMarkup(
+        // 2/3 (Foto Rumah remote + FAT Pole antrean offline, Redaman FAT belum ada)
+        const htmlPartial = renderToStaticMarkup(
           React.createElement(WoUnsuccessModal, {
             open: true,
             order: makeOrder(),
             draft: makeDraft({ result: 'cancel', note: 'Pelanggan batal pasang' }),
             hasCheckin: true,
-            checkinEntries: [olderRemote, newerQueued],
+            hasFatPole: false,
+            hasFatAttenuation: false,
+            checkinEntries: [olderRemote],
+            fatPoleEntries: [queuedFatPole],
+            fatAttenuationEntries: [],
             locked: false,
             hasQueuedReport: false,
             isOnline: true,
@@ -576,29 +611,34 @@ async function main(): Promise<void> {
             selectedReason: null,
             feedback: { type: 'error', text: 'Gagal terhubung ke server.' },
             onUpdateDraft: () => {},
-            onOpenCheckinCamera: () => {},
+            onOpenCameraSlot: () => {},
             onSubmit: () => {},
             onClose: () => {},
           }),
         );
-        assert.equal(htmlPostOfflinePreview.includes('Foto Rumah 1/1'), true);
-        assert.equal(htmlPostOfflinePreview.includes('Menunggu sinkron'), true);
-        assert.equal(htmlPostOfflinePreview.includes('-6.222222'), true);
-        assert.equal(htmlPostOfflinePreview.includes('-6.111111'), false);
-        assert.equal(hasDisabledAttribute(extractButtonOpeningTag(htmlPostOfflinePreview, 'Ambil Ulang')), false);
-        // Error tampil di dalam modal dan bisa ditutup
-        assert.equal(htmlPostOfflinePreview.includes('Gagal terhubung ke server.'), true);
-        assert.equal(htmlPostOfflinePreview.includes('aria-label="Tutup pesan error"'), true);
-        // Simpan tetap nonaktif sebelum kategori dipilih
-        assert.equal(hasDisabledAttribute(extractButtonOpeningTag(htmlPostOfflinePreview, 'Simpan')), true);
+        assert.equal(htmlPartial.includes('Wajib 2/3'), true);
+        assert.equal(htmlPartial.includes('>Sudah<'), true);
+        assert.equal(htmlPartial.includes('>Menunggu sinkron<'), true);
+        assert.equal(htmlPartial.includes('>Belum<'), true);
+        assert.equal(htmlPartial.includes('Foto kurang (2/3): Redaman FAT'), true);
+        assert.equal((htmlPartial.match(/>Ambil Ulang</g) ?? []).length, 2);
+        assert.equal((htmlPartial.match(/>Ambil Foto</g) ?? []).length, 1);
+        assert.equal(hasDisabledAttribute(extractButtonOpeningTag(htmlPartial, 'Simpan')), true);
+        assert.equal(htmlPartial.includes('Gagal terhubung ke server.'), true);
+        assert.equal(htmlPartial.includes('aria-label="Tutup pesan error"'), true);
 
+        // 3/3 namun sudah ada laporan antrean -> hint disembunyikan & Menunggu Sinkron nonaktif
         const htmlPostQueued = renderToStaticMarkup(
           React.createElement(WoUnsuccessModal, {
             open: true,
             order: makeOrder(),
             draft: makeDraft({ result: 'pending', note: 'Menunggu konfirmasi' }),
             hasCheckin: true,
-            checkinEntries: [newerQueued],
+            hasFatPole: true,
+            hasFatAttenuation: true,
+            checkinEntries: [olderRemote],
+            fatPoleEntries: [queuedFatPole],
+            fatAttenuationEntries: [queuedFatPole],
             locked: false,
             hasQueuedReport: true,
             isOnline: false,
@@ -608,16 +648,14 @@ async function main(): Promise<void> {
             droplistFromCache: false,
             selectedReason: null,
             onUpdateDraft: () => {},
-            onOpenCheckinCamera: () => {},
+            onOpenCameraSlot: () => {},
             onSubmit: () => {},
             onClose: () => {},
           }),
         );
-        assert.equal(htmlPostQueued.includes('Pending'), true);
-        assert.equal(htmlPostQueued.includes('Reschedule'), true);
-        assert.equal(htmlPostQueued.includes('Cancel'), true);
+        assert.equal(htmlPostQueued.includes('Wajib 3/3'), true);
+        assert.equal(htmlPostQueued.includes('unsuccess-missing-photos-hint'), false);
         assert.equal(htmlPostQueued.includes('Ambil Ulang'), false);
-        assert.equal(htmlPostQueued.includes('Simpan Draft'), false);
         assert.equal(hasDisabledAttribute(extractButtonOpeningTag(htmlPostQueued, 'Menunggu Sinkron')), true);
       });
 
@@ -708,6 +746,47 @@ async function main(): Promise<void> {
           }),
         );
         assert.equal(modalClosed, '');
+
+        const order = makeOrder({ status: 'Proses' });
+        const statusMeta = getWoStatusMeta(order);
+        const modalOpen = renderToStaticMarkup(
+          React.createElement(WoLiveChatModal, {
+            open: true,
+            woId: 'wo-100',
+            workOrder: order,
+            onClose: () => {},
+          }),
+        );
+        assert.equal(modalOpen.includes('h-[100dvh]'), true);
+        assert.equal(modalOpen.includes('rounded-none'), true);
+        assert.equal(modalOpen.includes('md:w-[420px]'), true);
+        assert.equal(modalOpen.includes('backdrop-blur'), false);
+        assert.equal(modalOpen.includes('rounded-t-'), false);
+        assert.equal(modalOpen.includes('data-testid="livechat-fullview-panel"'), true);
+        assert.equal(modalOpen.includes('data-compact="true"'), true);
+        assert.equal(modalOpen.includes(`data-status-label="${statusMeta.label}"`), true);
+
+        const compactHeader = renderToStaticMarkup(
+          React.createElement(ChatHeader, {
+            woId: 'wo-100',
+            workOrder: order,
+            counterpartName: 'Dispatch Pusat',
+            isOnline: true,
+            compact: true,
+            woStatusLabel: statusMeta.label,
+            woStatusClassName: statusMeta.className,
+            onBack: () => {},
+          }),
+        );
+        assert.equal(compactHeader.includes('Dispatch Pusat'), true);
+        assert.equal(compactHeader.includes('Online'), true);
+        assert.equal((compactHeader.match(/WO-2026-0100/g) ?? []).length, 1);
+        assert.equal(compactHeader.includes('lg:hidden'), false);
+        assert.equal(compactHeader.includes('data-testid="livechat-wo-status-badge"'), true);
+        assert.equal(compactHeader.includes(statusMeta.label), true);
+        assert.equal(compactHeader.includes('Siti Aminah'), true);
+        assert.equal(compactHeader.includes('Jakarta Selatan'), true);
+        assert.equal(compactHeader.includes('FAT FAT-02'), true);
       });
 
       runCase('WoActionFooter tetap menonaktifkan tombol COMPLETED & UNSUCCESS saat laporan berada di antrean', () => {

@@ -2,7 +2,9 @@ import { Camera, CheckCircle2, Clock } from 'lucide-react';
 import { formatDateTimeWIB } from '../../../lib/date';
 import { formatAccuracy, formatCoords, formatWorkDuration } from '../../../lib/geo';
 import type { EvidenceRecord, QueuedUploadItem } from '../../../types/app';
+import { Button, Card, LoadingSkeleton } from '../../ui';
 import { SignedEvidenceImage } from '../SignedEvidenceImage';
+import { getLatestCheckinEntry } from './woDetailUtils';
 
 export type CheckinEntry =
   | { source: 'remote'; record: EvidenceRecord }
@@ -29,102 +31,114 @@ export function WoCheckinCard({
   locked,
   onOpenCheckinCamera,
 }: WoCheckinCardProps) {
+  const latestEntry = getLatestCheckinEntry(entries);
+
   return (
-    <section
+    <Card
+      as="section"
       aria-label="Check-In Foto Rumah Pelanggan"
-      className="rounded-2xl bg-white border border-[#E8DDFF] p-4 space-y-3.5"
+      padding="md"
+      radius="md"
+      className="space-y-3.5"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-0.5">
-          <h2 className="text-[15px] font-bold text-[#1F1638]">
+          <h2 className="font-display text-[15px] font-semibold text-ink">
             Check-In Foto Rumah
           </h2>
-          <p className="text-[12.5px] text-[#655C70] leading-relaxed">
+          <p className="text-[12.5px] text-ink-secondary leading-relaxed">
             Ambil foto tampak depan rumah pelanggan langsung dari kamera aplikasi (watermark &amp; GPS otomatis, tanpa galeri).
           </p>
         </div>
         {hasCheckin ? (
-          <CheckCircle2 className="w-5 h-5 text-[#15803D] shrink-0 mt-0.5" strokeWidth={2} />
+          <CheckCircle2 className="w-5 h-5 text-status-done shrink-0 mt-0.5" strokeWidth={2} />
         ) : (
-          <Clock className="w-5 h-5 text-[#B45309] shrink-0 mt-0.5" strokeWidth={2} />
+          <Clock className="w-5 h-5 text-status-pending shrink-0 mt-0.5" strokeWidth={2} />
         )}
       </div>
 
       {hasCheckin && (
-        <div className="rounded-xl bg-[#EEFBF3] border border-[#B8E7C9] px-3 py-2 flex items-center justify-between gap-2 text-[12.5px] text-[#15803D]">
+        <div className="rounded-[12px] bg-status-done-bg border border-status-done-border px-3 py-2 flex items-center justify-between gap-2 text-[12.5px] text-status-done">
           <span className="font-semibold">Check-In aktif</span>
-          <span className="font-mono font-bold tabular-nums">
+          <span className="font-code font-bold tabular-nums">
             Durasi {formatWorkDuration(checkinStartIso, nowMs)}
           </span>
         </div>
       )}
 
       {!locked && (
-        <button
-          type="button"
+        <Button
+          variant={hasCheckin ? 'secondary' : 'primary'}
+          size="lg"
+          fullWidth
           onClick={onOpenCheckinCamera}
-          className={`w-full min-h-[48px] px-4 rounded-xl text-[14px] font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors ${
-            hasCheckin
-              ? 'bg-[#FAF5FF] hover:bg-[#EEDBFF] border border-[#E8DDFF] text-[#35105E]'
-              : 'bg-[#7135B5] hover:bg-[#5E2A99] text-white'
-          }`}
+          leftIcon={<Camera className="w-4.5 h-4.5" strokeWidth={1.75} />}
         >
-          <Camera className="w-4.5 h-4.5" strokeWidth={1.75} />
-          <span>{hasCheckin ? 'Ambil Ulang Foto Check-In' : 'CHECK IN Sekarang'}</span>
-        </button>
+          {hasCheckin ? 'Ambil Ulang Foto Check-In' : 'CHECK IN Sekarang'}
+        </Button>
       )}
 
       {evidenceLoading && (
-        <p className="text-[12px] text-[#655C70]">Memuat foto check-in...</p>
+        <LoadingSkeleton variant="block" heightClass="h-28" ariaLabel="Memuat foto check-in..." />
       )}
       {evidenceError && (
-        <p className="text-[12px] text-[#BA1A1A] bg-[#FEF2F2] border border-[#F5C2C2] rounded-xl px-3 py-2">
+        <p className="text-[12px] text-status-cancel bg-status-cancel-bg border border-status-cancel-border rounded-[10px] px-3 py-2">
           {evidenceError}
         </p>
       )}
 
-      {entries.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-          {entries.map((entry) => {
-            if (entry.source === 'queue') {
-              return (
-                <div
-                  key={entry.item.id}
-                  className="rounded-xl border border-[#F5D8A8] bg-[#FFF8EB] overflow-hidden"
-                >
-                  <SignedEvidenceImage
-                    blob={entry.item.blob}
-                    alt="Foto check-in antrean offline"
-                    className="w-full h-40 object-cover"
-                  />
-                  <div className="px-3 py-2 text-[11.5px] text-[#B45309] tabular-nums leading-snug">
-                    Menunggu sinkron · {formatDateTimeWIB(entry.item.createdAt)} ·{' '}
-                    {formatCoords(entry.item.lat, entry.item.lng)} ({formatAccuracy(entry.item.accuracyM)})
-                  </div>
-                </div>
-              );
-            }
-            return (
-              <div
-                key={entry.record.id}
-                className="rounded-xl border border-[#E8DDFF] bg-[#FAF5FF] overflow-hidden"
-              >
-                <SignedEvidenceImage
-                  storagePath={entry.record.storagePath}
-                  alt="Foto check-in rumah pelanggan"
-                  className="w-full h-40 object-cover"
-                />
-                <div className="px-3 py-2 text-[11.5px] text-[#655C70] tabular-nums leading-snug">
-                  Tersimpan ·{' '}
-                  {entry.record.createdAt ? formatDateTimeWIB(entry.record.createdAt) : 'Baru saja'}{' '}
-                  · {formatCoords(entry.record.lat, entry.record.lng)} (
-                  {formatAccuracy(entry.record.accuracyM)})
-                </div>
+      {latestEntry && (
+        <div className="pt-1">
+          {latestEntry.source === 'queue' ? (
+            <div
+              key={latestEntry.item.id}
+              data-testid="checkin-latest-photo"
+              className="rounded-[14px] border border-status-pending-border bg-status-pending-bg overflow-hidden"
+            >
+              <SignedEvidenceImage
+                blob={latestEntry.item.blob}
+                alt="Foto check-in antrean offline"
+                className="w-full h-44 object-cover"
+              />
+              <div className="px-3 py-2 text-[11.5px] text-status-pending tabular-nums leading-snug">
+                Menunggu sinkron ·{' '}
+                {formatDateTimeWIB(
+                  typeof latestEntry.item.meta?.captured_at_iso === 'string'
+                    ? latestEntry.item.meta.captured_at_iso
+                    : latestEntry.item.createdAt,
+                )}{' '}
+                · {formatCoords(latestEntry.item.lat, latestEntry.item.lng)} (
+                {formatAccuracy(latestEntry.item.accuracyM)})
               </div>
-            );
-          })}
+            </div>
+          ) : (
+            <div
+              key={latestEntry.record.id}
+              data-testid="checkin-latest-photo"
+              className="rounded-[14px] border border-border bg-secondary/60 overflow-hidden"
+            >
+              <SignedEvidenceImage
+                storagePath={latestEntry.record.storagePath}
+                alt="Foto check-in rumah pelanggan"
+                className="w-full h-44 object-cover"
+              />
+              <div className="px-3 py-2 text-[11.5px] text-ink-secondary tabular-nums leading-snug">
+                Tersimpan ·{' '}
+                {latestEntry.record.createdAt ||
+                typeof latestEntry.record.meta?.captured_at_iso === 'string'
+                  ? formatDateTimeWIB(
+                      typeof latestEntry.record.meta?.captured_at_iso === 'string'
+                        ? latestEntry.record.meta.captured_at_iso
+                        : latestEntry.record.createdAt || '',
+                    )
+                  : 'Baru saja'}{' '}
+                · {formatCoords(latestEntry.record.lat, latestEntry.record.lng)} (
+                {formatAccuracy(latestEntry.record.accuracyM)})
+              </div>
+            </div>
+          )}
         </div>
       )}
-    </section>
+    </Card>
   );
 }

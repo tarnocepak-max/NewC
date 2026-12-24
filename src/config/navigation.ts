@@ -97,13 +97,6 @@ const ALL_MENUS: Record<string, MenuItem> = {
     description: 'Daftar titik basecamp dan cakupan area.',
     implementedInStage1: true,
   },
-  rekap_kontraktor: {
-    id: 'rekap_kontraktor',
-    label: 'Rekap Kontraktor',
-    path: '/rekap-kontraktor',
-    description: 'Rekapitulasi performa dan beban tiket per kontraktor.',
-    implementedInStage1: true,
-  },
   peta: {
     id: 'peta',
     label: 'Peta',

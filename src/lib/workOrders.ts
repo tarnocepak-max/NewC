@@ -1,13 +1,23 @@
 import { getSupabaseClient, isSupabaseConfigured } from './supabase';
 import { SCHEMA_MAPPING, isWorkOrderSchemaReady } from './schema';
 import {
+  extractIsoDateWIB,
   formatDateTimeWIB,
   formatDateWIB,
   formatOverdueDuration,
   getOverdueDaysWIB,
   getTodayIsoWIB,
+  isDateBeforeTodayWIB,
 } from './date';
 import { cleanTextId, normalizePhone62 } from './importWo';
+import {
+  METRIC_COMPLETED_STATUSES,
+  METRIC_IN_PROGRESS_STATUSES,
+  METRIC_WAITING_STATUSES,
+  NON_OVERDUE_STATUSES,
+  UNASSIGNED_EXCLUDED_STATUSES,
+  normalizeWoStatusFilter,
+} from './woStatus';
 import type {
   DashboardMetrics,
   SamedayWoInput,
@@ -71,9 +81,35 @@ export function mapWorkOrderRow(raw: Record<string, unknown>): WorkOrderRow {
   };
 }
 
+export function resolveServerWorkOrderFilter(
+  filter: WorkOrderFilter,
+  todayActiveMode: boolean,
+): WorkOrderFilter {
+  if (!todayActiveMode) {
+    return filter;
+  }
+
+  if (filter.search.trim()) {
+    // Pencarian nomor WO / kata kunci mencari lintas semua tanggal dan status
+    return {
+      ...filter,
+      dateFrom: '',
+      dateTo: '',
+      activeOnly: false,
+    };
+  }
+
+  const hasExplicitStatus = Boolean(filter.status && filter.status !== 'SEMUA');
+  return {
+    ...filter,
+    activeOnly: !hasExplicitStatus,
+  };
+}
+
 function buildFilteredQuery(
   filter: WorkOrderFilter,
   usePlainDateBounds: boolean,
+  rangeOverride?: { from: number; to: number },
 ) {
   const supabase = getSupabaseClient();
   if (!supabase) return null;
@@ -86,8 +122,10 @@ function buildFilteredQuery(
     status: cols.status,
   };
 
-  const from = Math.max(0, (filter.page - 1) * filter.pageSize);
-  const to = from + filter.pageSize - 1;
+  const from = rangeOverride
+    ? Math.max(0, rangeOverride.from)
+    : Math.max(0, (filter.page - 1) * filter.pageSize);
+  const to = rangeOverride ? Math.max(from, rangeOverride.to) : from + filter.pageSize - 1;
 
   let query = supabase
     .from(SCHEMA_MAPPING.workOrdersTable)
@@ -96,25 +134,33 @@ function buildFilteredQuery(
       ascending: filter.sortDir === 'asc',
       nullsFirst: false,
     })
+    .order(cols.id, { ascending: true })
     .range(from, to);
 
   if (filter.overdueOnly) {
     const todayIso = getTodayIsoWIB();
     const upperBound = usePlainDateBounds ? todayIso : `${todayIso}T00:00:00+07:00`;
-    query = query
-      .lt(cols.scheduledAt, upperBound)
-      .not(cols.status, 'ilike', 'approved')
-      .not(cols.status, 'ilike', 'cancelled');
+    query = query.lt(cols.scheduledAt, upperBound);
+    for (const excluded of NON_OVERDUE_STATUSES) {
+      query = query.neq(cols.status, excluded);
+    }
+  } else if (filter.activeOnly) {
+    for (const excluded of NON_OVERDUE_STATUSES) {
+      query = query.neq(cols.status, excluded);
+    }
   }
 
   if (filter.status && filter.status !== 'SEMUA') {
     if (filter.status === '__UNASSIGNED__') {
-      query = query
-        .or(`${cols.installer}.is.null,${cols.installer}.eq.`)
-        .not(cols.status, 'ilike', 'cancelled')
-        .not(cols.status, 'ilike', 'batal');
+      query = query.or(`${cols.installer}.is.null,${cols.installer}.eq.`);
+      for (const excluded of UNASSIGNED_EXCLUDED_STATUSES) {
+        query = query.neq(cols.status, excluded);
+      }
     } else {
-      query = query.ilike(cols.status, filter.status);
+      const validStatus = normalizeWoStatusFilter(filter.status);
+      if (validStatus) {
+        query = query.eq(cols.status, validStatus);
+      }
     }
   }
 
@@ -193,6 +239,20 @@ export async function fetchWorkOrders(
     };
   }
 
+  if (
+    filter.status &&
+    filter.status !== 'SEMUA' &&
+    filter.status !== '__UNASSIGNED__' &&
+    !normalizeWoStatusFilter(filter.status)
+  ) {
+    return {
+      rows: [],
+      total: 0,
+      state: 'ready',
+      message: null,
+    };
+  }
+
   let query = buildFilteredQuery(filter, false);
   if (!query) {
     return {
@@ -237,6 +297,137 @@ export async function fetchWorkOrders(
   };
 }
 
+export interface ExportBatchResult<T> {
+  rows: T[];
+  total: number | null;
+  error: string | null;
+}
+
+export async function fetchBatchedWorkOrders<T>(params: {
+  batchSize?: number;
+  fetchBatch: (from: number, to: number, batchIndex: number) => Promise<ExportBatchResult<T>>;
+  onProgress?: (loaded: number, total: number) => void;
+}): Promise<{ ok: boolean; rows: T[]; error: string | null }> {
+  const batchSize = Math.max(1, params.batchSize ?? 500);
+  const collected: T[] = [];
+  let offset = 0;
+  let knownTotal: number | null = null;
+  let batchIndex = 1;
+
+  while (true) {
+    const to = offset + batchSize - 1;
+    const res = await params.fetchBatch(offset, to, batchIndex);
+
+    if (res.error) {
+      return {
+        ok: false,
+        rows: [],
+        error: `Export dibatalkan pada tahap ${batchIndex}: ${res.error}`,
+      };
+    }
+
+    if (typeof res.total === 'number' && Number.isFinite(res.total) && res.total >= 0) {
+      knownTotal = res.total;
+    }
+
+    collected.push(...res.rows);
+    const totalForProgress = knownTotal ?? collected.length;
+    params.onProgress?.(collected.length, totalForProgress);
+
+    if (res.rows.length === 0) break;
+    if (knownTotal !== null && collected.length >= knownTotal) break;
+    if (res.rows.length < batchSize) break;
+
+    offset += batchSize;
+    batchIndex += 1;
+  }
+
+  return {
+    ok: true,
+    rows: collected,
+    error: null,
+  };
+}
+
+export async function fetchAllWorkOrdersForExport(
+  filter: WorkOrderFilter,
+  options?: {
+    batchSize?: number;
+    onProgress?: (loaded: number, total: number) => void;
+  },
+): Promise<{ ok: boolean; rows: WorkOrderRow[]; error: string | null }> {
+  if (!isSupabaseConfigured) {
+    return {
+      ok: false,
+      rows: [],
+      error: 'Supabase belum dikonfigurasi. Export dibatalkan.',
+    };
+  }
+
+  if (!isWorkOrderSchemaReady || !SCHEMA_MAPPING.workOrdersTable) {
+    return {
+      ok: false,
+      rows: [],
+      error: 'Skema SQL belum dihubungkan. Export dibatalkan.',
+    };
+  }
+
+  if (
+    filter.status &&
+    filter.status !== 'SEMUA' &&
+    filter.status !== '__UNASSIGNED__' &&
+    !normalizeWoStatusFilter(filter.status)
+  ) {
+    return {
+      ok: true,
+      rows: [],
+      error: null,
+    };
+  }
+
+  let usePlainDateBounds = false;
+
+  return fetchBatchedWorkOrders<WorkOrderRow>({
+    batchSize: options?.batchSize ?? 500,
+    onProgress: options?.onProgress,
+    fetchBatch: async (from, to) => {
+      let query = buildFilteredQuery(filter, usePlainDateBounds, { from, to });
+      if (!query) {
+        return { rows: [], total: null, error: 'Klien Supabase belum siap.' };
+      }
+
+      let { data, count, error } = await query;
+
+      if (
+        error &&
+        !usePlainDateBounds &&
+        /invalid input syntax for type date/i.test(error.message) &&
+        (filter.dateFrom || filter.dateTo || filter.overdueOnly)
+      ) {
+        usePlainDateBounds = true;
+        const retryQuery = buildFilteredQuery(filter, true, { from, to });
+        if (!retryQuery) {
+          return { rows: [], total: null, error: 'Klien Supabase belum siap.' };
+        }
+        const retryRes = await retryQuery;
+        data = retryRes.data;
+        count = retryRes.count;
+        error = retryRes.error;
+      }
+
+      if (error) {
+        return { rows: [], total: null, error: error.message };
+      }
+
+      return {
+        rows: ((data ?? []) as Record<string, unknown>[]).map(mapWorkOrderRow),
+        total: count ?? null,
+        error: null,
+      };
+    },
+  });
+}
+
 function uniqueSorted(values: Array<unknown>): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
@@ -269,28 +460,60 @@ export async function fetchWorkOrderFilterOptions(): Promise<WorkOrderFilterOpti
     cols.status,
   ].join(', ');
 
-  const [contractorsRes, woRes] = await Promise.all([
-    supabase.from(SCHEMA_MAPPING.contractorsTable).select('name').order('name'),
-    supabase
-      .from(SCHEMA_MAPPING.workOrdersTable)
-      .select(selectCols)
-      .limit(1000),
-  ]);
+  const contractorsRaw: Array<unknown> = [];
+  const areasRaw: Array<unknown> = [];
+  const slotsRaw: Array<unknown> = [];
+  const installersRaw: Array<unknown> = [];
+  const statusesRaw: Array<unknown> = [];
 
-  const woRows = ((woRes.data ?? []) as unknown) as Array<Record<string, unknown>>;
-  const contractorMasterRows = ((contractorsRes.data ?? []) as unknown) as Array<
-    Record<string, unknown>
-  >;
+  const fetchContractorsAll = async () => {
+    const pageSize = 1000;
+    let offset = 0;
+    while (true) {
+      const { data, error } = await supabase
+        .from(SCHEMA_MAPPING.contractorsTable)
+        .select('name')
+        .order('name', { ascending: true })
+        .range(offset, offset + pageSize - 1);
+      if (error) break;
+      const batch = (data ?? []) as Array<Record<string, unknown>>;
+      for (const r of batch) contractorsRaw.push(r.name);
+      if (batch.length < pageSize) break;
+      offset += pageSize;
+    }
+  };
+
+  const fetchWorkOrderOptionsAll = async () => {
+    const pageSize = 1000;
+    let offset = 0;
+    while (true) {
+      const { data, error } = await supabase
+        .from(SCHEMA_MAPPING.workOrdersTable)
+        .select(selectCols)
+        .order(cols.id, { ascending: true })
+        .range(offset, offset + pageSize - 1);
+      if (error) break;
+      const batch = ((data ?? []) as unknown) as Array<Record<string, unknown>>;
+      for (const r of batch) {
+        contractorsRaw.push(r[cols.contractor]);
+        areasRaw.push(r[cols.area]);
+        slotsRaw.push(r[cols.slotTime]);
+        installersRaw.push(r[cols.installer]);
+        statusesRaw.push(r[cols.status]);
+      }
+      if (batch.length < pageSize) break;
+      offset += pageSize;
+    }
+  };
+
+  await Promise.all([fetchContractorsAll(), fetchWorkOrderOptionsAll()]);
 
   return {
-    contractors: uniqueSorted([
-      ...contractorMasterRows.map((r) => r.name),
-      ...woRows.map((r) => r[cols.contractor]),
-    ]),
-    areas: uniqueSorted(woRows.map((r) => r[cols.area])),
-    slots: uniqueSorted(woRows.map((r) => r[cols.slotTime])),
-    installers: uniqueSorted(woRows.map((r) => r[cols.installer])),
-    statuses: uniqueSorted(woRows.map((r) => r[cols.status])),
+    contractors: uniqueSorted(contractorsRaw),
+    areas: uniqueSorted(areasRaw),
+    slots: uniqueSorted(slotsRaw),
+    installers: uniqueSorted(installersRaw),
+    statuses: uniqueSorted(statusesRaw),
   };
 }
 
@@ -366,17 +589,29 @@ export async function fetchDashboardMetrics(): Promise<{
   const table = SCHEMA_MAPPING.workOrdersTable;
   const todayIso = getTodayIsoWIB();
 
+  let overdueQuery = supabase
+    .from(table)
+    .select('*', { count: 'exact', head: true })
+    .lt(cols.scheduledAt, `${todayIso}T00:00:00+07:00`);
+  for (const excluded of NON_OVERDUE_STATUSES) {
+    overdueQuery = overdueQuery.neq(cols.status, excluded);
+  }
+
   const [totalRes, menungguRes, prosesRes, overdueRes, selesaiRes] = await Promise.all([
     supabase.from(table).select('*', { count: 'exact', head: true }),
-    supabase.from(table).select('*', { count: 'exact', head: true }).eq(cols.status, 'Menunggu'),
-    supabase.from(table).select('*', { count: 'exact', head: true }).eq(cols.status, 'Proses'),
     supabase
       .from(table)
       .select('*', { count: 'exact', head: true })
-      .lt(cols.scheduledAt, `${todayIso}T00:00:00+07:00`)
-      .not(cols.status, 'ilike', 'approved')
-      .not(cols.status, 'ilike', 'cancelled'),
-    supabase.from(table).select('*', { count: 'exact', head: true }).eq(cols.status, 'Selesai'),
+      .in(cols.status, METRIC_WAITING_STATUSES),
+    supabase
+      .from(table)
+      .select('*', { count: 'exact', head: true })
+      .in(cols.status, METRIC_IN_PROGRESS_STATUSES),
+    overdueQuery,
+    supabase
+      .from(table)
+      .select('*', { count: 'exact', head: true })
+      .in(cols.status, METRIC_COMPLETED_STATUSES),
   ]);
 
   const firstError =
@@ -512,9 +747,19 @@ export async function fetchWorkOrdersByNumbers(
 export async function rescheduleWorkOrder(params: {
   woId: string;
   newDate: string;
-  slotTime?: string;
-  reason?: string;
 }): Promise<{ ok: boolean; error: string | null }> {
+  const cleanDate = extractIsoDateWIB(params.newDate) || params.newDate.trim();
+  if (!cleanDate) {
+    return { ok: false, error: 'Tanggal baru wajib diisi.' };
+  }
+  const todayIso = getTodayIsoWIB();
+  if (isDateBeforeTodayWIB(cleanDate, todayIso)) {
+    return {
+      ok: false,
+      error: `Tanggal baru (${formatDateWIB(cleanDate)}) tidak boleh sebelum hari ini (${formatDateWIB(todayIso)} WIB).`,
+    };
+  }
+
   if (!isSupabaseConfigured) {
     return { ok: false, error: 'Supabase belum dikonfigurasi.' };
   }
@@ -525,10 +770,8 @@ export async function rescheduleWorkOrder(params: {
   }
 
   const { error } = await supabase.rpc(SCHEMA_MAPPING.rpcs.rescheduleWo, {
-    p_wo_id: params.woId,
-    p_new_date: params.newDate.trim(),
-    p_slot_time: params.slotTime?.trim() || null,
-    p_reason: params.reason?.trim() || null,
+    p_wo: params.woId,
+    p_date: cleanDate,
   });
 
   if (error) {

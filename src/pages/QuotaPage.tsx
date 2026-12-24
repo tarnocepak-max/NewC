@@ -73,7 +73,13 @@ export function QuotaPage() {
     }
     setQuotaDrafts(drafts);
 
-    const firstError = settingsRes.error || installersRes.error || wosRes.error || null;
+    const firstError =
+      settingsRes.error ||
+      installersRes.error ||
+      wosRes.error ||
+      (wosRes.truncated
+        ? 'Sebagian WO tidak termuat karena melebihi batas 2.000 baris pada tanggal ini.'
+        : null);
     if (firstError) {
       setFeedback({ kind: 'err', text: firstError });
     }

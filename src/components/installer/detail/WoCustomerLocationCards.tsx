@@ -12,6 +12,7 @@ import {
 import { buildGoogleMapsUrl } from '../../../lib/geo';
 import { buildWhatsAppUrl } from '../../../lib/whatsapp';
 import type { WorkOrderRow } from '../../../types/app';
+import { Card } from '../../ui';
 import { copyTextSafe } from './woDetailUtils';
 
 interface WoCustomerLocationCardsProps {
@@ -72,24 +73,27 @@ export function WoCustomerLocationCards({
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-stretch">
       {/* Kartu Data Pelanggan */}
-      <section
+      <Card
+        as="section"
         aria-label="Data Pelanggan"
-        className="rounded-2xl bg-white border border-[#E8DDFF] p-4 flex flex-col justify-between gap-4"
+        padding="md"
+        radius="md"
+        className="flex flex-col justify-between gap-4"
       >
         <div className="space-y-2.5">
-          <div className="flex items-center gap-2 pb-2 border-b border-[#E8DDFF]">
-            <span className="w-7 h-7 rounded-lg bg-[#EEDBFF] text-[#35105E] flex items-center justify-center shrink-0">
+          <div className="flex items-center gap-2 pb-2 border-b border-border">
+            <span className="w-8 h-8 rounded-[10px] bg-secondary border border-border text-primary flex items-center justify-center shrink-0">
               <User className="w-4 h-4" strokeWidth={1.75} />
             </span>
-            <h2 className="text-[14px] font-bold text-[#1F1638]">Data Pelanggan</h2>
+            <h2 className="font-display text-[14px] font-semibold text-ink">Data Pelanggan</h2>
           </div>
 
           <div className="space-y-1">
-            <p className="text-[15px] font-bold text-[#1F1638] break-words">
+            <p className="text-[15px] font-bold text-ink break-words">
               {order.customerName || 'Nama pelanggan belum tersedia'}
             </p>
             {order.customerId && (
-              <p className="text-[12px] font-mono text-[#655C70] tabular-nums">
+              <p className="text-[12px] font-code text-ink-secondary tabular-nums">
                 ID: {order.customerId}
               </p>
             )}
@@ -97,22 +101,22 @@ export function WoCustomerLocationCards({
 
           {allPhones.length > 0 && (
             <div className="space-y-0.5 pt-1">
-              <p className="text-[11px] font-medium text-[#655C70]">Nomor Telepon</p>
-              <p className="text-[13px] font-mono font-semibold text-[#1F1638] tabular-nums break-words">
+              <p className="text-[11px] font-medium text-ink-secondary">Nomor Telepon</p>
+              <p className="text-[13px] font-code font-semibold text-ink tabular-nums break-words">
                 {allPhones.join(' · ')}
               </p>
             </div>
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#E8DDFF]">
+        <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border">
           <a
             href={primaryPhone ? `tel:${primaryPhone}` : undefined}
             aria-disabled={!primaryPhone}
-            className={`min-h-[44px] px-3 rounded-xl border text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+            className={`min-h-[44px] px-3 rounded-[10px] border text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-colors ${
               primaryPhone
-                ? 'bg-[#FAF5FF] hover:bg-[#EEDBFF] border-[#E8DDFF] text-[#35105E]'
-                : 'bg-[#FAF5FF] border-[#E8DDFF] text-[#655C70] opacity-50 pointer-events-none'
+                ? 'tactile-control text-ink'
+                : 'bg-secondary/50 border-border text-ink-muted opacity-50 pointer-events-none'
             }`}
           >
             <Phone className="w-4 h-4" strokeWidth={1.75} />
@@ -124,40 +128,43 @@ export function WoCustomerLocationCards({
             target={primaryPhone ? '_blank' : undefined}
             rel={primaryPhone ? 'noreferrer' : undefined}
             aria-disabled={!primaryPhone}
-            className={`min-h-[44px] px-3 rounded-xl border text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+            className={`min-h-[44px] px-3 rounded-[10px] border text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-colors ${
               primaryPhone
-                ? 'bg-[#EEFBF3] hover:bg-[#DCFCE7] border-[#B8E7C9] text-[#15803D]'
-                : 'bg-[#FAF5FF] border-[#E8DDFF] text-[#655C70] opacity-50 pointer-events-none'
+                ? 'bg-status-done-bg hover:opacity-90 border-status-done-border text-status-done'
+                : 'bg-secondary/50 border-border text-ink-muted opacity-50 pointer-events-none'
             }`}
           >
             <MessageCircle className="w-4 h-4" strokeWidth={1.75} />
             <span>WhatsApp</span>
           </a>
         </div>
-      </section>
+      </Card>
 
       {/* Kartu Lokasi */}
-      <section
+      <Card
+        as="section"
         aria-label="Lokasi Pemasangan"
-        className="rounded-2xl bg-white border border-[#E8DDFF] p-4 flex flex-col justify-between gap-4"
+        padding="md"
+        radius="md"
+        className="flex flex-col justify-between gap-4"
       >
         <div className="space-y-2.5">
-          <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E8DDFF]">
+          <div className="flex items-center justify-between gap-2 pb-2 border-b border-border">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="w-7 h-7 rounded-lg bg-[#EEDBFF] text-[#35105E] flex items-center justify-center shrink-0">
+              <span className="w-8 h-8 rounded-[10px] bg-secondary border border-border text-primary flex items-center justify-center shrink-0">
                 <MapPin className="w-4 h-4" strokeWidth={1.75} />
               </span>
-              <h2 className="text-[14px] font-bold text-[#1F1638] truncate">Lokasi</h2>
+              <h2 className="font-display text-[14px] font-semibold text-ink truncate">Lokasi</h2>
             </div>
 
             {fullAddress && (
               <button
                 type="button"
                 onClick={() => void handleCopyAddress()}
-                className={`min-h-[34px] px-2.5 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 cursor-pointer transition-colors ${
+                className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded-[10px] border text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 cursor-pointer transition-colors ${
                   addressCopied
-                    ? 'bg-[#EEFBF3] border-[#B8E7C9] text-[#15803D]'
-                    : 'bg-[#FAF5FF] hover:bg-[#EEDBFF] border-[#E8DDFF] text-[#35105E]'
+                    ? 'bg-status-done-bg border-status-done-border text-status-done'
+                    : 'tactile-control text-ink'
                 }`}
               >
                 {addressCopied ? (
@@ -167,7 +174,7 @@ export function WoCustomerLocationCards({
                   </>
                 ) : (
                   <>
-                    <Copy className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    <Copy className="w-3.5 h-3.5 text-primary" strokeWidth={1.75} />
                     <span>Salin</span>
                   </>
                 )}
@@ -176,40 +183,40 @@ export function WoCustomerLocationCards({
           </div>
 
           <div className="space-y-1">
-            <p className="text-[13px] font-medium text-[#1F1638] leading-relaxed break-words">
+            <p className="text-[13px] font-medium text-ink leading-relaxed break-words">
               {fullAddress || 'Alamat belum tersedia'}
             </p>
             {copyFailed && (
-              <p className="text-[11px] text-[#BA1A1A]">
+              <p className="text-[11px] text-status-cancel">
                 Gagal menyalin otomatis. Silakan salin alamat secara manual.
               </p>
             )}
           </div>
 
           {hasNetwork && (
-            <div className="rounded-xl bg-[#FAF5FF] border border-[#E8DDFF] px-3 py-2 flex items-center gap-2 text-[12px]">
-              <Network className="w-3.5 h-3.5 text-[#7135B5] shrink-0" strokeWidth={1.75} />
-              <span className="text-[#655C70] shrink-0">Jaringan:</span>
-              <span className="font-mono font-bold text-[#35105E] tabular-nums truncate">
+            <div className="rounded-[10px] bg-secondary border border-border px-3 py-2 flex items-center gap-2 text-[12px]">
+              <Network className="w-3.5 h-3.5 text-primary shrink-0" strokeWidth={1.75} />
+              <span className="text-ink-secondary shrink-0">Jaringan:</span>
+              <span className="font-code font-bold text-primary tabular-nums truncate">
                 {networkText}
               </span>
             </div>
           )}
         </div>
 
-        <div className="pt-2 border-t border-[#E8DDFF]">
+        <div className="pt-2 border-t border-border">
           <a
             href={mapsUrl}
             target="_blank"
             rel="noreferrer"
-            className="min-h-[44px] w-full px-3 rounded-xl border border-[#E8DDFF] bg-[#FAF5FF] hover:bg-[#EEDBFF] text-[#7135B5] text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-colors"
+            className="tactile-control min-h-[44px] w-full px-3 rounded-[10px] text-primary text-[13px] font-semibold flex items-center justify-center gap-1.5"
           >
             <MapPin className="w-4 h-4" strokeWidth={1.75} />
             <span>Buka Google Maps</span>
             <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.75} />
           </a>
         </div>
-      </section>
+      </Card>
     </div>
   );
 }

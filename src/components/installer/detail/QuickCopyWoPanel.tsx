@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ClipboardList, Copy, Hash, IdCard, MapPin, User } from 'lucide-react';
 import type { WorkOrderRow } from '../../../types/app';
+import { Card } from '../../ui';
 import { buildQuickCopyPayload, copyTextSafe } from './woDetailUtils';
 
 interface QuickCopyWoPanelProps {
@@ -93,16 +94,19 @@ export function QuickCopyWoPanel({ order, fullAddress }: QuickCopyWoPanelProps) 
   const isAllCopied = copiedKey === 'all';
 
   return (
-    <section
+    <Card
+      as="section"
       aria-label="Salin Cepat Informasi WO"
-      className="rounded-2xl bg-white border border-[#E8DDFF] p-3.5 sm:p-4 space-y-3"
+      padding="md"
+      radius="md"
+      className="space-y-3"
     >
-      <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#E8DDFF]">
+      <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-border">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="w-7 h-7 rounded-lg bg-[#EEDBFF] text-[#35105E] flex items-center justify-center shrink-0">
-            <ClipboardList className="w-3.5 h-3.5" strokeWidth={1.75} />
+          <span className="w-8 h-8 rounded-[10px] bg-secondary border border-border text-primary flex items-center justify-center shrink-0">
+            <ClipboardList className="w-4 h-4" strokeWidth={1.75} />
           </span>
-          <h2 className="text-[13px] font-bold text-[#1F1638] truncate">
+          <h2 className="font-display text-[13.5px] font-semibold text-ink truncate">
             Salin Cepat
           </h2>
         </div>
@@ -110,10 +114,10 @@ export function QuickCopyWoPanel({ order, fullAddress }: QuickCopyWoPanelProps) 
         <button
           type="button"
           onClick={() => void handleCopy('all', 'semua data WO', copyAllPayload)}
-          className={`min-h-[38px] px-3 rounded-xl border text-[12px] font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors ${
+          className={`min-h-[44px] sm:min-h-[36px] px-3 rounded-[10px] border text-[12px] font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors ${
             isAllCopied
-              ? 'bg-[#EEFBF3] border-[#B8E7C9] text-[#15803D]'
-              : 'bg-[#FAF5FF] hover:bg-[#EEDBFF] border-[#E8DDFF] text-[#35105E]'
+              ? 'bg-status-done-bg border-status-done-border text-status-done'
+              : 'tactile-control text-ink'
           }`}
         >
           {isAllCopied ? (
@@ -123,7 +127,7 @@ export function QuickCopyWoPanel({ order, fullAddress }: QuickCopyWoPanelProps) 
             </>
           ) : (
             <>
-              <Copy className="w-3.5 h-3.5 text-[#7135B5]" strokeWidth={1.75} />
+              <Copy className="w-3.5 h-3.5 text-primary" strokeWidth={1.75} />
               <span>Salin Semua</span>
             </>
           )}
@@ -131,7 +135,7 @@ export function QuickCopyWoPanel({ order, fullAddress }: QuickCopyWoPanelProps) 
       </div>
 
       {copyError && (
-        <p className="text-[12px] text-[#BA1A1A] bg-[#FEF2F2] border border-[#F5C2C2] rounded-xl px-3 py-2">
+        <p className="text-[12px] text-status-cancel bg-status-cancel-bg border border-status-cancel-border rounded-[10px] px-3 py-2">
           {copyError}
         </p>
       )}
@@ -146,27 +150,27 @@ export function QuickCopyWoPanel({ order, fullAddress }: QuickCopyWoPanelProps) 
           return (
             <div
               key={item.key}
-              className={`flex items-start justify-between gap-2 rounded-xl border px-3 py-2.5 min-w-0 ${
+              className={`flex items-start justify-between gap-2 rounded-[14px] border px-3 py-2.5 min-w-0 ${
                 item.isAddress ? 'md:col-span-3' : ''
               } ${
                 item.isPrimary
-                  ? 'bg-[#FAF5FF] border-[#E8DDFF]'
-                  : 'bg-white border-[#E8DDFF]'
+                  ? 'bg-secondary/60 border-border'
+                  : 'bg-surface border-border'
               }`}
             >
               <div className="flex items-start gap-2 min-w-0 flex-1">
-                <Icon className="w-3.5 h-3.5 text-[#7135B5] shrink-0 mt-0.5" strokeWidth={1.75} />
+                <Icon className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" strokeWidth={1.75} />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-medium text-[#655C70] leading-none mb-1">
+                  <p className="text-[11px] font-medium text-ink-secondary leading-none mb-1">
                     {item.label}
                   </p>
                   <p
                     className={
                       item.isPrimary
-                        ? 'font-mono font-bold text-[14px] text-[#35105E] tabular-nums break-all leading-snug'
+                        ? 'font-code font-bold text-[14px] text-primary tabular-nums break-all leading-snug'
                         : item.isMono
-                          ? 'font-mono font-semibold text-[12.5px] text-[#1F1638] tabular-nums break-all leading-snug'
-                          : 'text-[12.5px] font-medium text-[#1F1638] break-words leading-snug'
+                          ? 'font-code font-semibold text-[12.5px] text-ink tabular-nums break-all leading-snug'
+                          : 'text-[12.5px] font-medium text-ink break-words leading-snug'
                     }
                   >
                     {item.value || 'Tidak tersedia'}
@@ -179,12 +183,12 @@ export function QuickCopyWoPanel({ order, fullAddress }: QuickCopyWoPanelProps) 
                 disabled={isEmpty}
                 onClick={() => void handleCopy(item.key, item.label, item.value)}
                 aria-label={`Salin ${item.label}`}
-                className={`min-h-[36px] min-w-[36px] px-2 rounded-lg border text-[11px] font-semibold inline-flex items-center justify-center gap-1 shrink-0 transition-colors ${
+                className={`min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] px-2 rounded-[10px] border text-[11px] font-semibold inline-flex items-center justify-center gap-1 shrink-0 transition-colors ${
                   isEmpty
-                    ? 'opacity-40 cursor-not-allowed border-[#E8DDFF] text-[#655C70]'
+                    ? 'opacity-40 cursor-not-allowed border-border text-ink-muted'
                     : isCopied
-                      ? 'cursor-pointer bg-[#EEFBF3] border-[#B8E7C9] text-[#15803D]'
-                      : 'cursor-pointer bg-[#FAF5FF] hover:bg-[#EEDBFF] border-[#E8DDFF] text-[#35105E]'
+                      ? 'cursor-pointer bg-status-done-bg border-status-done-border text-status-done'
+                      : 'cursor-pointer tactile-control text-ink'
                 }`}
               >
                 {isCopied ? (
@@ -194,7 +198,7 @@ export function QuickCopyWoPanel({ order, fullAddress }: QuickCopyWoPanelProps) 
                   </>
                 ) : (
                   <>
-                    <Copy className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    <Copy className="w-3.5 h-3.5 text-primary" strokeWidth={1.75} />
                     <span className="hidden sm:inline">Salin</span>
                   </>
                 )}
@@ -203,6 +207,6 @@ export function QuickCopyWoPanel({ order, fullAddress }: QuickCopyWoPanelProps) 
           );
         })}
       </div>
-    </section>
+    </Card>
   );
 }

@@ -15,28 +15,34 @@ import type {
 export async function fetchManagedWorkOrders(params: {
   mode: 'active' | 'deleted';
   search?: string;
-  limit?: number;
+  page?: number;
+  pageSize?: number;
 }): Promise<{
   rows: ManagedWorkOrderRow[];
+  total: number;
   deletedColumnSupported: boolean;
   error: string | null;
 }> {
   if (!isSupabaseConfigured) {
-    return { rows: [], deletedColumnSupported: false, error: 'Supabase belum dikonfigurasi.' };
+    return { rows: [], total: 0, deletedColumnSupported: false, error: 'Supabase belum dikonfigurasi.' };
   }
   const supabase = getSupabaseClient();
   if (!supabase) {
-    return { rows: [], deletedColumnSupported: false, error: 'Klien Supabase belum siap.' };
+    return { rows: [], total: 0, deletedColumnSupported: false, error: 'Klien Supabase belum siap.' };
   }
 
-  const maxRows = params.limit ?? 200;
+  const pageSize = Math.max(1, params.pageSize ?? 25);
+  const page = Math.max(1, params.page ?? 1);
+  const from = (page - 1) * pageSize;
+  const to = from + pageSize - 1;
   const cols = SCHEMA_MAPPING.woColumns;
 
   let query = supabase
     .from(SCHEMA_MAPPING.workOrdersTable)
-    .select('*')
+    .select('*', { count: 'exact' })
     .order(cols.updatedAt, { ascending: false, nullsFirst: false })
-    .limit(maxRows);
+    .order(cols.id, { ascending: true })
+    .range(from, to);
 
   if (params.mode === 'deleted') {
     query = query.not('deleted_at', 'is', null);
@@ -51,13 +57,14 @@ export async function fetchManagedWorkOrders(params: {
     );
   }
 
-  const { data, error } = await query;
+  const { data, count, error } = await query;
 
   if (error) {
     if (/deleted_at/i.test(error.message)) {
       if (params.mode === 'deleted') {
         return {
           rows: [],
+          total: 0,
           deletedColumnSupported: false,
           error: 'Kolom deleted_at belum ditemukan pada tabel work_orders.',
         };
@@ -65,9 +72,10 @@ export async function fetchManagedWorkOrders(params: {
       // Fallback baca WO tanpa filter deleted_at
       let fbQuery = supabase
         .from(SCHEMA_MAPPING.workOrdersTable)
-        .select('*')
+        .select('*', { count: 'exact' })
         .order(cols.updatedAt, { ascending: false, nullsFirst: false })
-        .limit(maxRows);
+        .order(cols.id, { ascending: true })
+        .range(from, to);
       if (term) {
         fbQuery = fbQuery.or(
           `${cols.ticketCode}.ilike.%${term}%,${cols.customerName}.ilike.%${term}%`,
@@ -75,18 +83,20 @@ export async function fetchManagedWorkOrders(params: {
       }
       const fbRes = await fbQuery;
       if (fbRes.error) {
-        return { rows: [], deletedColumnSupported: false, error: fbRes.error.message };
+        return { rows: [], total: 0, deletedColumnSupported: false, error: fbRes.error.message };
       }
+      const fbRows = ((fbRes.data ?? []) as Record<string, unknown>[]).map((raw) => ({
+        ...mapWorkOrderRow(raw),
+        deletedAt: null,
+      }));
       return {
-        rows: ((fbRes.data ?? []) as Record<string, unknown>[]).map((raw) => ({
-          ...mapWorkOrderRow(raw),
-          deletedAt: null,
-        })),
+        rows: fbRows,
+        total: fbRes.count ?? fbRows.length,
         deletedColumnSupported: false,
         error: null,
       };
     }
-    return { rows: [], deletedColumnSupported: true, error: error.message };
+    return { rows: [], total: 0, deletedColumnSupported: true, error: error.message };
   }
 
   const rows: ManagedWorkOrderRow[] = ((data ?? []) as Record<string, unknown>[]).map((raw) => ({
@@ -94,14 +104,14 @@ export async function fetchManagedWorkOrders(params: {
     deletedAt: typeof raw.deleted_at === 'string' && raw.deleted_at.trim() ? raw.deleted_at : null,
   }));
 
-  return { rows, deletedColumnSupported: true, error: null };
+  return { rows, total: count ?? rows.length, deletedColumnSupported: true, error: null };
 }
 
 export async function setWoDeletedRpc(
   woId: string,
   deleted: boolean,
-  woNumber: string,
-  actorUserId?: string | null,
+  _woNumber?: string,
+  _actorUserId?: string | null,
 ): Promise<{ ok: boolean; error: string | null }> {
   if (!isSupabaseConfigured) {
     return { ok: false, error: 'Supabase belum dikonfigurasi.' };
@@ -109,32 +119,14 @@ export async function setWoDeletedRpc(
   const supabase = getSupabaseClient();
   if (!supabase) return { ok: false, error: 'Klien Supabase belum siap.' };
 
-  const primary = await supabase.rpc('set_wo_deleted', {
-    p_wo: woId,
+  const { error } = await supabase.rpc('set_wo_deleted', {
+    p_ids: [woId],
     p_deleted: deleted,
   });
 
-  if (primary.error) {
-    const isSigMismatch =
-      primary.error.code === 'PGRST202' || /could not find the function/i.test(primary.error.message);
-    if (isSigMismatch) {
-      const attempt2 = await supabase.rpc('set_wo_deleted', {
-        p_wo_id: woId,
-        p_deleted: deleted,
-      });
-      if (attempt2.error) {
-        return { ok: false, error: `RPC set_wo_deleted gagal: ${primary.error.message}` };
-      }
-    } else {
-      return { ok: false, error: primary.error.message };
-    }
+  if (error) {
+    return { ok: false, error: error.message };
   }
-
-  await recordClientAuditLog(actorUserId, deleted ? 'wo_soft_delete' : 'wo_restore', {
-    wo_id: woId,
-    wo_number: woNumber,
-    deleted,
-  });
 
   return { ok: true, error: null };
 }
@@ -198,6 +190,48 @@ function normalizePhoneDigits(raw: string): string {
   return digits;
 }
 
+async function fetchAllWorkOrdersForQualityScan(): Promise<{
+  rows: Array<Record<string, unknown>>;
+  error: string | null;
+}> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return { rows: [], error: 'Klien Supabase belum siap.' };
+
+  const pageSize = 1000;
+  let includeDeletedCol = true;
+  let offset = 0;
+  const collected: Array<Record<string, unknown>> = [];
+
+  while (true) {
+    const selectCols = includeDeletedCol
+      ? 'id, wo_number, customer_id, customer_name, phone1, phone2, phone3, contractor, deleted_at'
+      : 'id, wo_number, customer_id, customer_name, phone1, phone2, phone3, contractor';
+
+    const { data, error } = await supabase
+      .from(SCHEMA_MAPPING.workOrdersTable)
+      .select(selectCols)
+      .order(SCHEMA_MAPPING.woColumns.id, { ascending: true })
+      .range(offset, offset + pageSize - 1);
+
+    if (error) {
+      if (includeDeletedCol && /deleted_at/i.test(error.message)) {
+        includeDeletedCol = false;
+        offset = 0;
+        collected.length = 0;
+        continue;
+      }
+      return { rows: [], error: `Gagal memindai work_orders (baris ${offset + 1}+): ${error.message}` };
+    }
+
+    const batch = (data ?? []) as unknown as Array<Record<string, unknown>>;
+    collected.push(...batch);
+    if (batch.length < pageSize) break;
+    offset += pageSize;
+  }
+
+  return { rows: collected, error: null };
+}
+
 export async function runDataQualityScan(): Promise<{
   report: DataQualityReport | null;
   error: string | null;
@@ -209,10 +243,7 @@ export async function runDataQualityScan(): Promise<{
   if (!supabase) return { report: null, error: 'Klien Supabase belum siap.' };
 
   const [woRes, contractorsRes, scopesRes, profilesRes] = await Promise.all([
-    supabase
-      .from(SCHEMA_MAPPING.workOrdersTable)
-      .select('id, wo_number, customer_id, customer_name, phone1, phone2, phone3, contractor, deleted_at')
-      .limit(5000),
+    fetchAllWorkOrdersForQualityScan(),
     supabase.from(SCHEMA_MAPPING.contractorsTable).select('id, name'),
     supabase.from(SCHEMA_MAPPING.leaderScopesTable).select('leader_id, contractor_id, area'),
     supabase
@@ -220,20 +251,21 @@ export async function runDataQualityScan(): Promise<{
       .select(`id, ${SCHEMA_MAPPING.profileRoleColumn}, ${SCHEMA_MAPPING.profileActiveColumn}, ${SCHEMA_MAPPING.profileContractorIdColumn}`),
   ]);
 
-  let woRows = (woRes.data ?? []) as Array<Record<string, unknown>>;
-  if (woRes.error && /deleted_at/i.test(woRes.error.message)) {
-    const fb = await supabase
-      .from(SCHEMA_MAPPING.workOrdersTable)
-      .select('id, wo_number, customer_id, customer_name, phone1, phone2, phone3, contractor')
-      .limit(5000);
-    if (fb.error) return { report: null, error: fb.error.message };
-    woRows = (fb.data ?? []) as Array<Record<string, unknown>>;
-  } else if (woRes.error) {
-    return { report: null, error: woRes.error.message };
+  if (woRes.error) {
+    return { report: null, error: woRes.error };
+  }
+  if (contractorsRes.error) {
+    return { report: null, error: `Gagal memuat kontraktor: ${contractorsRes.error.message}` };
+  }
+  if (scopesRes.error) {
+    return { report: null, error: `Gagal memuat cakupan leader: ${scopesRes.error.message}` };
+  }
+  if (profilesRes.error) {
+    return { report: null, error: `Gagal memuat profil staff: ${profilesRes.error.message}` };
   }
 
   // Abaikan WO yang sudah soft-delete bila kolom deleted_at ada
-  const activeWoRows = woRows.filter((r) => !r.deleted_at);
+  const activeWoRows = woRes.rows.filter((r) => !r.deleted_at);
 
   const byCustomerId = new Map<
     string,
@@ -498,16 +530,15 @@ export interface BackupSnapshotResult {
 
 async function fetchEntireTablePaginated(
   table: string,
-  maxRows = 10000,
-): Promise<{ rows: Array<Record<string, unknown>>; error: string | null }> {
+): Promise<{ rows: Array<Record<string, unknown>>; missing: boolean; error: string | null }> {
   const supabase = getSupabaseClient();
-  if (!supabase) return { rows: [], error: 'Klien Supabase belum siap.' };
+  if (!supabase) return { rows: [], missing: false, error: 'Klien Supabase belum siap.' };
 
   const pageSize = 1000;
   const collected: Array<Record<string, unknown>> = [];
   let offset = 0;
 
-  while (offset < maxRows) {
+  while (true) {
     const { data, error } = await supabase
       .from(table)
       .select('*')
@@ -515,9 +546,9 @@ async function fetchEntireTablePaginated(
 
     if (error) {
       if (isMissingTableErr(error)) {
-        return { rows: [], error: 'Tabel belum tersedia.' };
+        return { rows: [], missing: true, error: 'Tabel belum tersedia.' };
       }
-      return { rows: collected, error: error.message };
+      return { rows: [], missing: false, error: error.message };
     }
 
     const batch = (data ?? []) as Array<Record<string, unknown>>;
@@ -526,7 +557,7 @@ async function fetchEntireTablePaginated(
     offset += pageSize;
   }
 
-  return { rows: collected, error: null };
+  return { rows: collected, missing: false, error: null };
 }
 
 export async function buildDatabaseBackupSnapshot(params: {
@@ -546,15 +577,17 @@ export async function buildDatabaseBackupSnapshot(params: {
     const target = selectedTargets[i];
     params.onProgress?.(target.label, i + 1, selectedTargets.length);
     const res = await fetchEntireTablePaginated(target.table);
-    if (res.error && res.rows.length === 0) {
-      skipped.push({ table: target.table, reason: res.error });
-    } else {
-      tables[target.table] = res.rows;
-      rowCounts[target.table] = res.rows.length;
-      if (res.error) {
-        skipped.push({ table: target.table, reason: `Sebagian data gagal diambil: ${res.error}` });
-      }
+    if (res.missing) {
+      skipped.push({ table: target.table, reason: res.error || 'Tabel belum tersedia.' });
+      continue;
     }
+    if (res.error) {
+      throw new Error(
+        `Backup dibatalkan agar file tidak terpotong: gagal mengambil tabel "${target.label}" (${target.table}) — ${res.error}`,
+      );
+    }
+    tables[target.table] = res.rows;
+    rowCounts[target.table] = res.rows.length;
   }
 
   const snapshot: BackupSnapshotResult = {

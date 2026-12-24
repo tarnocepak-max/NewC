@@ -1,4 +1,5 @@
 import { Camera, CheckCircle2, Clock, Lock, ScanBarcode, XCircle } from 'lucide-react';
+import { Button } from '../../ui';
 
 interface WoActionFooterProps {
   hasCheckin: boolean;
@@ -32,58 +33,56 @@ export function WoActionFooter({
   const mandatoryReady = mandatoryFilled >= mandatoryTotal;
 
   return (
-    <footer className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-[#E8DDFF] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+    <footer className="fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-sm border-t border-border pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_-8px_rgba(22,13,41,0.14)]">
       <div className="max-w-2xl mx-auto px-3 sm:px-4 pt-2.5 space-y-2">
         {!locked && hasQueuedReport && (
-          <p className="text-[12px] font-semibold text-[#35105E] flex items-center gap-1.5">
-            <Clock className="w-4 h-4 shrink-0 text-[#7135B5]" strokeWidth={1.75} />
+          <p className="text-[12px] font-semibold text-primary flex items-center gap-1.5">
+            <Clock className="w-4 h-4 shrink-0" strokeWidth={1.75} />
             <span>Laporan menunggu sinkron</span>
           </p>
         )}
 
         {locked ? (
           <div className="flex items-center justify-between gap-3">
-            <p className="text-[12px] font-semibold text-[#655C70] flex items-center gap-1.5 min-w-0">
-              <Lock className="w-4 h-4 shrink-0 text-[#7135B5]" strokeWidth={1.75} />
+            <p className="text-[12px] font-semibold text-ink-secondary flex items-center gap-1.5 min-w-0">
+              <Lock className="w-4 h-4 shrink-0 text-primary" strokeWidth={1.75} />
               <span className="truncate">WO sudah terkunci (tidak dapat diubah).</span>
             </p>
-            <button
-              type="button"
-              onClick={onBack}
-              className="min-h-[44px] px-4 rounded-xl bg-[#FAF5FF] hover:bg-[#EEDBFF] border border-[#E8DDFF] text-[#35105E] text-[13px] font-bold cursor-pointer shrink-0 transition-colors"
-            >
+            <Button variant="secondary" size="md" onClick={onBack}>
               Kembali
-            </button>
+            </Button>
           </div>
         ) : !hasCheckin ? (
           <div className="flex items-center gap-2">
-            <button
-              type="button"
+            <Button
+              variant="primary"
+              size="lg"
               onClick={onCheckin}
-              className="flex-[1.5] min-h-[46px] px-4 rounded-xl bg-[#7135B5] hover:bg-[#5E2A99] text-white text-[13.5px] font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+              className="flex-[1.5] text-[13.5px]"
+              leftIcon={<Camera className="w-4 h-4" strokeWidth={1.75} />}
             >
-              <Camera className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-              <span>CHECK IN</span>
-            </button>
-            <button
-              type="button"
+              CHECK IN
+            </Button>
+            <Button
+              variant="dangerSoft"
+              size="lg"
               disabled={hasQueuedReport}
               onClick={onUnsuccess}
-              className="flex-1 min-h-[46px] px-3 rounded-xl bg-[#FEF2F2] hover:bg-[#FEE2E2] border border-[#F5C2C2] text-[#BA1A1A] text-[13px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[#FEF2F2] transition-colors"
+              className="flex-1 text-[13px]"
+              leftIcon={<XCircle className="w-4 h-4" strokeWidth={1.75} />}
             >
-              <XCircle className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-              <span>UNSUCCESS</span>
-            </button>
+              UNSUCCESS
+            </Button>
           </div>
         ) : (
           <>
             <div className="flex items-center justify-between gap-2 text-[11.5px] tabular-nums">
-              <span className="font-mono font-bold text-[#1F1638] truncate">
+              <span className="font-code font-bold text-ink truncate">
                 Foto Wajib {mandatoryFilled}/{mandatoryTotal} (Total {totalFilled}/{totalSlots})
               </span>
               <span
                 className={`font-semibold shrink-0 ${
-                  mandatoryReady ? 'text-[#15803D]' : 'text-[#B45309]'
+                  mandatoryReady ? 'text-status-done' : 'text-status-pending'
                 }`}
               >
                 {mandatoryReady ? 'Syarat foto lengkap' : 'Lengkapi foto wajib'}
@@ -91,35 +90,38 @@ export function WoActionFooter({
             </div>
 
             <div className="flex items-center gap-2">
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="icon"
                 onClick={onScanBarcode}
                 aria-label="Scan barcode SN ONT"
                 title="Scan Barcode SN"
-                className="min-w-[46px] min-h-[46px] rounded-xl bg-[#FAF5FF] hover:bg-[#EEDBFF] border border-[#E8DDFF] text-[#35105E] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                className="min-w-[48px] min-h-[48px]"
               >
-                <ScanBarcode className="w-5 h-5" strokeWidth={1.75} />
-              </button>
+                <ScanBarcode className="w-5 h-5 text-primary" strokeWidth={1.75} />
+              </Button>
 
-              <button
-                type="button"
+              <Button
+                variant="success"
+                size="lg"
                 disabled={hasQueuedReport}
                 onClick={onCompleted}
-                className="flex-1 min-h-[46px] px-3 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white text-[13px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[#15803D] transition-colors whitespace-nowrap"
+                className="flex-1 text-[13px] px-3"
+                leftIcon={<CheckCircle2 className="w-4 h-4" strokeWidth={2} />}
               >
-                <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={2} />
-                <span>COMPLETED</span>
-              </button>
+                COMPLETED
+              </Button>
 
-              <button
-                type="button"
+              <Button
+                variant="danger"
+                size="lg"
                 disabled={hasQueuedReport}
                 onClick={onUnsuccess}
-                className="flex-1 min-h-[46px] px-3 rounded-xl bg-[#BA1A1A] hover:bg-[#991B1B] text-white text-[13px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[#BA1A1A] transition-colors whitespace-nowrap"
+                className="flex-1 text-[13px] px-3"
+                leftIcon={<XCircle className="w-4 h-4" strokeWidth={2} />}
               >
-                <XCircle className="w-4 h-4 shrink-0" strokeWidth={2} />
-                <span>UNSUCCESS</span>
-              </button>
+                UNSUCCESS
+              </Button>
             </div>
           </>
         )}

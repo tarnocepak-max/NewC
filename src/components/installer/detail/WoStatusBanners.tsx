@@ -1,5 +1,6 @@
 import { CheckCircle2, Clock, Lock, RotateCcw } from 'lucide-react';
 import type { QueuedReportItem } from '../../../types/app';
+import { Badge } from '../../ui';
 import { SyncStatusBanner } from '../SyncStatusBanner';
 
 interface WoStatusBannersProps {
@@ -22,25 +23,23 @@ export function WoStatusBanners({
   return (
     <div className="space-y-2.5">
       <div className="flex items-center gap-2 flex-wrap">
-        <span
-          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11.5px] font-bold tracking-wide ${
-            hasCheckin
-              ? 'bg-[#EEFBF3] border-[#B8E7C9] text-[#15803D]'
-              : 'bg-[#FFF8EB] border-[#F5D8A8] text-[#B45309]'
-          }`}
+        <Badge
+          tone={hasCheckin ? 'done' : 'pending'}
+          icon={
+            hasCheckin ? (
+              <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={2} />
+            ) : (
+              <Clock className="w-3.5 h-3.5" strokeWidth={2} />
+            )
+          }
         >
-          {hasCheckin ? (
-            <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={2} />
-          ) : (
-            <Clock className="w-3.5 h-3.5" strokeWidth={2} />
-          )}
-          <span>{hasCheckin ? 'CHECK-IN AKTIF' : 'BELUM CHECK-IN'}</span>
-        </span>
+          {hasCheckin ? 'Check-In Aktif' : 'Belum Check-In'}
+        </Badge>
       </div>
 
       {locked && (
-        <div className="rounded-2xl border border-[#E8DDFF] bg-[#FAF5FF] px-3.5 py-2.5 text-[12.5px] text-[#35105E] flex items-center gap-2">
-          <Lock className="w-4 h-4 text-[#7135B5] shrink-0" strokeWidth={1.75} />
+        <div className="rounded-[14px] border border-border bg-secondary px-3.5 py-2.5 text-[12.5px] text-ink flex items-center gap-2">
+          <Lock className="w-4 h-4 text-primary shrink-0" strokeWidth={1.75} />
           <span>
             Work Order berstatus <strong>{statusLabel}</strong> (hanya baca).
           </span>
@@ -48,7 +47,7 @@ export function WoStatusBanners({
       )}
 
       {revision && (
-        <div className="rounded-2xl border border-[#F5C2C2] bg-[#FEF2F2] px-3.5 py-2.5 text-[12.5px] text-[#BA1A1A] flex items-center gap-2">
+        <div className="rounded-[14px] border border-status-cancel-border bg-status-cancel-bg px-3.5 py-2.5 text-[12.5px] text-status-cancel flex items-center gap-2">
           <RotateCcw className="w-4 h-4 shrink-0" strokeWidth={2} />
           <span>
             Work Order ini memerlukan revisi. Perbaiki data atau bukti foto lalu kirim ulang.
@@ -57,7 +56,7 @@ export function WoStatusBanners({
       )}
 
       {queuedReport && (
-        <div className="rounded-2xl border border-[#D4C2F8] bg-[#EEDBFF]/50 px-3.5 py-2.5 text-[12.5px] text-[#35105E]">
+        <div className="rounded-[14px] border border-lilac-soft bg-primary-soft px-3.5 py-2.5 text-[12.5px] text-primary font-medium">
           WO ini memiliki laporan ({queuedReport.pResult}) di antrean sinkronisasi offline.
         </div>
       )}
@@ -66,12 +65,12 @@ export function WoStatusBanners({
 
       {feedback && (
         <div
-          className={`rounded-2xl border px-3.5 py-2.5 text-[12.5px] font-medium ${
+          className={`rounded-[14px] border px-3.5 py-2.5 text-[12.5px] font-medium ${
             feedback.type === 'ok'
-              ? 'bg-[#EEFBF3] border-[#B8E7C9] text-[#15803D]'
+              ? 'bg-status-done-bg border-status-done-border text-status-done'
               : feedback.type === 'error'
-                ? 'bg-[#FEF2F2] border-[#F5C2C2] text-[#BA1A1A]'
-                : 'bg-[#EEDBFF]/50 border-[#D4C2F8] text-[#35105E]'
+                ? 'bg-status-cancel-bg border-status-cancel-border text-status-cancel'
+                : 'bg-primary-soft border-lilac-soft text-primary'
           }`}
         >
           {feedback.text}

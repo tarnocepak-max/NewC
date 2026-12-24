@@ -5,11 +5,13 @@ import {
   Camera,
   CheckCircle2,
   Clock,
+  Gauge,
+  Radio,
   XCircle,
 } from 'lucide-react';
-import { formatDateTimeWIB, formatDateWIB, getTodayIsoWIB } from '../../../lib/date';
-import { formatAccuracy, formatCoords } from '../../../lib/geo';
-import type { DroplistItem, InstallerWoDraft, WorkOrderRow } from '../../../types/app';
+import { formatDateWIB, getTodayIsoWIB } from '../../../lib/date';
+import type { DroplistItem, EvidenceSlot, InstallerWoDraft, WorkOrderRow } from '../../../types/app';
+import { Badge, Button } from '../../ui';
 import { SignedEvidenceImage } from '../SignedEvidenceImage';
 import {
   SearchableReasonDropdown,
@@ -22,33 +24,12 @@ import {
   WoStatusModalQueueNotices,
   WoStatusModalShell,
 } from './WoStatusModalShell';
-import { getUnsuccessResults, type UnsuccessResultType } from './woDetailUtils';
-
-function getEntryTimestampMs(entry: CheckinEntry): number {
-  const raw = entry.source === 'queue' ? entry.item : entry.record;
-  const capturedIso =
-    raw.meta && typeof raw.meta.captured_at_iso === 'string'
-      ? raw.meta.captured_at_iso
-      : raw.createdAt;
-  if (!capturedIso) return 0;
-  const ms = Date.parse(capturedIso);
-  return Number.isFinite(ms) ? ms : 0;
-}
-
-function getLatestCheckinEntry(entries: CheckinEntry[]): CheckinEntry | null {
-  if (entries.length === 0) return null;
-  let latest = entries[0];
-  let latestMs = getEntryTimestampMs(latest);
-  for (let i = 1; i < entries.length; i += 1) {
-    const candidate = entries[i];
-    const candidateMs = getEntryTimestampMs(candidate);
-    if (candidateMs >= latestMs) {
-      latest = candidate;
-      latestMs = candidateMs;
-    }
-  }
-  return latest;
-}
+import {
+  getLatestCheckinEntry,
+  getMissingMandatoryPhotos,
+  getUnsuccessResults,
+  type UnsuccessResultType,
+} from './woDetailUtils';
 
 interface SemanticCategoryStyle {
   title: string;
@@ -70,15 +51,14 @@ const UNSUCCESS_CATEGORY_META: Record<UnsuccessResultType, SemanticCategoryStyle
     description:
       'Pekerjaan tertunda atau terkendala di lapangan (termasuk kendala teknis, akses lokasi, atau material).',
     cardSelected:
-      'bg-[#FFFBEB]/95 border-[#FBBF24] text-[#B45309] shadow-[0_2px_10px_-2px_rgba(217,119,6,0.2)]',
-    cardIdle: 'bg-[#FAF5FF] border-[#E7DDF2] text-[#21152F] hover:border-[#FBBF24]/80',
-    iconSelected: 'bg-[#D97706] text-white shadow-[0_0_8px_rgba(217,119,6,0.45)]',
-    iconIdle: 'bg-[#FFFBEB] text-[#B45309]',
-    radioSelected: 'bg-[#D97706] border-[#D97706] text-white',
-    badge:
-      'bg-[#FFFBEB]/95 text-[#B45309] border-[#FBBF24]/90 shadow-[0_2px_8px_-2px_rgba(217,119,6,0.22)]',
-    focusRing: 'focus:ring-[#D97706]',
-    dot: 'bg-[#D97706] shadow-[0_0_6px_rgba(217,119,6,0.85)]',
+      'bg-status-pending-bg border-status-pending text-status-pending shadow-[0_2px_10px_-2px_rgba(180,83,9,0.2)]',
+    cardIdle: 'bg-surface border-border text-ink hover:border-status-pending-border',
+    iconSelected: 'bg-status-pending text-white',
+    iconIdle: 'bg-status-pending-bg text-status-pending',
+    radioSelected: 'bg-status-pending border-status-pending text-white',
+    badge: 'bg-status-pending-bg text-status-pending border-status-pending-border',
+    focusRing: 'focus:ring-status-pending',
+    dot: 'bg-status-pending',
     dropdownTone: 'amber',
   },
   reschedule: {
@@ -86,15 +66,14 @@ const UNSUCCESS_CATEGORY_META: Record<UnsuccessResultType, SemanticCategoryStyle
     description:
       'Kunjungan perlu dijadwalkan ulang sesuai ketersediaan pelanggan atau kondisi teknis.',
     cardSelected:
-      'bg-[#EFF6FF]/95 border-[#60A5FA] text-[#1D4ED8] shadow-[0_2px_10px_-2px_rgba(37,99,235,0.22)]',
-    cardIdle: 'bg-[#FAF5FF] border-[#E7DDF2] text-[#21152F] hover:border-[#60A5FA]/80',
-    iconSelected: 'bg-[#2563EB] text-white shadow-[0_0_8px_rgba(37,99,235,0.45)]',
-    iconIdle: 'bg-[#EFF6FF] text-[#1D4ED8]',
-    radioSelected: 'bg-[#2563EB] border-[#2563EB] text-white',
-    badge:
-      'bg-[#EFF6FF]/95 text-[#1D4ED8] border-[#60A5FA]/85 shadow-[0_2px_8px_-2px_rgba(37,99,235,0.24)]',
-    focusRing: 'focus:ring-[#2563EB]',
-    dot: 'bg-[#2563EB] shadow-[0_0_6px_rgba(37,99,235,0.85)]',
+      'bg-status-info-bg border-status-info text-status-info shadow-[0_2px_10px_-2px_rgba(37,99,235,0.22)]',
+    cardIdle: 'bg-surface border-border text-ink hover:border-status-info-border',
+    iconSelected: 'bg-status-info text-white',
+    iconIdle: 'bg-status-info-bg text-status-info',
+    radioSelected: 'bg-status-info border-status-info text-white',
+    badge: 'bg-status-info-bg text-status-info border-status-info-border',
+    focusRing: 'focus:ring-status-info',
+    dot: 'bg-status-info',
     dropdownTone: 'blue',
   },
   cancel: {
@@ -102,15 +81,14 @@ const UNSUCCESS_CATEGORY_META: Record<UnsuccessResultType, SemanticCategoryStyle
     description:
       'Pekerjaan dibatalkan di lapangan berdasarkan permintaan pelanggan atau validasi kondisi lokasi.',
     cardSelected:
-      'bg-[#FFF1F2]/95 border-[#FB7185] text-[#BE123C] shadow-[0_2px_10px_-2px_rgba(225,29,72,0.22)]',
-    cardIdle: 'bg-[#FAF5FF] border-[#E7DDF2] text-[#21152F] hover:border-[#FB7185]/80',
-    iconSelected: 'bg-[#E11D48] text-white shadow-[0_0_8px_rgba(225,29,72,0.45)]',
-    iconIdle: 'bg-[#FFF1F2] text-[#BE123C]',
-    radioSelected: 'bg-[#E11D48] border-[#E11D48] text-white',
-    badge:
-      'bg-[#FFF1F2]/95 text-[#BE123C] border-[#FB7185]/85 shadow-[0_2px_8px_-2px_rgba(225,29,72,0.22)]',
-    focusRing: 'focus:ring-[#E11D48]',
-    dot: 'bg-[#E11D48] shadow-[0_0_6px_rgba(225,29,72,0.85)]',
+      'bg-status-cancel-bg border-status-cancel text-status-cancel shadow-[0_2px_10px_-2px_rgba(186,26,26,0.2)]',
+    cardIdle: 'bg-surface border-border text-ink hover:border-status-cancel-border',
+    iconSelected: 'bg-status-cancel text-white',
+    iconIdle: 'bg-status-cancel-bg text-status-cancel',
+    radioSelected: 'bg-status-cancel border-status-cancel text-white',
+    badge: 'bg-status-cancel-bg text-status-cancel border-status-cancel-border',
+    focusRing: 'focus:ring-status-cancel',
+    dot: 'bg-status-cancel',
     dropdownTone: 'red',
   },
 };
@@ -133,7 +111,11 @@ export interface WoUnsuccessModalProps {
   order: WorkOrderRow;
   draft: InstallerWoDraft;
   hasCheckin: boolean;
+  hasFatPole?: boolean;
+  hasFatAttenuation?: boolean;
   checkinEntries?: CheckinEntry[];
+  fatPoleEntries?: CheckinEntry[];
+  fatAttenuationEntries?: CheckinEntry[];
   locked: boolean;
   hasQueuedReport: boolean;
   isOnline: boolean;
@@ -146,6 +128,7 @@ export interface WoUnsuccessModalProps {
   feedback?: { type: 'ok' | 'error' | 'info'; text: string } | null;
   onUpdateDraft: (patch: Partial<InstallerWoDraft>) => void;
   onOpenCheckinCamera?: () => void;
+  onOpenCameraSlot?: (slot: EvidenceSlot, title: string) => void;
   onSubmit: (override?: WoUnsuccessSubmitOverride) => void;
   onClose: () => void;
 }
@@ -155,7 +138,11 @@ export function WoUnsuccessModal({
   order,
   draft,
   hasCheckin,
+  hasFatPole,
+  hasFatAttenuation,
   checkinEntries = [],
+  fatPoleEntries = [],
+  fatAttenuationEntries = [],
   locked,
   hasQueuedReport,
   isOnline,
@@ -168,6 +155,7 @@ export function WoUnsuccessModal({
   feedback = null,
   onUpdateDraft,
   onOpenCheckinCamera,
+  onOpenCameraSlot,
   onSubmit,
   onClose,
 }: WoUnsuccessModalProps) {
@@ -175,6 +163,7 @@ export function WoUnsuccessModal({
   const [selectedReasonId, setSelectedReasonId] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [dismissedFeedbackText, setDismissedFeedbackText] = useState<string | null>(null);
+  const [hasUserEdited, setHasUserEdited] = useState(false);
   const prevOpenRef = useRef(false);
   const prevOrderIdRef = useRef(order.id);
 
@@ -187,6 +176,7 @@ export function WoUnsuccessModal({
       setSelectedReasonId('');
       setFormError(null);
       setDismissedFeedbackText(null);
+      setHasUserEdited(false);
     }
     prevOpenRef.current = open;
     prevOrderIdRef.current = order.id;
@@ -242,8 +232,38 @@ export function WoUnsuccessModal({
   if (!open) return null;
 
   const latestCheckin = getLatestCheckinEntry(checkinEntries);
-  const canTakeCheckinPhoto =
-    Boolean(onOpenCheckinCamera) && !locked && !hasQueuedReport && !submitting;
+  const latestFatPole = getLatestCheckinEntry(fatPoleEntries);
+  const latestFatAttenuation = getLatestCheckinEntry(fatAttenuationEntries);
+
+  const effectiveHasCheckin = Boolean(hasCheckin || checkinEntries.length > 0);
+  const effectiveHasFatPole = Boolean(hasFatPole || fatPoleEntries.length > 0);
+  const effectiveHasFatAttenuation = Boolean(hasFatAttenuation || fatAttenuationEntries.length > 0);
+
+  const missingPhotos = getMissingMandatoryPhotos({
+    hasCheckin: effectiveHasCheckin,
+    hasFatPole: effectiveHasFatPole,
+    hasFatAttenuation: effectiveHasFatAttenuation,
+  });
+  const mandatoryFilled = 3 - missingPhotos.length;
+  const allPhotosReady = missingPhotos.length === 0;
+
+  const openSlotCamera = (slot: EvidenceSlot, title: string) => {
+    if (slot === 'customer_house') {
+      if (onOpenCameraSlot) {
+        onOpenCameraSlot(slot, title);
+      } else {
+        onOpenCheckinCamera?.();
+      }
+      return;
+    }
+    onOpenCameraSlot?.(slot, title);
+  };
+
+  const canCaptureSlot = (slot: EvidenceSlot) => {
+    if (locked || hasQueuedReport || submitting) return false;
+    if (slot === 'customer_house') return Boolean(onOpenCameraSlot || onOpenCheckinCamera);
+    return Boolean(onOpenCameraSlot);
+  };
 
   const handleChooseCategory = (key: UnsuccessResultType) => {
     if (locked || submitting) return;
@@ -265,9 +285,9 @@ export function WoUnsuccessModal({
       setFormError('Pilih kategori Unsuccess terlebih dahulu (Pending, Reschedule, atau Cancel).');
       return;
     }
-    if (!hasCheckin) {
+    if (!allPhotosReady) {
       setFormError(
-        'Foto Rumah Belum Tersedia: Ambil foto rumah pelanggan sebagai bukti kunjungan.',
+        `Foto bukti wajib belum lengkap (${mandatoryFilled}/3). Lengkapi: ${missingPhotos.join(', ')}.`,
       );
       return;
     }
@@ -314,7 +334,47 @@ export function WoUnsuccessModal({
   };
 
   const saveDisabled =
-    locked || submitting || hasQueuedReport || !selectedCategoryKey || !hasCheckin;
+    locked || submitting || hasQueuedReport || !selectedCategoryKey || !allPhotosReady;
+
+  const isDirty = Boolean((selectedCategoryKey || selectedReasonId || hasUserEdited) && !locked && !hasQueuedReport);
+
+  const photoRows: Array<{
+    slot: EvidenceSlot;
+    cameraTitle: string;
+    label: string;
+    done: boolean;
+    entry: CheckinEntry | null;
+    icon: typeof Camera;
+    testId: string;
+  }> = [
+    {
+      slot: 'customer_house',
+      cameraTitle: 'Check-In Foto Rumah',
+      label: 'Foto Rumah',
+      done: effectiveHasCheckin,
+      entry: latestCheckin,
+      icon: Camera,
+      testId: 'unsuccess-photo-row-customer_house',
+    },
+    {
+      slot: 'fat_pole',
+      cameraTitle: 'FAT Pole',
+      label: 'FAT Pole',
+      done: effectiveHasFatPole,
+      entry: latestFatPole,
+      icon: Radio,
+      testId: 'unsuccess-photo-row-fat_pole',
+    },
+    {
+      slot: 'fat_attenuation',
+      cameraTitle: 'Redaman FAT',
+      label: 'Redaman FAT',
+      done: effectiveHasFatAttenuation,
+      entry: latestFatAttenuation,
+      icon: Gauge,
+      testId: 'unsuccess-photo-row-fat_attenuation',
+    },
+  ];
 
   return (
     <WoStatusModalShell
@@ -322,146 +382,130 @@ export function WoUnsuccessModal({
       titleId="modal-unsuccess-title"
       title="STATUS WO UNSUCCESS"
       subtitle={`WO ${order.ticketCode || order.id} • ${order.customerName || '—'}`}
-      icon={<AlertTriangle className="w-4 h-4 text-[#9B2C37]" />}
+      icon={<AlertTriangle className="w-4 h-4 text-status-cancel" />}
       submitting={submitting}
+      isDirty={isDirty}
       blockDismiss={cameraOpen}
       onClose={onClose}
       footer={
-        <WoStatusModalFooter
-          tone="danger"
-          submitting={submitting}
-          hasQueuedReport={hasQueuedReport}
-          saveDisabled={saveDisabled}
-          saveIcon={<AlertTriangle className="w-4 h-4" />}
-          saveDataTestId="unsuccess-modal-save-btn"
-          onCancel={onClose}
-          onSave={handleSave}
-        />
+        <div className="w-full space-y-2">
+          {!allPhotosReady && !hasQueuedReport && (
+            <p
+              data-testid="unsuccess-missing-photos-hint"
+              className="text-[11px] font-semibold text-status-cancel text-center leading-snug"
+            >
+              Foto kurang ({mandatoryFilled}/3): {missingPhotos.join(', ')}
+            </p>
+          )}
+          <WoStatusModalFooter
+            tone="danger"
+            submitting={submitting}
+            hasQueuedReport={hasQueuedReport}
+            saveDisabled={saveDisabled}
+            saveIcon={<AlertTriangle className="w-4 h-4" />}
+            saveDataTestId="unsuccess-modal-save-btn"
+            onCancel={onClose}
+            onSave={handleSave}
+          />
+        </div>
       }
     >
-            {/* Photo Requirement Counter (Only Foto Rumah 0/1 or 1/1) */}
-            <div className="flex items-center justify-between gap-2 flex-wrap px-3 py-2 rounded-xl bg-[#FAF5FF] border border-[#E7DDF2] text-[11px] font-mono">
-              <span className="font-bold text-[#655B72]">Syarat Foto Unsuccess</span>
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span
-                  data-testid="unsuccess-house-photo-counter"
-                  className={`px-2 py-0.5 rounded-full font-bold border ${
-                    hasCheckin
-                      ? 'bg-[#E4F5EC] text-[#218A63] border-[#B7E4CC]'
-                      : 'bg-[#FCE9EB] text-[#9B2C37] border-[#F2BCC2]'
-                  }`}
+            {/* Syarat 3 Foto Wajib Unsuccess (x/3) */}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-[14px] bg-surface border border-border text-[11px] font-mono">
+                <span className="font-bold text-ink-secondary">Syarat Foto Unsuccess</span>
+                <Badge
+                  tone={allPhotosReady ? 'done' : 'cancel'}
+                  data-testid="unsuccess-mandatory-photo-counter"
                 >
-                  Foto Rumah {hasCheckin ? '1' : '0'}/1
-                </span>
+                  Wajib {mandatoryFilled}/3
+                </Badge>
+              </div>
+
+              <div className="space-y-2">
+                {photoRows.map((row) => {
+                  const Icon = row.icon;
+                  const isQueued = row.entry?.source === 'queue';
+                  const statusLabel = isQueued
+                    ? 'Menunggu sinkron'
+                    : row.done
+                      ? 'Sudah'
+                      : 'Belum';
+                  const statusToneClass = isQueued
+                    ? 'text-status-pending'
+                    : row.done
+                      ? 'text-status-done'
+                      : 'text-status-cancel';
+                  const rowBorderClass = isQueued
+                    ? 'border-status-pending-border bg-status-pending-bg/45'
+                    : row.done
+                      ? 'border-status-done-border bg-status-done-bg/35'
+                      : 'border-border bg-surface';
+                  const canTake = canCaptureSlot(row.slot);
+
+                  return (
+                    <div
+                      key={row.slot}
+                      data-testid={row.testId}
+                      className={`rounded-[14px] border px-2.5 py-2 flex items-center justify-between gap-2.5 ${rowBorderClass}`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        {row.entry ? (
+                          <div className="w-11 h-11 rounded-[10px] overflow-hidden border border-border shrink-0 bg-secondary">
+                            {row.entry.source === 'queue' ? (
+                              <SignedEvidenceImage
+                                blob={row.entry.item.blob}
+                                alt={`Foto ${row.label} (antrean offline)`}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <SignedEvidenceImage
+                                storagePath={row.entry.record.storagePath}
+                                alt={`Foto ${row.label}`}
+                                className="w-full h-full object-cover"
+                              />
+                            )}
+                          </div>
+                        ) : (
+                          <div className="w-11 h-11 rounded-[10px] border border-dashed border-status-cancel-border bg-status-cancel-bg/50 text-status-cancel flex items-center justify-center shrink-0">
+                            <Icon className="w-4.5 h-4.5" strokeWidth={1.85} />
+                          </div>
+                        )}
+
+                        <div className="min-w-0 space-y-0.5">
+                          <p className="text-[12.5px] font-bold text-ink truncate leading-tight">
+                            {row.label}
+                          </p>
+                          <p className={`text-[11px] font-semibold leading-tight ${statusToneClass}`}>
+                            {statusLabel}
+                          </p>
+                        </div>
+                      </div>
+
+                      {!locked && !hasQueuedReport && (
+                        <Button
+                          type="button"
+                          variant={row.done ? 'secondary' : 'warning'}
+                          size="sm"
+                          disabled={!canTake}
+                          aria-label={`${row.done ? 'Ambil Ulang' : 'Ambil Foto'} ${row.label}`}
+                          data-testid={`unsuccess-photo-btn-${row.slot}`}
+                          onClick={() => openSlotCamera(row.slot, row.cameraTitle)}
+                          leftIcon={<Camera className="w-3.5 h-3.5 shrink-0" />}
+                          className="shrink-0 whitespace-nowrap"
+                        >
+                          {row.done ? 'Ambil Ulang' : 'Ambil Foto'}
+                        </Button>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
 
-            {/* Warning + Ambil Foto Rumah OR Preview + Ambil Ulang */}
-            {!hasCheckin ? (
-              <div
-                data-testid="unsuccess-photo-requirement-warning"
-                className="p-3 rounded-xl bg-[#FFF2D9] border border-[#F2CF95] flex items-center justify-between gap-2.5 text-xs text-[#9D661F]"
-              >
-                <div className="flex items-start gap-2 min-w-0">
-                  <Camera className="w-4 h-4 shrink-0 mt-0.5" />
-                  <div className="min-w-0 space-y-0.5">
-                    <div className="font-bold">Foto Rumah Belum Tersedia</div>
-                    <div className="text-[11px] leading-snug">
-                      Ambil foto rumah pelanggan sebagai bukti kunjungan.
-                    </div>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  disabled={!canTakeCheckinPhoto}
-                  onClick={() => onOpenCheckinCamera?.()}
-                  className="min-h-[36px] px-3 py-1.5 rounded-xl border border-[#B45309]/40 bg-gradient-to-b from-[#F59E0B] to-[#D97706] hover:from-[#D97706] hover:to-[#B45309] text-white shadow-[0_1px_0_rgba(255,255,255,0.28)_inset,0_2px_6px_-1px_rgba(217,119,6,0.35)] text-[11px] font-bold shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
-                >
-                  Ambil Foto Rumah
-                </button>
-              </div>
-            ) : (
-              <div className="rounded-xl border border-[#E7DDF2] bg-[#FAF5FF] overflow-hidden">
-                {latestCheckin ? (
-                  <>
-                    {latestCheckin.source === 'queue' ? (
-                      <SignedEvidenceImage
-                        blob={latestCheckin.item.blob}
-                        alt="Preview foto check-in rumah (antrean offline)"
-                        className="w-full h-40 object-cover"
-                      />
-                    ) : (
-                      <SignedEvidenceImage
-                        storagePath={latestCheckin.record.storagePath}
-                        alt="Preview foto check-in rumah pelanggan"
-                        className="w-full h-40 object-cover"
-                      />
-                    )}
-                    <div className="px-3 py-2.5 flex items-center justify-between gap-2.5">
-                      <div className="min-w-0 text-[11px] leading-snug tabular-nums">
-                        {latestCheckin.source === 'queue' ? (
-                          <p className="font-semibold text-[#B45309]">
-                            Menunggu sinkron ·{' '}
-                            {formatDateTimeWIB(
-                              typeof latestCheckin.item.meta?.captured_at_iso === 'string'
-                                ? latestCheckin.item.meta.captured_at_iso
-                                : latestCheckin.item.createdAt,
-                            )}
-                          </p>
-                        ) : (
-                          <p className="font-semibold text-[#218A63]">
-                            Tersimpan ·{' '}
-                            {latestCheckin.record.createdAt ||
-                            typeof latestCheckin.record.meta?.captured_at_iso === 'string'
-                              ? formatDateTimeWIB(
-                                  typeof latestCheckin.record.meta?.captured_at_iso === 'string'
-                                    ? latestCheckin.record.meta.captured_at_iso
-                                    : latestCheckin.record.createdAt || '',
-                                )
-                              : 'Baru saja'}
-                          </p>
-                        )}
-                        <p className="text-[#655B72] truncate font-mono">
-                          {latestCheckin.source === 'queue'
-                            ? `${formatCoords(latestCheckin.item.lat, latestCheckin.item.lng)} (${formatAccuracy(latestCheckin.item.accuracyM)})`
-                            : `${formatCoords(latestCheckin.record.lat, latestCheckin.record.lng)} (${formatAccuracy(latestCheckin.record.accuracyM)})`}
-                        </p>
-                      </div>
-                      {!locked && !hasQueuedReport && (
-                        <button
-                          type="button"
-                          disabled={submitting || !onOpenCheckinCamera}
-                          onClick={() => onOpenCheckinCamera?.()}
-                          className="min-h-[36px] px-3 py-1.5 rounded-xl border border-[#D4C2F8] bg-white hover:bg-[#F5EEFF] text-[#35105E] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0 whitespace-nowrap transition-colors"
-                        >
-                          <Camera className="w-3.5 h-3.5 shrink-0" />
-                          <span>Ambil Ulang</span>
-                        </button>
-                      )}
-                    </div>
-                  </>
-                ) : (
-                  <div className="px-3 py-2.5 flex items-center justify-between gap-2 text-xs text-[#218A63]">
-                    <span className="font-semibold">Foto rumah check-in sudah tersedia.</span>
-                    {!locked && !hasQueuedReport && (
-                      <button
-                        type="button"
-                        disabled={submitting || !onOpenCheckinCamera}
-                        onClick={() => onOpenCheckinCamera?.()}
-                        className="min-h-[36px] px-3 py-1.5 rounded-xl border border-[#D4C2F8] bg-white hover:bg-[#F5EEFF] text-[#35105E] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0 whitespace-nowrap transition-colors"
-                      >
-                        <Camera className="w-3.5 h-3.5 shrink-0" />
-                        <span>Ambil Ulang</span>
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-
             {/* Strictly 3 Level-1 Category Cards: Pending, Reschedule, Cancel */}
             <div className="space-y-2">
-              <label className="block text-[11px] font-mono uppercase tracking-wider font-bold text-[#655B72]">
+              <label className="block text-[11px] font-mono uppercase tracking-wider font-bold text-ink-secondary">
                 Pilih Kategori Unsuccess *
               </label>
               <div className="grid grid-cols-1 gap-2">
@@ -478,13 +522,13 @@ export function WoUnsuccessModal({
                       aria-pressed={isSelected}
                       data-testid={`unsuccess-option-${key}`}
                       onClick={() => handleChooseCategory(key)}
-                      className={`w-full min-h-[54px] px-3.5 py-3 rounded-xl border text-left flex items-start justify-between gap-3 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                      className={`w-full min-h-[54px] px-3.5 py-3 rounded-[14px] border text-left flex items-start justify-between gap-3 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                         isSelected ? meta.cardSelected : meta.cardIdle
                       }`}
                     >
                       <div className="flex items-start gap-2.5 min-w-0">
                         <div
-                          className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                          className={`w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0 mt-0.5 ${
                             isSelected ? meta.iconSelected : meta.iconIdle
                           }`}
                         >
@@ -494,7 +538,7 @@ export function WoUnsuccessModal({
                           <div className="text-xs font-extrabold leading-snug flex items-center gap-2 flex-wrap">
                             <span>{meta.title}</span>
                             <span
-                              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border font-mono text-[9.5px] font-bold ${meta.badge}`}
+                              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[8px] border font-mono text-[9.5px] font-bold ${meta.badge}`}
                             >
                               <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
                               <span>{reasonCount} Alasan</span>
@@ -507,7 +551,7 @@ export function WoUnsuccessModal({
                       </div>
                       <div
                         className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-1 border ${
-                          isSelected ? meta.radioSelected : 'border-[#CBD5E1]'
+                          isSelected ? meta.radioSelected : 'border-border'
                         }`}
                       >
                         {isSelected && <CheckCircle2 className="w-3.5 h-3.5" />}
@@ -520,16 +564,16 @@ export function WoUnsuccessModal({
 
             {/* Level-2 Searchable Reason Dropdown, Reschedule Date & Mandatory Remarks */}
             {selectedCategoryKey && activeCategoryMeta && (
-              <div className="space-y-3 pt-2 border-t border-[#E7DDF2]">
+              <div className="space-y-3 pt-2 border-t border-border">
                 <div className="space-y-2">
-                  <label className="block text-[11px] font-mono uppercase tracking-wider font-bold text-[#655B72]">
+                  <label className="block text-[11px] font-mono uppercase tracking-wider font-bold text-ink-secondary">
                     Reason WO ({activeCategoryMeta.title}) *
                     {droplistFromCache ? ' (cache offline)' : ''}
                   </label>
                   {activeReasons.length === 0 ? (
                     <div
                       data-testid="unsuccess-reason-empty-warning"
-                      className="p-3 rounded-xl bg-[#FFF2D9] border border-[#F2CF95] text-xs text-[#9D661F]"
+                      className="p-3 rounded-[14px] bg-status-pending-bg border border-status-pending-border text-xs text-status-pending"
                     >
                       Belum ada Reason WO aktif untuk status{' '}
                       <strong>{activeCategoryMeta.title}</strong> di Setting Droplist.
@@ -546,6 +590,7 @@ export function WoUnsuccessModal({
                       dataTestId="unsuccess-reason-dropdown"
                       onSelectReason={(reason) => {
                         setSelectedReasonId(reason.id);
+                        setHasUserEdited(true);
                         setFormError(null);
                         onUpdateDraft({ reasonId: reason.id });
                       }}
@@ -558,7 +603,7 @@ export function WoUnsuccessModal({
                   <div className="space-y-1.5">
                     <label
                       htmlFor="unsuccess-reschedule-date"
-                      className="block text-[11px] font-mono uppercase tracking-wider font-bold text-[#655B72]"
+                      className="block text-[11px] font-mono uppercase tracking-wider font-bold text-ink-secondary"
                     >
                       Tanggal Jadwal Ulang *
                     </label>
@@ -570,12 +615,13 @@ export function WoUnsuccessModal({
                       value={draft.rescheduleDate}
                       onChange={(e) => {
                         onUpdateDraft({ rescheduleDate: e.target.value });
+                        setHasUserEdited(true);
                         if (formError) setFormError(null);
                       }}
-                      className="w-full min-h-[44px] px-3 rounded-xl bg-[#FAF5FF] border border-[#E7DDF2] text-xs font-mono tabular-nums text-[#21152F] focus:outline-none focus:ring-2 focus:ring-[#2563EB] disabled:opacity-60"
+                      className="w-full min-h-[44px] px-3 rounded-[10px] bg-surface border border-border text-xs font-mono tabular-nums text-ink focus:outline-none focus:ring-2 focus:ring-status-info disabled:opacity-60"
                     />
                     {draft.rescheduleDate && (
-                      <p className="text-[11px] font-medium text-[#1D4ED8] tabular-nums">
+                      <p className="text-[11px] font-medium text-status-info tabular-nums">
                         Dijadwalkan ulang ke: {formatDateWIB(draft.rescheduleDate)}
                       </p>
                     )}
@@ -586,11 +632,11 @@ export function WoUnsuccessModal({
                   <div className="flex items-center justify-between gap-2">
                     <label
                       htmlFor="unsuccess-remarks-input"
-                      className="block text-[11px] font-mono uppercase tracking-wider font-bold text-[#655B72]"
+                      className="block text-[11px] font-mono uppercase tracking-wider font-bold text-ink-secondary"
                     >
                       Remarks *
                     </label>
-                    <span className="font-mono text-[10px] text-[#82778E]">
+                    <span className="font-mono text-[10px] text-ink-muted tabular-nums">
                       {draft.note.trim().length} karakter
                     </span>
                   </div>
@@ -601,10 +647,11 @@ export function WoUnsuccessModal({
                     disabled={locked || submitting}
                     onChange={(e) => {
                       onUpdateDraft({ note: e.target.value });
+                      setHasUserEdited(true);
                       if (formError) setFormError(null);
                     }}
                     placeholder="Masukkan keterangan penyebab atau kondisi pekerjaan..."
-                    className={`w-full px-3 py-2.5 rounded-xl bg-[#FAF5FF] border border-[#E7DDF2] text-xs text-[#21152F] placeholder:text-[#82778E] focus:outline-none focus:ring-2 resize-none disabled:opacity-60 ${activeCategoryMeta.focusRing}`}
+                    className={`w-full px-3 py-2.5 rounded-[10px] bg-surface border border-border text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 resize-none disabled:opacity-60 ${activeCategoryMeta.focusRing}`}
                   />
                 </div>
               </div>

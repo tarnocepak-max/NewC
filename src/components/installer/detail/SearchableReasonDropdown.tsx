@@ -29,34 +29,34 @@ const TONE_CLASSES: Record<
   }
 > = {
   emerald: {
-    triggerSelected: 'border-[#27A074] bg-[#E4F5EC]/70 text-[#1B6B4D]',
-    focusRing: 'focus:ring-2 focus:ring-[#27A074]',
-    optionSelected: 'bg-[#E4F5EC] text-[#1B6B4D] border-[#27A074]/50',
-    checkIcon: 'text-[#218A63]',
+    triggerSelected: 'border-status-done bg-status-done-bg text-status-done',
+    focusRing: 'focus:ring-2 focus:ring-status-done',
+    optionSelected: 'bg-status-done-bg text-status-done border-status-done-border',
+    checkIcon: 'text-status-done',
   },
   amber: {
-    triggerSelected: 'border-[#D4933E] bg-[#FFF2D9]/75 text-[#9D661F]',
-    focusRing: 'focus:ring-2 focus:ring-[#C88735]',
-    optionSelected: 'bg-[#FFF2D9] text-[#9D661F] border-[#D4933E]/50',
-    checkIcon: 'text-[#C88735]',
+    triggerSelected: 'border-status-pending bg-status-pending-bg text-status-pending',
+    focusRing: 'focus:ring-2 focus:ring-status-pending',
+    optionSelected: 'bg-status-pending-bg text-status-pending border-status-pending-border',
+    checkIcon: 'text-status-pending',
   },
   blue: {
-    triggerSelected: 'border-[#3E81C6] bg-[#E7F1FB]/80 text-[#1E4F8A]',
-    focusRing: 'focus:ring-2 focus:ring-[#3E81C6]',
-    optionSelected: 'bg-[#E7F1FB] text-[#1E4F8A] border-[#3E81C6]/50',
-    checkIcon: 'text-[#3E81C6]',
+    triggerSelected: 'border-status-info bg-status-info-bg text-status-info',
+    focusRing: 'focus:ring-2 focus:ring-status-info',
+    optionSelected: 'bg-status-info-bg text-status-info border-status-info-border',
+    checkIcon: 'text-status-info',
   },
   red: {
-    triggerSelected: 'border-[#9B2C37] bg-[#FCE9EB]/80 text-[#7F1D27]',
-    focusRing: 'focus:ring-2 focus:ring-[#9B2C37]',
-    optionSelected: 'bg-[#FCE9EB] text-[#7F1D27] border-[#9B2C37]/50',
-    checkIcon: 'text-[#9B2C37]',
+    triggerSelected: 'border-status-cancel bg-status-cancel-bg text-status-cancel',
+    focusRing: 'focus:ring-2 focus:ring-status-cancel',
+    optionSelected: 'bg-status-cancel-bg text-status-cancel border-status-cancel-border',
+    checkIcon: 'text-status-cancel',
   },
   violet: {
-    triggerSelected: 'border-[#7135B5] bg-[#F5EEFF]/80 text-[#35105E]',
-    focusRing: 'focus:ring-2 focus:ring-[#7135B5]',
-    optionSelected: 'bg-[#F5EEFF] text-[#35105E] border-[#7135B5]/50',
-    checkIcon: 'text-[#35105E]',
+    triggerSelected: 'border-primary bg-secondary text-primary',
+    focusRing: 'focus:ring-2 focus:ring-primary',
+    optionSelected: 'bg-secondary text-primary border-lilac-soft',
+    checkIcon: 'text-primary',
   },
 };
 
@@ -247,10 +247,10 @@ export function SearchableReasonDropdown({
         data-testid={`${dataTestId}-trigger`}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        className={`w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border text-left text-xs flex items-center justify-between gap-2 transition-all cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed focus:outline-none ${tone.focusRing} ${
+        className={`w-full min-h-[46px] px-3.5 py-2.5 rounded-[10px] border text-left text-xs flex items-center justify-between gap-2 transition-all cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed focus:outline-none ${tone.focusRing} ${
           selectedReason || displayLabel
             ? tone.triggerSelected
-            : 'bg-[#FAF5FF] border-[#E7DDF2] text-[#655B72]'
+            : 'bg-surface border-border text-ink-secondary'
         }`}
       >
         <div className="min-w-0 flex-1">
@@ -282,11 +282,11 @@ export function SearchableReasonDropdown({
             }}
             data-testid={`${dataTestId}-menu`}
             onClick={(e) => e.stopPropagation()}
-            className="rounded-2xl border border-[#E7DDF2] bg-white shadow-2xl overflow-hidden flex flex-col"
+            className="tactile-menu rounded-[14px] overflow-hidden flex flex-col"
           >
-            <div className="p-2.5 border-b border-[#E7DDF2] bg-[#FAF5FF] shrink-0">
+            <div className="p-2.5 border-b border-border bg-secondary/60 shrink-0">
               <div className="relative flex items-center">
-                <Search className="w-3.5 h-3.5 text-[#82778E] absolute left-3 pointer-events-none" />
+                <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 pointer-events-none" />
                 <input
                   ref={searchInputRef}
                   type="text"
@@ -296,7 +296,7 @@ export function SearchableReasonDropdown({
                   data-testid={`${dataTestId}-search`}
                   placeholder={searchPlaceholder}
                   aria-label={searchPlaceholder}
-                  className={`w-full pl-8 pr-8 py-2 rounded-xl bg-white border border-[#E7DDF2] text-xs text-[#21152F] placeholder:text-[#82778E] focus:outline-none ${tone.focusRing}`}
+                  className={`w-full min-h-[40px] pl-8 pr-8 py-2 rounded-[10px] bg-surface border border-border text-xs text-ink placeholder:text-ink-muted focus:outline-none ${tone.focusRing}`}
                 />
                 {searchQuery && (
                   <button
@@ -307,7 +307,7 @@ export function SearchableReasonDropdown({
                     }}
                     data-testid={`${dataTestId}-clear`}
                     aria-label="Hapus kata kunci pencarian"
-                    className="absolute right-2 p-1 rounded-full text-[#82778E] hover:text-[#21152F] cursor-pointer"
+                    className="absolute right-2 p-1 rounded-full text-ink-muted hover:text-ink cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -323,7 +323,7 @@ export function SearchableReasonDropdown({
               {filteredReasons.length === 0 ? (
                 <div
                   data-testid={`${dataTestId}-empty`}
-                  className="px-3 py-5 text-center text-xs text-[#82778E]"
+                  className="px-3 py-5 text-center text-xs text-ink-muted"
                 >
                   {emptyFilterMessage}
                 </div>
@@ -342,12 +342,12 @@ export function SearchableReasonDropdown({
                       data-testid={`${dataTestId}-option-${item.id}`}
                       onMouseEnter={() => setHighlightedIndex(idx)}
                       onClick={() => commitSelection(item)}
-                      className={`w-full min-h-[44px] px-3 py-2 rounded-xl border text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                      className={`w-full min-h-[44px] px-3 py-2 rounded-[10px] border text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                         isSelected
                           ? tone.optionSelected
                           : isHighlighted
-                            ? 'bg-[#F3F7FB] border-[#DCE6F2] text-[#21152F]'
-                            : 'border-transparent text-[#21152F] hover:bg-[#FAF5FF]'
+                            ? 'bg-hover border-border text-ink'
+                            : 'border-transparent text-ink hover:bg-secondary/60'
                       }`}
                     >
                       <div className="min-w-0 flex-1">

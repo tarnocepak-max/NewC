@@ -8,6 +8,9 @@ interface ChatHeaderProps {
   workOrder: WorkOrderRow | null;
   counterpartName: string;
   isOnline: boolean;
+  compact?: boolean;
+  woStatusLabel?: string;
+  woStatusClassName?: string;
   onBack?: () => void;
   onOpenWoInfo?: () => void;
 }
@@ -17,6 +20,9 @@ export function ChatHeader({
   workOrder,
   counterpartName,
   isOnline,
+  compact = false,
+  woStatusLabel,
+  woStatusClassName,
   onBack,
   onOpenWoInfo,
 }: ChatHeaderProps) {
@@ -26,17 +32,24 @@ export function ChatHeader({
   const areaLabel = workOrder?.area?.trim() || '—';
   const fatLabel = workOrder?.fatCode?.trim() || '—';
   const statusLabel = workOrder?.status?.trim() || '';
+  const badgeLabel = woStatusLabel?.trim() || statusLabel;
 
   return (
-    <header className="bg-white border-b border-slate-200 shrink-0">
+    <header
+      className={`bg-white border-b border-slate-200 shrink-0 ${
+        compact ? 'pt-[env(safe-area-inset-top)]' : ''
+      }`}
+    >
       <div className="px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2.5">
-        <div className="min-w-0 flex items-center gap-2.5">
+        <div className="min-w-0 flex items-center gap-2.5 flex-1">
           {onBack && (
             <button
               type="button"
               onClick={onBack}
-              aria-label="Kembali ke daftar percakapan"
-              className="lg:hidden min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shrink-0 cursor-pointer transition-colors"
+              aria-label={compact ? 'Tutup LiveChat' : 'Kembali ke daftar percakapan'}
+              className={`${
+                compact ? 'inline-flex' : 'inline-flex lg:hidden'
+              } min-w-[40px] min-h-[40px] items-center justify-center rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shrink-0 cursor-pointer transition-colors`}
             >
               <ArrowLeft className="w-4 h-4" strokeWidth={1.9} />
             </button>
@@ -53,7 +66,7 @@ export function ChatHeader({
             />
           </div>
 
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h3 className="text-[14px] font-semibold font-display text-slate-900 truncate leading-tight">
               {displayName}
             </h3>
@@ -67,22 +80,36 @@ export function ChatHeader({
           </div>
         </div>
 
-        {onOpenWoInfo && (
-          <button
-            type="button"
-            onClick={onOpenWoInfo}
-            disabled={!workOrder}
-            aria-label={
-              workOrder
-                ? `Lihat informasi Work Order ${workOrder.ticketCode}`
-                : 'Informasi Work Order tidak tersedia'
-            }
-            className="min-h-[38px] px-2.5 sm:px-3 border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed rounded-[10px] text-[12px] font-medium text-slate-700 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-          >
-            <Info className="w-4 h-4 text-[#2563EB]" strokeWidth={1.85} />
-            <span className="hidden sm:inline">Info WO</span>
-          </button>
-        )}
+        <div className="flex items-center gap-2 shrink-0">
+          {compact && badgeLabel && (
+            <span
+              data-testid="livechat-wo-status-badge"
+              className={`inline-flex items-center px-2 py-0.5 rounded-[8px] border text-[10.5px] font-semibold whitespace-nowrap shrink-0 ${
+                woStatusClassName ||
+                'bg-status-neutral-bg text-status-neutral border-status-neutral-border'
+              }`}
+            >
+              {badgeLabel}
+            </span>
+          )}
+
+          {onOpenWoInfo && (
+            <button
+              type="button"
+              onClick={onOpenWoInfo}
+              disabled={!workOrder}
+              aria-label={
+                workOrder
+                  ? `Lihat informasi Work Order ${workOrder.ticketCode}`
+                  : 'Informasi Work Order tidak tersedia'
+              }
+              className="min-h-[38px] px-2.5 sm:px-3 border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed rounded-[10px] text-[12px] font-medium text-slate-700 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            >
+              <Info className="w-4 h-4 text-[#2563EB]" strokeWidth={1.85} />
+              <span className="hidden sm:inline">Info WO</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Strip satu baris konteks WO */}
@@ -96,7 +123,7 @@ export function ChatHeader({
             FAT {fatLabel}
           </span>
         </div>
-        {statusLabel && <StatusText status={statusLabel} />}
+        {!compact && statusLabel && <StatusText status={statusLabel} />}
       </div>
     </header>
   );

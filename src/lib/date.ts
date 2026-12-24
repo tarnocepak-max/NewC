@@ -124,3 +124,28 @@ export function formatOverdueDuration(days: number): string {
   if (days <= 0) return '—';
   return `${days} hari`;
 }
+
+export function formatTodayLabelWIB(isoDate?: string): string {
+  const target = isoDate && PURE_DATE_REGEX.test(isoDate.trim()) ? isoDate.trim() : getTodayIsoWIB();
+  return `Hari ini, ${formatDateWIB(target)}`;
+}
+
+export function getMsUntilNextMidnightWIB(now: Date = new Date()): number {
+  const currentIso = isoDateFormatter.format(now);
+  const nextIso = addDaysIsoWIB(currentIso, 1);
+  const nextMidnightMs = Date.parse(`${nextIso}T00:00:00+07:00`);
+  if (Number.isNaN(nextMidnightMs)) {
+    return 60_000;
+  }
+  return Math.max(1_000, nextMidnightMs - now.getTime());
+}
+
+export function isDateBeforeTodayWIB(
+  value: string | null | undefined,
+  todayIso?: string,
+): boolean {
+  const target = extractIsoDateWIB(value);
+  if (!target) return false;
+  const ref = todayIso && PURE_DATE_REGEX.test(todayIso.trim()) ? todayIso.trim() : getTodayIsoWIB();
+  return target < ref;
+}

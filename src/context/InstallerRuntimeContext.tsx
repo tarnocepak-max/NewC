@@ -50,10 +50,12 @@ interface InstallerRuntimeValue {
   clockIn: (
     selfieBlob: Blob,
     fix: GeoFix,
+    address?: string | null,
   ) => Promise<{ ok: boolean; error: string | null; alreadySaved?: boolean }>;
   clockOut: (
     selfieBlob: Blob,
     fix: GeoFix,
+    address?: string | null,
   ) => Promise<{ ok: boolean; error: string | null; alreadySaved?: boolean }>;
   triggerSync: () => Promise<void>;
 }
@@ -343,7 +345,7 @@ export function InstallerRuntimeProvider({ children }: { children: ReactNode }) 
   }, [isActiveInstaller, isClockedIn, isOnline, isVisible]);
 
   const clockIn = useCallback(
-    async (selfieBlob: Blob, fix: GeoFix) => {
+    async (selfieBlob: Blob, fix: GeoFix, address?: string | null) => {
       if (!user || !isActiveUser) {
         return { ok: false, error: 'Supabase belum aktif atau sesi tidak valid.' };
       }
@@ -356,6 +358,7 @@ export function InstallerRuntimeProvider({ children }: { children: ReactNode }) 
           staffId: user.id,
           fix,
           selfieBlob,
+          address,
         });
         if (res.ok && res.record) {
           setAttendance(res.record);
@@ -372,7 +375,7 @@ export function InstallerRuntimeProvider({ children }: { children: ReactNode }) 
   );
 
   const clockOut = useCallback(
-    async (selfieBlob: Blob, fix: GeoFix) => {
+    async (selfieBlob: Blob, fix: GeoFix, address?: string | null) => {
       if (!user || !isActiveUser) {
         return { ok: false, error: 'Supabase belum aktif atau sesi tidak valid.' };
       }
@@ -381,7 +384,7 @@ export function InstallerRuntimeProvider({ children }: { children: ReactNode }) 
       }
       clockOutBusyRef.current = true;
       try {
-        const res = await clockOutAttendance(user.id, { selfieBlob, fix });
+        const res = await clockOutAttendance(user.id, { selfieBlob, fix, address });
         if (res.ok && res.outAt) {
           setAttendance((prev) =>
             prev
@@ -391,6 +394,7 @@ export function InstallerRuntimeProvider({ children }: { children: ReactNode }) 
                   outLat: res.outLat ?? prev.outLat ?? null,
                   outLng: res.outLng ?? prev.outLng ?? null,
                   outSelfiePath: res.outSelfiePath ?? prev.outSelfiePath ?? null,
+                  outAddress: res.outAddress ?? prev.outAddress ?? null,
                 }
               : prev,
           );

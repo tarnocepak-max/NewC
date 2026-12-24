@@ -1,0 +1,892 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowLeft,
+  Calendar,
+  CalendarClock,
+  Camera,
+  Check,
+  ChevronDown,
+  Clock,
+  Copy,
+  FileText,
+  History,
+  ImageOff,
+  Lock,
+  RefreshCw,
+  RotateCcw,
+  SlidersHorizontal,
+  Tag,
+  UserCheck,
+  ZoomIn,
+} from 'lucide-react';
+import { formatDateTimeWIB, formatDateWIB, formatOverdueDuration } from '../../lib/date';
+import {
+  fetchWoEvents,
+  fetchWoPhotos,
+  fetchWoReports,
+} from '../../lib/workOrderDetails';
+import type {
+  DetailFetchResult,
+  WoEventRecord,
+  WoPhotoRecord,
+  WoReportRecord,
+  WorkOrderRow,
+} from '../../types/app';
+import { StatusText } from '../StatusText';
+import { Badge, Button, Card, EmptyState, LoadingSkeleton, Modal } from '../ui';
+import { getWoStatusMeta } from '../installer/detail/woDetailUtils';
+import { useLazyWoSection } from './useLazyWoSection';
+
+/* =========================================================================
+ * Helper: Notice terisolasi untuk error / unconfigured / table_missing
+ * ========================================================================= */
+function SectionNotice({
+  result,
+  onRetry,
+}: {
+  result: DetailFetchResult<unknown>;
+  onRetry: () => void;
+}) {
+  const title =
+    result.state === 'table_missing'
+      ? 'Tabel detail belum tersedia'
+      : result.state === 'error'
+        ? 'Gagal memuat data'
+        : 'Belum terhubung';
+
+  return (
+    <div
+      role="alert"
+      className="rounded-[14px] border border-status-cancel-border bg-status-cancel-bg/70 px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[12.5px]"
+    >
+      <div className="flex items-start gap-2.5 min-w-0">
+        <AlertCircle className="w-4 h-4 text-status-cancel shrink-0 mt-0.5" strokeWidth={1.85} />
+        <div className="min-w-0 space-y-0.5">
+          <p className="font-semibold text-status-cancel">{title}</p>
+          <p className="text-ink-secondary break-words leading-relaxed">{result.message}</p>
+        </div>
+      </div>
+      <Button
+        variant="secondary"
+        size="sm"
+        onClick={onRetry}
+        leftIcon={<RefreshCw className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />}
+        className="self-start sm:self-center"
+      >
+        Coba Lagi
+      </Button>
+    </div>
+  );
+}
+
+/* =========================================================================
+ * Header Tetap (Fixed Header) — Pola WoDetailHeader, max-w-[1240px]
+ * ========================================================================= */
+interface TicketDetailHeaderProps {
+  order: WorkOrderRow;
+  copied: boolean;
+  copyError: boolean;
+  onCopySummary: () => void;
+  onBack: () => void;
+}
+
+export function TicketDetailHeader({
+  order,
+  copied,
+  copyError,
+  onCopySummary,
+  onBack,
+}: TicketDetailHeaderProps) {
+  const statusMeta = getWoStatusMeta(order);
+
+  return (
+    <header className="fixed top-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-sm border-b border-border pt-[env(safe-area-inset-top)] shadow-[0_2px_10px_-6px_rgba(22,13,41,0.12)]">
+      <div className="max-w-[1240px] mx-auto h-[56px] px-3 sm:px-5 lg:px-6 flex items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+          <Button
+            variant="secondary"
+            size="icon"
+            onClick={onBack}
+            aria-label="Kembali ke daftar tiket"
+          >
+            <ArrowLeft className="w-5 h-5" strokeWidth={1.75} />
+          </Button>
+
+          <div className="min-w-0 flex-1">
+            <h1 className="font-display text-[14px] sm:text-[15px] font-semibold text-ink leading-tight truncate">
+              Detail Tiket
+            </h1>
+            <p className="text-[11.5px] text-ink-secondary leading-tight truncate tabular-nums">
+              <span className="font-code font-semibold text-primary">
+                {order.ticketCode || '—'}
+              </span>
+              <span className="mx-1.5 text-border" aria-hidden="true">
+                ·
+              </span>
+              <span>{statusMeta.label}</span>
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <Button
+            variant={copied ? 'soft' : 'secondary'}
+            size="sm"
+            onClick={onCopySummary}
+            aria-label={copied ? 'Ringkasan tersalin' : 'Salin ringkasan tiket'}
+            leftIcon={
+              copied ? (
+                <Check className="w-3.5 h-3.5 text-status-done shrink-0" strokeWidth={2} />
+              ) : (
+                <Copy className="w-3.5 h-3.5 text-primary shrink-0" strokeWidth={1.75} />
+              )
+            }
+            className={
+              copied
+                ? '!bg-status-done-bg !border-status-done-border !text-status-done'
+                : copyError
+                  ? '!bg-status-cancel-bg !border-status-cancel-border !text-status-cancel'
+                  : ''
+            }
+          >
+            <span className="hidden sm:inline">
+              {copied ? 'Tersalin' : copyError ? 'Gagal Salin' : 'Salin Ringkasan'}
+            </span>
+            <span className="sm:hidden">{copied ? 'Tersalin' : 'Salin'}</span>
+          </Button>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+/* =========================================================================
+ * Banner Overdue
+ * ========================================================================= */
+export function TicketOverdueBanner({
+  overdueDays,
+  scheduledAt,
+}: {
+  overdueDays: number;
+  scheduledAt: string | null;
+}) {
+  if (overdueDays <= 0) return null;
+
+  return (
+    <div
+      role="status"
+      className="rounded-[14px] border border-status-cancel-border bg-status-cancel-bg px-3.5 py-2.5 text-[12.5px] text-status-cancel flex items-center gap-2.5"
+    >
+      <AlertTriangle className="w-4 h-4 shrink-0" strokeWidth={2} />
+      <p className="font-medium tabular-nums leading-snug">
+        Overdue <span className="font-bold">{formatOverdueDuration(overdueDays)}</span> dari
+        jadwal {formatDateWIB(scheduledAt)}
+      </p>
+    </div>
+  );
+}
+
+/* =========================================================================
+ * Kartu Ringkasan WO — Pola WoSummaryCard, responsif desktop
+ * ========================================================================= */
+export function TicketSummaryCard({ order }: { order: WorkOrderRow }) {
+  const statusMeta = getWoStatusMeta(order);
+  const mitraArea = [order.contractor, order.area].filter(Boolean).join(' · ');
+
+  const summaryItems: Array<{
+    label: string;
+    value: string;
+    icon: typeof Calendar;
+    mono?: boolean;
+  }> = [
+    { label: 'Jadwal (WIB)', value: formatDateWIB(order.scheduledAt), icon: Calendar, mono: true },
+    { label: 'Slot Waktu', value: order.slotTime || '—', icon: Clock, mono: true },
+    { label: 'Kategori', value: order.serviceType || '—', icon: Tag },
+    { label: 'Sumber', value: order.source || '—', icon: FileText },
+    { label: 'Kontraktor', value: order.contractor || '—', icon: UserCheck },
+    { label: 'Installer', value: order.installer || '—', icon: UserCheck },
+    { label: 'ID Pelanggan', value: order.customerId || '—', icon: Tag, mono: true },
+    {
+      label: 'Diperbarui (WIB)',
+      value: formatDateTimeWIB(order.updatedAt),
+      icon: Clock,
+      mono: true,
+    },
+  ];
+
+  return (
+    <Card
+      as="section"
+      aria-label="Ringkasan Work Order"
+      padding="md"
+      radius="md"
+      className="space-y-4"
+    >
+      <div className="space-y-1.5 min-w-0">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span
+            className={`status-badge-tactile px-2.5 rounded-[8px] border inline-flex items-center font-semibold ${statusMeta.className}`}
+          >
+            {statusMeta.label}
+          </span>
+          {statusMeta.revision && (
+            <Badge tone="cancel" icon={<RotateCcw className="w-3 h-3" strokeWidth={2} />}>
+              Revisi
+            </Badge>
+          )}
+          {statusMeta.locked && (
+            <Badge tone="neutral" icon={<Lock className="w-3 h-3" strokeWidth={2} />}>
+              Terkunci
+            </Badge>
+          )}
+        </div>
+
+        <div>
+          <p className="font-code text-[22px] sm:text-[26px] font-bold text-primary tracking-tight tabular-nums break-all leading-tight">
+            {order.ticketCode || '—'}
+          </p>
+          {mitraArea && (
+            <p className="text-[13px] font-medium text-ink-secondary mt-0.5">{mitraArea}</p>
+          )}
+        </div>
+      </div>
+
+      <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-3 pt-3 border-t border-border">
+        {summaryItems.map((item) => {
+          const Icon = item.icon;
+          return (
+            <div key={item.label} className="min-w-0 space-y-0.5">
+              <dt className="text-[11px] font-medium text-ink-secondary flex items-center gap-1.5">
+                <Icon className="w-3.5 h-3.5 text-primary shrink-0" strokeWidth={1.75} />
+                <span className="truncate">{item.label}</span>
+              </dt>
+              <dd
+                className={`text-[13px] font-semibold text-ink break-words ${
+                  item.mono ? 'font-code tabular-nums' : ''
+                }`}
+              >
+                {item.value}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+    </Card>
+  );
+}
+
+/* =========================================================================
+ * Collapsible Section Wrapper — Pola WoTechnicalSection / WoEvidenceSection
+ * ========================================================================= */
+interface CollapsibleCardSectionProps {
+  id: string;
+  ariaLabel: string;
+  title: string;
+  subtitle: string;
+  icon: ReactNode;
+  metaRight?: ReactNode;
+  open: boolean;
+  onToggle: (open: boolean) => void;
+  detailsRef?: React.RefObject<HTMLDetailsElement | null>;
+  className?: string;
+  children: ReactNode;
+}
+
+function CollapsibleCardSection({
+  id,
+  ariaLabel,
+  title,
+  subtitle,
+  icon,
+  metaRight,
+  open,
+  onToggle,
+  detailsRef,
+  className = '',
+  children,
+}: CollapsibleCardSectionProps) {
+  return (
+    <details
+      ref={detailsRef}
+      id={id}
+      aria-label={ariaLabel}
+      open={open}
+      onToggle={(e) => onToggle((e.currentTarget as HTMLDetailsElement).open)}
+      className={`group tactile-card rounded-[18px] scroll-mt-[calc(56px+env(safe-area-inset-top)+1rem)] ${className}`}
+    >
+      <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer select-none flex items-start justify-between gap-3 p-4 rounded-[18px] group-open:rounded-b-none hover:bg-secondary/60 transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]">
+        <div className="flex items-start gap-2.5 min-w-0">
+          <span className="w-8 h-8 rounded-[10px] bg-selected text-primary flex items-center justify-center shrink-0 mt-0.5">
+            {icon}
+          </span>
+          <div className="min-w-0 space-y-0.5">
+            <h2 className="font-display text-[15px] font-bold text-ink leading-snug">{title}</h2>
+            <p className="text-[12px] text-ink-secondary leading-snug">{subtitle}</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0 pt-0.5">
+          {metaRight}
+          <span className="w-7 h-7 rounded-[8px] flex items-center justify-center text-primary shrink-0">
+            <ChevronDown
+              className="w-4 h-4 transition-transform duration-200 motion-reduce:transition-none group-open:rotate-180"
+              strokeWidth={2}
+              aria-hidden="true"
+            />
+          </span>
+        </div>
+      </summary>
+
+      <div className="border-t border-border p-4 space-y-4">{children}</div>
+    </details>
+  );
+}
+
+/* =========================================================================
+ * Informasi Teknis & Detail Tiket Lengkap (Read-Only)
+ * ========================================================================= */
+export function TicketTechnicalSection({ order }: { order: WorkOrderRow }) {
+  const [open, setOpen] = useState(true);
+  const phoneValues = [order.phone1, order.phone2, order.phone3].filter(Boolean);
+
+  const fields: Array<{ label: string; value: string; mono?: boolean; full?: boolean }> = [
+    { label: 'WO Number', value: order.ticketCode || '—', mono: true },
+    { label: 'Sumber', value: order.source || '—' },
+    { label: 'Kategori', value: order.serviceType || '—' },
+    { label: 'Jadwal (WIB)', value: formatDateWIB(order.scheduledAt), mono: true },
+    { label: 'Slot Waktu', value: order.slotTime || '—', mono: true },
+    { label: 'Cluster', value: order.clusterName || '—' },
+    { label: 'Area', value: order.area || '—' },
+    { label: 'FDT Code', value: order.fdtCode || '—', mono: true },
+    { label: 'FAT Code', value: order.fatCode || '—', mono: true },
+    { label: 'Kontraktor', value: order.contractor || '—' },
+    { label: 'Installer', value: order.installer || '—' },
+    {
+      label: 'Telepon',
+      value: phoneValues.length > 0 ? phoneValues.join(' · ') : '—',
+      mono: true,
+    },
+    { label: 'Alamat Utama', value: order.address || '—', full: true },
+    { label: 'Alamat Alternatif', value: order.streetAlt || '—', full: true },
+  ];
+
+  const filledCount = fields.filter((f) => f.value && f.value !== '—').length;
+
+  return (
+    <CollapsibleCardSection
+      id="section-technical"
+      ariaLabel="Informasi Teknis dan Data Tiket"
+      title="Informasi Teknis"
+      subtitle="Data jaringan FDT/FAT, kategori layanan, alamat lengkap, dan penugasan."
+      icon={<SlidersHorizontal className="w-4 h-4" strokeWidth={1.75} />}
+      open={open}
+      onToggle={setOpen}
+      metaRight={
+        <span className="font-code text-[12px] font-bold text-primary tabular-nums whitespace-nowrap">
+          {filledCount}/{fields.length}
+        </span>
+      }
+    >
+      <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+        {fields.map((field) => (
+          <div
+            key={field.label}
+            className={`min-w-0 rounded-[12px] bg-secondary/45 border border-border px-3 py-2.5 space-y-0.5 ${
+              field.full ? 'sm:col-span-2' : ''
+            }`}
+          >
+            <dt className="text-[11px] font-medium text-ink-secondary">{field.label}</dt>
+            <dd
+              className={`text-[13px] font-semibold text-ink break-words ${
+                field.mono ? 'font-code tabular-nums' : ''
+              }`}
+            >
+              {field.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </CollapsibleCardSection>
+  );
+}
+
+/* =========================================================================
+ * Lampiran Foto (Lazy-Loaded + Cache + Fallback + Lightbox)
+ * ========================================================================= */
+interface TicketPhotosSectionProps {
+  orderId: string;
+  scrollRoot: HTMLElement | null;
+  onSelectPhoto: (photo: WoPhotoRecord) => void;
+}
+
+export function TicketPhotosSection({
+  orderId,
+  scrollRoot,
+  onSelectPhoto,
+}: TicketPhotosSectionProps) {
+  const [open, setOpen] = useState(true);
+  const [brokenPhotoIds, setBrokenPhotoIds] = useState<Set<string>>(() => new Set());
+
+  useEffect(() => {
+    setBrokenPhotoIds(new Set());
+  }, [orderId]);
+
+  const { containerRef, data, loading, hasAttempted, refresh } =
+    useLazyWoSection<WoPhotoRecord>({
+      sectionKey: 'photos',
+      orderId,
+      scrollRoot,
+      fetcher: fetchWoPhotos,
+      isOpen: open,
+    });
+
+  const countLabel =
+    data?.state === 'ready' ? `${data.items.length} foto` : loading ? 'Memuat...' : 'Lazy';
+
+  return (
+    <CollapsibleCardSection
+      id="section-photos"
+      ariaLabel="Lampiran Foto"
+      title="Lampiran Foto"
+      subtitle="Bukti dokumentasi lapangan. Ketuk foto untuk membuka pratinjau penuh."
+      icon={<Camera className="w-4 h-4" strokeWidth={1.75} />}
+      open={open}
+      onToggle={setOpen}
+      detailsRef={containerRef}
+      metaRight={
+        <span className="font-code text-[12px] font-bold text-primary tabular-nums whitespace-nowrap">
+          {countLabel}
+        </span>
+      }
+    >
+      <div className="flex items-center justify-between gap-2 pb-2 border-b border-border">
+        <p className="text-[12px] text-ink-secondary">
+          {data?.state === 'ready'
+            ? `${data.items.length} foto ditemukan untuk tiket ini.`
+            : 'Dimuat otomatis saat section terlihat.'}
+        </p>
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={loading}
+          onClick={refresh}
+          leftIcon={
+            <RefreshCw
+              className={`w-3.5 h-3.5 shrink-0 ${loading ? 'animate-spin' : ''}`}
+              strokeWidth={1.75}
+            />
+          }
+        >
+          Muat Ulang
+        </Button>
+      </div>
+
+      {loading || !hasAttempted ? (
+        <div className="grid grid-cols-2 gap-3">
+          <LoadingSkeleton variant="block" heightClass="h-36" ariaLabel="Memuat foto..." />
+          <LoadingSkeleton variant="block" heightClass="h-36" ariaLabel="Memuat foto..." />
+        </div>
+      ) : !data || data.state !== 'ready' ? (
+        data ? (
+          <SectionNotice result={data} onRetry={refresh} />
+        ) : null
+      ) : data.items.length === 0 ? (
+        <EmptyState
+          icon={<Camera className="w-5 h-5" strokeWidth={1.75} />}
+          title="Belum ada foto"
+          description="Belum ada foto yang diunggah untuk tiket ini."
+        />
+      ) : (
+        <div className="grid grid-cols-2 gap-3">
+          {data.items.map((photo) => {
+            const isBroken = !photo.url || brokenPhotoIds.has(photo.id);
+            return (
+              <button
+                key={photo.id}
+                type="button"
+                disabled={isBroken}
+                onClick={() => {
+                  if (!isBroken) onSelectPhoto(photo);
+                }}
+                className={`group/photo text-left rounded-[14px] border overflow-hidden bg-surface transition-colors min-w-0 ${
+                  isBroken
+                    ? 'border-border cursor-default'
+                    : 'border-border hover:border-primary cursor-pointer'
+                }`}
+              >
+                <div className="relative aspect-[4/3] bg-secondary flex items-center justify-center overflow-hidden">
+                  {isBroken ? (
+                    <div className="flex flex-col items-center gap-1.5 text-ink-muted text-[12px] px-2 text-center">
+                      <ImageOff className="w-5 h-5" strokeWidth={1.5} />
+                      <span>Gambar tidak tersedia</span>
+                    </div>
+                  ) : (
+                    <>
+                      <img
+                        src={photo.url}
+                        alt={photo.caption || photo.category || 'Foto Work Order'}
+                        referrerPolicy="no-referrer"
+                        loading="lazy"
+                        onError={() =>
+                          setBrokenPhotoIds((prev) => {
+                            const next = new Set(prev);
+                            next.add(photo.id);
+                            return next;
+                          })
+                        }
+                        className="w-full h-full object-cover"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="absolute bottom-2 right-2 w-7 h-7 rounded-[8px] bg-deep/75 text-white flex items-center justify-center opacity-90 group-hover/photo:opacity-100 transition-opacity"
+                      >
+                        <ZoomIn className="w-3.5 h-3.5" strokeWidth={2} />
+                      </span>
+                    </>
+                  )}
+                </div>
+                <div className="px-3 py-2 space-y-0.5">
+                  <p className="text-[12px] font-semibold text-ink truncate">
+                    {photo.caption || photo.category || 'Foto Lapangan'}
+                  </p>
+                  <p className="text-[11px] text-ink-muted truncate tabular-nums">
+                    {[photo.category, formatDateTimeWIB(photo.createdAt)]
+                      .filter((v) => v && v !== '—')
+                      .join(' · ') || '—'}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </CollapsibleCardSection>
+  );
+}
+
+/* =========================================================================
+ * Laporan Pekerjaan (Lazy-Loaded + Cache)
+ * ========================================================================= */
+export function TicketReportsSection({
+  orderId,
+  scrollRoot,
+}: {
+  orderId: string;
+  scrollRoot: HTMLElement | null;
+}) {
+  const [open, setOpen] = useState(true);
+
+  const { containerRef, data, loading, hasAttempted, refresh } =
+    useLazyWoSection<WoReportRecord>({
+      sectionKey: 'reports',
+      orderId,
+      scrollRoot,
+      fetcher: fetchWoReports,
+      isOpen: open,
+    });
+
+  const countLabel =
+    data?.state === 'ready' ? `${data.items.length} laporan` : loading ? 'Memuat...' : 'Lazy';
+
+  return (
+    <CollapsibleCardSection
+      id="section-reports"
+      ariaLabel="Laporan Pekerjaan"
+      title="Laporan Pekerjaan"
+      subtitle="Ringkasan hasil kunjungan dan catatan dari tim lapangan."
+      icon={<FileText className="w-4 h-4" strokeWidth={1.75} />}
+      open={open}
+      onToggle={setOpen}
+      detailsRef={containerRef}
+      metaRight={
+        <span className="font-code text-[12px] font-bold text-primary tabular-nums whitespace-nowrap">
+          {countLabel}
+        </span>
+      }
+    >
+      <div className="flex items-center justify-between gap-2 pb-2 border-b border-border">
+        <p className="text-[12px] text-ink-secondary">
+          {data?.state === 'ready'
+            ? `${data.items.length} laporan tercatat.`
+            : 'Dimuat otomatis saat section terlihat.'}
+        </p>
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={loading}
+          onClick={refresh}
+          leftIcon={
+            <RefreshCw
+              className={`w-3.5 h-3.5 shrink-0 ${loading ? 'animate-spin' : ''}`}
+              strokeWidth={1.75}
+            />
+          }
+        >
+          Muat Ulang
+        </Button>
+      </div>
+
+      {loading || !hasAttempted ? (
+        <LoadingSkeleton variant="list" count={2} ariaLabel="Memuat laporan..." />
+      ) : !data || data.state !== 'ready' ? (
+        data ? (
+          <SectionNotice result={data} onRetry={refresh} />
+        ) : null
+      ) : data.items.length === 0 ? (
+        <EmptyState
+          icon={<FileText className="w-5 h-5" strokeWidth={1.75} />}
+          title="Belum ada laporan"
+          description="Belum ada laporan lapangan untuk tiket ini."
+        />
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          {data.items.map((rep) => (
+            <article
+              key={rep.id}
+              className="rounded-[14px] border border-border bg-secondary/35 p-3.5 space-y-2 min-w-0"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <h3 className="font-display text-[13.5px] font-semibold text-ink break-words">
+                  {rep.title}
+                </h3>
+                {rep.status && <StatusText status={rep.status} />}
+              </div>
+              <p className="text-[13px] text-ink-secondary whitespace-pre-wrap break-words leading-relaxed">
+                {rep.summary || '—'}
+              </p>
+              <p className="text-[11px] text-ink-muted tabular-nums pt-1 border-t border-border">
+                {[rep.author || 'Anonim', formatDateTimeWIB(rep.createdAt)]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+            </article>
+          ))}
+        </div>
+      )}
+    </CollapsibleCardSection>
+  );
+}
+
+/* =========================================================================
+ * Riwayat Event / wo_events (Lazy-Loaded + Cache)
+ * ========================================================================= */
+export function TicketEventsSection({
+  orderId,
+  scrollRoot,
+}: {
+  orderId: string;
+  scrollRoot: HTMLElement | null;
+}) {
+  const [open, setOpen] = useState(true);
+
+  const { containerRef, data, loading, hasAttempted, refresh } =
+    useLazyWoSection<WoEventRecord>({
+      sectionKey: 'events',
+      orderId,
+      scrollRoot,
+      fetcher: fetchWoEvents,
+      isOpen: open,
+    });
+
+  const countLabel =
+    data?.state === 'ready' ? `${data.items.length} event` : loading ? 'Memuat...' : 'Lazy';
+
+  return (
+    <CollapsibleCardSection
+      id="section-events"
+      ariaLabel="Riwayat Event"
+      title="Riwayat Event"
+      subtitle="Jejak aktivitas dan perubahan status tiket (wo_events)."
+      icon={<History className="w-4 h-4" strokeWidth={1.75} />}
+      open={open}
+      onToggle={setOpen}
+      detailsRef={containerRef}
+      metaRight={
+        <span className="font-code text-[12px] font-bold text-primary tabular-nums whitespace-nowrap">
+          {countLabel}
+        </span>
+      }
+    >
+      <div className="flex items-center justify-between gap-2 pb-2 border-b border-border">
+        <p className="text-[12px] text-ink-secondary">
+          {data?.state === 'ready'
+            ? `${data.items.length} catatan aktivitas.`
+            : 'Dimuat otomatis saat section terlihat.'}
+        </p>
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={loading}
+          onClick={refresh}
+          leftIcon={
+            <RefreshCw
+              className={`w-3.5 h-3.5 shrink-0 ${loading ? 'animate-spin' : ''}`}
+              strokeWidth={1.75}
+            />
+          }
+        >
+          Muat Ulang
+        </Button>
+      </div>
+
+      {loading || !hasAttempted ? (
+        <LoadingSkeleton variant="list" count={3} ariaLabel="Memuat riwayat event..." />
+      ) : !data || data.state !== 'ready' ? (
+        data ? (
+          <SectionNotice result={data} onRetry={refresh} />
+        ) : null
+      ) : data.items.length === 0 ? (
+        <EmptyState
+          icon={<History className="w-5 h-5" strokeWidth={1.75} />}
+          title="Belum ada riwayat"
+          description="Belum ada catatan riwayat wo_events untuk tiket ini."
+        />
+      ) : (
+        <ol className="divide-y divide-border rounded-[14px] border border-border overflow-hidden bg-surface">
+          {data.items.map((ev) => (
+            <li key={ev.id} className="px-3.5 py-3 space-y-1.5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                <span className="text-[13px] font-semibold text-ink">{ev.eventType}</span>
+                <span className="font-code text-[11px] text-ink-muted tabular-nums shrink-0">
+                  {formatDateTimeWIB(ev.createdAt)}
+                </span>
+              </div>
+              {ev.description && (
+                <p className="text-[13px] text-ink-secondary break-words leading-relaxed">
+                  {ev.description}
+                </p>
+              )}
+              {(ev.actorName || ev.actorRole) && (
+                <p className="text-[11px] text-ink-muted">
+                  {[ev.actorName, ev.actorRole].filter(Boolean).join(' · ')}
+                </p>
+              )}
+              {ev.metadata && Object.keys(ev.metadata).length > 0 && (
+                <div className="pt-1.5 border-t border-border/70 font-code text-[11px] text-ink-secondary flex flex-wrap gap-x-3 gap-y-0.5 tabular-nums">
+                  {Object.entries(ev.metadata)
+                    .slice(0, 6)
+                    .map(([k, v]) => (
+                      <span key={k}>
+                        {k}: {v === null || v === undefined ? '—' : String(v)}
+                      </span>
+                    ))}
+                </div>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+    </CollapsibleCardSection>
+  );
+}
+
+/* =========================================================================
+ * Footer Aksi Tetap (Fixed Footer) — Pola WoActionFooter, max-w-[1240px]
+ * ========================================================================= */
+interface TicketActionFooterProps {
+  order: WorkOrderRow;
+  canReschedule: boolean;
+  onReschedule: () => void;
+  onBack: () => void;
+}
+
+export function TicketActionFooter({
+  order,
+  canReschedule,
+  onReschedule,
+  onBack,
+}: TicketActionFooterProps) {
+  const statusMeta = getWoStatusMeta(order);
+
+  return (
+    <footer className="fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-sm border-t border-border pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_-8px_rgba(22,13,41,0.14)]">
+      <div className="max-w-[1240px] mx-auto px-3 sm:px-5 lg:px-6 pt-2.5 flex items-center justify-between gap-3">
+        <div className="min-w-0 hidden sm:flex items-center gap-2 text-[12px] text-ink-secondary">
+          {statusMeta.locked ? (
+            <>
+              <Lock className="w-4 h-4 text-primary shrink-0" strokeWidth={1.75} />
+              <span className="truncate font-medium">
+                Tiket berstatus <strong className="text-ink">{statusMeta.label}</strong> (tidak
+                dapat dijadwalkan ulang).
+              </span>
+            </>
+          ) : (
+            <span className="truncate tabular-nums">
+              WO <strong className="font-code text-ink">{order.ticketCode}</strong>
+              <span className="mx-1.5 text-border" aria-hidden="true">
+                ·
+              </span>
+              Jadwal {formatDateWIB(order.scheduledAt)}
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+          <Button
+            variant="secondary"
+            size="lg"
+            onClick={onBack}
+            className="flex-1 sm:flex-initial min-w-[110px]"
+          >
+            Kembali
+          </Button>
+
+          {canReschedule && (
+            <Button
+              variant="primary"
+              size="lg"
+              onClick={onReschedule}
+              leftIcon={<CalendarClock className="w-4 h-4 shrink-0" strokeWidth={1.75} />}
+              className="flex-[1.4] sm:flex-initial"
+            >
+              Reschedule
+            </Button>
+          )}
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+/* =========================================================================
+ * Lightbox Foto — Reuse Modal adaptif existing
+ * ========================================================================= */
+export function TicketPhotoLightbox({
+  photo,
+  onClose,
+}: {
+  photo: WoPhotoRecord | null;
+  onClose: () => void;
+}) {
+  const subtitle = photo
+    ? [photo.category, photo.uploadedBy, formatDateTimeWIB(photo.createdAt)]
+        .filter((v) => v && v !== '—')
+        .join(' · ')
+    : undefined;
+
+  return (
+    <Modal
+      open={Boolean(photo)}
+      onClose={onClose}
+      title={photo?.caption || photo?.category || 'Pratinjau Foto'}
+      subtitle={subtitle || undefined}
+      ariaLabel="Pratinjau foto"
+      size="xl"
+      noBodyPadding
+      zIndexClass="z-[55]"
+    >
+      {photo && (
+        <div className="bg-deep flex items-center justify-center min-h-[240px] max-h-[72dvh] overflow-auto">
+          <img
+            src={photo.url}
+            alt={photo.caption || photo.category || 'Foto Work Order'}
+            referrerPolicy="no-referrer"
+            className="max-h-[72dvh] w-auto max-w-full object-contain"
+          />
+        </div>
+      )}
+    </Modal>
+  );
+}

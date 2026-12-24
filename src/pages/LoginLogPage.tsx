@@ -28,6 +28,7 @@ export function LoginLogPage() {
   const [users, setUsers] = useState<Array<{ id: string; label: string; email: string; role: string }>>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [truncated, setTruncated] = useState(false);
 
   const loadLogs = useCallback(async () => {
     setLoading(true);
@@ -41,6 +42,7 @@ export function LoginLogPage() {
     });
     setEntries(res.entries);
     setUsers(res.users);
+    setTruncated(Boolean(res.truncated));
     setError(res.error);
     setLoading(false);
   }, [dateFrom, dateTo, userFilter]);
@@ -150,6 +152,11 @@ export function LoginLogPage() {
       </section>
 
       <section className="bg-white border border-border rounded-[6px] overflow-hidden">
+        {truncated && (
+          <div className="px-4 py-2 border-b border-status-pending-border bg-status-pending-bg text-[12px] text-status-pending font-medium">
+            Menampilkan 500 entri terbaru — persempit rentang tanggal untuk melihat seluruh data.
+          </div>
+        )}
         {error ? (
           <div className="p-4 text-[13px] text-status-cancel">{error}</div>
         ) : loading ? (

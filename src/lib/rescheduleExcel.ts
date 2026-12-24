@@ -4,14 +4,14 @@ import { cleanTextId, normalizeDateIso } from './importWo';
 import {
   formatDateWIB,
   getFilenameStampWIB,
-  isOverdueStatusFinal,
+  getTodayIsoWIB,
+  isDateBeforeTodayWIB,
 } from './date';
+import { getRescheduleSkipReason } from './woStatus';
 
 export interface RescheduleExcelMapping {
   woNumber: number | null;
   newDate: number | null;
-  slotTime: number | null;
-  reason: number | null;
 }
 
 const FIELD_ALIASES: Record<keyof RescheduleExcelMapping, string[]> = {
@@ -27,12 +27,49 @@ const FIELD_ALIASES: Record<keyof RescheduleExcelMapping, string[]> = {
     'tanggal',
     'date',
   ],
-  slotTime: ['slot time', 'slot_time', 'slot baru', 'new slot', 'slot', 'jam'],
-  reason: ['alasan', 'reason', 'keterangan', 'catatan', 'notes', 'note'],
 };
+
+const IGNORED_LEGACY_COLUMN_ALIASES: Array<{ label: string; aliases: string[] }> = [
+  {
+    label: 'Slot Time',
+    aliases: ['slot time', 'slot_time', 'slot baru', 'new slot', 'slot', 'jam'],
+  },
+  {
+    label: 'Alasan',
+    aliases: ['alasan', 'reason', 'keterangan', 'catatan', 'notes', 'note'],
+  },
+];
 
 function normalizeHeader(value: string): string {
   return value.trim().toLowerCase().replace(/[\s_-]+/g, ' ');
+}
+
+function headerMatchesAliases(normalizedHeader: string, aliases: string[]): boolean {
+  if (!normalizedHeader) return false;
+  for (const alias of aliases) {
+    const target = normalizeHeader(alias);
+    if (normalizedHeader === target) return true;
+  }
+  for (const alias of aliases) {
+    const target = normalizeHeader(alias);
+    if (target.length < 4) continue;
+    if (normalizedHeader.includes(target)) return true;
+  }
+  return false;
+}
+
+export function detectIgnoredRescheduleColumns(headers: string[]): string[] {
+  const normalized = headers.map(normalizeHeader);
+  const found: string[] = [];
+
+  for (const spec of IGNORED_LEGACY_COLUMN_ALIASES) {
+    const matched = normalized.some((h) => headerMatchesAliases(h, spec.aliases));
+    if (matched) {
+      found.push(spec.label);
+    }
+  }
+
+  return found;
 }
 
 export function autoMapRescheduleColumns(headers: string[]): RescheduleExcelMapping {
@@ -41,8 +78,6 @@ export function autoMapRescheduleColumns(headers: string[]): RescheduleExcelMapp
   const mapping: RescheduleExcelMapping = {
     woNumber: null,
     newDate: null,
-    slotTime: null,
-    reason: null,
   };
 
   (Object.keys(FIELD_ALIASES) as Array<keyof RescheduleExcelMapping>).forEach((key) => {
@@ -81,8 +116,6 @@ export interface ParsedRescheduleDraft {
   woNumber: string;
   rawDate: string;
   newDate: string;
-  slotTime: string;
-  reason: string;
   isDuplicate: boolean;
 }
 
@@ -101,8 +134,6 @@ export function parseRescheduleDrafts(
     const woNumber = cleanTextId(read(mapping.woNumber));
     const rawDate = read(mapping.newDate).trim();
     const newDate = normalizeDateIso(rawDate);
-    const slotTime = read(mapping.slotTime).trim();
-    const reason = read(mapping.reason).trim();
 
     const key = woNumber.toLowerCase();
     const isDuplicate = Boolean(key && seen.has(key));
@@ -113,8 +144,6 @@ export function parseRescheduleDrafts(
       woNumber,
       rawDate,
       newDate,
-      slotTime,
-      reason,
       isDuplicate,
     };
   });
@@ -123,6 +152,7 @@ export function parseRescheduleDrafts(
 export function buildReschedulePreviewRows(
   drafts: ParsedRescheduleDraft[],
   matchedByNumber: Map<string, WorkOrderRow>,
+  todayIso: string = getTodayIsoWIB(),
 ): RescheduleExcelPreviewRow[] {
   return drafts.map((draft) => {
     if (!draft.woNumber) {
@@ -131,8 +161,6 @@ export function buildReschedulePreviewRows(
         woNumber: '',
         newDate: draft.newDate,
         rawDate: draft.rawDate,
-        slotTime: draft.slotTime,
-        reason: draft.reason,
         previewStatus: 'missing_wo',
         message: 'WO Number kosong.',
         matchedOrder: null,
@@ -145,8 +173,6 @@ export function buildReschedulePreviewRows(
         woNumber: draft.woNumber,
         newDate: draft.newDate,
         rawDate: draft.rawDate,
-        slotTime: draft.slotTime,
-        reason: draft.reason,
         previewStatus: 'duplicate',
         message: 'WO Number duplikat di file.',
         matchedOrder: matchedByNumber.get(draft.woNumber.toLowerCase()) ?? null,
@@ -159,12 +185,22 @@ export function buildReschedulePreviewRows(
         woNumber: draft.woNumber,
         newDate: '',
         rawDate: draft.rawDate,
-        slotTime: draft.slotTime,
-        reason: draft.reason,
         previewStatus: 'invalid_date',
         message: draft.rawDate
           ? `Format tanggal tidak valid: "${draft.rawDate}"`
           : 'Tanggal baru kosong.',
+        matchedOrder: matchedByNumber.get(draft.woNumber.toLowerCase()) ?? null,
+      };
+    }
+
+    if (isDateBeforeTodayWIB(draft.newDate, todayIso)) {
+      return {
+        rowNumber: draft.rowNumber,
+        woNumber: draft.woNumber,
+        newDate: draft.newDate,
+        rawDate: draft.rawDate,
+        previewStatus: 'invalid_date',
+        message: `Ditolak: tanggal ${formatDateWIB(draft.newDate)} sebelum hari ini (${formatDateWIB(todayIso)} WIB).`,
         matchedOrder: matchedByNumber.get(draft.woNumber.toLowerCase()) ?? null,
       };
     }
@@ -176,24 +212,21 @@ export function buildReschedulePreviewRows(
         woNumber: draft.woNumber,
         newDate: draft.newDate,
         rawDate: draft.rawDate,
-        slotTime: draft.slotTime,
-        reason: draft.reason,
         previewStatus: 'not_found',
         message: 'WO Number tidak ditemukan di database.',
         matchedOrder: null,
       };
     }
 
-    if (isOverdueStatusFinal(matched.status)) {
+    const skipReason = getRescheduleSkipReason(matched.status);
+    if (skipReason) {
       return {
         rowNumber: draft.rowNumber,
         woNumber: draft.woNumber,
         newDate: draft.newDate,
         rawDate: draft.rawDate,
-        slotTime: draft.slotTime,
-        reason: draft.reason,
         previewStatus: 'final_status',
-        message: `Status "${matched.status}" sudah final dan tidak dapat di-reschedule.`,
+        message: skipReason,
         matchedOrder: matched,
       };
     }
@@ -203,8 +236,6 @@ export function buildReschedulePreviewRows(
       woNumber: draft.woNumber,
       newDate: draft.newDate,
       rawDate: draft.rawDate,
-      slotTime: draft.slotTime,
-      reason: draft.reason,
       previewStatus: 'ready',
       message: 'Siap di-reschedule.',
       matchedOrder: matched,
@@ -212,31 +243,40 @@ export function buildReschedulePreviewRows(
   });
 }
 
-export function downloadRescheduleTemplate(): void {
-  const rows = [
+export function buildRescheduleTemplateRows(): Array<{ 'WO Number': string; 'Tanggal Baru': string }> {
+  return [
     {
       'WO Number': 'WO-CONTOH-001',
       'Tanggal Baru': '2026-12-22',
-      'Slot Time': '09:00-12:00',
-      Alasan: 'Permintaan pelanggan',
     },
   ];
-  const sheet = XLSX.utils.json_to_sheet(rows);
+}
+
+export function downloadRescheduleTemplate(): void {
+  const sheet = XLSX.utils.json_to_sheet(buildRescheduleTemplateRows());
   const book = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(book, sheet, 'Reschedule WO');
   XLSX.writeFile(book, 'Template_Reschedule_WO.xlsx');
 }
 
-export function exportRescheduleResults(results: RescheduleResultRow[]): void {
-  const rows = results.map((r) => ({
+export function buildRescheduleResultExportRows(results: RescheduleResultRow[]): Array<{
+  'WO Number': string;
+  'Tanggal Lama': string;
+  'Tanggal Baru': string;
+  Hasil: string;
+  Keterangan: string;
+}> {
+  return results.map((r) => ({
     'WO Number': r.woNumber,
     'Tanggal Lama': formatDateWIB(r.oldDate),
     'Tanggal Baru': r.newDate,
-    'Slot Time': r.slotTime || '',
     Hasil: r.ok ? 'Berhasil' : 'Gagal',
     Keterangan: r.error || 'Reschedule tersimpan',
   }));
-  const sheet = XLSX.utils.json_to_sheet(rows);
+}
+
+export function exportRescheduleResults(results: RescheduleResultRow[]): void {
+  const sheet = XLSX.utils.json_to_sheet(buildRescheduleResultExportRows(results));
   const book = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(book, sheet, 'Hasil Reschedule');
   XLSX.writeFile(book, `MoraJaws_Reschedule_Hasil_${getFilenameStampWIB()}.xlsx`);

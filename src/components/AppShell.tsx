@@ -17,6 +17,7 @@ import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { formatClockWIB } from '../lib/date';
 import { NotificationBell } from './NotificationBell';
+import { Button } from './ui';
 import type { AppRole, MenuItem } from '../types/app';
 
 interface AppShellProps {
@@ -28,12 +29,13 @@ interface AppShellProps {
 
 const ALL_ROLES: AppRole[] = ['superadmin', 'dispatch', 'leader', 'installer'];
 
-function InstallerBottomIcon({ id }: { id: string }) {
-  if (id === 'dashboard') return <Home className="w-4 h-4" strokeWidth={1.75} />;
-  if (id === 'tugas_saya') return <ClipboardList className="w-4 h-4" strokeWidth={1.75} />;
-  if (id === 'jadwal') return <Calendar className="w-4 h-4" strokeWidth={1.75} />;
-  if (id === 'whatsapp') return <Phone className="w-4 h-4" strokeWidth={1.75} />;
-  return <MessageSquare className="w-4 h-4" strokeWidth={1.75} />;
+function InstallerBottomIcon({ id, active }: { id: string; active: boolean }) {
+  const sw = active ? 2.1 : 1.75;
+  if (id === 'dashboard') return <Home className="w-[18px] h-[18px]" strokeWidth={sw} />;
+  if (id === 'tugas_saya') return <ClipboardList className="w-[18px] h-[18px]" strokeWidth={sw} />;
+  if (id === 'jadwal') return <Calendar className="w-[18px] h-[18px]" strokeWidth={sw} />;
+  if (id === 'whatsapp') return <Phone className="w-[18px] h-[18px]" strokeWidth={sw} />;
+  return <MessageSquare className="w-[18px] h-[18px]" strokeWidth={sw} />;
 }
 
 const INSTALLER_SHORT_LABELS: Record<string, string> = {
@@ -91,83 +93,94 @@ export function AppShell({ activeMenu, onNavigate, onOpenWoChat, children }: App
   if (isInstaller) {
     return (
       <div className="min-h-screen bg-background flex flex-col">
-        <header className="sticky top-0 z-30 h-12 bg-white border-b border-border px-4 flex items-center justify-between gap-3">
-          <div className="min-w-0 flex items-center gap-2">
-            <span className="font-display text-[14px] font-semibold text-primary whitespace-nowrap shrink-0">
-              MoraJaws
-            </span>
-            <span className="text-border" aria-hidden="true">
-              /
-            </span>
-            <h1 className="font-display text-[14px] font-medium text-ink truncate">
-              {activeMenu.label}
-            </h1>
-          </div>
+        <header className="sticky top-0 z-30 bg-surface/95 backdrop-blur-sm border-b border-border pt-[env(safe-area-inset-top)] shadow-[0_2px_10px_-6px_rgba(22,13,41,0.12)]">
+          <div className="h-[56px] px-3 sm:px-4 flex items-center justify-between gap-2">
+            <div className="min-w-0 flex items-center gap-2 flex-1">
+              <span className="hidden sm:inline font-display text-[14px] font-semibold text-primary whitespace-nowrap shrink-0">
+                MoraJaws
+              </span>
+              <span className="hidden sm:inline text-border" aria-hidden="true">
+                /
+              </span>
+              <h1 className="font-display text-[15px] font-semibold text-ink truncate">
+                {activeMenu.label}
+              </h1>
+            </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            {isPreviewMode && (
-              <select
-                aria-label="Ganti peran pratinjau"
-                value={user.role}
-                onChange={(e) => {
-                  switchPreviewRole(e.target.value as AppRole);
-                  onNavigate('/');
-                }}
-                className="h-8 px-2 text-[12px] bg-white border border-border rounded-[6px] text-ink"
+            <div className="flex items-center gap-1.5 shrink-0">
+              {isPreviewMode && (
+                <select
+                  aria-label="Ganti peran pratinjau"
+                  value={user.role}
+                  onChange={(e) => {
+                    switchPreviewRole(e.target.value as AppRole);
+                    onNavigate('/');
+                  }}
+                  className="min-h-[44px] sm:min-h-[38px] px-2 text-[12px] bg-surface border border-border rounded-[10px] text-ink max-w-[92px] sm:max-w-none"
+                >
+                  {ALL_ROLES.map((r) => (
+                    <option key={r} value={r}>
+                      {ROLE_LABELS[r]}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <NotificationBell onNavigate={onNavigate} onOpenWoChat={onOpenWoChat} />
+              <Button
+                variant="secondary"
+                size="icon"
+                onClick={() => onNavigate('/profil')}
+                aria-label="Profil Saya"
+                title="Profil Saya"
+                className="sm:w-auto sm:px-3 sm:gap-1.5"
               >
-                {ALL_ROLES.map((r) => (
-                  <option key={r} value={r}>
-                    {ROLE_LABELS[r]}
-                  </option>
-                ))}
-              </select>
-            )}
-            <NotificationBell onNavigate={onNavigate} onOpenWoChat={onOpenWoChat} />
-            <button
-              type="button"
-              onClick={() => onNavigate('/profil')}
-              aria-label="Profil Saya"
-              className="h-8 px-2.5 border border-border bg-white hover:bg-hover rounded-[6px] text-[12px] font-medium text-ink inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
-            >
-              <User className="w-3.5 h-3.5" strokeWidth={1.75} />
-              <span>Profil</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => void signOut()}
-              aria-label="Keluar"
-              className="h-8 px-2.5 border border-border bg-white hover:bg-hover rounded-[6px] text-[12px] font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5" strokeWidth={1.75} />
-              <span>Keluar</span>
-            </button>
+                <User className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                <span className="hidden sm:inline text-[12px]">Profil</span>
+              </Button>
+              <Button
+                variant="secondary"
+                size="icon"
+                onClick={() => void signOut()}
+                aria-label="Keluar"
+                title="Keluar"
+                className="sm:w-auto sm:px-3 sm:gap-1.5"
+              >
+                <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                <span className="hidden sm:inline text-[12px]">Keluar</span>
+              </Button>
+            </div>
           </div>
         </header>
 
-        <main className="flex-1 w-full max-w-2xl mx-auto px-4 py-4 pb-20">{children}</main>
+        <main className="flex-1 w-full max-w-2xl mx-auto px-3 sm:px-4 py-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))]">
+          {children}
+        </main>
 
         <nav
           aria-label="Navigasi bawah installer"
-          className="fixed bottom-0 left-0 right-0 z-30 h-14 bg-white border-t border-border grid grid-cols-5"
+          className="fixed bottom-0 left-0 right-0 z-30 bg-surface/95 backdrop-blur-sm border-t border-border pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_-8px_rgba(22,13,41,0.14)]"
         >
-          {menus.map((item) => {
-            const active = activeMenu.path === item.path;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleSelectMenu(item.path)}
-                className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[11px] whitespace-nowrap cursor-pointer ${
-                  active
-                    ? 'text-primary font-bold border-t-2 border-primary'
-                    : 'text-ink-secondary hover:text-ink border-t-2 border-transparent'
-                }`}
-              >
-                <InstallerBottomIcon id={item.id} />
-                <span>{INSTALLER_SHORT_LABELS[item.id] ?? item.label}</span>
-              </button>
-            );
-          })}
+          <div className="grid grid-cols-5">
+            {menus.map((item) => {
+              const active = activeMenu.path === item.path;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleSelectMenu(item.path)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`min-h-[54px] flex flex-col items-center justify-center gap-0.5 text-[11px] whitespace-nowrap cursor-pointer transition-colors border-t-2 ${
+                    active
+                      ? 'text-primary font-bold bg-primary-soft/65 border-primary'
+                      : 'text-ink-secondary hover:text-ink hover:bg-hover/60 font-medium border-transparent'
+                  }`}
+                >
+                  <InstallerBottomIcon id={item.id} active={active} />
+                  <span>{INSTALLER_SHORT_LABELS[item.id] ?? item.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </nav>
       </div>
     );
@@ -177,21 +190,21 @@ export function AppShell({ activeMenu, onNavigate, onOpenWoChat, children }: App
     <div className="min-h-screen bg-background flex">
       {/* Desktop collapsible sidebar */}
       <aside
-        className={`hidden lg:flex flex-col shrink-0 bg-white border-r border-border ${
-          sidebarOpen ? 'w-[220px]' : 'w-0 overflow-hidden border-r-0'
+        className={`hidden lg:flex flex-col shrink-0 bg-surface border-r border-border transition-[width] duration-150 ${
+          sidebarOpen ? 'w-[232px]' : 'w-0 overflow-hidden border-r-0'
         }`}
       >
-        <div className="h-12 px-4 border-b border-border flex items-center justify-between shrink-0">
+        <div className="h-[56px] px-4 border-b border-border flex items-center justify-between gap-2 shrink-0">
           <span className="font-display text-[15px] font-semibold text-primary whitespace-nowrap">
             MoraJaws
           </span>
-          <span className="text-[12px] text-ink-secondary whitespace-nowrap">
+          <span className="text-[12px] text-ink-secondary whitespace-nowrap truncate">
             {ROLE_LABELS[user.role]}
           </span>
         </div>
 
-        <nav aria-label="Menu utama" className="flex-1 overflow-y-auto py-2 px-2">
-          <ul className="space-y-0.5">
+        <nav aria-label="Menu utama" className="flex-1 overflow-y-auto py-3 px-2.5">
+          <ul className="space-y-1">
             {menus.map((item) => {
               const active = activeMenu.path === item.path;
               return (
@@ -199,10 +212,11 @@ export function AppShell({ activeMenu, onNavigate, onOpenWoChat, children }: App
                   <button
                     type="button"
                     onClick={() => handleSelectMenu(item.path)}
-                    className={`w-full text-left px-3 py-1.5 rounded-[6px] text-[13px] whitespace-nowrap truncate cursor-pointer border ${
+                    aria-current={active ? 'page' : undefined}
+                    className={`w-full min-h-[38px] text-left px-3 py-2 rounded-[10px] text-[13px] whitespace-nowrap truncate cursor-pointer border transition-colors ${
                       active
-                        ? 'bg-primary text-white font-bold border-primary'
-                        : 'text-ink hover:bg-hover border-transparent'
+                        ? 'bg-primary text-surface font-semibold border-primary shadow-[var(--shadow-tactile-primary)]'
+                        : 'text-ink hover:bg-hover border-transparent font-medium'
                     }`}
                   >
                     {item.label}
@@ -213,7 +227,7 @@ export function AppShell({ activeMenu, onNavigate, onOpenWoChat, children }: App
           </ul>
         </nav>
 
-        <div className="px-4 py-2.5 border-t border-border text-[12px] text-ink-secondary tabular-nums shrink-0">
+        <div className="px-4 py-3 border-t border-border text-[12px] text-ink-secondary tabular-nums shrink-0">
           {clockText}
         </div>
       </aside>
@@ -222,26 +236,26 @@ export function AppShell({ activeMenu, onNavigate, onOpenWoChat, children }: App
       {mobileMenuOpen && (
         <div className="lg:hidden fixed inset-0 z-50 flex">
           <div
-            className="fixed inset-0 bg-ink/40"
+            className="fixed inset-0 bg-deep/50 backdrop-blur-[2px]"
             onClick={() => setMobileMenuOpen(false)}
             aria-hidden="true"
           />
-          <aside className="relative z-10 w-[240px] max-w-[80vw] bg-white border-r border-border flex flex-col h-full">
-            <div className="h-12 px-4 border-b border-border flex items-center justify-between shrink-0">
-              <span className="font-display text-[14px] font-semibold text-primary">
+          <aside className="relative z-10 w-[264px] max-w-[82vw] bg-surface border-r border-border flex flex-col h-full shadow-[var(--shadow-tactile-menu)] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+            <div className="h-[56px] px-4 border-b border-border flex items-center justify-between gap-2 shrink-0">
+              <span className="font-display text-[14px] font-semibold text-primary truncate">
                 MoraJaws · {ROLE_LABELS[user.role]}
               </span>
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="icon"
                 aria-label="Tutup menu"
                 onClick={() => setMobileMenuOpen(false)}
-                className="p-1.5 text-ink-secondary hover:text-ink rounded-[6px] cursor-pointer"
               >
                 <X className="w-4 h-4" strokeWidth={1.75} />
-              </button>
+              </Button>
             </div>
-            <nav aria-label="Menu mobile" className="flex-1 overflow-y-auto py-2 px-2">
-              <ul className="space-y-0.5">
+            <nav aria-label="Menu mobile" className="flex-1 overflow-y-auto py-3 px-2.5">
+              <ul className="space-y-1">
                 {menus.map((item) => {
                   const active = activeMenu.path === item.path;
                   return (
@@ -249,10 +263,11 @@ export function AppShell({ activeMenu, onNavigate, onOpenWoChat, children }: App
                       <button
                         type="button"
                         onClick={() => handleSelectMenu(item.path)}
-                        className={`w-full text-left px-3 py-2 rounded-[6px] text-[13px] whitespace-nowrap truncate cursor-pointer border ${
+                        aria-current={active ? 'page' : undefined}
+                        className={`w-full min-h-[44px] text-left px-3.5 py-2.5 rounded-[10px] text-[13px] whitespace-nowrap truncate cursor-pointer border transition-colors ${
                           active
-                            ? 'bg-primary text-white font-bold border-primary'
-                            : 'text-ink hover:bg-hover border-transparent'
+                            ? 'bg-primary text-surface font-semibold border-primary shadow-[var(--shadow-tactile-primary)]'
+                            : 'text-ink hover:bg-hover border-transparent font-medium'
                         }`}
                       >
                         {item.label}
@@ -262,97 +277,110 @@ export function AppShell({ activeMenu, onNavigate, onOpenWoChat, children }: App
                 })}
               </ul>
             </nav>
+            <div className="px-4 py-3 border-t border-border text-[12px] text-ink-secondary tabular-nums shrink-0">
+              {clockText}
+            </div>
           </aside>
         </div>
       )}
 
       {/* Main area */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-20 h-12 bg-white border-b border-border px-4 flex items-center justify-between gap-4 shrink-0">
-          <div className="flex items-center gap-2 min-w-0">
-            <button
-              type="button"
-              onClick={() => setSidebarOpen((prev) => !prev)}
-              aria-label={sidebarOpen ? 'Ciutkan sidebar' : 'Buka sidebar'}
-              className="hidden lg:inline-flex items-center justify-center w-8 h-8 border border-border bg-white hover:bg-hover rounded-[6px] text-ink shrink-0 cursor-pointer"
-            >
-              {sidebarOpen ? (
-                <PanelLeftClose className="w-4 h-4" strokeWidth={1.75} />
+        <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur-sm border-b border-border pt-[env(safe-area-inset-top)] shadow-[0_2px_10px_-6px_rgba(22,13,41,0.12)] shrink-0">
+          <div className="h-[56px] px-3 sm:px-4 flex items-center justify-between gap-2 sm:gap-4">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <Button
+                variant="secondary"
+                size="icon"
+                onClick={() => setSidebarOpen((prev) => !prev)}
+                aria-label={sidebarOpen ? 'Ciutkan sidebar' : 'Buka sidebar'}
+                className="hidden lg:inline-flex lg:min-w-[38px] lg:min-h-[38px]"
+              >
+                {sidebarOpen ? (
+                  <PanelLeftClose className="w-4 h-4" strokeWidth={1.75} />
+                ) : (
+                  <PanelLeftOpen className="w-4 h-4" strokeWidth={1.75} />
+                )}
+              </Button>
+
+              <Button
+                variant="secondary"
+                size="icon"
+                onClick={() => setMobileMenuOpen(true)}
+                aria-label="Buka menu"
+                className="lg:hidden"
+              >
+                <Menu className="w-4 h-4" strokeWidth={1.75} />
+              </Button>
+
+              <h1 className="font-display text-[15px] font-semibold text-ink truncate">
+                {activeMenu.label}
+              </h1>
+            </div>
+
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              {isPreviewMode ? (
+                <select
+                  aria-label="Ganti peran pratinjau"
+                  value={user.role}
+                  onChange={(e) => {
+                    switchPreviewRole(e.target.value as AppRole);
+                    onNavigate('/');
+                  }}
+                  className="min-h-[44px] sm:min-h-[38px] px-2.5 text-[12px] bg-surface border border-border rounded-[10px] text-ink max-w-[100px] sm:max-w-none"
+                >
+                  {ALL_ROLES.map((r) => (
+                    <option key={r} value={r}>
+                      {ROLE_LABELS[r]}
+                    </option>
+                  ))}
+                </select>
               ) : (
-                <PanelLeftOpen className="w-4 h-4" strokeWidth={1.75} />
+                <button
+                  type="button"
+                  onClick={() => onNavigate('/profil')}
+                  className="hidden md:inline-flex items-center gap-2 text-[12.5px] text-ink-secondary hover:text-ink cursor-pointer min-h-[38px] px-2 rounded-[10px] hover:bg-hover transition-colors"
+                >
+                  <span className="truncate max-w-[180px]">{user.email}</span>
+                  <span className="text-border" aria-hidden="true">
+                    ·
+                  </span>
+                  <span className="text-ink font-semibold whitespace-nowrap">
+                    {ROLE_LABELS[user.role]}
+                  </span>
+                </button>
               )}
-            </button>
 
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              aria-label="Buka menu"
-              className="lg:hidden inline-flex items-center justify-center w-8 h-8 border border-border bg-white hover:bg-hover rounded-[6px] text-ink shrink-0 cursor-pointer"
-            >
-              <Menu className="w-4 h-4" strokeWidth={1.75} />
-            </button>
+              <NotificationBell onNavigate={onNavigate} onOpenWoChat={onOpenWoChat} />
 
-            <h1 className="font-display text-[15px] font-semibold text-ink truncate">
-              {activeMenu.label}
-            </h1>
-          </div>
-
-          <div className="flex items-center gap-3 shrink-0">
-            {isPreviewMode ? (
-              <select
-                aria-label="Ganti peran pratinjau"
-                value={user.role}
-                onChange={(e) => {
-                  switchPreviewRole(e.target.value as AppRole);
-                  onNavigate('/');
-                }}
-                className="h-8 px-2.5 text-[12px] bg-white border border-border rounded-[6px] text-ink"
-              >
-                {ALL_ROLES.map((r) => (
-                  <option key={r} value={r}>
-                    Pratinjau: {ROLE_LABELS[r]}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="icon"
                 onClick={() => onNavigate('/profil')}
-                className="hidden sm:inline-flex items-center gap-2 text-[13px] text-ink-secondary hover:text-ink cursor-pointer"
+                aria-label="Profil Saya"
+                title="Profil Saya"
+                className="md:w-auto md:px-3 md:gap-1.5 md:min-h-[38px]"
               >
-                <span className="truncate max-w-[200px]">{user.email}</span>
-                <span className="text-border" aria-hidden="true">
-                  ·
-                </span>
-                <span className="text-ink font-bold whitespace-nowrap">
-                  {ROLE_LABELS[user.role]}
-                </span>
-              </button>
-            )}
+                <User className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                <span className="hidden md:inline text-[12.5px]">Profil Saya</span>
+              </Button>
 
-            <NotificationBell onNavigate={onNavigate} onOpenWoChat={onOpenWoChat} />
-
-            <button
-              type="button"
-              onClick={() => onNavigate('/profil')}
-              className="h-8 px-2.5 border border-border bg-white hover:bg-hover rounded-[6px] text-[13px] font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
-            >
-              <User className="w-3.5 h-3.5" strokeWidth={1.75} />
-              <span className="hidden md:inline">Profil Saya</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => void signOut()}
-              className="h-8 px-3 border border-border bg-white hover:bg-hover rounded-[6px] text-[13px] font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5" strokeWidth={1.75} />
-              <span>Keluar</span>
-            </button>
+              <Button
+                variant="secondary"
+                size="icon"
+                onClick={() => void signOut()}
+                aria-label="Keluar"
+                title="Keluar"
+                className="sm:w-auto sm:px-3 sm:gap-1.5 md:min-h-[38px]"
+              >
+                <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                <span className="hidden sm:inline text-[12.5px]">Keluar</span>
+              </Button>
+            </div>
           </div>
         </header>
 
-        <main className="flex-1 min-w-0 p-4">{children}</main>
+        <main className="flex-1 min-w-0 p-3 sm:p-4">{children}</main>
       </div>
     </div>
   );

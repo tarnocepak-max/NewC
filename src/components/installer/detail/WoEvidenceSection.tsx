@@ -18,6 +18,7 @@ import { formatDateTimeWIB } from '../../../lib/date';
 import { EVIDENCE_SLOTS, type EvidenceSlotDefinition } from '../../../lib/installerOps';
 import type { EvidenceSlot, InstallerWoDraft, SpeedtestMeta } from '../../../types/app';
 import { SignedEvidenceImage } from '../SignedEvidenceImage';
+import { Button } from '../../ui';
 import { EvidenceLightboxModal } from './EvidenceLightboxModal';
 import type { CheckinEntry } from './WoCheckinCard';
 
@@ -126,25 +127,25 @@ export function WoEvidenceSection({
 
     const cardTone = def.isKendala
       ? filled
-        ? 'border-[#F5D8A8] bg-[#FFF8EB]/70'
-        : 'border-[#E8DDFF] bg-[#FAF5FF]'
+        ? 'border-status-pending-border bg-status-pending-bg/70'
+        : 'border-border bg-secondary/45'
       : def.requiredForDone
         ? filled
-          ? 'border-[#B8E7C9] bg-[#EEFBF3]/60'
-          : 'border-[#F5C2C2] bg-[#FEF2F2]/60'
+          ? 'border-status-done-border bg-status-done-bg/60'
+          : 'border-status-cancel-border bg-status-cancel-bg/60'
         : filled
-          ? 'border-[#B8E7C9] bg-[#EEFBF3]/40'
-          : 'border-[#E8DDFF] bg-[#FAF5FF]';
+          ? 'border-status-done-border bg-status-done-bg/45'
+          : 'border-border bg-secondary/45';
 
     const iconTone = def.isKendala
-      ? 'bg-[#FFF8EB] border-[#F5D8A8] text-[#B45309]'
+      ? 'bg-status-pending-bg border-status-pending-border text-status-pending'
       : def.requiredForDone
         ? filled
-          ? 'bg-[#EEFBF3] border-[#B8E7C9] text-[#15803D]'
-          : 'bg-[#FEF2F2] border-[#F5C2C2] text-[#BA1A1A]'
+          ? 'bg-status-done-bg border-status-done-border text-status-done'
+          : 'bg-status-cancel-bg border-status-cancel-border text-status-cancel'
         : filled
-          ? 'bg-[#EEFBF3] border-[#B8E7C9] text-[#15803D]'
-          : 'bg-[#EEDBFF] border-[#D4C2F8] text-[#35105E]';
+          ? 'bg-status-done-bg border-status-done-border text-status-done'
+          : 'bg-selected border-lilac-soft text-primary';
 
     const statusText = def.requiredForDone
       ? filled
@@ -160,18 +161,18 @@ export function WoEvidenceSection({
 
     const statusColor = def.requiredForDone
       ? filled
-        ? 'text-[#15803D]'
-        : 'text-[#BA1A1A]'
+        ? 'text-status-done'
+        : 'text-status-cancel'
       : def.isKendala
-        ? 'text-[#B45309]'
+        ? 'text-status-pending'
         : filled
-          ? 'text-[#15803D]'
-          : 'text-[#655C70]';
+          ? 'text-status-done'
+          : 'text-ink-secondary';
 
     return (
       <article
         key={def.slot}
-        className={`rounded-xl border p-3 flex flex-col justify-between gap-2.5 transition-colors min-w-0 ${cardTone} ${
+        className={`rounded-[14px] border p-3 flex flex-col justify-between gap-2.5 transition-colors min-w-0 ${cardTone} ${
           spanFull ? 'sm:col-span-2' : ''
         }`}
       >
@@ -179,19 +180,19 @@ export function WoEvidenceSection({
           {/* Card Header */}
           <div className="flex items-start gap-2.5 min-w-0">
             <span
-              className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 mt-0.5 ${iconTone}`}
+              className={`w-8 h-8 rounded-[10px] border flex items-center justify-center shrink-0 mt-0.5 ${iconTone}`}
             >
               <Icon className="w-4 h-4" strokeWidth={1.75} />
             </span>
 
             <div className="min-w-0 flex-1 space-y-0.5">
               <div className="flex items-center justify-between gap-1.5">
-                <h3 className="text-[13px] font-bold text-[#1F1638] leading-snug truncate">
+                <h3 className="text-[13px] font-bold text-ink leading-snug truncate">
                   {def.label}
                 </h3>
                 {filled ? (
                   <CheckCircle2
-                    className={`w-4 h-4 shrink-0 ${def.isKendala ? 'text-[#B45309]' : 'text-[#15803D]'}`}
+                    className={`w-4 h-4 shrink-0 ${def.isKendala ? 'text-status-pending' : 'text-status-done'}`}
                     strokeWidth={2}
                   />
                 ) : null}
@@ -201,10 +202,10 @@ export function WoEvidenceSection({
                 <span className={statusColor}>{statusText}</span>
                 {queuedCount > 0 && (
                   <>
-                    <span aria-hidden="true" className="text-[#D4C2F8]">
+                    <span aria-hidden="true" className="text-lilac-soft">
                       ·
                     </span>
-                    <span className="text-[#B45309] inline-flex items-center gap-0.5">
+                    <span className="text-status-pending inline-flex items-center gap-0.5">
                       <Clock className="w-3 h-3" strokeWidth={2} />
                       <span>{queuedCount} antrean</span>
                     </span>
@@ -212,16 +213,16 @@ export function WoEvidenceSection({
                 )}
               </div>
 
-              <p className="text-[11.5px] text-[#655C70] leading-snug">{def.description}</p>
+              <p className="text-[11.5px] text-ink-secondary leading-snug">{def.description}</p>
             </div>
           </div>
 
           {/* Speedtest Numeric Inputs */}
           {def.isSpeedtest && (
-            <div className="pt-2.5 border-t border-[#E8DDFF] space-y-1.5">
+            <div className="pt-2.5 border-t border-border space-y-1.5">
               <div className="grid grid-cols-3 gap-2">
                 <label className="block space-y-1">
-                  <span className="text-[11px] font-medium text-[#655C70]">Download</span>
+                  <span className="text-[11px] font-medium text-ink-secondary">Download</span>
                   <div className="relative">
                     <input
                       type="number"
@@ -232,16 +233,16 @@ export function WoEvidenceSection({
                       value={draft.speedtestDownload}
                       onChange={(e) => onUpdateDraft({ speedtestDownload: e.target.value })}
                       placeholder="0"
-                      className="w-full min-h-[40px] pl-2.5 pr-11 rounded-xl border border-[#E8DDFF] bg-white text-[13px] font-mono tabular-nums text-[#1F1638] focus:border-[#7135B5] disabled:opacity-60"
+                      className="w-full min-h-[44px] sm:min-h-[40px] pl-2.5 pr-11 rounded-[10px] border border-border bg-surface text-[13px] font-mono tabular-nums text-ink focus:border-primary disabled:opacity-60"
                     />
-                    <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-medium text-[#82778E]">
+                    <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-medium text-ink-muted">
                       Mbps
                     </span>
                   </div>
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="text-[11px] font-medium text-[#655C70]">Upload</span>
+                  <span className="text-[11px] font-medium text-ink-secondary">Upload</span>
                   <div className="relative">
                     <input
                       type="number"
@@ -252,16 +253,16 @@ export function WoEvidenceSection({
                       value={draft.speedtestUpload}
                       onChange={(e) => onUpdateDraft({ speedtestUpload: e.target.value })}
                       placeholder="0"
-                      className="w-full min-h-[40px] pl-2.5 pr-11 rounded-xl border border-[#E8DDFF] bg-white text-[13px] font-mono tabular-nums text-[#1F1638] focus:border-[#7135B5] disabled:opacity-60"
+                      className="w-full min-h-[44px] sm:min-h-[40px] pl-2.5 pr-11 rounded-[10px] border border-border bg-surface text-[13px] font-mono tabular-nums text-ink focus:border-primary disabled:opacity-60"
                     />
-                    <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-medium text-[#82778E]">
+                    <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-medium text-ink-muted">
                       Mbps
                     </span>
                   </div>
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="text-[11px] font-medium text-[#655C70]">Ping</span>
+                  <span className="text-[11px] font-medium text-ink-secondary">Ping</span>
                   <div className="relative">
                     <input
                       type="number"
@@ -272,15 +273,15 @@ export function WoEvidenceSection({
                       value={draft.speedtestPing}
                       onChange={(e) => onUpdateDraft({ speedtestPing: e.target.value })}
                       placeholder="0"
-                      className="w-full min-h-[40px] pl-2.5 pr-7 rounded-xl border border-[#E8DDFF] bg-white text-[13px] font-mono tabular-nums text-[#1F1638] focus:border-[#7135B5] disabled:opacity-60"
+                      className="w-full min-h-[44px] sm:min-h-[40px] pl-2.5 pr-7 rounded-[10px] border border-border bg-surface text-[13px] font-mono tabular-nums text-ink focus:border-primary disabled:opacity-60"
                     />
-                    <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-medium text-[#82778E]">
+                    <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-medium text-ink-muted">
                       ms
                     </span>
                   </div>
                 </label>
               </div>
-              <p className="text-[11px] text-[#655C70]">
+              <p className="text-[11px] text-ink-secondary">
                 Isi angka speedtest sebelum menekan tombol Foto agar ikut tersimpan di metadata bukti.
               </p>
             </div>
@@ -292,10 +293,10 @@ export function WoEvidenceSection({
               <button
                 type="button"
                 onClick={() => setLightbox({ label: def.label, entries, index: 0 })}
-                className={`group block w-full text-left rounded-xl border overflow-hidden cursor-pointer transition-colors ${
+                className={`group block w-full text-left rounded-[10px] border overflow-hidden cursor-pointer transition-colors ${
                   primaryEntry.source === 'queue'
-                    ? 'border-[#F5D8A8] bg-[#FFF8EB] hover:border-[#B45309]'
-                    : 'border-[#E8DDFF] bg-white hover:border-[#7135B5]'
+                    ? 'border-status-pending-border bg-status-pending-bg hover:border-status-pending'
+                    : 'border-border bg-surface hover:border-primary'
                 }`}
               >
                 <div className="relative">
@@ -314,14 +315,14 @@ export function WoEvidenceSection({
                   )}
                   <span
                     aria-hidden="true"
-                    className="absolute bottom-2 right-2 w-7 h-7 rounded-lg bg-[#160D29]/75 text-white flex items-center justify-center opacity-90 group-hover:opacity-100 transition-opacity"
+                    className="absolute bottom-2 right-2 w-7 h-7 rounded-[8px] bg-deep/75 text-white flex items-center justify-center opacity-90 group-hover:opacity-100 transition-opacity"
                   >
                     <ZoomIn className="w-3.5 h-3.5" strokeWidth={2} />
                   </span>
                 </div>
                 <p
                   className={`px-2.5 py-1.5 text-[11px] font-medium truncate tabular-nums ${
-                    primaryEntry.source === 'queue' ? 'text-[#B45309]' : 'text-[#655C70]'
+                    primaryEntry.source === 'queue' ? 'text-status-pending' : 'text-ink-secondary'
                   }`}
                 >
                   {getEntryCaption(primaryEntry)}
@@ -339,10 +340,10 @@ export function WoEvidenceSection({
                         type="button"
                         onClick={() => setLightbox({ label: def.label, entries, index: realIndex })}
                         aria-label={`Lihat foto ${def.label} ke-${realIndex + 1}`}
-                        className={`relative rounded-lg border overflow-hidden cursor-pointer transition-colors ${
+                        className={`relative rounded-[8px] border overflow-hidden cursor-pointer transition-colors ${
                           isQueue
-                            ? 'border-[#F5D8A8] hover:border-[#B45309]'
-                            : 'border-[#E8DDFF] hover:border-[#7135B5]'
+                            ? 'border-status-pending-border hover:border-status-pending'
+                            : 'border-border hover:border-primary'
                         }`}
                       >
                         {isQueue ? (
@@ -365,19 +366,19 @@ export function WoEvidenceSection({
               )}
             </div>
           ) : locked ? (
-            <div className="h-24 rounded-xl border border-dashed border-[#E8DDFF] bg-white/60 flex items-center justify-center text-[11.5px] text-[#655C70]">
+            <div className="h-24 rounded-[10px] border border-dashed border-border bg-surface/65 flex items-center justify-center text-[11.5px] text-ink-secondary">
               Belum ada foto
             </div>
           ) : (
             <button
               type="button"
               onClick={() => onOpenCamera(def.slot, def.label)}
-              className={`w-full h-24 rounded-xl border border-dashed flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors ${
+              className={`w-full h-24 rounded-[10px] border border-dashed flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors ${
                 def.requiredForDone
-                  ? 'border-[#F5C2C2] bg-white/80 hover:bg-[#FEF2F2] text-[#BA1A1A]'
+                  ? 'border-status-cancel-border bg-surface/85 hover:bg-status-cancel-bg text-status-cancel'
                   : def.isKendala
-                    ? 'border-[#F5D8A8] bg-white/80 hover:bg-[#FFF8EB] text-[#B45309]'
-                    : 'border-[#D4C2F8] bg-white/80 hover:bg-[#EEDBFF]/50 text-[#35105E]'
+                    ? 'border-status-pending-border bg-surface/85 hover:bg-status-pending-bg text-status-pending'
+                    : 'border-lilac-soft bg-surface/85 hover:bg-selected/60 text-primary'
               }`}
             >
               <Camera className="w-5 h-5" strokeWidth={1.75} />
@@ -388,18 +389,16 @@ export function WoEvidenceSection({
 
         {/* Action Button */}
         {!locked && (
-          <button
+          <Button
             type="button"
+            variant={def.requiredForDone && !filled ? 'primary' : 'secondary'}
+            size="sm"
+            fullWidth
+            leftIcon={<Camera className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />}
             onClick={() => onOpenCamera(def.slot, def.label)}
-            className={`w-full min-h-[40px] px-3 rounded-xl text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
-              def.requiredForDone && !filled
-                ? 'bg-[#7135B5] hover:bg-[#5E2A99] text-white'
-                : 'border border-[#E8DDFF] bg-white hover:bg-[#EEDBFF] text-[#35105E]'
-            }`}
           >
-            <Camera className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
-            <span>{filled ? 'Tambah Foto' : 'Buka Kamera'}</span>
-          </button>
+            {filled ? 'Tambah Foto' : 'Buka Kamera'}
+          </Button>
         )}
       </article>
     );
@@ -411,19 +410,19 @@ export function WoEvidenceSection({
         id="section-evidence"
         aria-label="Bukti Foto Fisik"
         open
-        className="group rounded-2xl bg-white border border-[#E8DDFF]"
+        className="group tactile-card rounded-[18px]"
       >
         {/* Header */}
-        <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer select-none flex items-start justify-between gap-3 p-4 rounded-2xl group-open:rounded-b-none hover:bg-[#FAF5FF] transition-colors focus-visible:outline-2 focus-visible:outline-[#7135B5] focus-visible:outline-offset-[-2px]">
+        <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer select-none flex items-start justify-between gap-3 p-4 rounded-[18px] group-open:rounded-b-none hover:bg-secondary/60 transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]">
           <div className="flex items-start gap-2.5 min-w-0">
-            <span className="w-8 h-8 rounded-lg bg-[#EEDBFF] text-[#35105E] flex items-center justify-center shrink-0 mt-0.5">
+            <span className="w-8 h-8 rounded-[10px] bg-selected text-primary flex items-center justify-center shrink-0 mt-0.5">
               <Camera className="w-4 h-4" strokeWidth={1.75} />
             </span>
             <div className="min-w-0 space-y-0.5">
-              <h2 className="text-[15px] font-bold text-[#1F1638] leading-snug">
+              <h2 className="text-[15px] font-bold text-ink leading-snug">
                 Bukti Foto Fisik
               </h2>
-              <p className="text-[12px] text-[#655C70] leading-snug">
+              <p className="text-[12px] text-ink-secondary leading-snug">
                 Ambil foto langsung dari kamera aplikasi (watermark &amp; GPS otomatis, tanpa galeri). Ketuk foto untuk pratinjau lightbox.
               </p>
             </div>
@@ -432,12 +431,12 @@ export function WoEvidenceSection({
           <div className="flex items-center gap-2 shrink-0 pt-0.5">
             <span
               className={`font-mono text-[12px] font-bold tabular-nums shrink-0 whitespace-nowrap ${
-                mandatoryReady ? 'text-[#15803D]' : 'text-[#B45309]'
+                mandatoryReady ? 'text-status-done' : 'text-status-pending'
               }`}
             >
               {mandatoryFilled}/{mandatoryTotal} Wajib
             </span>
-            <span className="w-7 h-7 rounded-lg flex items-center justify-center text-[#7135B5] shrink-0">
+            <span className="w-7 h-7 rounded-[8px] flex items-center justify-center text-primary shrink-0">
               <ChevronDown
                 className="w-4 h-4 transition-transform duration-200 motion-reduce:transition-none group-open:rotate-180"
                 strokeWidth={2}
@@ -447,14 +446,14 @@ export function WoEvidenceSection({
           </div>
         </summary>
 
-        <div className="border-t border-[#E8DDFF] p-4 space-y-4">
+        <div className="border-t border-border p-4 space-y-4">
           {/* Progress Bar & Quick Strip */}
-          <div className="space-y-3 pb-3 border-b border-[#E8DDFF]">
+          <div className="space-y-3 pb-3 border-b border-border">
             {/* Progress Bar */}
             <div className="space-y-1.5">
             <div className="flex items-center justify-between text-[11.5px] tabular-nums">
-              <span className="font-medium text-[#655C70]">Kelengkapan seluruh slot foto</span>
-              <span className="font-mono font-bold text-[#35105E]">
+              <span className="font-medium text-ink-secondary">Kelengkapan seluruh slot foto</span>
+              <span className="font-mono font-bold text-primary">
                 {totalFilled}/{totalSlots} ({totalPct}%)
               </span>
             </div>
@@ -464,7 +463,7 @@ export function WoEvidenceSection({
               aria-valuemin={0}
               aria-valuemax={100}
               aria-label="Kelengkapan foto bukti"
-              className="h-2 rounded-full bg-[#FAF5FF] border border-[#E8DDFF] overflow-hidden"
+              className="h-2 rounded-full bg-secondary border border-border overflow-hidden"
             >
               <svg
                 className="w-full h-full block"
@@ -478,7 +477,7 @@ export function WoEvidenceSection({
                   width={totalPct}
                   height="8"
                   rx="4"
-                  className={mandatoryReady ? 'fill-[#15803D]' : 'fill-[#7135B5]'}
+                  className={mandatoryReady ? 'fill-status-done' : 'fill-primary'}
                 />
               </svg>
             </div>
@@ -490,17 +489,17 @@ export function WoEvidenceSection({
               const content = (
                 <>
                   {item.done ? (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#15803D] shrink-0" strokeWidth={2} />
+                    <CheckCircle2 className="w-3.5 h-3.5 text-status-done shrink-0" strokeWidth={2} />
                   ) : (
-                    <Clock className="w-3.5 h-3.5 text-[#B45309] shrink-0" strokeWidth={2} />
+                    <Clock className="w-3.5 h-3.5 text-status-pending shrink-0" strokeWidth={2} />
                   )}
                   <span className="truncate">{item.label}</span>
                 </>
               );
-              const cls = `min-h-[38px] px-2 rounded-xl border text-[11px] font-semibold flex items-center justify-center gap-1 min-w-0 transition-colors ${
+              const cls = `min-h-[44px] sm:min-h-[38px] px-2 rounded-[10px] border text-[11px] font-semibold flex items-center justify-center gap-1 min-w-0 transition-colors ${
                 item.done
-                  ? 'bg-[#EEFBF3] border-[#B8E7C9] text-[#15803D]'
-                  : 'bg-[#FFF8EB] border-[#F5D8A8] text-[#B45309]'
+                  ? 'bg-status-done-bg border-status-done-border text-status-done'
+                  : 'bg-status-pending-bg border-status-pending-border text-status-pending'
               }`;
               return item.onClick ? (
                 <button
@@ -523,8 +522,8 @@ export function WoEvidenceSection({
         {/* Group 1: Wajib Completed (2-col matrix) */}
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-[12px] font-bold text-[#35105E]">Wajib untuk Completed</h3>
-            <span className="text-[11px] font-mono tabular-nums text-[#655C70]">
+            <h3 className="text-[12px] font-bold text-primary">Wajib untuk Completed</h3>
+            <span className="text-[11px] font-mono tabular-nums text-ink-secondary">
               {requiredSlots.filter((s) => (slotItemsMap.get(s.slot)?.length ?? 0) > 0).length}/
               {requiredSlots.length}
             </span>
@@ -535,12 +534,12 @@ export function WoEvidenceSection({
         </div>
 
         {/* Group 2: Dokumentasi Instalasi Opsional (2-col matrix, speedtest spans 2) */}
-        <div className="space-y-2.5 pt-3 border-t border-[#E8DDFF]">
+        <div className="space-y-2.5 pt-3 border-t border-border">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-[12px] font-bold text-[#35105E]">
+            <h3 className="text-[12px] font-bold text-primary">
               Dokumentasi Instalasi (Opsional)
             </h3>
-            <span className="text-[11px] font-mono tabular-nums text-[#655C70]">
+            <span className="text-[11px] font-mono tabular-nums text-ink-secondary">
               {optionalSlots.filter((s) => (slotItemsMap.get(s.slot)?.length ?? 0) > 0).length}/
               {optionalSlots.length}
             </span>
@@ -552,10 +551,10 @@ export function WoEvidenceSection({
 
         {/* Group 3: Dokumentasi Kendala */}
         {kendalaSlots.length > 0 && (
-          <div className="space-y-2.5 pt-3 border-t border-[#E8DDFF]">
+          <div className="space-y-2.5 pt-3 border-t border-border">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-[12px] font-bold text-[#B45309]">Dokumentasi Kendala</h3>
-              <span className="text-[11px] font-mono tabular-nums text-[#655C70]">
+              <h3 className="text-[12px] font-bold text-status-pending">Dokumentasi Kendala</h3>
+              <span className="text-[11px] font-mono tabular-nums text-ink-secondary">
                 {kendalaSlots.filter((s) => (slotItemsMap.get(s.slot)?.length ?? 0) > 0).length}/
                 {kendalaSlots.length}
               </span>

@@ -6,7 +6,11 @@ import type { WorkOrderRow } from '../types/app';
 
 type OverdueTab = 'queue' | 'excel';
 
-export function OverduePage() {
+interface OverduePageProps {
+  onNavigate?: (path: string) => void;
+}
+
+export function OverduePage({ onNavigate }: OverduePageProps) {
   const [activeTab, setActiveTab] = useState<OverdueTab>('queue');
   const [refreshSignal, setRefreshSignal] = useState(0);
   const [overdueTotal, setOverdueTotal] = useState<number | null>(null);
@@ -76,10 +80,12 @@ export function OverduePage() {
           enableReschedule
           refreshSignal={refreshSignal}
           onDataLoaded={handleDataLoaded}
+          onNavigate={onNavigate}
         />
       ) : (
         <RescheduleExcelPanel
           onExecuted={() => setRefreshSignal((prev) => prev + 1)}
+          onNavigate={onNavigate}
         />
       )}
     </div>

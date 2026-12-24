@@ -309,12 +309,20 @@ export function useInstallerWoState(params: {
     setSubmitting(true);
     setFeedback(null);
     const res = await submitOrQueueReport({
-      woId: order.id, woNumber: order.ticketCode, pResult: effectiveResult, pNote: effectiveNote.trim(),
+      woId: order.id,
+      woNumber: order.ticketCode,
+      pResult: effectiveResult,
+      pNote: effectiveNote.trim(),
       pDate: effectiveResult === 'reschedule' ? effectiveRescheduleDate.trim() : null,
-      reasonId: effectiveReasonId || null, actionTaken: draft.actionTaken.trim() || null,
-      materials: draft.materials.trim() || null, opmDbm: parseOptionalNumber(draft.opmDbm),
-      snOnt: draft.snOnt.trim() || null, signatureBlob: draft.signatureBlob,
+      reasonId: effectiveReasonId || null,
+      materials: draft.materials.trim() || null,
+      opmDbm: parseOptionalNumber(draft.opmDbm),
+      snOnt: draft.snOnt.trim() || null,
+      signatureBlob: draft.signatureBlob,
       pendingUploadIdsForWo: queuedForThisWo.map((q) => q.id),
+      hasCheckin,
+      hasFatPole,
+      hasFatAttenuation,
     });
     setSubmitting(false);
     if (res.ok && !res.queuedOffline) {

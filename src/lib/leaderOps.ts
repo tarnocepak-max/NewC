@@ -408,9 +408,11 @@ function mapAttendanceRow(raw: Record<string, unknown>): AttendanceRecord {
     lat: numOrNull(raw.lat),
     lng: numOrNull(raw.lng),
     selfiePath: raw.selfie_path ? String(raw.selfie_path) : null,
+    inAddress: raw.in_address ? String(raw.in_address) : null,
     outLat: numOrNull(raw.out_lat),
     outLng: numOrNull(raw.out_lng),
     outSelfiePath: raw.out_selfie_path ? String(raw.out_selfie_path) : null,
+    outAddress: raw.out_address ? String(raw.out_address) : null,
   };
 }
 
@@ -518,56 +520,77 @@ export async function fetchWorkOrdersForRange(params: {
   contractor?: string;
   area?: string;
   limit?: number;
-}): Promise<{ rows: WorkOrderRow[]; error: string | null }> {
-  if (!isSupabaseConfigured) return { rows: [], error: 'Supabase belum dikonfigurasi.' };
+}): Promise<{ rows: WorkOrderRow[]; truncated?: boolean; error: string | null }> {
+  if (!isSupabaseConfigured) return { rows: [], truncated: false, error: 'Supabase belum dikonfigurasi.' };
   const supabase = getSupabaseClient();
-  if (!supabase) return { rows: [], error: 'Klien Supabase belum siap.' };
+  if (!supabase) return { rows: [], truncated: false, error: 'Klien Supabase belum siap.' };
 
   const cols = SCHEMA_MAPPING.woColumns;
   const maxRows = params.limit ?? 1500;
+  const pageSize = 1000;
+  const collected: WorkOrderRow[] = [];
+  let plainDate = false;
+  let offset = 0;
+  let totalCount: number | null = null;
 
-  const runQuery = async (plainDate: boolean) => {
-    let query = supabase
-      .from(SCHEMA_MAPPING.workOrdersTable)
-      .select('*')
-      .order(cols.scheduledAt, { ascending: true, nullsFirst: false })
-      .order(cols.slotTime, { ascending: true, nullsFirst: false })
-      .limit(maxRows);
+  while (collected.length < maxRows) {
+    const fetchCount = Math.min(pageSize, maxRows - collected.length);
+    const runQuery = async (usePlain: boolean) => {
+      let query = supabase
+        .from(SCHEMA_MAPPING.workOrdersTable)
+        .select('*', { count: offset === 0 ? 'exact' : undefined })
+        .order(cols.scheduledAt, { ascending: true, nullsFirst: false })
+        .order(cols.slotTime, { ascending: true, nullsFirst: false })
+        .order(cols.id, { ascending: true })
+        .range(offset, offset + fetchCount - 1);
 
-    if (params.dateFrom) {
-      query = query.gte(
-        cols.scheduledAt,
-        plainDate ? params.dateFrom : `${params.dateFrom}T00:00:00+07:00`,
-      );
-    }
-    if (params.dateTo) {
-      query = query.lte(
-        cols.scheduledAt,
-        plainDate ? params.dateTo : `${params.dateTo}T23:59:59+07:00`,
-      );
-    }
-    if (params.contractor?.trim()) {
-      query = query.eq(cols.contractor, params.contractor.trim());
-    }
-    if (params.area?.trim()) {
-      query = query.eq(cols.area, params.area.trim());
-    }
-    return query;
-  };
+      if (params.dateFrom) {
+        query = query.gte(
+          cols.scheduledAt,
+          usePlain ? params.dateFrom : `${params.dateFrom}T00:00:00+07:00`,
+        );
+      }
+      if (params.dateTo) {
+        query = query.lte(
+          cols.scheduledAt,
+          usePlain ? params.dateTo : `${params.dateTo}T23:59:59+07:00`,
+        );
+      }
+      if (params.contractor?.trim()) {
+        query = query.eq(cols.contractor, params.contractor.trim());
+      }
+      if (params.area?.trim()) {
+        query = query.eq(cols.area, params.area.trim());
+      }
+      return query;
+    };
 
-  let res = await runQuery(false);
-  if (
-    res.error &&
-    /invalid input syntax for type date/i.test(res.error.message) &&
-    (params.dateFrom || params.dateTo)
-  ) {
-    res = await runQuery(true);
+    let res = await runQuery(plainDate);
+    if (
+      res.error &&
+      !plainDate &&
+      /invalid input syntax for type date/i.test(res.error.message) &&
+      (params.dateFrom || params.dateTo)
+    ) {
+      plainDate = true;
+      res = await runQuery(true);
+    }
+
+    if (res.error) return { rows: [], truncated: false, error: res.error.message };
+    if (offset === 0 && typeof res.count === 'number') totalCount = res.count;
+
+    const batch = ((res.data ?? []) as Record<string, unknown>[]).map(mapWorkOrderRow);
+    collected.push(...batch);
+    if (batch.length < fetchCount) break;
+    offset += batch.length;
   }
 
-  if (res.error) return { rows: [], error: res.error.message };
+  const truncated =
+    totalCount !== null ? totalCount > collected.length : collected.length >= maxRows;
 
   return {
-    rows: ((res.data ?? []) as Record<string, unknown>[]).map(mapWorkOrderRow),
+    rows: collected,
+    truncated,
     error: null,
   };
 }

@@ -3,10 +3,12 @@ import { ChevronDown, Image as ImageIcon, MapPin, RefreshCw, X } from 'lucide-re
 import { ROLE_LABELS } from '../../config/navigation';
 import { useAuth } from '../../context/AuthContext';
 import { formatDateTimeWIB, formatDateWIB, getTodayIsoWIB } from '../../lib/date';
-import { formatCoords, formatWorkDuration } from '../../lib/geo';
+import { formatWorkDuration } from '../../lib/geo';
 import { fetchAttendanceHistoryForStaff } from '../../lib/leaderOps';
 import { getAttendanceSignedUrl } from '../../lib/opsPrompt6';
+import { OSM_ATTRIBUTION_TEXT } from '../../lib/reverseGeocode';
 import type { AttendanceRecord } from '../../types/app';
+import { AttendanceAddressText } from './AttendanceAddressText';
 import { AttendanceDetailModal } from './AttendanceDetailModal';
 
 interface MyAttendanceHistorySectionProps {
@@ -168,7 +170,7 @@ export function MyAttendanceHistorySection({
                   <th className="px-4 py-2 font-medium">Tanggal</th>
                   <th className="px-3 py-2 font-medium">Masuk (WIB)</th>
                   <th className="px-3 py-2 font-medium">Pulang (WIB)</th>
-                  <th className="px-3 py-2 font-medium">Koordinat Masuk</th>
+                  <th className="px-3 py-2 font-medium">Alamat Masuk</th>
                   <th className="px-3 py-2 font-medium text-right">Bukti & Detail</th>
                 </tr>
               </thead>
@@ -197,10 +199,17 @@ export function MyAttendanceHistorySection({
                       <td className="px-3 py-2 whitespace-nowrap tabular-nums text-ink-secondary">
                         {item.outAt ? formatDateTimeWIB(item.outAt) : '—'}
                       </td>
-                      <td className="px-3 py-2 whitespace-nowrap tabular-nums text-ink-secondary">
-                        {item.lat !== null && item.lng !== null
-                          ? formatCoords(item.lat, item.lng)
-                          : '—'}
+                      <td className="px-3 py-2 text-ink-secondary max-w-[240px]">
+                        {item.lat !== null && item.lng !== null ? (
+                          <AttendanceAddressText
+                            lat={item.lat}
+                            lng={item.lng}
+                            storedAddress={item.inAddress}
+                            className="line-clamp-2"
+                          />
+                        ) : (
+                          '—'
+                        )}
                       </td>
                       <td className="px-3 py-2 whitespace-nowrap text-right">
                         <div className="inline-flex items-center gap-2">
@@ -255,6 +264,11 @@ export function MyAttendanceHistorySection({
                 )}
               </tbody>
             </table>
+            {records.length > 0 && (
+              <p className="px-4 py-2 border-t border-border text-[11px] text-ink-muted">
+                Alamat: {OSM_ATTRIBUTION_TEXT}
+              </p>
+            )}
           </div>
 
           {/* Mobile Cards */}

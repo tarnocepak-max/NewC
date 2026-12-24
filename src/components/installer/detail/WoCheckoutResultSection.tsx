@@ -3,11 +3,11 @@ import {
   ChevronDown,
   ClipboardCheck,
   Clock,
-  Loader2,
   Save,
 } from 'lucide-react';
 import { formatDateTimeWIB } from '../../../lib/date';
 import type { InstallerWoDraft } from '../../../types/app';
+import { Button } from '../../ui';
 import { SignaturePad } from '../SignaturePad';
 import { formatClockTimer } from './woDetailUtils';
 
@@ -77,26 +77,26 @@ export function WoCheckoutResultSection({
       id="section-result"
       aria-label="Check-Out dan Tanda Tangan"
       open
-      className="group rounded-2xl bg-white border border-[#E8DDFF]"
+      className="group tactile-card rounded-[18px]"
     >
       {/* Header */}
-      <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer select-none flex items-start justify-between gap-3 p-4 rounded-2xl group-open:rounded-b-none hover:bg-[#FAF5FF] transition-colors focus-visible:outline-2 focus-visible:outline-[#7135B5] focus-visible:outline-offset-[-2px]">
+      <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer select-none flex items-start justify-between gap-3 p-4 rounded-[18px] group-open:rounded-b-none hover:bg-secondary/60 transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]">
         <div className="flex items-start gap-2.5 min-w-0">
-          <span className="w-8 h-8 rounded-lg bg-[#EEDBFF] text-[#35105E] flex items-center justify-center shrink-0 mt-0.5">
+          <span className="w-8 h-8 rounded-[10px] bg-selected text-primary flex items-center justify-center shrink-0 mt-0.5">
             <ClipboardCheck className="w-4 h-4" strokeWidth={1.75} />
           </span>
           <div className="min-w-0 space-y-0.5">
-            <h2 className="text-[15px] font-bold text-[#1F1638] leading-snug">
+            <h2 className="text-[15px] font-bold text-ink leading-snug">
               Check-Out &amp; Tanda Tangan
             </h2>
-            <p className="text-[12px] text-[#655C70] leading-snug">
+            <p className="text-[12px] text-ink-secondary leading-snug">
               Lengkapi catatan laporan dan tanda tangan pelanggan, lalu simpan draft. Kirim laporan melalui tombol{' '}
               <strong>COMPLETED</strong> atau <strong>UNSUCCESS</strong> di bilah bawah.
             </p>
           </div>
         </div>
 
-        <span className="w-7 h-7 rounded-lg flex items-center justify-center text-[#7135B5] shrink-0 mt-0.5">
+        <span className="w-7 h-7 rounded-[8px] flex items-center justify-center text-primary shrink-0 mt-0.5">
           <ChevronDown
             className="w-4 h-4 transition-transform duration-200 motion-reduce:transition-none group-open:rotate-180"
             strokeWidth={2}
@@ -105,14 +105,14 @@ export function WoCheckoutResultSection({
         </span>
       </summary>
 
-      <div className="border-t border-[#E8DDFF] p-4 space-y-4">
+      <div className="border-t border-border p-4 space-y-4">
         {hasCheckin && (
-          <div className="rounded-xl bg-[#FAF5FF] border border-[#E8DDFF] px-3.5 py-2.5 flex items-center justify-between gap-3">
+          <div className="rounded-[12px] bg-secondary/60 border border-border px-3.5 py-2.5 flex items-center justify-between gap-3">
             <div className="min-w-0 space-y-0.5">
-              <p className="text-[11px] font-semibold text-[#655C70]">Ringkasan Sesi Kerja</p>
+              <p className="text-[11px] font-semibold text-ink-secondary">Ringkasan Sesi Kerja</p>
               <p
                 className={`text-[12px] font-semibold tabular-nums ${
-                  mandatoryReady ? 'text-[#15803D]' : 'text-[#B45309]'
+                  mandatoryReady ? 'text-status-done' : 'text-status-pending'
                 }`}
               >
                 Foto wajib {mandatoryFilled}/{mandatoryTotal} ·{' '}
@@ -120,8 +120,8 @@ export function WoCheckoutResultSection({
               </p>
             </div>
             <div className="text-right shrink-0">
-              <p className="text-[11px] font-semibold text-[#655C70]">Durasi</p>
-              <p className="font-mono text-[17px] font-bold text-[#7135B5] tabular-nums leading-tight">
+              <p className="text-[11px] font-semibold text-ink-secondary">Durasi</p>
+              <p className="font-mono text-[17px] font-bold text-primary tabular-nums leading-tight">
                 {formatClockTimer(checkinStartIso, nowMs)}
               </p>
             </div>
@@ -130,7 +130,7 @@ export function WoCheckoutResultSection({
 
       {/* Catatan Laporan */}
       <label className="block space-y-1.5">
-        <span className="block text-[12.5px] font-semibold text-[#1F1638]">
+        <span className="block text-[12.5px] font-semibold text-ink">
           Catatan Laporan (Wajib)
         </span>
         <textarea
@@ -139,12 +139,12 @@ export function WoCheckoutResultSection({
           value={draft.note}
           onChange={(e) => onUpdateDraft({ note: e.target.value })}
           placeholder="Ringkasan hasil instalasi, kendala lapangan, atau konfirmasi pelanggan..."
-          className="w-full px-3 py-2.5 rounded-xl border border-[#E8DDFF] bg-[#FAF5FF] text-[13.5px] text-[#1F1638] focus:border-[#7135B5] disabled:opacity-60"
+          className="w-full px-3 py-2.5 rounded-[10px] border border-border bg-secondary/45 text-[13.5px] text-ink focus:border-primary disabled:opacity-60"
         />
       </label>
 
       {/* Tanda Tangan Pelanggan */}
-      <div className="pt-3 border-t border-[#E8DDFF] space-y-1.5">
+      <div className="pt-3 border-t border-border space-y-1.5">
         <SignaturePad
           existingBlob={draft.signatureBlob}
           disabled={locked}
@@ -156,24 +156,24 @@ export function WoCheckoutResultSection({
           }
         />
         {draft.signatureUpdatedAt && (
-          <p className="text-[11px] text-[#655C70] tabular-nums">
+          <p className="text-[11px] text-ink-secondary tabular-nums">
             Diperbarui · {formatDateTimeWIB(draft.signatureUpdatedAt)}
           </p>
         )}
       </div>
 
       {/* Ringkasan Kesiapan Check-Out */}
-      <div className="pt-3 border-t border-[#E8DDFF] grid grid-cols-3 gap-3 text-[11.5px]">
+      <div className="pt-3 border-t border-border grid grid-cols-3 gap-3 text-[11.5px]">
         {readinessItems.map((item) => (
           <div key={item.label} className="min-w-0 space-y-0.5">
-            <p className="text-[#655C70] truncate">{item.label}</p>
+            <p className="text-ink-secondary truncate">{item.label}</p>
             <p
               className={`font-semibold tabular-nums flex items-center gap-1 ${
                 item.ok
-                  ? 'text-[#15803D]'
+                  ? 'text-status-done'
                   : item.value === 'Opsional'
-                    ? 'text-[#655C70]'
-                    : 'text-[#B45309]'
+                    ? 'text-ink-secondary'
+                    : 'text-status-pending'
               }`}
             >
               {item.ok ? (
@@ -188,8 +188,8 @@ export function WoCheckoutResultSection({
       </div>
 
       {!locked && hasQueuedReport && (
-        <div className="rounded-xl border border-[#D4C2F8] bg-[#EEDBFF]/50 px-3 py-2.5 text-[12.5px] font-semibold text-[#35105E] flex items-center gap-2">
-          <Clock className="w-4 h-4 shrink-0 text-[#7135B5]" strokeWidth={2} />
+        <div className="rounded-[12px] border border-lilac-soft bg-selected/55 px-3 py-2.5 text-[12.5px] font-semibold text-primary flex items-center gap-2">
+          <Clock className="w-4 h-4 shrink-0 text-primary" strokeWidth={2} />
           <span>Laporan sudah berada di antrean sinkronisasi offline.</span>
         </div>
       )}
@@ -197,28 +197,22 @@ export function WoCheckoutResultSection({
       {/* Save Draft CTA */}
       {!locked && (
         <div className="space-y-2">
-          <button
+          <Button
             type="button"
-            disabled={draftSaving || submitting}
+            variant="soft"
+            size="lg"
+            fullWidth
+            loading={draftSaving}
+            disabled={submitting}
             onClick={onSaveDraft}
-            className="w-full min-h-[50px] px-4 rounded-xl border border-[#D4C2F8] bg-[#FAF5FF] hover:bg-[#EEDBFF] disabled:opacity-55 text-[#35105E] text-[13.5px] font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+            leftIcon={<Save className="w-4 h-4 shrink-0 text-primary" strokeWidth={1.9} />}
           >
-            {draftSaving ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin shrink-0" strokeWidth={2} />
-                <span>Menyimpan...</span>
-              </>
-            ) : (
-              <>
-                <Save className="w-4 h-4 shrink-0 text-[#7135B5]" strokeWidth={1.9} />
-                <span>Simpan Draft</span>
-              </>
-            )}
-          </button>
+            {draftSaving ? 'Menyimpan...' : 'Simpan Draft'}
+          </Button>
 
           <p
             className={`text-[11px] tabular-nums text-center sm:text-right ${
-              draftError ? 'text-[#BA1A1A] font-medium' : 'text-[#82778E]'
+              draftError ? 'text-status-cancel font-medium' : 'text-ink-muted'
             }`}
           >
             {draftStatusText}

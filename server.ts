@@ -12,6 +12,7 @@ import installersHandler from './api/installers.js';
 import notifyHandler from './api/notify.js';
 import woAdminHandler from './api/wo-admin.js';
 import chatMessagesHandler from './api/chat-messages.js';
+import reverseGeocodeHandler from './api/reverse-geocode.js';
 import { sendJson, type ApiRequest, type ApiResponse } from './api/_lib/authGuard.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -47,6 +48,7 @@ async function startServer(): Promise<void> {
   app.all('/api/notify', wrap(notifyHandler));
   app.all('/api/wo-admin', wrap(woAdminHandler));
   app.all('/api/chat-messages', wrap(chatMessagesHandler));
+  app.all('/api/reverse-geocode', wrap(reverseGeocodeHandler));
 
   app.all('/api/*', (_req: Request, res: Response) => {
     sendJson(res as unknown as ApiResponse, 404, {

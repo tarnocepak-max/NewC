@@ -107,26 +107,28 @@ export function BarcodeScannerModal({ open, onDetected, onClose }: BarcodeScanne
       aria-label="Scan Barcode SN/MAC"
       className="fixed inset-0 z-50 bg-deep text-white flex flex-col"
     >
-      <div className="h-14 px-4 bg-ink border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
-        <div className="min-w-0">
-          <p className="text-[14px] font-semibold truncate">Scan Barcode SN / MAC</p>
-          <p className="text-[12px] text-white/70 truncate">Arahkan kamera ke stiker barcode ONT</p>
+      <div className="pt-[env(safe-area-inset-top)] bg-ink border-b border-white/10 shrink-0">
+        <div className="h-14 px-4 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="font-display text-[14px] font-semibold truncate">Scan Barcode SN / MAC</p>
+            <p className="text-[12px] text-white/70 truncate">Arahkan kamera ke stiker barcode ONT</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup pemindai"
+            className="min-w-[44px] min-h-[44px] rounded-[10px] border border-white/15 bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+          >
+            <X className="w-5 h-5" strokeWidth={1.75} />
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Tutup pemindai"
-          className="min-w-[44px] min-h-[44px] rounded-[6px] bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer shrink-0"
-        >
-          <X className="w-5 h-5" strokeWidth={1.75} />
-        </button>
       </div>
 
       <div className="relative flex-1 min-h-0 bg-black flex items-center justify-center overflow-hidden">
         <video ref={videoRef} playsInline muted autoPlay className="w-full h-full object-cover" />
         {!error && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-8">
-            <div className="w-full max-w-xs aspect-[16/9] border-2 border-lilac rounded-[6px]" />
+            <div className="w-full max-w-xs aspect-[16/9] border-2 border-lilac rounded-[14px] shadow-[0_0_0_9999px_rgba(22,13,41,0.32)]" />
           </div>
         )}
         {error && (
@@ -136,20 +138,20 @@ export function BarcodeScannerModal({ open, onDetected, onClose }: BarcodeScanne
         )}
       </div>
 
-      <div className="px-4 py-4 bg-ink border-t border-white/10 shrink-0">
+      <div className="px-4 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] bg-ink border-t border-white/10 shrink-0">
         <div className="max-w-lg mx-auto flex items-center gap-2">
           <input
             type="text"
             value={manualValue}
             onChange={(e) => setManualValue(e.target.value)}
             placeholder="Input manual SN / MAC..."
-            className="flex-1 min-h-[44px] px-3 rounded-[6px] bg-white text-ink text-[14px] font-mono placeholder:text-ink-muted"
+            className="flex-1 min-h-[44px] px-3 rounded-[10px] bg-surface text-ink text-[14px] font-mono placeholder:text-ink-muted"
           />
           <button
             type="button"
             onClick={handleManualSubmit}
             disabled={!manualValue.trim()}
-            className="min-h-[44px] px-4 rounded-[6px] bg-primary hover:bg-primary-hover disabled:bg-white/20 disabled:text-white/50 text-[13px] font-medium text-white cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+            className="min-h-[44px] px-4 rounded-[10px] bg-primary hover:bg-primary-hover shadow-[var(--shadow-tactile-primary)] disabled:bg-white/20 disabled:shadow-none disabled:text-white/50 text-[13px] font-semibold text-white cursor-pointer disabled:cursor-not-allowed whitespace-nowrap transition-colors"
           >
             Pakai
           </button>

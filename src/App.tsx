@@ -94,10 +94,14 @@ function MoraJawsWorkspace() {
   );
 
   const isLegacyAttendanceRoute = pathname === '/absensi' || pathname === '/attendance';
+  const isLegacyRecapRoute = pathname === '/rekap-kontraktor';
   const canMonitorAttendance =
     user?.role === 'superadmin' || user?.role === 'dispatch' || user?.role === 'leader';
 
   const legacyAttendanceRedirect = (() => {
+    if (isLegacyRecapRoute && canMonitorAttendance) {
+      return '/laporan?tab=rekap';
+    }
     if (!isLegacyAttendanceRoute) return null;
     const params = new URLSearchParams(searchKey);
     const statusParam = params.get('status');
@@ -157,7 +161,7 @@ function MoraJawsWorkspace() {
       return <WorkOrdersPage key={`wo-${searchKey}`} title="Tiket WO" />;
     }
     if (activeMenu.id === 'overdue' && user.role !== 'installer') {
-      return <OverduePage />;
+      return <OverduePage onNavigate={navigate} />;
     }
     if (activeMenu.id === 'form_sameday' && user.role === 'dispatch') {
       return <FormSamedayPage onNavigate={navigate} />;
@@ -207,9 +211,6 @@ function MoraJawsWorkspace() {
       (user.role === 'leader' || user.role === 'superadmin' || user.role === 'dispatch')
     ) {
       return <ProgressPage />;
-    }
-    if (activeMenu.id === 'rekap_kontraktor' && user.role === 'leader') {
-      return <ReportsPage initialTab="rekap" onNavigate={navigate} />;
     }
     if (
       activeMenu.id === 'verifikasi' &&

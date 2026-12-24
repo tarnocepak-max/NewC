@@ -92,7 +92,12 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
     setLeaves(leavesRes.leaves);
     setSelectedIds(new Set());
 
-    const firstError = wosRes.error || installersRes.error || null;
+    const firstError =
+      wosRes.error ||
+      installersRes.error ||
+      (wosRes.truncated
+        ? 'Sebagian WO tidak termuat karena melebihi batas 2.000 baris pada tanggal ini.'
+        : null);
     if (firstError) {
       setError(firstError);
     }

@@ -11,6 +11,11 @@ import {
   getEvidenceSlotDisplayLabel,
 } from '../lib/verificationOps';
 import {
+  DEFAULT_QUOTA_FALLBACK,
+  fetchAppSettings,
+  fetchInstallersDirectory,
+} from '../lib/leaderOps';
+import {
   buildFlatRecapRows,
   exportDispatchReportExcel,
   exportFlatRecapExcel,
@@ -37,6 +42,7 @@ import { WorkOrderMobileCard } from '../components/table/WorkOrderMobileCard';
 import type {
   DispatchReportRow,
   EvidenceRecord,
+  InstallerDirectoryItem,
   VerificationDecision,
   WoEventRecord,
   WorkOrderRow,
@@ -57,7 +63,7 @@ const ALL_TABS: Array<{ id: ReportTab; label: string }> = [
 ];
 
 export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
-  const { user, isConfigured, isPreviewMode } = useAuth();
+  const { user, accessToken, isConfigured, isPreviewMode } = useAuth();
   const isLeader = user?.role === 'leader';
 
   const allowedTabs = useMemo(() => {
@@ -125,6 +131,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
 
   const handleExportWo = async () => {
     setWoExporting(true);
+    setWoError(null);
     try {
       const res = await fetchWorkOrdersPaginatedAll({
         dateFrom: woDateFrom || undefined,
@@ -133,6 +140,10 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
         area: woArea || undefined,
         user,
       });
+      if (res.error) {
+        setWoError(`Export dibatalkan agar file tidak lengkap: ${res.error}`);
+        return;
+      }
       const q = woSearchApplied.trim().toLowerCase();
       const filtered = res.rows.filter((r) => {
         if (woStatus && woStatus !== 'SEMUA') {
@@ -223,10 +234,11 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
 
   const handleExportDispatch = async () => {
     setDispExporting(true);
+    setDispError(null);
     try {
       const all: DispatchReportRow[] = [];
       let p = 1;
-      while (p <= 20) {
+      while (true) {
         const res = await fetchDispatchReportPage({
           dateFrom: dispDateFrom || undefined,
           dateTo: dispDateTo || undefined,
@@ -234,7 +246,13 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
           page: p,
           pageSize: 500,
         });
-        if (res.state !== 'ready' || res.rows.length === 0) break;
+        if (res.state !== 'ready') {
+          setDispError(
+            `Export dibatalkan agar file tidak terpotong: ${res.message || 'Gagal memuat halaman verifikasi.'}`,
+          );
+          return;
+        }
+        if (res.rows.length === 0) break;
         all.push(...res.rows);
         if (res.rows.length < 500) break;
         p += 1;
@@ -265,6 +283,8 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
   const [recapArea, setRecapArea] = useState('');
   const [recapSearch, setRecapSearch] = useState('');
   const [recapAllWos, setRecapAllWos] = useState<WorkOrderRow[]>([]);
+  const [recapInstallers, setRecapInstallers] = useState<InstallerDirectoryItem[]>([]);
+  const [recapDefaultQuota, setRecapDefaultQuota] = useState(DEFAULT_QUOTA_FALLBACK);
   const [recapLoading, setRecapLoading] = useState(false);
   const [recapError, setRecapError] = useState<string | null>(null);
   const [recapPage, setRecapPage] = useState(1);
@@ -275,17 +295,23 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
     if (!isConfigured || isPreviewMode) return;
     setRecapLoading(true);
     setRecapError(null);
-    const res = await fetchWorkOrdersPaginatedAll({
-      dateFrom: recapDateFrom || undefined,
-      dateTo: recapDateTo || undefined,
-      contractor: recapContractor || undefined,
-      area: recapArea || undefined,
-      user,
-    });
-    setRecapAllWos(res.rows);
-    setRecapError(res.error);
+    const [wosRes, installersRes, settingsRes] = await Promise.all([
+      fetchWorkOrdersPaginatedAll({
+        dateFrom: recapDateFrom || undefined,
+        dateTo: recapDateTo || undefined,
+        contractor: recapContractor || undefined,
+        area: recapArea || undefined,
+        user,
+      }),
+      fetchInstallersDirectory(accessToken, user),
+      fetchAppSettings(),
+    ]);
+    setRecapAllWos(wosRes.rows);
+    setRecapInstallers(installersRes.installers);
+    setRecapDefaultQuota(settingsRes.settings.defaultQuota);
+    setRecapError(wosRes.error || installersRes.error || null);
     setRecapLoading(false);
-  }, [isConfigured, isPreviewMode, recapArea, recapContractor, recapDateFrom, recapDateTo, user]);
+  }, [accessToken, isConfigured, isPreviewMode, recapArea, recapContractor, recapDateFrom, recapDateTo, user]);
 
   useEffect(() => {
     if (activeTab === 'rekap') void loadRecapTab();
@@ -298,18 +324,31 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
       if (wo.contractor) cs.add(wo.contractor);
       if (wo.area) as.add(wo.area);
     }
+    for (const inst of recapInstallers) {
+      const label = inst.contractorName || inst.contractorId;
+      if (label) cs.add(label);
+    }
+    if (recapContractor) cs.add(recapContractor);
+    if (recapArea) as.add(recapArea);
     return {
       contractors: Array.from(cs).sort((a, b) => a.localeCompare(b, 'id')),
       areas: Array.from(as).sort((a, b) => a.localeCompare(b, 'id')),
     };
-  }, [recapAllWos]);
+  }, [recapAllWos, recapArea, recapContractor, recapInstallers]);
 
   const recapRows = useMemo(() => {
-    const built = buildFlatRecapRows(recapAllWos);
+    const built = buildFlatRecapRows(recapAllWos, {
+      installers: recapInstallers,
+      defaultQuota: recapDefaultQuota,
+    });
     const q = recapSearch.trim().toLowerCase();
-    if (!q) return built;
-    return built.filter((r) => `${r.contractor} ${r.area}`.toLowerCase().includes(q));
-  }, [recapAllWos, recapSearch]);
+    return built.filter((r) => {
+      if (recapContractor && r.contractor !== recapContractor) return false;
+      if (recapArea && r.area !== recapArea) return false;
+      if (q && !`${r.contractor} ${r.area}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [recapAllWos, recapArea, recapContractor, recapDefaultQuota, recapInstallers, recapSearch]);
 
   const selectedRecapWos = useMemo(() => {
     if (!selectedRecap) return [];
@@ -414,8 +453,10 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
   const woStatusOptions = useMemo(
     () => [
       { value: '__UNASSIGNED__', label: 'Belum Assign' },
+      { value: 'unassigned', label: 'Unassigned' },
+      { value: 'assigned', label: 'Assigned' },
       { value: 'pending', label: 'Pending' },
-      { value: 'proses', label: 'Proses' },
+      { value: 'on_progress', label: 'Proses' },
       { value: 'waiting_verification', label: 'Verifikasi' },
       { value: 'revision', label: 'Revisi' },
       { value: 'approved', label: 'Approved' },
@@ -1159,24 +1200,39 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                   <tr>
                     <th className="wo-table-cell font-semibold whitespace-nowrap">Kontraktor</th>
                     <th className="wo-table-cell font-semibold whitespace-nowrap">Area</th>
+                    <th
+                      className="wo-table-cell font-semibold text-right whitespace-nowrap"
+                      title="Total installer aktif milik kontraktor"
+                    >
+                      Installer Aktif
+                    </th>
+                    <th
+                      className="wo-table-cell font-semibold text-right whitespace-nowrap"
+                      title="Total kuota harian seluruh installer aktif milik kontraktor"
+                    >
+                      Kapasitas/Hari
+                    </th>
                     <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Total</th>
                     <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Belum Assign</th>
+                    <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Menunggu</th>
                     <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Proses</th>
                     <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Verifikasi</th>
                     <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Approved</th>
+                    <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Overdue</th>
+                    <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Batal</th>
                     <th className="wo-table-cell font-semibold text-right whitespace-nowrap">% Selesai</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {recapLoading ? (
                     <tr>
-                      <td colSpan={8} className="py-8 text-center text-[13px] text-ink-secondary">
+                      <td colSpan={13} className="py-8 text-center text-[13px] text-ink-secondary">
                         Menghitung rekap per kontraktor dan area...
                       </td>
                     </tr>
                   ) : recapSlice.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="py-8 text-center text-[13px] text-ink-secondary">
+                      <td colSpan={13} className="py-8 text-center text-[13px] text-ink-secondary">
                         Belum ada data Work Order pada rentang tanggal ini.
                       </td>
                     </tr>
@@ -1195,11 +1251,20 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                           <td className="wo-table-cell text-ink-secondary whitespace-nowrap">
                             {row.area}
                           </td>
+                          <td className="wo-table-cell text-right tabular-nums text-ink-secondary">
+                            {row.activeInstallers}
+                          </td>
+                          <td className="wo-table-cell text-right tabular-nums text-ink-secondary">
+                            {row.totalDailyQuota}
+                          </td>
                           <td className="wo-table-cell text-right tabular-nums text-ink">
                             {row.total}
                           </td>
                           <td className="wo-table-cell text-right tabular-nums text-status-pending">
                             {row.belumAssign}
+                          </td>
+                          <td className="wo-table-cell text-right tabular-nums text-ink-secondary">
+                            {row.menunggu}
                           </td>
                           <td className="wo-table-cell text-right tabular-nums text-status-info">
                             {row.proses}
@@ -1209,6 +1274,12 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                           </td>
                           <td className="wo-table-cell text-right tabular-nums font-semibold text-status-done">
                             {row.approved}
+                          </td>
+                          <td className={`wo-table-cell text-right tabular-nums ${row.overdue > 0 ? 'font-semibold text-status-cancel' : 'text-ink-secondary'}`}>
+                            {row.overdue}
+                          </td>
+                          <td className="wo-table-cell text-right tabular-nums text-ink-secondary">
+                            {row.cancelled}
                           </td>
                           <td className="wo-table-cell text-right tabular-nums text-ink">
                             {row.completionPct}%

@@ -121,7 +121,7 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
   };
 
   return (
-    <div className="space-y-3.5 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-[calc(6.5rem+env(safe-area-inset-bottom))] text-[#1F1638]">
+    <div className="space-y-3.5 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-[calc(6.5rem+env(safe-area-inset-bottom))] text-ink">
       <WoDetailHeader
         woNumber={order.ticketCode}
         checkinStartIso={state.checkinStartIso}
@@ -262,7 +262,11 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
         order={order}
         draft={state.draft}
         hasCheckin={state.hasCheckin}
+        hasFatPole={state.hasFatPole}
+        hasFatAttenuation={state.hasFatAttenuation}
         checkinEntries={state.slotItemsMap.get(CHECKIN_SLOT) ?? []}
+        fatPoleEntries={state.slotItemsMap.get('fat_pole') ?? []}
+        fatAttenuationEntries={state.slotItemsMap.get('fat_attenuation') ?? []}
         locked={statusMeta.locked}
         hasQueuedReport={hasQueuedReport}
         isOnline={isOnline}
@@ -275,6 +279,13 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
         feedback={state.feedback}
         onUpdateDraft={state.updateDraft}
         onOpenCheckinCamera={openCheckinCamera}
+        onOpenCameraSlot={(slot, title) => {
+          if (slot === CHECKIN_SLOT) {
+            openCheckinCamera();
+          } else {
+            setCameraTarget({ kind: 'evidence', slot, title });
+          }
+        }}
         onSubmit={handleSubmitFromModal}
         onClose={() => setActiveModal(null)}
       />

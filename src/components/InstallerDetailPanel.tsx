@@ -11,7 +11,6 @@ import { formatDateTimeWIB, formatDateWIB, getTodayIsoWIB } from '../lib/date';
 import {
   buildGoogleMapsUrl,
   formatAccuracy,
-  formatCoords,
   formatWorkDuration,
 } from '../lib/geo';
 import {
@@ -24,6 +23,7 @@ import {
 } from '../lib/leaderOps';
 import { buildTaskListWhatsAppMessage, buildWhatsAppUrl } from '../lib/whatsapp';
 import { copyTextToClipboard } from '../lib/workOrders';
+import { AttendanceAddressText } from './attendance/AttendanceAddressText';
 import { AttendanceDetailModal } from './attendance/AttendanceDetailModal';
 import { StatusText } from './StatusText';
 import type {
@@ -512,9 +512,14 @@ export function InstallerDetailPanel({
                             rel="noopener noreferrer"
                             className="min-h-[44px] inline-flex items-center gap-1 text-ink-secondary hover:text-primary hover:underline tabular-nums px-2"
                           >
-                            <MapPin className="w-3.5 h-3.5" strokeWidth={1.75} />
-                            <span>{formatCoords(att.lat, att.lng)}</span>
-                            <ExternalLink className="w-3 h-3" strokeWidth={1.75} />
+                            <MapPin className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+                            <AttendanceAddressText
+                              lat={att.lat}
+                              lng={att.lng}
+                              storedAddress={att.inAddress}
+                              className="max-w-[240px] truncate"
+                            />
+                            <ExternalLink className="w-3 h-3 shrink-0" strokeWidth={1.75} />
                           </a>
                         )}
                       </div>

@@ -1,21 +1,28 @@
 import { useMemo, useRef, useState, type ChangeEvent } from 'react';
 import * as XLSX from 'xlsx';
-import { Download, FileSpreadsheet, Upload } from 'lucide-react';
+import { AlertTriangle, Download, FileSpreadsheet, Upload } from 'lucide-react';
 import type { RescheduleExcelPreviewRow, RescheduleResultRow } from '../types/app';
 import { extractSheetRows, parsePastedTable } from '../lib/importWo';
 import {
   autoMapRescheduleColumns,
   buildReschedulePreviewRows,
+  detectIgnoredRescheduleColumns,
   downloadRescheduleTemplate,
   exportRescheduleResults,
   parseRescheduleDrafts,
   type RescheduleExcelMapping,
 } from '../lib/rescheduleExcel';
 import { fetchWorkOrdersByNumbers, rescheduleWorkOrder } from '../lib/workOrders';
-import { formatDateWIB } from '../lib/date';
+import { formatDateWIB, getTodayIsoWIB, isDateBeforeTodayWIB } from '../lib/date';
+import {
+  RESCHEDULE_REASSIGN_WARNING,
+  getRescheduleSkipReason,
+} from '../lib/woStatus';
+import { useAuth } from '../context/AuthContext';
 
 interface RescheduleExcelPanelProps {
   onExecuted: () => void;
+  onNavigate?: (path: string) => void;
 }
 
 const PREVIEW_STATUS_LABEL: Record<RescheduleExcelPreviewRow['previewStatus'], string> = {
@@ -24,7 +31,7 @@ const PREVIEW_STATUS_LABEL: Record<RescheduleExcelPreviewRow['previewStatus'], s
   invalid_date: 'Tanggal Invalid',
   duplicate: 'Duplikat',
   not_found: 'Tidak Ditemukan',
-  final_status: 'Status Final',
+  final_status: 'Dilewati',
 };
 
 const PREVIEW_STATUS_TONE: Record<RescheduleExcelPreviewRow['previewStatus'], string> = {
@@ -33,10 +40,12 @@ const PREVIEW_STATUS_TONE: Record<RescheduleExcelPreviewRow['previewStatus'], st
   invalid_date: 'text-status-cancel',
   duplicate: 'text-status-pending',
   not_found: 'text-status-cancel',
-  final_status: 'text-ink-muted',
+  final_status: 'text-status-pending',
 };
 
-export function RescheduleExcelPanel({ onExecuted }: RescheduleExcelPanelProps) {
+export function RescheduleExcelPanel({ onExecuted, onNavigate }: RescheduleExcelPanelProps) {
+  const { user } = useAuth();
+  const canOpenAssign = user?.role === 'leader' || user?.role === 'superadmin';
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [inputMode, setInputMode] = useState<'file' | 'paste'>('file');
   const [fileName, setFileName] = useState('');
@@ -47,9 +56,8 @@ export function RescheduleExcelPanel({ onExecuted }: RescheduleExcelPanelProps) 
   const [mapping, setMapping] = useState<RescheduleExcelMapping>({
     woNumber: null,
     newDate: null,
-    slotTime: null,
-    reason: null,
   });
+  const [ignoredColumns, setIgnoredColumns] = useState<string[]>([]);
 
   const [matching, setMatching] = useState(false);
   const [previewRows, setPreviewRows] = useState<RescheduleExcelPreviewRow[] | null>(null);
@@ -64,6 +72,7 @@ export function RescheduleExcelPanel({ onExecuted }: RescheduleExcelPanelProps) 
     setHeaders(nextHeaders);
     setRawRows(nextRows);
     setMapping(autoMapRescheduleColumns(nextHeaders));
+    setIgnoredColumns(detectIgnoredRescheduleColumns(nextHeaders));
     setFileName(nextLabel);
     setPreviewRows(null);
     setResults(null);
@@ -151,26 +160,43 @@ export function RescheduleExcelPanel({ onExecuted }: RescheduleExcelPanelProps) 
 
   const handleExecuteBatch = async () => {
     if (readyRows.length === 0 || running) return;
+    const todayIso = getTodayIsoWIB();
+    const runnable = readyRows.filter(
+      (r) =>
+        r.matchedOrder &&
+        !getRescheduleSkipReason(r.matchedOrder.status) &&
+        !isDateBeforeTodayWIB(r.newDate, todayIso),
+    );
+    if (runnable.length === 0) {
+      setError(
+        `Tidak ada baris yang valid untuk dijalankan (pastikan tanggal minimal ${formatDateWIB(todayIso)} WIB dan status WO bukan approved, cancelled, atau waiting_verification).`,
+      );
+      return;
+    }
+    if (runnable.length !== readyRows.length) {
+      setError(
+        `Sebagian baris dilewati karena tanggal sebelum hari ini (${formatDateWIB(todayIso)} WIB) atau status WO terkunci. Muat ulang pratinjau.`,
+      );
+      return;
+    }
+
     setRunning(true);
     setProgress(0);
     setError(null);
 
     const out: RescheduleResultRow[] = [];
-    for (let i = 0; i < readyRows.length; i += 1) {
-      const row = readyRows[i];
+    for (let i = 0; i < runnable.length; i += 1) {
+      const row = runnable[i];
       const matched = row.matchedOrder!;
       const res = await rescheduleWorkOrder({
         woId: matched.id,
         newDate: row.newDate,
-        slotTime: row.slotTime || undefined,
-        reason: row.reason || undefined,
       });
       out.push({
         woId: matched.id,
         woNumber: matched.ticketCode,
         oldDate: matched.scheduledAt,
         newDate: row.newDate,
-        slotTime: row.slotTime || matched.slotTime,
         ok: res.ok,
         error: res.error,
       });
@@ -187,7 +213,8 @@ export function RescheduleExcelPanel({ onExecuted }: RescheduleExcelPanelProps) 
     setPasteText('');
     setHeaders([]);
     setRawRows([]);
-    setMapping({ woNumber: null, newDate: null, slotTime: null, reason: null });
+    setMapping({ woNumber: null, newDate: null });
+    setIgnoredColumns([]);
     setPreviewRows(null);
     setResults(null);
     setProgress(0);
@@ -206,7 +233,7 @@ export function RescheduleExcelPanel({ onExecuted }: RescheduleExcelPanelProps) 
               Reschedule Massal dari Excel
             </h2>
             <p className="text-[12px] text-ink-muted mt-0.5">
-              Unggah berkas berisi WO Number dan Tanggal Baru (opsional Slot Time & Alasan), lalu periksa pratinjau pencocokan database sebelum menjalankan reschedule_wo.
+              Unggah berkas berisi WO Number dan Tanggal Baru, lalu periksa pratinjau pencocokan database sebelum menjalankan reschedule_wo.
             </p>
           </div>
           <button
@@ -247,6 +274,15 @@ export function RescheduleExcelPanel({ onExecuted }: RescheduleExcelPanelProps) 
           </div>
         )}
 
+        {ignoredColumns.length > 0 && (
+          <div
+            role="alert"
+            className="text-[12px] text-status-pending bg-status-pending-bg border border-status-pending-border rounded-[6px] px-3 py-2"
+          >
+            Kolom <strong>{ignoredColumns.join(' dan ')}</strong> terdeteksi pada file dan diabaikan karena proses reschedule saat ini hanya memperbarui tanggal jadwal.
+          </div>
+        )}
+
         {inputMode === 'file' ? (
           <div className="border border-dashed border-border bg-secondary rounded-[6px] p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
@@ -258,7 +294,7 @@ export function RescheduleExcelPanel({ onExecuted }: RescheduleExcelPanelProps) 
                 <p className="text-[12px] text-ink-muted">
                   {rawRows.length > 0
                     ? `${rawRows.length} baris terbaca · ${headers.length} kolom`
-                    : 'Header minimal: WO Number, Tanggal Baru'}
+                    : 'Header: WO Number, Tanggal Baru'}
                 </p>
               </div>
             </div>
@@ -295,7 +331,7 @@ export function RescheduleExcelPanel({ onExecuted }: RescheduleExcelPanelProps) 
               rows={5}
               value={pasteText}
               onChange={(e) => setPasteText(e.target.value)}
-              placeholder={'WO Number\tTanggal Baru\tSlot Time\tAlasan\nWO-001\t2026-12-22\t09:00-12:00\tPermintaan pelanggan'}
+              placeholder={'WO Number\tTanggal Baru\nWO-001\t2026-12-22'}
               className="w-full px-3 py-2 text-[12px] font-mono bg-white border border-border rounded-[6px] text-ink"
             />
             <div className="flex items-center gap-2">
@@ -325,13 +361,11 @@ export function RescheduleExcelPanel({ onExecuted }: RescheduleExcelPanelProps) 
             <h3 className="text-[12px] font-semibold text-ink-secondary">
               Pemetaan Kolom
             </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {(
                 [
                   { key: 'woNumber', label: 'WO Number *' },
                   { key: 'newDate', label: 'Tanggal Baru *' },
-                  { key: 'slotTime', label: 'Slot Time (opsional)' },
-                  { key: 'reason', label: 'Alasan (opsional)' },
                 ] as const
               ).map((field) => (
                 <div key={field.key}>
@@ -427,8 +461,16 @@ export function RescheduleExcelPanel({ onExecuted }: RescheduleExcelPanelProps) 
             </div>
           </div>
 
+          <div
+            role="alert"
+            className="mx-4 my-3 flex items-start gap-2.5 text-[12px] text-status-pending bg-status-pending-bg border border-status-pending-border rounded-[6px] px-3 py-2.5"
+          >
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.75} />
+            <p className="font-medium">{RESCHEDULE_REASSIGN_WARNING}</p>
+          </div>
+
           {(running || results) && (
-            <div className="px-4 py-3 bg-secondary border-b border-border space-y-2">
+            <div className="px-4 py-3 bg-secondary border-y border-border space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] tabular-nums">
                 <span className="font-medium text-ink">
                   {running ? 'Sedang menjalankan reschedule_wo...' : 'Eksekusi selesai'}
@@ -460,6 +502,29 @@ export function RescheduleExcelPanel({ onExecuted }: RescheduleExcelPanelProps) 
                   style={{ width: `${(progress / Math.max(1, readyRows.length)) * 100}%` }}
                 />
               </div>
+              {!running && results && successCount > 0 && (
+                <div className="text-[12px] text-status-done bg-status-done-bg border border-status-done-border rounded-[6px] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                  <span>{RESCHEDULE_REASSIGN_WARNING}</span>
+                  {canOpenAssign ? (
+                    <a
+                      href="/assign"
+                      onClick={(e) => {
+                        if (onNavigate) {
+                          e.preventDefault();
+                          onNavigate('/assign');
+                        }
+                      }}
+                      className="font-semibold text-primary underline underline-offset-2 whitespace-nowrap cursor-pointer"
+                    >
+                      Buka Assign
+                    </a>
+                  ) : (
+                    <span className="text-ink-secondary">
+                      Minta Leader atau Superadmin membuka halaman Assign.
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
@@ -472,7 +537,6 @@ export function RescheduleExcelPanel({ onExecuted }: RescheduleExcelPanelProps) 
                   <th className="px-3 py-2 text-left font-semibold text-ink-secondary">Pelanggan</th>
                   <th className="px-3 py-2 text-left font-semibold text-ink-secondary">Jadwal Lama</th>
                   <th className="px-3 py-2 text-left font-semibold text-ink-secondary">Tanggal Baru</th>
-                  <th className="px-3 py-2 text-left font-semibold text-ink-secondary">Slot / Alasan</th>
                   <th className="px-3 py-2 text-left font-semibold text-ink-secondary">Status</th>
                   <th className="px-3 py-2 text-left font-semibold text-ink-secondary">Keterangan</th>
                 </tr>
@@ -480,7 +544,7 @@ export function RescheduleExcelPanel({ onExecuted }: RescheduleExcelPanelProps) 
               <tbody className="divide-y divide-border">
                 {filteredPreview.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="px-3 py-8 text-center text-ink-muted">
+                    <td colSpan={7} className="px-3 py-8 text-center text-ink-muted">
                       Tidak ada baris pada filter ini.
                     </td>
                   </tr>
@@ -499,9 +563,6 @@ export function RescheduleExcelPanel({ onExecuted }: RescheduleExcelPanelProps) 
                       </td>
                       <td className="px-3 py-2 font-medium text-primary tabular-nums whitespace-nowrap">
                         {row.newDate ? formatDateWIB(row.newDate) : row.rawDate || '—'}
-                      </td>
-                      <td className="px-3 py-2 text-ink-secondary max-w-[180px] truncate">
-                        {[row.slotTime, row.reason].filter(Boolean).join(' · ') || '—'}
                       </td>
                       <td className={`px-3 py-2 font-medium whitespace-nowrap ${PREVIEW_STATUS_TONE[row.previewStatus]}`}>
                         {PREVIEW_STATUS_LABEL[row.previewStatus]}

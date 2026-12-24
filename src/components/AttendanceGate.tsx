@@ -65,7 +65,7 @@ export function AttendanceGate({ children }: AttendanceGateProps) {
     }
   };
 
-  const handleSelfieSubmit = async (blob: Blob, fix: GeoFix) => {
+  const handleSelfieSubmit = async (blob: Blob, fix: GeoFix, address?: string | null) => {
     if (savingRef.current) {
       return { ok: false, error: 'Absen masuk sedang diproses. Mohon tunggu sebentar.' };
     }
@@ -74,7 +74,7 @@ export function AttendanceGate({ children }: AttendanceGateProps) {
     setActionError(null);
 
     try {
-      const res = await clockIn(blob, fix);
+      const res = await clockIn(blob, fix, address);
       if (!res.ok) {
         const msg = res.error || 'Gagal menyimpan absen masuk. Silakan coba lagi.';
         setActionError(msg);

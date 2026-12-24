@@ -198,7 +198,13 @@ export function InstallersPage() {
     setLeaves(leavesRes.leaves);
 
     const firstError =
-      installersRes.error || wosRes.error || attRes.error || leavesRes.error || null;
+      installersRes.error ||
+      wosRes.error ||
+      attRes.error ||
+      leavesRes.error ||
+      (wosRes.truncated
+        ? 'Sebagian WO tidak termuat karena melebihi batas 2.000 baris per tanggal.'
+        : null);
     if (firstError) setOpsError(firstError);
     setOpsLoading(false);
   }, [accessToken, isConfigured, selectedDate, user]);

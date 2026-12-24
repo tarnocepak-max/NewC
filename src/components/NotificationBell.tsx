@@ -118,11 +118,12 @@ export function NotificationBell({ onNavigate, onOpenWoChat }: NotificationBellP
           });
         }}
         aria-label={`Notifikasi (${unreadCount} belum dibaca)`}
-        className="h-8 px-2 border border-border bg-white hover:bg-hover rounded-[6px] text-ink-secondary inline-flex items-center gap-1.5 text-[12px] font-medium whitespace-nowrap cursor-pointer"
+        title="Notifikasi"
+        className="tactile-control min-w-[44px] min-h-[44px] md:min-w-[38px] md:min-h-[38px] px-2.5 rounded-[10px] text-ink-secondary hover:text-ink inline-flex items-center justify-center gap-1 text-[12px] font-semibold whitespace-nowrap cursor-pointer"
       >
-        <Bell className="w-3.5 h-3.5" strokeWidth={1.75} />
+        <Bell className="w-4 h-4 shrink-0" strokeWidth={1.75} />
         {unreadCount > 0 && (
-          <span className="tabular-nums text-primary font-semibold">
+          <span className="tabular-nums text-primary font-bold">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
@@ -132,10 +133,10 @@ export function NotificationBell({ onNavigate, onOpenWoChat }: NotificationBellP
         <div
           role="dialog"
           aria-label="Daftar notifikasi"
-          className="absolute right-0 mt-1.5 w-[320px] max-w-[90vw] bg-white border border-border rounded-[6px] z-50 overflow-hidden"
+          className="tactile-menu absolute right-0 mt-2 w-[320px] max-w-[90vw] rounded-[14px] z-50 overflow-hidden"
         >
-          <div className="px-3 py-2 border-b border-border flex items-center justify-between gap-2 bg-secondary">
-            <span className="text-[12px] font-semibold text-ink tabular-nums">
+          <div className="px-3.5 py-2.5 border-b border-border flex items-center justify-between gap-2 bg-secondary">
+            <span className="font-display text-[12px] font-semibold text-ink tabular-nums">
               Notifikasi ({unreadCount} baru)
             </span>
             {unreadCount > 0 && (

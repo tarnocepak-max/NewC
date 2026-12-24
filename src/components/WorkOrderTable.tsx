@@ -8,17 +8,29 @@ import {
   Columns3,
   Download,
   Eye,
+  Loader2,
   MapPin,
   RefreshCw,
+  RotateCcw,
+  Search,
   X,
 } from 'lucide-react';
 import type { WorkOrderFilter, WorkOrderFilterOptions, WorkOrderRow } from '../types/app';
-import { fetchWorkOrderFilterOptions, fetchWorkOrders } from '../lib/workOrders';
+import {
+  fetchAllWorkOrdersForExport,
+  fetchWorkOrderFilterOptions,
+  fetchWorkOrders,
+  resolveServerWorkOrderFilter,
+} from '../lib/workOrders';
+import { WO_STATUS_VALUES, getWoStatusLabel, normalizeWoStatusFilter } from '../lib/woStatus';
 import {
   formatDateTimeWIB,
   formatDateWIB,
   formatOverdueDuration,
+  formatTodayLabelWIB,
+  getMsUntilNextMidnightWIB,
   getOverdueDaysWIB,
+  getTodayIsoWIB,
   isOverdueStatusFinal,
 } from '../lib/date';
 import { exportWorkOrdersToExcel, type ExportColumnDef } from '../lib/exportExcel';
@@ -68,7 +80,7 @@ const ALL_COLUMNS: ColumnConfig[] = [
   { key: 'updatedAt', label: 'Diperbarui (WIB)', defaultVisible: false, overdueDefault: false, sortable: 'updatedAt' },
 ];
 
-const DEFAULT_STATUS_OPTIONS = ['Menunggu', 'Proses', 'Overdue', 'Selesai', 'Approved', 'Cancelled', 'Batal'];
+const DEFAULT_STATUS_OPTIONS: readonly string[] = WO_STATUS_VALUES;
 
 interface WorkOrderTableProps {
   title?: string;
@@ -76,10 +88,12 @@ interface WorkOrderTableProps {
   exportPrefix?: string;
   forceCardLayout?: boolean;
   mode?: 'all' | 'overdue';
+  defaultTodayActive?: boolean;
   enableReschedule?: boolean;
   defaultFiltersOpen?: boolean;
   refreshSignal?: number;
   onDataLoaded?: (rows: WorkOrderRow[], total: number) => void;
+  onNavigate?: (path: string) => void;
 }
 
 export function WorkOrderTable({
@@ -87,26 +101,37 @@ export function WorkOrderTable({
   defaultPageSize = 25,
   exportPrefix = 'MoraJaws_TiketWO',
   mode = 'all',
+  defaultTodayActive = false,
   enableReschedule = false,
   refreshSignal = 0,
   onDataLoaded,
+  onNavigate,
 }: WorkOrderTableProps) {
   const isOverdueMode = mode === 'overdue';
+  const isTodayActiveMode = defaultTodayActive && !isOverdueMode;
   const defaultSortBy: WorkOrderFilter['sortBy'] = 'scheduledAt';
   const defaultSortDir: WorkOrderFilter['sortDir'] = isOverdueMode ? 'asc' : 'desc';
   const { user } = useAuth();
   const { settings } = useSettings();
 
+  const [todayIso, setTodayIso] = useState<string>(() => getTodayIsoWIB());
+  const todayIsoRef = useRef<string>(todayIso);
+  useEffect(() => {
+    todayIsoRef.current = todayIso;
+  }, [todayIso]);
+
   const [filter, setFilter] = useState<WorkOrderFilter>(() => {
     const params = new URLSearchParams(window.location.search);
+    const initialToday = getTodayIsoWIB();
     const dateParam = params.get('date') || '';
+    const resolvedDate = dateParam || (isTodayActiveMode ? initialToday : '');
     const statusParam = params.get('status') || 'SEMUA';
     const contractorParam = params.get('contractor') || '';
     return {
       search: '',
       status: statusParam,
-      dateFrom: dateParam,
-      dateTo: dateParam,
+      dateFrom: resolvedDate,
+      dateTo: resolvedDate,
       contractor: contractorParam,
       area: '',
       slot: '',
@@ -118,6 +143,13 @@ export function WorkOrderTable({
       overdueOnly: isOverdueMode,
     };
   });
+
+  const [searchDraft, setSearchDraft] = useState<string>('');
+  const searchTimerRef = useRef<number | null>(null);
+  const requestSeqRef = useRef<number>(0);
+  const [exporting, setExporting] = useState(false);
+  const [exportProgress, setExportProgress] = useState<{ loaded: number; total: number } | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const [showColumnsMenu, setShowColumnsMenu] = useState(false);
 
@@ -202,9 +234,69 @@ export function WorkOrderTable({
     };
   }, [refreshSignal]);
 
+  useEffect(() => {
+    if (!isTodayActiveMode) return;
+
+    const syncTodayIfChanged = () => {
+      const currentWib = getTodayIsoWIB();
+      const prevWib = todayIsoRef.current;
+      if (currentWib === prevWib) return;
+
+      todayIsoRef.current = currentWib;
+      setTodayIso(currentWib);
+      setFilter((prev) => {
+        const wasViewingPrevToday = prev.dateFrom === prevWib && prev.dateTo === prevWib;
+        if (!wasViewingPrevToday) return prev;
+        return {
+          ...prev,
+          dateFrom: currentWib,
+          dateTo: currentWib,
+          page: 1,
+        };
+      });
+    };
+
+    const delay = getMsUntilNextMidnightWIB() + 250;
+    const timerId = window.setTimeout(syncTodayIfChanged, delay);
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        syncTodayIfChanged();
+      }
+    };
+
+    window.addEventListener('focus', syncTodayIfChanged);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      window.clearTimeout(timerId);
+      window.removeEventListener('focus', syncTodayIfChanged);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [isTodayActiveMode, todayIso]);
+
+  useEffect(() => {
+    setSearchDraft(filter.search);
+  }, [filter.search]);
+
+  useEffect(() => {
+    return () => {
+      if (searchTimerRef.current !== null) {
+        window.clearTimeout(searchTimerRef.current);
+      }
+    };
+  }, []);
+
+  const effectiveQueryFilter = useMemo(
+    () => resolveServerWorkOrderFilter(filter, isTodayActiveMode),
+    [filter, isTodayActiveMode],
+  );
+
   const loadData = useCallback(async () => {
+    const seq = ++requestSeqRef.current;
     setLoading(true);
-    const res = await fetchWorkOrders(filter);
+    const res = await fetchWorkOrders(effectiveQueryFilter);
+    if (seq !== requestSeqRef.current) return;
     setRows(res.rows);
     setTotal(res.total);
     setResultState(res.state);
@@ -220,19 +312,21 @@ export function WorkOrderTable({
       return next;
     });
     onDataLoaded?.(res.rows, res.total);
-  }, [filter, onDataLoaded]);
+  }, [effectiveQueryFilter, onDataLoaded]);
 
   useEffect(() => {
     void loadData();
   }, [loadData, refreshSignal]);
 
-  const statusOptions = useMemo(() => {
-    const merged = new Set<string>([...DEFAULT_STATUS_OPTIONS, ...filterOptions.statuses]);
-    const list = Array.from(merged);
-    if (isOverdueMode) {
-      return list.filter((s) => !isOverdueStatusFinal(s));
+  const statusOptions = useMemo<HeaderDropdownOption[]>(() => {
+    const merged = new Set<string>();
+    for (const raw of [...DEFAULT_STATUS_OPTIONS, ...filterOptions.statuses]) {
+      const valid = normalizeWoStatusFilter(raw);
+      if (valid) merged.add(valid);
     }
-    return list;
+    const list = Array.from(merged);
+    const filtered = isOverdueMode ? list.filter((s) => !isOverdueStatusFinal(s)) : list;
+    return filtered.map((value) => ({ value, label: getWoStatusLabel(value) }));
   }, [filterOptions.statuses, isOverdueMode]);
 
   const visibleColumns = useMemo(
@@ -299,6 +393,34 @@ export function WorkOrderTable({
     </span>
   );
 
+  const isSearchingAll = isTodayActiveMode && Boolean(filter.search.trim());
+  const isViewingToday =
+    isTodayActiveMode && filter.dateFrom === todayIso && filter.dateTo === todayIso;
+  const isDefaultActiveStatus = !filter.status || filter.status === 'SEMUA';
+  const todayLabelText = useMemo(() => formatTodayLabelWIB(todayIso), [todayIso]);
+
+  const dateContextLabel = useMemo(() => {
+    if (!isTodayActiveMode) return '';
+    if (isSearchingAll) {
+      return 'Mencari di semua tanggal & status';
+    }
+    if (isViewingToday) {
+      return todayLabelText;
+    }
+    if (filter.dateFrom && filter.dateTo) {
+      return filter.dateFrom === filter.dateTo
+        ? formatDateWIB(filter.dateFrom)
+        : `${formatDateWIB(filter.dateFrom)} s.d. ${formatDateWIB(filter.dateTo)}`;
+    }
+    if (filter.dateFrom) {
+      return `Mulai ${formatDateWIB(filter.dateFrom)}`;
+    }
+    if (filter.dateTo) {
+      return `Sampai ${formatDateWIB(filter.dateTo)}`;
+    }
+    return 'Semua tanggal';
+  }, [isTodayActiveMode, isSearchingAll, isViewingToday, todayLabelText, filter.dateFrom, filter.dateTo]);
+
   const activeChips = useMemo<ActiveFilterChip[]>(() => {
     const list: ActiveFilterChip[] = [];
     if (filter.search.trim()) {
@@ -307,6 +429,11 @@ export function WorkOrderTable({
         label: 'Cari',
         value: filter.search.trim(),
         onRemove: () => {
+          if (searchTimerRef.current !== null) {
+            window.clearTimeout(searchTimerRef.current);
+            searchTimerRef.current = null;
+          }
+          setSearchDraft('');
           setFilter((prev) => ({ ...prev, search: '', page: 1 }));
         },
       });
@@ -315,7 +442,7 @@ export function WorkOrderTable({
       list.push({
         id: 'status',
         label: 'Status',
-        value: filter.status === '__UNASSIGNED__' ? 'Belum Assign' : filter.status,
+        value: filter.status === '__UNASSIGNED__' ? 'Belum Assign' : getWoStatusLabel(filter.status),
         onRemove: () => setFilter((prev) => ({ ...prev, status: 'SEMUA', page: 1 })),
       });
     }
@@ -351,7 +478,32 @@ export function WorkOrderTable({
         onRemove: () => setFilter((prev) => ({ ...prev, installer: '', page: 1 })),
       });
     }
-    if (filter.dateFrom || filter.dateTo) {
+    if (isTodayActiveMode) {
+      if (!isSearchingAll && !isViewingToday) {
+        const rangeText =
+          filter.dateFrom && filter.dateTo
+            ? filter.dateFrom === filter.dateTo
+              ? filter.dateFrom
+              : `${filter.dateFrom} s.d. ${filter.dateTo}`
+            : filter.dateFrom
+              ? `Mulai ${filter.dateFrom}`
+              : filter.dateTo
+                ? `s.d. ${filter.dateTo}`
+                : 'Semua tanggal';
+        list.push({
+          id: 'date',
+          label: 'Jadwal',
+          value: rangeText,
+          onRemove: () =>
+            setFilter((prev) => ({
+              ...prev,
+              dateFrom: todayIso,
+              dateTo: todayIso,
+              page: 1,
+            })),
+        });
+      }
+    } else if (filter.dateFrom || filter.dateTo) {
       const rangeText =
         filter.dateFrom && filter.dateTo
           ? filter.dateFrom === filter.dateTo
@@ -366,7 +518,7 @@ export function WorkOrderTable({
       });
     }
     return list;
-  }, [filter]);
+  }, [filter, isTodayActiveMode, isSearchingAll, isViewingToday, todayIso]);
 
   const totalPages = Math.max(1, Math.ceil(total / filter.pageSize));
   const safePage = Math.min(Math.max(1, filter.page), totalPages);
@@ -435,17 +587,59 @@ export function WorkOrderTable({
   };
 
   const applySearchValue = useCallback((nextVal: string) => {
+    if (searchTimerRef.current !== null) {
+      window.clearTimeout(searchTimerRef.current);
+      searchTimerRef.current = null;
+    }
+    setSearchDraft(nextVal);
     setFilter((prev) =>
       prev.search === nextVal ? prev : { ...prev, search: nextVal, page: 1 },
     );
   }, []);
 
+  const handleToolbarSearchChange = (nextVal: string) => {
+    setSearchDraft(nextVal);
+    if (searchTimerRef.current !== null) {
+      window.clearTimeout(searchTimerRef.current);
+    }
+    searchTimerRef.current = window.setTimeout(() => {
+      searchTimerRef.current = null;
+      setFilter((prev) =>
+        prev.search === nextVal ? prev : { ...prev, search: nextVal, page: 1 },
+      );
+    }, 300);
+  };
+
+  const handleBackToToday = () => {
+    setFilter((prev) => ({
+      ...prev,
+      dateFrom: todayIso,
+      dateTo: todayIso,
+      page: 1,
+    }));
+  };
+
+  const handleToolbarDateChange = (nextDate: string) => {
+    setFilter((prev) => ({
+      ...prev,
+      dateFrom: nextDate,
+      dateTo: nextDate,
+      page: 1,
+    }));
+  };
+
   const resetFilters = () => {
+    if (searchTimerRef.current !== null) {
+      window.clearTimeout(searchTimerRef.current);
+      searchTimerRef.current = null;
+    }
+    setSearchDraft('');
+    setExportError(null);
     setFilter({
       search: '',
       status: 'SEMUA',
-      dateFrom: '',
-      dateTo: '',
+      dateFrom: isTodayActiveMode ? todayIso : '',
+      dateTo: isTodayActiveMode ? todayIso : '',
       contractor: '',
       area: '',
       slot: '',
@@ -458,18 +652,54 @@ export function WorkOrderTable({
     });
   };
 
-  const handleExport = () => {
-    exportWorkOrdersToExcel(rows, visibleColumns, exportPrefix);
+  const handleExport = async () => {
+    if (!isTodayActiveMode) {
+      exportWorkOrdersToExcel(rows, visibleColumns, exportPrefix);
+      return;
+    }
+    if (exporting) return;
+
+    setExportError(null);
+    setExportProgress(null);
+    setExporting(true);
+    try {
+      const res = await fetchAllWorkOrdersForExport(effectiveQueryFilter, {
+        batchSize: 500,
+        onProgress: (loaded, knownTotal) => {
+          setExportProgress({ loaded, total: knownTotal });
+        },
+      });
+      if (!res.ok) {
+        setExportError(res.error || 'Gagal mengekspor data Work Order.');
+        return;
+      }
+      exportWorkOrdersToExcel(res.rows, visibleColumns, exportPrefix);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Terjadi kesalahan tidak terduga.';
+      setExportError(`Export dibatalkan: ${msg}`);
+    } finally {
+      setExporting(false);
+      setExportProgress(null);
+    }
   };
 
   const emptyMessage = useMemo(() => {
     if (resultState === 'unconfigured' || resultState === 'schema_pending' || resultState === 'error') {
       return stateMessage;
     }
-    return isOverdueMode
-      ? 'Tidak ada tiket overdue saat ini.'
-      : 'Tidak ada Work Order yang cocok dengan filter saat ini.';
-  }, [resultState, stateMessage, isOverdueMode]);
+    if (isOverdueMode) {
+      return 'Tidak ada tiket overdue saat ini.';
+    }
+    if (isTodayActiveMode) {
+      if (isSearchingAll) {
+        return 'Tidak ada Work Order yang cocok dengan pencarian di semua tanggal dan status.';
+      }
+      if (isViewingToday && isDefaultActiveStatus) {
+        return 'Tidak ada Work Order aktif dengan jadwal hari ini.';
+      }
+    }
+    return 'Tidak ada Work Order yang cocok dengan filter saat ini.';
+  }, [resultState, stateMessage, isOverdueMode, isTodayActiveMode, isSearchingAll, isViewingToday, isDefaultActiveStatus]);
 
   const bulkBar =
     enableReschedule && selectedOrders.length > 0 ? (
@@ -567,19 +797,51 @@ export function WorkOrderTable({
         <div className="wo-toolbar wo-toolbar-attached px-4 py-3.5 space-y-2.5">
           {/* Primary Toolbar Row (wraps cleanly on mobile) */}
           <div className="flex flex-wrap items-center justify-between gap-2.5">
-            {title ? (
-              <h2 className="font-display text-[14px] font-bold mr-1 whitespace-nowrap text-[var(--wo-text)]">
-                {title}
-              </h2>
-            ) : (
-              <span />
-            )}
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 min-w-0">
+              {title ? (
+                <h2 className="font-display text-[14px] font-bold whitespace-nowrap text-[var(--wo-text)]">
+                  {title}
+                </h2>
+              ) : null}
+
+              {isTodayActiveMode && (
+                <div className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-[var(--wo-text-secondary)]">
+                  <Calendar className="w-3.5 h-3.5 text-[var(--wo-primary)] shrink-0" strokeWidth={2} />
+                  <span className="font-semibold text-[var(--wo-text)] tabular-nums">
+                    {dateContextLabel}
+                  </span>
+                  {!isSearchingAll && isDefaultActiveStatus && (
+                    <>
+                      <span className="text-[var(--wo-primary-border)]" aria-hidden="true">·</span>
+                      <span className="text-[var(--wo-text-muted)]">Hanya WO aktif</span>
+                    </>
+                  )}
+                  {isSearchingAll && (
+                    <>
+                      <span className="text-[var(--wo-primary-border)]" aria-hidden="true">·</span>
+                      <span className="text-[var(--wo-text-muted)]">Termasuk Approved &amp; Cancelled</span>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
 
             {/* Trailing Controls */}
             <div className="flex flex-wrap items-center gap-2">
+              {isTodayActiveMode && !isViewingToday && (
+                <button
+                  type="button"
+                  onClick={handleBackToToday}
+                  className="wo-btn-3d-primary min-h-[40px] md:min-h-[36px] px-3"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" strokeWidth={2} />
+                  <span>Kembali ke Hari Ini</span>
+                </button>
+              )}
+
               <TableResetFilterButton count={activeChips.length} onClick={resetFilters} />
 
-              <div className="relative" ref={colMenuRef}>
+              <div className={isTodayActiveMode ? 'hidden md:block relative' : 'relative'} ref={colMenuRef}>
                 <button
                   type="button"
                   onClick={() => setShowColumnsMenu((v) => !v)}
@@ -622,23 +884,120 @@ export function WorkOrderTable({
 
               <button
                 type="button"
-                onClick={handleExport}
-                className="wo-btn-3d-white min-h-[36px] px-3.5"
+                disabled={exporting || (isTodayActiveMode && loading)}
+                onClick={() => void handleExport()}
+                className="wo-btn-3d-white min-h-[40px] md:min-h-[36px] px-3.5"
               >
-                <Download className="w-3.5 h-3.5" strokeWidth={2} />
-                <span>Export Excel</span>
+                {exporting ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={2} />
+                ) : (
+                  <Download className="w-3.5 h-3.5" strokeWidth={2} />
+                )}
+                <span className="tabular-nums">
+                  {exporting
+                    ? exportProgress && exportProgress.total > 0
+                      ? `Mengekspor ${exportProgress.loaded}/${exportProgress.total}...`
+                      : 'Mengekspor...'
+                    : 'Export Excel'}
+                </span>
               </button>
 
               <button
                 type="button"
                 onClick={() => void loadData()}
                 aria-label="Muat ulang data"
-                className="wo-btn-3d-white min-h-[36px] w-[36px] p-0"
+                className="wo-btn-3d-white min-h-[40px] w-[40px] md:min-h-[36px] md:w-[36px] p-0"
               >
                 <RefreshCw className="w-3.5 h-3.5" strokeWidth={2} />
               </button>
             </div>
           </div>
+
+          {/* Dedicated Toolbar Controls for Tiket WO (desktop + mobile) */}
+          {isTodayActiveMode && (
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 pt-0.5">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  applySearchValue(searchDraft);
+                }}
+                className="relative flex-1 min-w-[200px] sm:max-w-[360px]"
+              >
+                <Search
+                  className="w-3.5 h-3.5 text-[var(--wo-text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  strokeWidth={2}
+                />
+                <input
+                  type="text"
+                  value={searchDraft}
+                  onChange={(e) => handleToolbarSearchChange(e.target.value)}
+                  placeholder="Cari nomor WO, nama, telp, alamat..."
+                  aria-label="Cari nomor WO di semua tanggal dan status"
+                  className="wo-control w-full min-h-[44px] md:min-h-[36px] pl-9 pr-8"
+                />
+                {searchDraft && (
+                  <button
+                    type="button"
+                    onClick={() => applySearchValue('')}
+                    aria-label="Hapus pencarian"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center w-8 h-8 md:w-6 md:h-6 rounded-[6px] text-[var(--wo-text-muted)] hover:bg-[var(--wo-hover-bg)] hover:text-[var(--wo-primary)] cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" strokeWidth={2} />
+                  </button>
+                )}
+              </form>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex items-center gap-1.5 text-[12px] text-[var(--wo-text-secondary)]">
+                  <span className="font-medium whitespace-nowrap">Tanggal:</span>
+                  <input
+                    type="date"
+                    aria-label="Filter tanggal jadwal"
+                    value={filter.dateFrom && filter.dateFrom === filter.dateTo ? filter.dateFrom : ''}
+                    onChange={(e) => handleToolbarDateChange(e.target.value)}
+                    className="wo-control min-h-[44px] md:min-h-[36px] px-2.5 tabular-nums"
+                  />
+                </label>
+
+                <label className="md:hidden inline-flex items-center gap-1.5 text-[12px] text-[var(--wo-text-secondary)] flex-1 min-w-[160px]">
+                  <span className="font-medium whitespace-nowrap">Status:</span>
+                  <select
+                    aria-label="Filter status Work Order"
+                    value={filter.status}
+                    onChange={(e) =>
+                      setFilter((prev) => ({ ...prev, status: e.target.value, page: 1 }))
+                    }
+                    className="wo-control min-h-[44px] px-2.5 w-full"
+                  >
+                    <option value="SEMUA">Aktif (Default)</option>
+                    {statusOptions.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            </div>
+          )}
+
+          {/* Export Error Alert */}
+          {exportError && (
+            <div
+              role="alert"
+              className="px-3.5 py-2.5 rounded-[8px] border border-status-cancel-border bg-status-cancel-bg text-status-cancel flex items-start justify-between gap-2 text-[12px]"
+            >
+              <span className="font-medium">{exportError}</span>
+              <button
+                type="button"
+                onClick={() => setExportError(null)}
+                aria-label="Tutup pesan error export"
+                className="inline-flex items-center justify-center w-6 h-6 rounded-[6px] hover:bg-status-cancel/10 shrink-0 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" strokeWidth={2} />
+              </button>
+            </div>
+          )}
 
           {/* Active Filter Chips Row (hidden when N = 0; sort not counted) */}
           {activeChips.length > 0 && (
@@ -668,8 +1027,99 @@ export function WorkOrderTable({
           {bulkBar}
         </div>
 
+        {/* Mobile Direct Card View (Tiket WO only) */}
+        {isTodayActiveMode && (
+          <div className="md:hidden p-3 space-y-2.5 bg-[#faf7ff]/60">
+            {loading ? (
+              Array.from({ length: 4 }).map((_, idx) => (
+                <div key={idx} className="h-[152px] rounded-[12px] skeleton-shimmer" />
+              ))
+            ) : rows.length === 0 ? (
+              <div className="px-4 py-12 text-center space-y-3 bg-white border border-[var(--wo-border)] rounded-[12px]">
+                <p className="text-[14px] font-bold text-[var(--wo-text)]">
+                  {resultState === 'error'
+                    ? 'Terjadi kendala saat memuat data'
+                    : 'Belum ada data Work Order'}
+                </p>
+                <p className="text-[12px] text-[var(--wo-text-muted)]">{emptyMessage}</p>
+                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                  {!isViewingToday && (
+                    <button
+                      type="button"
+                      onClick={handleBackToToday}
+                      className="wo-btn-3d-primary min-h-[44px] px-4"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" strokeWidth={2} />
+                      <span>Kembali ke Hari Ini</span>
+                    </button>
+                  )}
+                  {activeChips.length > 0 && (
+                    <TableResetFilterButton
+                      count={activeChips.length}
+                      onClick={resetFilters}
+                      className="min-h-[44px]"
+                    />
+                  )}
+                </div>
+              </div>
+            ) : (
+              rows.map((row) => (
+                <article
+                  key={row.id}
+                  className="rounded-[12px] border border-[var(--wo-border)] bg-white p-3.5 space-y-2.5"
+                >
+                  {/* Baris 1: Nomor WO & Status */}
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="font-code text-[13px] font-extrabold text-[var(--wo-primary)] tabular-nums truncate">
+                      {row.ticketCode || '—'}
+                    </span>
+                    <StatusText status={row.status} />
+                  </div>
+
+                  {/* Baris 2: Jadwal */}
+                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] text-[var(--wo-text-secondary)] tabular-nums">
+                    <Calendar
+                      className="w-3.5 h-3.5 text-[var(--wo-primary)] shrink-0"
+                      strokeWidth={2}
+                    />
+                    <span className="font-semibold">{formatDateWIB(row.scheduledAt)}</span>
+                    {row.slotTime && (
+                      <>
+                        <span className="text-[var(--wo-primary-border)]" aria-hidden="true">·</span>
+                        <span>{row.slotTime}</span>
+                      </>
+                    )}
+                  </div>
+
+                  {/* Baris 3 & 4: Pelanggan & Alamat (maks 2 baris) */}
+                  <div className="space-y-1 min-w-0">
+                    <p className="text-[13.5px] font-bold text-[var(--wo-text)] truncate">
+                      {row.customerName || '—'}
+                    </p>
+                    <p className="text-[12px] leading-[1.4] text-[var(--wo-text-secondary)] line-clamp-2">
+                      {row.address || '—'}
+                    </p>
+                  </div>
+
+                  {/* Baris 5: Tombol Detail WO */}
+                  <div className="pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedOrder(row)}
+                      className="wo-btn-3d w-full min-h-[44px] text-[12px]"
+                    >
+                      <Eye className="w-3.5 h-3.5" strokeWidth={2.1} />
+                      <span>Detail WO</span>
+                    </button>
+                  </div>
+                </article>
+              ))
+            )}
+          </div>
+        )}
+
         {/* Grouped Table (always renders thead across loading, error, empty, and ready states) */}
-        <div className="wo-table-scroll">
+        <div className={isTodayActiveMode ? 'hidden md:block wo-table-scroll' : 'wo-table-scroll'}>
           <table className="wo-table">
             <thead className="wo-thead">
               <tr>
@@ -701,7 +1151,11 @@ export function WorkOrderTable({
                           <HeaderSearchPopover
                             value={filter.search}
                             onChange={applySearchValue}
-                            label="Cari WO, pelanggan, telepon, alamat"
+                            label={
+                              isTodayActiveMode
+                                ? 'Cari nomor WO / kata kunci (semua tanggal & status)'
+                                : 'Cari WO, pelanggan, telepon, alamat'
+                            }
                             placeholder="WO, nama, telp, alamat..."
                             ariaLabel="Cari WO, pelanggan, telepon, alamat pada kolom WO"
                           />
@@ -865,6 +1319,7 @@ export function WorkOrderTable({
                             label="Status"
                             value={filter.status}
                             defaultValue="SEMUA"
+                            allLabel={isTodayActiveMode ? 'Aktif (Default)' : 'Semua'}
                             options={statusOptions}
                             onChange={(val) =>
                               setFilter((prev) => ({ ...prev, status: val, page: 1 }))
@@ -927,12 +1382,24 @@ export function WorkOrderTable({
                       <p className="text-[12px] max-w-xl mx-auto text-[var(--wo-text-muted)]">
                         {emptyMessage}
                       </p>
-                      {activeChips.length > 0 && (
-                        <div className="pt-1">
-                          <TableResetFilterButton
-                            count={activeChips.length}
-                            onClick={resetFilters}
-                          />
+                      {(activeChips.length > 0 || (isTodayActiveMode && !isViewingToday)) && (
+                        <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                          {isTodayActiveMode && !isViewingToday && (
+                            <button
+                              type="button"
+                              onClick={handleBackToToday}
+                              className="wo-btn-3d-primary min-h-[36px] px-3"
+                            >
+                              <RotateCcw className="w-3.5 h-3.5" strokeWidth={2} />
+                              <span>Kembali ke Hari Ini</span>
+                            </button>
+                          )}
+                          {activeChips.length > 0 && (
+                            <TableResetFilterButton
+                              count={activeChips.length}
+                              onClick={resetFilters}
+                            />
+                          )}
                         </div>
                       )}
                     </div>
@@ -1152,6 +1619,7 @@ export function WorkOrderTable({
         orders={rescheduleTargets}
         open={rescheduleTargets.length > 0}
         onClose={() => setRescheduleTargets([])}
+        onNavigate={onNavigate}
         onCompleted={() => {
           setSelectedIds(new Set());
           setSelectedOrder(null);
