@@ -1,5 +1,9 @@
 import { getSupabaseClient, isSupabaseConfigured } from './supabase';
 import { SCHEMA_MAPPING } from './schema';
+import {
+  fetchContractorNameMapByIds,
+  fetchProfileDisplayNameMapByIds,
+} from './woRelations';
 import { extractIsoDateWIB, getTodayIsoWIB } from './date';
 import { mapAttendanceRow, getAttendanceSignedUrl } from './installerOps';
 import { normalizeContractorName } from './leaderOps';
@@ -796,23 +800,42 @@ export async function fetchEvidencePointsForMap(params: {
 
   if (woIds.length > 0) {
     const cols = SCHEMA_MAPPING.woColumns;
-    const { data: woData } = await supabase
+    const { data: woData, error: woErr } = await supabase
       .from(SCHEMA_MAPPING.workOrdersTable)
       .select(
-        `${cols.id}, ${cols.ticketCode}, ${cols.customerName}, ${cols.contractor}, ${cols.area}, ${cols.installer}, ${cols.installerId}`,
+        `${cols.id}, ${cols.ticketCode}, ${cols.customerName}, ${cols.contractorId}, ${cols.area}, ${cols.installerId}`,
       )
       .in(cols.id, woIds.slice(0, 200));
 
-    for (const row of (woData ?? []) as unknown as Array<Record<string, unknown>>) {
+    if (woErr) {
+      return { points: [], error: `Gagal memuat relasi WO pada peta: ${woErr.message}` };
+    }
+
+    const woRows = (woData ?? []) as unknown as Array<Record<string, unknown>>;
+    const contractorIds = woRows
+      .map((r) => (r[cols.contractorId] ? String(r[cols.contractorId]).trim() : ''))
+      .filter(Boolean);
+    const installerIds = woRows
+      .map((r) => (r[cols.installerId] ? String(r[cols.installerId]).trim() : ''))
+      .filter(Boolean);
+
+    const [ctMapRes, pfMapRes] = await Promise.all([
+      fetchContractorNameMapByIds(contractorIds),
+      fetchProfileDisplayNameMapByIds(installerIds),
+    ]);
+
+    for (const row of woRows) {
       const id = String(row[cols.id] ?? '');
       if (!id) continue;
+      const contractorId = row[cols.contractorId] ? String(row[cols.contractorId]).trim() : '';
+      const installerId = row[cols.installerId] ? String(row[cols.installerId]).trim() : '';
       woMap.set(id, {
         woNumber: String(row[cols.ticketCode] ?? id),
         customerName: String(row[cols.customerName] ?? ''),
-        contractor: String(row[cols.contractor] ?? ''),
+        contractor: contractorId ? (ctMapRes.map.get(contractorId) ?? '') : '',
         area: String(row[cols.area] ?? ''),
-        installerName: String(row[cols.installer] ?? ''),
-        installerId: row[cols.installerId] ? String(row[cols.installerId]) : null,
+        installerName: installerId ? (pfMapRes.map.get(installerId) ?? '') : '',
+        installerId: installerId || null,
       });
     }
   }

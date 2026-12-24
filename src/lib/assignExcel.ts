@@ -255,7 +255,8 @@ export function buildAssignPreviewRows(params: {
       };
     }
 
-    if (order.contractor && !isInstallerMatchingContractor(installer, order.contractor)) {
+    const orderContractorKey = order.contractorId?.trim() || order.contractor.trim();
+    if (orderContractorKey && !isInstallerMatchingContractor(installer, orderContractorKey)) {
       return {
         ...baseEmpty,
         matchedOrder: order,
@@ -266,7 +267,7 @@ export function buildAssignPreviewRows(params: {
         effectiveQuota,
         leaveRecord,
         previewStatus: 'contractor_mismatch',
-        message: `Kontraktor installer (${installer.contractorName || '-'}) berbeda dengan WO (${order.contractor}).`,
+        message: `Kontraktor installer (${installer.contractorName || '-'}) berbeda dengan WO (${order.contractor || order.contractorId || '—'}).`,
       };
     }
 

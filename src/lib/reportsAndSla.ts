@@ -9,6 +9,12 @@ import {
   getTodayIsoWIB,
 } from './date';
 import { mapWorkOrderRow } from './workOrders';
+import {
+  applyIdListFilter,
+  findRelationIdsForSearch,
+  hydrateWorkOrderRows,
+  resolveContractorFilterIds,
+} from './woRelations';
 import { UNASSIGNED_EXCLUDED_STATUSES, normalizeWoStatusFilter } from './woStatus';
 import {
   DEFAULT_QUOTA_FALLBACK,
@@ -131,6 +137,14 @@ export async function fetchWorkOrdersPaginatedAll(params: {
     return { rows: [], totalCount: 0, truncated: false, error: 'Klien Supabase belum siap.' };
   }
 
+  const ctFilter = await resolveContractorFilterIds(params.contractor);
+  if (ctFilter.error) {
+    return { rows: [], totalCount: 0, truncated: false, error: ctFilter.error };
+  }
+  if (ctFilter.unmatched) {
+    return { rows: [], totalCount: 0, truncated: false, error: null };
+  }
+
   const cols = SCHEMA_MAPPING.woColumns;
   let plainDate = false;
   let offset = 0;
@@ -158,8 +172,8 @@ export async function fetchWorkOrdersPaginatedAll(params: {
           usePlain ? params.dateTo : `${params.dateTo}T23:59:59+07:00`,
         );
       }
-      if (params.contractor?.trim()) {
-        query = query.eq(cols.contractor, params.contractor.trim());
+      if (ctFilter.ids.length > 0) {
+        query = applyIdListFilter(query, cols.contractorId, ctFilter.ids);
       }
       if (params.area?.trim()) {
         query = query.eq(cols.area, params.area.trim());
@@ -191,22 +205,25 @@ export async function fetchWorkOrdersPaginatedAll(params: {
       totalCount = res.count;
     }
 
-    const batch = ((res.data ?? []) as Record<string, unknown>[]).map(mapWorkOrderRow);
+    const batch = ((res.data ?? []) as Record<string, unknown>[]).map((raw) =>
+      mapWorkOrderRow(raw),
+    );
     collected.push(...batch);
     if (batch.length < CHUNK_SIZE) break;
     offset += CHUNK_SIZE;
   }
 
+  const hydrated = await hydrateWorkOrderRows(collected);
   const scoped =
     params.user && params.user.role === 'leader'
-      ? collected.filter((wo) => isOrderWithinLeaderScope(wo, params.user ?? null))
-      : collected;
+      ? hydrated.rows.filter((wo) => isOrderWithinLeaderScope(wo, params.user ?? null))
+      : hydrated.rows;
 
   return {
     rows: scoped,
     totalCount: params.user?.role === 'leader' ? scoped.length : Math.max(totalCount, collected.length),
     truncated: false,
-    error: null,
+    error: hydrated.error,
   };
 }
 
@@ -230,6 +247,20 @@ export async function fetchWorkOrdersReportPage(params: {
   const supabase = getSupabaseClient();
   if (!supabase) {
     return { rows: [], total: 0, error: 'Klien Supabase belum siap.' };
+  }
+
+  const [ctFilter, searchRel] = await Promise.all([
+    resolveContractorFilterIds(params.contractor),
+    params.search?.trim()
+      ? findRelationIdsForSearch(params.search)
+      : Promise.resolve({ contractorIds: [], installerIds: [], error: null }),
+  ]);
+  const filterRelErr = ctFilter.error || searchRel.error || null;
+  if (filterRelErr) {
+    return { rows: [], total: 0, error: `Gagal memuat relasi filter laporan WO: ${filterRelErr}` };
+  }
+  if (ctFilter.unmatched) {
+    return { rows: [], total: 0, error: null };
   }
 
   const cols = SCHEMA_MAPPING.woColumns;
@@ -256,15 +287,15 @@ export async function fetchWorkOrdersReportPage(params: {
         plainDate ? params.dateTo : `${params.dateTo}T23:59:59+07:00`,
       );
     }
-    if (params.contractor?.trim()) {
-      query = query.eq(cols.contractor, params.contractor.trim());
+    if (ctFilter.ids.length > 0) {
+      query = applyIdListFilter(query, cols.contractorId, ctFilter.ids);
     }
     if (params.area?.trim()) {
       query = query.eq(cols.area, params.area.trim());
     }
     if (params.status && params.status !== 'SEMUA') {
       if (params.status === '__UNASSIGNED__') {
-        query = query.or(`${cols.installer}.is.null,${cols.installer}.eq.`);
+        query = query.is(cols.installerId, null);
         for (const excluded of UNASSIGNED_EXCLUDED_STATUSES) {
           query = query.neq(cols.status, excluded);
         }
@@ -278,17 +309,20 @@ export async function fetchWorkOrdersReportPage(params: {
     if (params.search?.trim()) {
       const clean = params.search.trim().replace(/[,%()]/g, '');
       if (clean) {
-        query = query.or(
-          [
-            `${cols.ticketCode}.ilike.%${clean}%`,
-            `${cols.customerName}.ilike.%${clean}%`,
-            `${cols.area}.ilike.%${clean}%`,
-            `${cols.contractor}.ilike.%${clean}%`,
-            `${cols.fatCode}.ilike.%${clean}%`,
-            `${cols.fdtCode}.ilike.%${clean}%`,
-            `${cols.installer}.ilike.%${clean}%`,
-          ].join(','),
-        );
+        const orClauses = [
+          `${cols.ticketCode}.ilike.%${clean}%`,
+          `${cols.customerName}.ilike.%${clean}%`,
+          `${cols.area}.ilike.%${clean}%`,
+          `${cols.fatCode}.ilike.%${clean}%`,
+          `${cols.fdtCode}.ilike.%${clean}%`,
+        ];
+        if (searchRel.contractorIds.length > 0) {
+          orClauses.push(`${cols.contractorId}.in.(${searchRel.contractorIds.join(',')})`);
+        }
+        if (searchRel.installerIds.length > 0) {
+          orClauses.push(`${cols.installerId}.in.(${searchRel.installerIds.join(',')})`);
+        }
+        query = query.or(orClauses.join(','));
       }
     }
     return query;
@@ -316,10 +350,14 @@ export async function fetchWorkOrdersReportPage(params: {
     return { rows: [], total: 0, error: `Gagal memuat laporan WO: ${res.error.message}` };
   }
 
+  const hydrated = await hydrateWorkOrderRows(
+    ((res.data ?? []) as Record<string, unknown>[]).map((raw) => mapWorkOrderRow(raw)),
+  );
+
   return {
-    rows: ((res.data ?? []) as Record<string, unknown>[]).map(mapWorkOrderRow),
+    rows: hydrated.rows,
     total: res.count ?? 0,
-    error: null,
+    error: hydrated.error,
   };
 }
 
@@ -566,8 +604,10 @@ export async function fetchDispatchReportPage(params: {
 
   const woMap = new Map<string, WorkOrderRow>();
   if (!woRes.error && woRes.data) {
-    for (const rawWo of woRes.data as Record<string, unknown>[]) {
-      const mapped = mapWorkOrderRow(rawWo);
+    const hydratedWos = await hydrateWorkOrderRows(
+      (woRes.data as Record<string, unknown>[]).map((rawWo) => mapWorkOrderRow(rawWo)),
+    );
+    for (const mapped of hydratedWos.rows) {
       if (mapped.id) woMap.set(mapped.id, mapped);
     }
   }

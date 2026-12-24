@@ -1,6 +1,7 @@
 import { getSupabaseClient, isSupabaseConfigured } from './supabase';
 import { SCHEMA_MAPPING } from './schema';
 import { mapWorkOrderRow } from './workOrders';
+import { hydrateWorkOrderRows } from './woRelations';
 import { formatAttachmentSummary, normalizeAttachmentsList } from './chatAttachments';
 import { countUnreadMessagesForWo, isMissingTableError } from './messageReads';
 import {
@@ -86,8 +87,10 @@ export async function fetchConversations(currentUser: UserProfile | null): Promi
 
   const woMap = new Map<string, WorkOrderRow>();
   if (!woRes.error && woRes.data) {
-    for (const rawWo of woRes.data as Record<string, unknown>[]) {
-      const mapped = mapWorkOrderRow(rawWo);
+    const hydratedWos = await hydrateWorkOrderRows(
+      (woRes.data as Record<string, unknown>[]).map((rawWo) => mapWorkOrderRow(rawWo)),
+    );
+    for (const mapped of hydratedWos.rows) {
       if (mapped.id) woMap.set(mapped.id, mapped);
     }
   }

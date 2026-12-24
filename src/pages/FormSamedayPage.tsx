@@ -7,9 +7,9 @@ import {
   buildWorkOrderSummary,
   copyTextToClipboard,
   createSamedayWorkOrder,
-  fetchContractorsList,
+  fetchContractorsDirectory,
 } from '../lib/workOrders';
-import type { SamedayWoInput, WorkOrderRow } from '../types/app';
+import type { ContractorRecord, SamedayWoInput, WorkOrderRow } from '../types/app';
 
 interface FormSamedayPageProps {
   onNavigate?: (path: string) => void;
@@ -27,6 +27,7 @@ function createInitialForm(): SamedayWoInput {
     phone1: '',
     phone2: '',
     phone3: '',
+    contractor_id: '',
     contractor: '',
     area: '',
     street: '',
@@ -41,7 +42,7 @@ function createInitialForm(): SamedayWoInput {
 export function FormSamedayPage({ onNavigate }: FormSamedayPageProps) {
   const { user } = useAuth();
   const [form, setForm] = useState<SamedayWoInput>(() => createInitialForm());
-  const [contractors, setContractors] = useState<string[]>([]);
+  const [contractors, setContractors] = useState<ContractorRecord[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [createdOrder, setCreatedOrder] = useState<WorkOrderRow | null>(null);
@@ -49,8 +50,13 @@ export function FormSamedayPage({ onNavigate }: FormSamedayPageProps) {
 
   useEffect(() => {
     let active = true;
-    void fetchContractorsList().then((list) => {
-      if (active) setContractors(list);
+    void fetchContractorsDirectory().then((res) => {
+      if (!active) return;
+      if (res.error) {
+        setError(res.error);
+        return;
+      }
+      setContractors(res.items);
     });
     return () => {
       active = false;
@@ -367,20 +373,27 @@ export function FormSamedayPage({ onNavigate }: FormSamedayPageProps) {
                 <label htmlFor="sd-contractor" className="block text-[12px] font-medium text-ink-secondary mb-1">
                   Kontraktor
                 </label>
-                <input
+                <select
                   id="sd-contractor"
-                  list="sd-contractor-options"
-                  type="text"
-                  value={form.contractor}
-                  onChange={(e) => updateField('contractor', e.target.value)}
-                  placeholder="Pilih atau ketik nama kontraktor"
+                  value={form.contractor_id ?? ''}
+                  onChange={(e) => {
+                    const selectedId = e.target.value;
+                    const match = contractors.find((c) => c.id === selectedId);
+                    setForm((prev) => ({
+                      ...prev,
+                      contractor_id: selectedId,
+                      contractor: match?.name ?? '',
+                    }));
+                  }}
                   className="w-full h-9 px-2.5 text-[13px] bg-white border border-border rounded-[6px] text-ink"
-                />
-                <datalist id="sd-contractor-options">
-                  {contractors.map((name) => (
-                    <option key={name} value={name} />
+                >
+                  <option value="">Pilih kontraktor (opsional)</option>
+                  {contractors.map((ct) => (
+                    <option key={ct.id} value={ct.id}>
+                      {ct.name}
+                    </option>
                   ))}
-                </datalist>
+                </select>
               </div>
 
               <div>

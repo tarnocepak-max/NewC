@@ -107,7 +107,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 
   const { data: existingWo, error: fetchErr } = await admin
     .from(schema.woTable)
-    .select('id, wo_number, customer_name, contractor, area, status, deleted_at')
+    .select('id, wo_number, customer_name, contractor_id, area, status, deleted_at')
     .eq('id', woId)
     .maybeSingle();
 
@@ -115,7 +115,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     // Jika kolom deleted_at belum ada, coba baca ulang tanpa deleted_at
     const { data: fallbackWo, error: fallbackErr } = await admin
       .from(schema.woTable)
-      .select('id, wo_number, customer_name, contractor, area, status')
+      .select('id, wo_number, customer_name, contractor_id, area, status')
       .eq('id', woId)
       .maybeSingle();
 
@@ -191,7 +191,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     wo_id: woId,
     wo_number: woNumber,
     customer_name: row.customer_name ?? null,
-    contractor: row.contractor ?? null,
+    contractor_id: row.contractor_id ?? null,
     area: row.area ?? null,
     previous_status: row.status ?? null,
   });

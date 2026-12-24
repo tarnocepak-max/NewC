@@ -59,8 +59,7 @@ export interface SchemaMapping {
     slotTime: string;
     source: string;
     serviceType: string;
-    contractor: string;
-    installer: string;
+    contractorId: string;
     installerId: string;
     status: string;
     scheduledAt: string;
@@ -135,8 +134,7 @@ export const SCHEMA_MAPPING: SchemaMapping = {
     slotTime: 'slot_time',
     source: 'source',
     serviceType: 'category',
-    contractor: 'contractor',
-    installer: 'installer',
+    contractorId: 'contractor_id',
     installerId: 'installer_id',
     status: 'status',
     scheduledAt: 'appointment_date',

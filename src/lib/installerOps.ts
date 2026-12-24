@@ -2,6 +2,7 @@ import { getSupabaseClient, isSupabaseConfigured } from './supabase';
 import { SCHEMA_MAPPING } from './schema';
 import { extractIsoDateWIB, formatDateTimeWIB, getTodayIsoWIB } from './date';
 import { mapWorkOrderRow } from './workOrders';
+import { hydrateWorkOrderRows } from './woRelations';
 import { isWoCancelled, isWoCompleted } from './leaderOps';
 import { ACTIVE_REVISION_STATUSES } from './woStatus';
 import {
@@ -261,22 +262,9 @@ export async function fetchInstallerTasksForToday(
   const cols = SCHEMA_MAPPING.woColumns;
   const todayIso = getTodayIsoWIB();
 
-  const buildIdentityClauses = (): string | null => {
-    if (!user.id) return null;
-    const emailSafe = (user.email || '').trim().replace(/[,%()]/g, '');
-    const nameSafe = (user.fullName || '').trim().replace(/[,%()]/g, '');
-    const clauses = [`${cols.installerId}.eq.${user.id}`];
-    if (emailSafe) clauses.push(`${cols.installer}.eq.${emailSafe}`);
-    if (nameSafe) clauses.push(`${cols.installer}.eq.${nameSafe}`);
-    return clauses.join(',');
-  };
-
-  const identityOr = buildIdentityClauses();
-
   const fetchAllMatching = async (
     mode: 'today' | 'revision',
     usePlainDate: boolean,
-    useInstallerIdOnly: boolean,
   ): Promise<{ rows: Record<string, unknown>[]; error: { message: string } | null }> => {
     const pageSize = 500;
     const collected: Record<string, unknown>[] = [];
@@ -290,10 +278,10 @@ export async function fetchInstallerTasksForToday(
         .order(cols.id, { ascending: true })
         .range(offset, offset + pageSize - 1);
 
-      if (useInstallerIdOnly && user.id) {
+      if (user.id) {
         query = query.eq(cols.installerId, user.id);
-      } else if (identityOr) {
-        query = query.or(identityOr);
+      } else {
+        return { rows: [], error: { message: 'ID pengguna installer tidak ditemukan.' } };
       }
 
       if (mode === 'today') {
@@ -323,31 +311,14 @@ export async function fetchInstallerTasksForToday(
   };
 
   const runBranch = async (mode: 'today' | 'revision') => {
-    let useInstallerIdOnly = false;
-    let usePlainDate = false;
-
-    let res = await fetchAllMatching(mode, usePlainDate, useInstallerIdOnly);
+    let res = await fetchAllMatching(mode, false);
 
     if (
       res.error &&
       mode === 'today' &&
       /invalid input syntax for type date/i.test(res.error.message)
     ) {
-      usePlainDate = true;
-      res = await fetchAllMatching(mode, usePlainDate, useInstallerIdOnly);
-    }
-
-    if (res.error && identityOr && user.id) {
-      useInstallerIdOnly = true;
-      res = await fetchAllMatching(mode, usePlainDate, useInstallerIdOnly);
-      if (
-        res.error &&
-        mode === 'today' &&
-        !usePlainDate &&
-        /invalid input syntax for type date/i.test(res.error.message)
-      ) {
-        res = await fetchAllMatching(mode, true, useInstallerIdOnly);
-      }
+      res = await fetchAllMatching(mode, true);
     }
 
     return res;
@@ -376,13 +347,15 @@ export async function fetchInstallerTasksForToday(
     return extractIsoDateWIB(wo.scheduledAt) === todayIso;
   });
 
+  const hydrated = await hydrateWorkOrderRows(filtered);
+
   const partialErr = todayRes.error
     ? `Sebagian tugas hari ini gagal dimuat: ${todayRes.error.message}`
     : revisionRes.error
       ? `Sebagian tugas revisi gagal dimuat: ${revisionRes.error.message}`
-      : null;
+      : hydrated.error;
 
-  return { rows: sortInstallerWorkOrders(filtered), error: partialErr };
+  return { rows: sortInstallerWorkOrders(hydrated.rows), error: partialErr };
 }
 
 // ---------- Attendance (attendance table) ----------

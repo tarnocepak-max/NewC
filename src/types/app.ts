@@ -126,6 +126,7 @@ export interface WorkOrderRow {
   slotTime: string;
   source: string;
   serviceType: string;
+  contractorId?: string | null;
   contractor: string;
   installer: string;
   installerId?: string | null;
@@ -228,6 +229,7 @@ export interface SamedayWoInput {
   phone1: string;
   phone2: string;
   phone3: string;
+  contractor_id?: string | null;
   contractor: string;
   area: string;
   street: string;

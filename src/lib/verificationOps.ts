@@ -4,6 +4,12 @@ import { SCHEMA_MAPPING } from './schema';
 import { formatDateTimeWIB, getFilenameStampWIB, getTodayIsoWIB } from './date';
 import { buildGoogleMapsUrl, computeHaversineMeters } from './geo';
 import { mapWorkOrderRow } from './workOrders';
+import {
+  applyIdListFilter,
+  findRelationIdsForSearch,
+  hydrateWorkOrderRows,
+  resolveContractorFilterIds,
+} from './woRelations';
 import { fetchEvidenceForWo, getEvidenceSignedUrl } from './installerOps';
 import { WAITING_VERIFICATION_STATUSES } from './woStatus';
 import type {
@@ -258,21 +264,31 @@ export interface VerificationSummaryCounts {
   cancel: number;
 }
 
+interface ResolvedVerificationWoFilters {
+  contractorIds: string[];
+  searchContractorIds: string[];
+  searchInstallerIds: string[];
+}
+
 function applyVerificationWoFilters<
   T extends {
     in: (col: string, vals: readonly string[]) => T;
     eq: (col: string, val: string) => T;
     or: (expr: string) => T;
   },
->(query: T, params: Pick<VerificationQueueFilter, 'includeAllStatuses' | 'contractor' | 'area' | 'search'>): T {
+>(
+  query: T,
+  params: Pick<VerificationQueueFilter, 'includeAllStatuses' | 'area' | 'search'>,
+  resolved: ResolvedVerificationWoFilters,
+): T {
   const cols = SCHEMA_MAPPING.woColumns;
   let next = query;
 
   if (!params.includeAllStatuses) {
     next = next.in(cols.status, WAITING_VERIFICATION_STATUSES);
   }
-  if (params.contractor?.trim()) {
-    next = next.eq(cols.contractor, params.contractor.trim());
+  if (resolved.contractorIds.length > 0) {
+    next = applyIdListFilter(next, cols.contractorId, resolved.contractorIds);
   }
   if (params.area?.trim()) {
     next = next.eq(cols.area, params.area.trim());
@@ -280,16 +296,19 @@ function applyVerificationWoFilters<
   if (params.search?.trim()) {
     const clean = params.search.trim().replace(/[,%()]/g, '');
     if (clean) {
-      next = next.or(
-        [
-          `${cols.ticketCode}.ilike.%${clean}%`,
-          `${cols.customerName}.ilike.%${clean}%`,
-          `${cols.customerId}.ilike.%${clean}%`,
-          `${cols.installer}.ilike.%${clean}%`,
-          `${cols.area}.ilike.%${clean}%`,
-          `${cols.contractor}.ilike.%${clean}%`,
-        ].join(','),
-      );
+      const orClauses = [
+        `${cols.ticketCode}.ilike.%${clean}%`,
+        `${cols.customerName}.ilike.%${clean}%`,
+        `${cols.customerId}.ilike.%${clean}%`,
+        `${cols.area}.ilike.%${clean}%`,
+      ];
+      if (resolved.searchContractorIds.length > 0) {
+        orClauses.push(`${cols.contractorId}.in.(${resolved.searchContractorIds.join(',')})`);
+      }
+      if (resolved.searchInstallerIds.length > 0) {
+        orClauses.push(`${cols.installerId}.in.(${resolved.searchInstallerIds.join(',')})`);
+      }
+      next = next.or(orClauses.join(','));
     }
   }
   return next;
@@ -420,6 +439,43 @@ export async function fetchVerificationQueue(
   const from = (page - 1) * pageSize;
   const to = from + pageSize - 1;
 
+  // Resolve relasi kontraktor/installer untuk filter dan pencarian berbasis ID
+  const [ctRes, searchRelRes] = await Promise.all([
+    resolveContractorFilterIds(params?.contractor),
+    params?.search?.trim()
+      ? findRelationIdsForSearch(params.search)
+      : Promise.resolve({ contractorIds: [], installerIds: [], error: null }),
+  ]);
+  const filterRelErr = ctRes.error || searchRelRes.error || null;
+  if (filterRelErr) {
+    return {
+      items: [],
+      total: 0,
+      page,
+      pageSize,
+      counts: emptyCounts,
+      state: 'error',
+      message: `Gagal memuat relasi filter verifikasi: ${filterRelErr}`,
+    };
+  }
+  if (ctRes.unmatched) {
+    return {
+      items: [],
+      total: 0,
+      page,
+      pageSize,
+      counts: emptyCounts,
+      state: 'ready',
+      message: null,
+    };
+  }
+
+  const resolvedWoFilters: ResolvedVerificationWoFilters = {
+    contractorIds: ctRes.ids,
+    searchContractorIds: searchRelRes.contractorIds,
+    searchInstallerIds: searchRelRes.installerIds,
+  };
+
   // Jika filter hasil laporan aktif, saring di server berdasarkan wo_id dari tabel reports
   let resultMatchedIds: string[] | null = null;
   if (params?.resultFilter?.trim()) {
@@ -443,12 +499,15 @@ export async function fetchVerificationQueue(
     .order(cols.updatedAt, { ascending: false, nullsFirst: false })
     .order(cols.id, { ascending: true });
 
-  pageQuery = applyVerificationWoFilters(pageQuery, {
-    includeAllStatuses: params?.includeAllStatuses,
-    contractor: params?.contractor,
-    area: params?.area,
-    search: params?.search,
-  });
+  pageQuery = applyVerificationWoFilters(
+    pageQuery,
+    {
+      includeAllStatuses: params?.includeAllStatuses,
+      area: params?.area,
+      search: params?.search,
+    },
+    resolvedWoFilters,
+  );
 
   if (resultMatchedIds && resultMatchedIds.length > 0) {
     // Hindari URL terlalu panjang di PostgREST: gunakan chunk 300 bila banyak, atau langsung in()
@@ -466,12 +525,15 @@ export async function fetchVerificationQueue(
           .order(cols.updatedAt, { ascending: false, nullsFirst: false })
           .order(cols.id, { ascending: true })
           .range(scanOffset, scanOffset + scanSize - 1);
-        scanQ = applyVerificationWoFilters(scanQ, {
-          includeAllStatuses: params?.includeAllStatuses,
-          contractor: params?.contractor,
-          area: params?.area,
-          search: params?.search,
-        });
+        scanQ = applyVerificationWoFilters(
+          scanQ,
+          {
+            includeAllStatuses: params?.includeAllStatuses,
+            area: params?.area,
+            search: params?.search,
+          },
+          resolvedWoFilters,
+        );
         const scanRes = await scanQ;
         if (scanRes.error) {
           return {
@@ -493,7 +555,10 @@ export async function fetchVerificationQueue(
         scanOffset += scanSize;
       }
 
-      const pagedRows = collected.slice(from, to + 1).map(mapWorkOrderRow);
+      const pagedHydrated = await hydrateWorkOrderRows(
+        collected.slice(from, to + 1).map((raw) => mapWorkOrderRow(raw)),
+      );
+      const pagedRows = pagedHydrated.rows;
       const pageWoIds = pagedRows.map((o) => o.id).filter(Boolean);
       const reportByWoId = new Map<string, WoReportRecord>();
       if (pageWoIds.length > 0) {
@@ -515,7 +580,7 @@ export async function fetchVerificationQueue(
         pageSize,
         counts,
         state: 'ready',
-        message: null,
+        message: pagedHydrated.error,
       };
     }
   }
@@ -533,7 +598,10 @@ export async function fetchVerificationQueue(
     };
   }
 
-  const orders = ((data ?? []) as Record<string, unknown>[]).map(mapWorkOrderRow);
+  const hydratedOrders = await hydrateWorkOrderRows(
+    ((data ?? []) as Record<string, unknown>[]).map((raw) => mapWorkOrderRow(raw)),
+  );
+  const orders = hydratedOrders.rows;
   const woIds = orders.map((o) => o.id).filter(Boolean);
 
   const reportByWoId = new Map<string, WoReportRecord>();
@@ -557,12 +625,15 @@ export async function fetchVerificationQueue(
         .select(cols.id)
         .order(cols.id, { ascending: true })
         .range(idOffset, idOffset + idPageSize - 1);
-      idQuery = applyVerificationWoFilters(idQuery, {
-        includeAllStatuses: params?.includeAllStatuses,
-        contractor: params?.contractor,
-        area: params?.area,
-        search: params?.search,
-      });
+      idQuery = applyVerificationWoFilters(
+        idQuery,
+        {
+          includeAllStatuses: params?.includeAllStatuses,
+          area: params?.area,
+          search: params?.search,
+        },
+        resolvedWoFilters,
+      );
       if (resultMatchedIds && resultMatchedIds.length > 0 && resultMatchedIds.length <= 300) {
         idQuery = idQuery.in(cols.id, resultMatchedIds);
       }
@@ -592,7 +663,7 @@ export async function fetchVerificationQueue(
     pageSize,
     counts,
     state: 'ready',
-    message: null,
+    message: hydratedOrders.error,
   };
 }
 
@@ -663,7 +734,8 @@ export async function fetchVerificationQueueItemById(
     .maybeSingle();
 
   if (error || !data) return null;
-  const order = mapWorkOrderRow(data as Record<string, unknown>);
+  const hydrated = await hydrateWorkOrderRows([mapWorkOrderRow(data as Record<string, unknown>)]);
+  const order = hydrated.rows[0];
   const reportsMap = await fetchReportsByWoIds([order.id]);
   const latestReport = (reportsMap.get(order.id) ?? [])[0] ?? null;
   return { order, latestReport };
@@ -945,8 +1017,10 @@ export async function fetchDispatchReportRows(filter: Pick<DispatchReportFilter,
 
   const woMap = new Map<string, WorkOrderRow>();
   if (!woRes.error && woRes.data) {
-    for (const rawWo of woRes.data as Record<string, unknown>[]) {
-      const mapped = mapWorkOrderRow(rawWo);
+    const hydratedWos = await hydrateWorkOrderRows(
+      (woRes.data as Record<string, unknown>[]).map((rawWo) => mapWorkOrderRow(rawWo)),
+    );
+    for (const mapped of hydratedWos.rows) {
       if (mapped.id) woMap.set(mapped.id, mapped);
     }
   }

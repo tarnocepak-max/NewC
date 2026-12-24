@@ -3,6 +3,7 @@ import { getSupabaseClient, isSupabaseConfigured } from './supabase';
 import { SCHEMA_MAPPING } from './schema';
 import { getFilenameStampWIB } from './date';
 import { mapWorkOrderRow } from './workOrders';
+import { findRelationIdsForSearch, hydrateWorkOrderRows } from './woRelations';
 import { isMissingTableErr, recordClientAuditLog } from './settingsOps';
 import type {
   ContractorWithoutLeaderIssue,
@@ -51,10 +52,30 @@ export async function fetchManagedWorkOrders(params: {
   }
 
   const term = params.search?.trim().replace(/[,%()]/g, ' ');
+  let searchOrClause = '';
   if (term) {
-    query = query.or(
-      `${cols.ticketCode}.ilike.%${term}%,${cols.customerName}.ilike.%${term}%,${cols.phone1}.ilike.%${term}%,${cols.contractor}.ilike.%${term}%`,
-    );
+    const relMatches = await findRelationIdsForSearch(term);
+    if (relMatches.error) {
+      return {
+        rows: [],
+        total: 0,
+        deletedColumnSupported: true,
+        error: relMatches.error,
+      };
+    }
+    const clauses = [
+      `${cols.ticketCode}.ilike.%${term}%`,
+      `${cols.customerName}.ilike.%${term}%`,
+      `${cols.phone1}.ilike.%${term}%`,
+    ];
+    if (relMatches.contractorIds.length > 0) {
+      clauses.push(`${cols.contractorId}.in.(${relMatches.contractorIds.join(',')})`);
+    }
+    if (relMatches.installerIds.length > 0) {
+      clauses.push(`${cols.installerId}.in.(${relMatches.installerIds.join(',')})`);
+    }
+    searchOrClause = clauses.join(',');
+    query = query.or(searchOrClause);
   }
 
   const { data, count, error } = await query;
@@ -76,35 +97,48 @@ export async function fetchManagedWorkOrders(params: {
         .order(cols.updatedAt, { ascending: false, nullsFirst: false })
         .order(cols.id, { ascending: true })
         .range(from, to);
-      if (term) {
-        fbQuery = fbQuery.or(
-          `${cols.ticketCode}.ilike.%${term}%,${cols.customerName}.ilike.%${term}%`,
-        );
+      if (searchOrClause) {
+        fbQuery = fbQuery.or(searchOrClause);
       }
       const fbRes = await fbQuery;
       if (fbRes.error) {
         return { rows: [], total: 0, deletedColumnSupported: false, error: fbRes.error.message };
       }
-      const fbRows = ((fbRes.data ?? []) as Record<string, unknown>[]).map((raw) => ({
-        ...mapWorkOrderRow(raw),
+      const fbMapped = ((fbRes.data ?? []) as Record<string, unknown>[]).map((raw) =>
+        mapWorkOrderRow(raw),
+      );
+      const fbHydrated = await hydrateWorkOrderRows(fbMapped);
+      const fbRows = fbHydrated.rows.map((row) => ({
+        ...row,
         deletedAt: null,
       }));
       return {
         rows: fbRows,
         total: fbRes.count ?? fbRows.length,
         deletedColumnSupported: false,
-        error: null,
+        error: fbHydrated.error,
       };
     }
     return { rows: [], total: 0, deletedColumnSupported: true, error: error.message };
   }
 
-  const rows: ManagedWorkOrderRow[] = ((data ?? []) as Record<string, unknown>[]).map((raw) => ({
-    ...mapWorkOrderRow(raw),
-    deletedAt: typeof raw.deleted_at === 'string' && raw.deleted_at.trim() ? raw.deleted_at : null,
-  }));
+  const rawRows = (data ?? []) as Record<string, unknown>[];
+  const hydrated = await hydrateWorkOrderRows(rawRows.map((raw) => mapWorkOrderRow(raw)));
+  const rows: ManagedWorkOrderRow[] = hydrated.rows.map((mapped, idx) => {
+    const raw = rawRows[idx];
+    return {
+      ...mapped,
+      deletedAt:
+        raw && typeof raw.deleted_at === 'string' && raw.deleted_at.trim() ? raw.deleted_at : null,
+    };
+  });
 
-  return { rows, total: count ?? rows.length, deletedColumnSupported: true, error: null };
+  return {
+    rows,
+    total: count ?? rows.length,
+    deletedColumnSupported: true,
+    error: hydrated.error,
+  };
 }
 
 export async function setWoDeletedRpc(
@@ -204,8 +238,8 @@ async function fetchAllWorkOrdersForQualityScan(): Promise<{
 
   while (true) {
     const selectCols = includeDeletedCol
-      ? 'id, wo_number, customer_id, customer_name, phone1, phone2, phone3, contractor, deleted_at'
-      : 'id, wo_number, customer_id, customer_name, phone1, phone2, phone3, contractor';
+      ? 'id, wo_number, customer_id, customer_name, phone1, phone2, phone3, contractor_id, deleted_at'
+      : 'id, wo_number, customer_id, customer_name, phone1, phone2, phone3, contractor_id';
 
     const { data, error } = await supabase
       .from(SCHEMA_MAPPING.workOrdersTable)
@@ -412,11 +446,11 @@ export async function runDataQualityScan(): Promise<{
     }
   }
 
-  const woCountByContractorName = new Map<string, number>();
+  const woCountByContractorId = new Map<string, number>();
   for (const row of activeWoRows) {
-    const name = String(row.contractor ?? '').trim().toLowerCase();
-    if (name) {
-      woCountByContractorName.set(name, (woCountByContractorName.get(name) ?? 0) + 1);
+    const cid = String(row.contractor_id ?? '').trim().toLowerCase();
+    if (cid) {
+      woCountByContractorId.set(cid, (woCountByContractorId.get(cid) ?? 0) + 1);
     }
   }
 
@@ -426,10 +460,7 @@ export async function runDataQualityScan(): Promise<{
       contractorId: c.id,
       contractorName: c.name || c.id,
       activeInstallers: installerCountByContractor.get(c.id) ?? 0,
-      totalWo:
-        woCountByContractorName.get((c.name || '').trim().toLowerCase()) ??
-        woCountByContractorName.get(c.id.toLowerCase()) ??
-        0,
+      totalWo: woCountByContractorId.get(c.id.toLowerCase()) ?? 0,
     }))
     .sort((a, b) => b.totalWo - a.totalWo || b.activeInstallers - a.activeInstallers);
 

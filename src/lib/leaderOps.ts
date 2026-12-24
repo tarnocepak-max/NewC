@@ -2,6 +2,11 @@ import { getSupabaseClient, isSupabaseConfigured } from './supabase';
 import { SCHEMA_MAPPING } from './schema';
 import { extractIsoDateWIB, getTodayIsoWIB } from './date';
 import { mapWorkOrderRow } from './workOrders';
+import {
+  applyIdListFilter,
+  hydrateWorkOrderRows,
+  resolveContractorFilterIds,
+} from './woRelations';
 import type {
   AppSettings,
   AttendanceRecord,
@@ -53,7 +58,7 @@ export function isWoInProgress(status: string | null | undefined): boolean {
 }
 
 export function isWoUnassigned(order: WorkOrderRow): boolean {
-  return !order.installerId?.trim() && !order.installer.trim();
+  return !order.installerId?.trim();
 }
 
 export function normalizeContractorName(name: string | null | undefined): string {
@@ -114,15 +119,17 @@ export function isOrderWithinLeaderScope(
   if (user.role !== 'leader') return false;
   const scopes = user.leaderScopes ?? [];
   if (scopes.length === 0) return true;
+  const orderContractorId = (order.contractorId ?? '').trim().toLowerCase();
   const orderContractor = normalizeContractorName(order.contractor);
   const orderArea = order.area.trim().toLowerCase();
   return scopes.some((scope) => {
     const scopeContractorId = scope.contractorId.trim().toLowerCase();
     const scopeContractorName = normalizeContractorName(scope.contractorName);
     const contractorOk =
-      !orderContractor ||
-      orderContractor === scopeContractorId ||
-      (scopeContractorName && orderContractor === scopeContractorName);
+      (!orderContractorId && !orderContractor) ||
+      (Boolean(orderContractorId) && orderContractorId === scopeContractorId) ||
+      (Boolean(orderContractor) && orderContractor === scopeContractorId) ||
+      Boolean(scopeContractorName && orderContractor && orderContractor === scopeContractorName);
     const scopeArea = scope.area.trim().toLowerCase();
     const areaOk = !scopeArea || scopeArea === '*' || !orderArea || orderArea === scopeArea;
     return contractorOk && areaOk;
@@ -525,6 +532,14 @@ export async function fetchWorkOrdersForRange(params: {
   const supabase = getSupabaseClient();
   if (!supabase) return { rows: [], truncated: false, error: 'Klien Supabase belum siap.' };
 
+  const ctFilter = await resolveContractorFilterIds(params.contractor);
+  if (ctFilter.error) {
+    return { rows: [], truncated: false, error: ctFilter.error };
+  }
+  if (ctFilter.unmatched) {
+    return { rows: [], truncated: false, error: null };
+  }
+
   const cols = SCHEMA_MAPPING.woColumns;
   const maxRows = params.limit ?? 1500;
   const pageSize = 1000;
@@ -556,8 +571,8 @@ export async function fetchWorkOrdersForRange(params: {
           usePlain ? params.dateTo : `${params.dateTo}T23:59:59+07:00`,
         );
       }
-      if (params.contractor?.trim()) {
-        query = query.eq(cols.contractor, params.contractor.trim());
+      if (ctFilter.ids.length > 0) {
+        query = applyIdListFilter(query, cols.contractorId, ctFilter.ids);
       }
       if (params.area?.trim()) {
         query = query.eq(cols.area, params.area.trim());
@@ -579,19 +594,22 @@ export async function fetchWorkOrdersForRange(params: {
     if (res.error) return { rows: [], truncated: false, error: res.error.message };
     if (offset === 0 && typeof res.count === 'number') totalCount = res.count;
 
-    const batch = ((res.data ?? []) as Record<string, unknown>[]).map(mapWorkOrderRow);
+    const batch = ((res.data ?? []) as Record<string, unknown>[]).map((raw) =>
+      mapWorkOrderRow(raw),
+    );
     collected.push(...batch);
     if (batch.length < fetchCount) break;
     offset += batch.length;
   }
 
+  const hydrated = await hydrateWorkOrderRows(collected);
   const truncated =
     totalCount !== null ? totalCount > collected.length : collected.length >= maxRows;
 
   return {
-    rows: collected,
+    rows: hydrated.rows,
     truncated,
-    error: null,
+    error: hydrated.error,
   };
 }
 

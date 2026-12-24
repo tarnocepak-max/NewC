@@ -148,7 +148,8 @@ export function AssignConfirmModal({
         };
       }
 
-      if (order.contractor && !isInstallerMatchingContractor(selectedInstaller, order.contractor)) {
+      const orderContractorKey = order.contractorId?.trim() || order.contractor.trim();
+      if (orderContractorKey && !isInstallerMatchingContractor(selectedInstaller, orderContractorKey)) {
         return {
           order,
           dateIso,
@@ -157,7 +158,7 @@ export function AssignConfirmModal({
           effectiveQuota: effQuota,
           leave,
           status: 'blocked' as const,
-          reason: `Kontraktor berbeda (${order.contractor}).`,
+          reason: `Kontraktor berbeda (${order.contractor || order.contractorId || '—'}).`,
         };
       }
 

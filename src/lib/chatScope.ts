@@ -1,6 +1,7 @@
 import { getSupabaseClient, isSupabaseConfigured } from './supabase';
 import { SCHEMA_MAPPING } from './schema';
 import { mapWorkOrderRow } from './workOrders';
+import { hydrateWorkOrderRows } from './woRelations';
 import { normalizeContractorName } from './leaderOps';
 import type { UserProfile, WorkOrderRow } from '../types/app';
 
@@ -28,16 +29,18 @@ export function isWorkOrderInChatScope(
   if (user.role === 'leader') {
     const scopes = user.leaderScopes ?? [];
     if (scopes.length === 0) return false;
+    const orderContractorId = (order.contractorId ?? '').trim().toLowerCase();
     const orderContractor = normalizeContractorName(order.contractor);
     const orderArea = order.area.trim().toLowerCase();
-    if (!orderContractor) return false;
+    if (!orderContractorId && !orderContractor) return false;
 
     return scopes.some((scope) => {
       const scopeContractorId = scope.contractorId.trim().toLowerCase();
       const scopeContractorName = normalizeContractorName(scope.contractorName);
       const contractorOk =
-        orderContractor === scopeContractorId ||
-        Boolean(scopeContractorName && orderContractor === scopeContractorName);
+        (Boolean(orderContractorId) && orderContractorId === scopeContractorId) ||
+        (Boolean(orderContractor) && orderContractor === scopeContractorId) ||
+        Boolean(scopeContractorName && orderContractor && orderContractor === scopeContractorName);
       const scopeArea = scope.area.trim().toLowerCase();
       const areaOk = !scopeArea || scopeArea === '*' || (Boolean(orderArea) && orderArea === scopeArea);
       return contractorOk && areaOk;
@@ -89,7 +92,8 @@ export async function fetchWorkOrderForChat(
     };
   }
 
-  const mapped = mapWorkOrderRow(data as Record<string, unknown>);
+  const hydrated = await hydrateWorkOrderRows([mapWorkOrderRow(data as Record<string, unknown>)]);
+  const mapped = hydrated.rows[0];
   if (!isWorkOrderInChatScope(mapped, currentUser)) {
     return {
       workOrder: null,

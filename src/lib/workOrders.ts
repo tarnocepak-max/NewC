@@ -18,7 +18,18 @@ import {
   UNASSIGNED_EXCLUDED_STATUSES,
   normalizeWoStatusFilter,
 } from './woStatus';
+import {
+  applyIdListFilter,
+  fetchAllContractorsDirectory,
+  fetchAllInstallerProfilesDirectory,
+  findRelationIdsForSearch,
+  hydrateWorkOrderRows,
+  resolveContractorFilterIds,
+  resolveInstallerFilterIds,
+  type WoRelationLookupMaps,
+} from './woRelations';
 import type {
+  ContractorRecord,
   DashboardMetrics,
   SamedayWoInput,
   WorkOrderFilter,
@@ -43,7 +54,25 @@ const EMPTY_FILTER_OPTIONS: WorkOrderFilterOptions = {
   statuses: [],
 };
 
-export function mapWorkOrderRow(raw: Record<string, unknown>): WorkOrderRow {
+function pickEmbeddedRelationName(
+  raw: Record<string, unknown>,
+  relationKey: string,
+  nameKeys: string[],
+): string {
+  const rel = raw[relationKey];
+  if (!rel || typeof rel !== 'object' || Array.isArray(rel)) return '';
+  const obj = rel as Record<string, unknown>;
+  for (const key of nameKeys) {
+    const val = obj[key];
+    if (typeof val === 'string' && val.trim()) return val.trim();
+  }
+  return '';
+}
+
+export function mapWorkOrderRow(
+  raw: Record<string, unknown>,
+  lookups?: WoRelationLookupMaps,
+): WorkOrderRow {
   const cols = SCHEMA_MAPPING.woColumns;
   const str = (key: string) => {
     const val = raw[key];
@@ -53,6 +82,21 @@ export function mapWorkOrderRow(raw: Record<string, unknown>): WorkOrderRow {
     const val = raw[key];
     return val === null || val === undefined || val === '' ? null : String(val);
   };
+
+  const contractorId = nullableStr(cols.contractorId);
+  const installerId = nullableStr(cols.installerId);
+
+  const contractorName =
+    (contractorId ? lookups?.contractorNames.get(contractorId) : undefined) ||
+    pickEmbeddedRelationName(raw, 'contractors', ['name']) ||
+    pickEmbeddedRelationName(raw, 'contractor_rel', ['name']) ||
+    '';
+
+  const installerName =
+    (installerId ? lookups?.profileNames.get(installerId) : undefined) ||
+    pickEmbeddedRelationName(raw, 'profiles', ['full_name', 'email']) ||
+    pickEmbeddedRelationName(raw, 'installer_profile', ['full_name', 'email']) ||
+    '';
 
   return {
     id: str(cols.id),
@@ -71,9 +115,10 @@ export function mapWorkOrderRow(raw: Record<string, unknown>): WorkOrderRow {
     slotTime: str(cols.slotTime),
     source: str(cols.source),
     serviceType: str(cols.serviceType),
-    contractor: str(cols.contractor),
-    installer: str(cols.installer),
-    installerId: nullableStr(cols.installerId),
+    contractorId,
+    contractor: contractorName,
+    installer: installerName,
+    installerId,
     status: str(cols.status) || 'Menunggu',
     scheduledAt: nullableStr(cols.scheduledAt),
     updatedAt: nullableStr(cols.updatedAt),
@@ -106,9 +151,17 @@ export function resolveServerWorkOrderFilter(
   };
 }
 
+interface ResolvedWoQueryFilters {
+  contractorIds: string[];
+  installerIds: string[];
+  searchContractorIds: string[];
+  searchInstallerIds: string[];
+}
+
 function buildFilteredQuery(
   filter: WorkOrderFilter,
   usePlainDateBounds: boolean,
+  resolved: ResolvedWoQueryFilters,
   rangeOverride?: { from: number; to: number },
 ) {
   const supabase = getSupabaseClient();
@@ -152,7 +205,7 @@ function buildFilteredQuery(
 
   if (filter.status && filter.status !== 'SEMUA') {
     if (filter.status === '__UNASSIGNED__') {
-      query = query.or(`${cols.installer}.is.null,${cols.installer}.eq.`);
+      query = query.is(cols.installerId, null);
       for (const excluded of UNASSIGNED_EXCLUDED_STATUSES) {
         query = query.neq(cols.status, excluded);
       }
@@ -164,8 +217,8 @@ function buildFilteredQuery(
     }
   }
 
-  if (filter.contractor.trim()) {
-    query = query.eq(cols.contractor, filter.contractor.trim());
+  if (resolved.contractorIds.length > 0) {
+    query = applyIdListFilter(query, cols.contractorId, resolved.contractorIds);
   }
 
   if (filter.area.trim()) {
@@ -178,9 +231,9 @@ function buildFilteredQuery(
 
   if (filter.installer.trim()) {
     if (filter.installer === '__EMPTY__') {
-      query = query.or(`${cols.installer}.is.null,${cols.installer}.eq.`);
-    } else {
-      query = query.eq(cols.installer, filter.installer.trim());
+      query = query.is(cols.installerId, null);
+    } else if (resolved.installerIds.length > 0) {
+      query = applyIdListFilter(query, cols.installerId, resolved.installerIds);
     }
   }
 
@@ -201,19 +254,63 @@ function buildFilteredQuery(
   if (filter.search.trim()) {
     const clean = filter.search.trim().replace(/[,%()]/g, '');
     if (clean) {
-      query = query.or(
-        [
-          `${cols.ticketCode}.ilike.%${clean}%`,
-          `${cols.customerName}.ilike.%${clean}%`,
-          `${cols.address}.ilike.%${clean}%`,
-          `${cols.phone1}.ilike.%${clean}%`,
-          `${cols.customerId}.ilike.%${clean}%`,
-        ].join(','),
-      );
+      const orClauses = [
+        `${cols.ticketCode}.ilike.%${clean}%`,
+        `${cols.customerName}.ilike.%${clean}%`,
+        `${cols.address}.ilike.%${clean}%`,
+        `${cols.phone1}.ilike.%${clean}%`,
+        `${cols.customerId}.ilike.%${clean}%`,
+      ];
+      if (resolved.searchContractorIds.length > 0) {
+        orClauses.push(`${cols.contractorId}.in.(${resolved.searchContractorIds.join(',')})`);
+      }
+      if (resolved.searchInstallerIds.length > 0) {
+        orClauses.push(`${cols.installerId}.in.(${resolved.searchInstallerIds.join(',')})`);
+      }
+      query = query.or(orClauses.join(','));
     }
   }
 
   return query;
+}
+
+async function resolveWorkOrderQueryFilters(filter: WorkOrderFilter): Promise<{
+  resolved: ResolvedWoQueryFilters;
+  unmatched: boolean;
+  error: string | null;
+}> {
+  const [ctFilterRes, instFilterRes, searchRelRes] = await Promise.all([
+    resolveContractorFilterIds(filter.contractor),
+    resolveInstallerFilterIds(filter.installer),
+    filter.search.trim()
+      ? findRelationIdsForSearch(filter.search)
+      : Promise.resolve({ contractorIds: [], installerIds: [], error: null }),
+  ]);
+
+  const error = ctFilterRes.error || instFilterRes.error || searchRelRes.error || null;
+  if (error) {
+    return {
+      resolved: {
+        contractorIds: [],
+        installerIds: [],
+        searchContractorIds: [],
+        searchInstallerIds: [],
+      },
+      unmatched: false,
+      error,
+    };
+  }
+
+  return {
+    resolved: {
+      contractorIds: ctFilterRes.ids,
+      installerIds: instFilterRes.ids,
+      searchContractorIds: searchRelRes.contractorIds,
+      searchInstallerIds: searchRelRes.installerIds,
+    },
+    unmatched: ctFilterRes.unmatched || instFilterRes.unmatched,
+    error: null,
+  };
 }
 
 export async function fetchWorkOrders(
@@ -253,7 +350,25 @@ export async function fetchWorkOrders(
     };
   }
 
-  let query = buildFilteredQuery(filter, false);
+  const filterResolution = await resolveWorkOrderQueryFilters(filter);
+  if (filterResolution.error) {
+    return {
+      rows: [],
+      total: 0,
+      state: 'error',
+      message: `Gagal memuat relasi filter Work Order: ${filterResolution.error}`,
+    };
+  }
+  if (filterResolution.unmatched) {
+    return {
+      rows: [],
+      total: 0,
+      state: 'ready',
+      message: null,
+    };
+  }
+
+  let query = buildFilteredQuery(filter, false, filterResolution.resolved);
   if (!query) {
     return {
       rows: [],
@@ -271,7 +386,7 @@ export async function fetchWorkOrders(
     /invalid input syntax for type date/i.test(error.message) &&
     (filter.dateFrom || filter.dateTo || filter.overdueOnly)
   ) {
-    const retryQuery = buildFilteredQuery(filter, true);
+    const retryQuery = buildFilteredQuery(filter, true, filterResolution.resolved);
     if (retryQuery) {
       const retryRes = await retryQuery;
       data = retryRes.data;
@@ -289,11 +404,14 @@ export async function fetchWorkOrders(
     };
   }
 
+  const mapped = ((data ?? []) as Record<string, unknown>[]).map((raw) => mapWorkOrderRow(raw));
+  const hydrated = await hydrateWorkOrderRows(mapped);
+
   return {
-    rows: ((data ?? []) as Record<string, unknown>[]).map(mapWorkOrderRow),
+    rows: hydrated.rows,
     total: count ?? 0,
     state: 'ready',
-    message: null,
+    message: hydrated.error,
   };
 }
 
@@ -385,13 +503,32 @@ export async function fetchAllWorkOrdersForExport(
     };
   }
 
+  const filterResolution = await resolveWorkOrderQueryFilters(filter);
+  if (filterResolution.error) {
+    return {
+      ok: false,
+      rows: [],
+      error: `Gagal memuat relasi filter untuk export: ${filterResolution.error}`,
+    };
+  }
+  if (filterResolution.unmatched) {
+    return {
+      ok: true,
+      rows: [],
+      error: null,
+    };
+  }
+
   let usePlainDateBounds = false;
 
   return fetchBatchedWorkOrders<WorkOrderRow>({
     batchSize: options?.batchSize ?? 500,
     onProgress: options?.onProgress,
     fetchBatch: async (from, to) => {
-      let query = buildFilteredQuery(filter, usePlainDateBounds, { from, to });
+      let query = buildFilteredQuery(filter, usePlainDateBounds, filterResolution.resolved, {
+        from,
+        to,
+      });
       if (!query) {
         return { rows: [], total: null, error: 'Klien Supabase belum siap.' };
       }
@@ -405,7 +542,7 @@ export async function fetchAllWorkOrdersForExport(
         (filter.dateFrom || filter.dateTo || filter.overdueOnly)
       ) {
         usePlainDateBounds = true;
-        const retryQuery = buildFilteredQuery(filter, true, { from, to });
+        const retryQuery = buildFilteredQuery(filter, true, filterResolution.resolved, { from, to });
         if (!retryQuery) {
           return { rows: [], total: null, error: 'Klien Supabase belum siap.' };
         }
@@ -419,8 +556,14 @@ export async function fetchAllWorkOrdersForExport(
         return { rows: [], total: null, error: error.message };
       }
 
+      const mapped = ((data ?? []) as Record<string, unknown>[]).map((raw) => mapWorkOrderRow(raw));
+      const hydrated = await hydrateWorkOrderRows(mapped);
+      if (hydrated.error) {
+        return { rows: [], total: null, error: hydrated.error };
+      }
+
       return {
-        rows: ((data ?? []) as Record<string, unknown>[]).map(mapWorkOrderRow),
+        rows: hydrated.rows,
         total: count ?? null,
         error: null,
       };
@@ -452,36 +595,11 @@ export async function fetchWorkOrderFilterOptions(): Promise<WorkOrderFilterOpti
   if (!supabase) return EMPTY_FILTER_OPTIONS;
 
   const cols = SCHEMA_MAPPING.woColumns;
-  const selectCols = [
-    cols.contractor,
-    cols.area,
-    cols.slotTime,
-    cols.installer,
-    cols.status,
-  ].join(', ');
+  const selectCols = [cols.area, cols.slotTime, cols.status].join(', ');
 
-  const contractorsRaw: Array<unknown> = [];
   const areasRaw: Array<unknown> = [];
   const slotsRaw: Array<unknown> = [];
-  const installersRaw: Array<unknown> = [];
   const statusesRaw: Array<unknown> = [];
-
-  const fetchContractorsAll = async () => {
-    const pageSize = 1000;
-    let offset = 0;
-    while (true) {
-      const { data, error } = await supabase
-        .from(SCHEMA_MAPPING.contractorsTable)
-        .select('name')
-        .order('name', { ascending: true })
-        .range(offset, offset + pageSize - 1);
-      if (error) break;
-      const batch = (data ?? []) as Array<Record<string, unknown>>;
-      for (const r of batch) contractorsRaw.push(r.name);
-      if (batch.length < pageSize) break;
-      offset += pageSize;
-    }
-  };
 
   const fetchWorkOrderOptionsAll = async () => {
     const pageSize = 1000;
@@ -495,10 +613,8 @@ export async function fetchWorkOrderFilterOptions(): Promise<WorkOrderFilterOpti
       if (error) break;
       const batch = ((data ?? []) as unknown) as Array<Record<string, unknown>>;
       for (const r of batch) {
-        contractorsRaw.push(r[cols.contractor]);
         areasRaw.push(r[cols.area]);
         slotsRaw.push(r[cols.slotTime]);
-        installersRaw.push(r[cols.installer]);
         statusesRaw.push(r[cols.status]);
       }
       if (batch.length < pageSize) break;
@@ -506,28 +622,35 @@ export async function fetchWorkOrderFilterOptions(): Promise<WorkOrderFilterOpti
     }
   };
 
-  await Promise.all([fetchContractorsAll(), fetchWorkOrderOptionsAll()]);
+  const [ctRes, instRes] = await Promise.all([
+    fetchAllContractorsDirectory(),
+    fetchAllInstallerProfilesDirectory(),
+    fetchWorkOrderOptionsAll(),
+  ]);
 
   return {
-    contractors: uniqueSorted(contractorsRaw),
+    contractors: uniqueSorted(ctRes.items.map((c) => c.name)),
     areas: uniqueSorted(areasRaw),
     slots: uniqueSorted(slotsRaw),
-    installers: uniqueSorted(installersRaw),
+    installers: uniqueSorted(instRes.items.map((p) => p.fullName || p.email)),
     statuses: uniqueSorted(statusesRaw),
   };
 }
 
+export async function fetchContractorsDirectory(): Promise<{
+  items: ContractorRecord[];
+  error: string | null;
+}> {
+  if (!isSupabaseConfigured) {
+    return { items: [], error: 'Supabase belum dikonfigurasi.' };
+  }
+  return fetchAllContractorsDirectory();
+}
+
 export async function fetchContractorsList(): Promise<string[]> {
   if (!isSupabaseConfigured) return [];
-  const supabase = getSupabaseClient();
-  if (!supabase) return [];
-
-  const { data } = await supabase
-    .from(SCHEMA_MAPPING.contractorsTable)
-    .select('name')
-    .order('name');
-
-  return uniqueSorted(((data ?? []) as Array<{ name?: string }>).map((r) => r.name));
+  const res = await fetchAllContractorsDirectory();
+  return uniqueSorted(res.items.map((r) => r.name));
 }
 
 export async function fetchDashboardMetrics(): Promise<{
@@ -654,6 +777,22 @@ export async function createSamedayWorkOrder(
   }
 
   const cols = SCHEMA_MAPPING.woColumns;
+  let contractorId: string | null = input.contractor_id?.trim() || null;
+  if (!contractorId && input.contractor.trim()) {
+    const resolvedCt = await resolveContractorFilterIds(input.contractor.trim());
+    if (resolvedCt.error) {
+      return { ok: false, row: null, error: resolvedCt.error };
+    }
+    if (resolvedCt.ids.length === 0) {
+      return {
+        ok: false,
+        row: null,
+        error: `Kontraktor "${input.contractor.trim()}" tidak ditemukan di tabel contractors.`,
+      };
+    }
+    contractorId = resolvedCt.ids[0];
+  }
+
   const payload: Record<string, unknown> = {
     [cols.ticketCode]: cleanTextId(input.wo_number),
     [cols.scheduledAt]: input.appointment_date.trim(),
@@ -663,7 +802,7 @@ export async function createSamedayWorkOrder(
     [cols.phone1]: normalizePhone62(input.phone1) || null,
     [cols.phone2]: normalizePhone62(input.phone2) || null,
     [cols.phone3]: normalizePhone62(input.phone3) || null,
-    [cols.contractor]: input.contractor.trim() || null,
+    [cols.contractorId]: contractorId,
     [cols.area]: input.area.trim() || null,
     [cols.address]: input.street.trim() || null,
     [cols.streetAlt]: input.street_alt.trim() || null,
@@ -695,9 +834,15 @@ export async function createSamedayWorkOrder(
     };
   }
 
+  let mappedRow: WorkOrderRow | null = null;
+  if (data) {
+    const hydrated = await hydrateWorkOrderRows([mapWorkOrderRow(data as Record<string, unknown>)]);
+    mappedRow = hydrated.rows[0] ?? null;
+  }
+
   return {
     ok: true,
-    row: data ? mapWorkOrderRow(data as Record<string, unknown>) : null,
+    row: mappedRow,
     error: null,
   };
 }
@@ -718,6 +863,7 @@ export async function fetchWorkOrdersByNumbers(
   const cols = SCHEMA_MAPPING.woColumns;
   const unique = Array.from(new Set(woNumbers.map((n) => n.trim()).filter(Boolean)));
   const chunkSize = 100;
+  const collected: WorkOrderRow[] = [];
 
   for (let i = 0; i < unique.length; i += chunkSize) {
     const chunk = unique.slice(i, i + chunkSize);
@@ -734,14 +880,18 @@ export async function fetchWorkOrdersByNumbers(
     }
 
     for (const raw of (data ?? []) as Record<string, unknown>[]) {
-      const mapped = mapWorkOrderRow(raw);
-      if (mapped.ticketCode) {
-        result.set(mapped.ticketCode.trim().toLowerCase(), mapped);
-      }
+      collected.push(mapWorkOrderRow(raw));
     }
   }
 
-  return { rowsByNumber: result, error: null };
+  const hydrated = await hydrateWorkOrderRows(collected);
+  for (const mapped of hydrated.rows) {
+    if (mapped.ticketCode) {
+      result.set(mapped.ticketCode.trim().toLowerCase(), mapped);
+    }
+  }
+
+  return { rowsByNumber: result, error: hydrated.error };
 }
 
 export async function rescheduleWorkOrder(params: {
