@@ -35,6 +35,29 @@ function pickNullableStr(raw: Record<string, unknown>, keys: string[]): string |
   return val || null;
 }
 
+const EVIDENCE_SLOT_LABELS: Record<string, string> = {
+  customer_house: 'Foto Rumah (Check-in)',
+  fat_pole: 'FAT Pole',
+  fat_attenuation: 'Redaman FAT',
+  fat_port: 'Port FAT',
+  customer_install: 'Instalasi Pelanggan',
+  barcode_sn: 'Barcode / SN ONT',
+  opm: 'Pengukuran OPM',
+  speedtest: 'Speedtest',
+  kendala: 'Foto Kendala',
+};
+
+function formatEvidenceCaption(slot: string, kind: string): string {
+  const normalizedSlot = slot.trim().toLowerCase();
+  if (normalizedSlot && EVIDENCE_SLOT_LABELS[normalizedSlot]) {
+    return EVIDENCE_SLOT_LABELS[normalizedSlot];
+  }
+  if (normalizedSlot) {
+    return normalizedSlot.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  }
+  return kind === 'checkin' ? 'Foto Check-in' : 'Foto Evidence';
+}
+
 export async function fetchWoPhotos(woId: string): Promise<DetailFetchResult<WoPhotoRecord>> {
   if (!isSupabaseConfigured) {
     return { items: [], state: 'unconfigured', message: 'Supabase belum dikonfigurasi.' };
@@ -44,6 +67,52 @@ export async function fetchWoPhotos(woId: string): Promise<DetailFetchResult<WoP
     return { items: [], state: 'unconfigured', message: 'Klien Supabase belum siap.' };
   }
 
+  // Sumber utama foto progress sesuai alur kerja Installer: tabel `evidence` + bucket `evidence`
+  const evidenceTable = SCHEMA_MAPPING.evidenceTable;
+  const evRes = await supabase
+    .from(evidenceTable)
+    .select('id, wo_id, kind, slot, storage_path, meta, created_at')
+    .eq('wo_id', woId)
+    .order('created_at', { ascending: false });
+
+  if (!evRes.error) {
+    const rawRows = (evRes.data ?? []) as Record<string, unknown>[];
+    const { getEvidenceSignedUrl } = await import('./installerOps');
+
+    const items: WoPhotoRecord[] = await Promise.all(
+      rawRows.map(async (raw, idx) => {
+        const storagePath = pickStr(raw, ['storage_path', 'url', 'photo_url']);
+        const url = storagePath ? ((await getEvidenceSignedUrl(storagePath)) ?? '') : '';
+        const kind = pickStr(raw, ['kind']) === 'checkin' ? 'checkin' : 'evidence';
+        const slot = pickStr(raw, ['slot']);
+        const metaObj =
+          raw.meta && typeof raw.meta === 'object' && !Array.isArray(raw.meta)
+            ? (raw.meta as Record<string, unknown>)
+            : null;
+        const uploadedBy = metaObj ? pickStr(metaObj, ['installer_name', 'uploaded_by']) : '';
+        const capturedAt =
+          (metaObj ? pickNullableStr(metaObj, ['captured_at_iso']) : null) ??
+          pickNullableStr(raw, ['created_at', 'uploaded_at']);
+
+        return {
+          id: pickStr(raw, ['id']) || `evidence-${idx}`,
+          url,
+          caption: formatEvidenceCaption(slot, kind),
+          category: kind === 'checkin' ? 'Check-in' : 'Evidence',
+          uploadedBy,
+          createdAt: capturedAt,
+        };
+      }),
+    );
+
+    return { items, state: 'ready', message: null };
+  }
+
+  if (!isMissingTableError(evRes.error)) {
+    return { items: [], state: 'error', message: `Gagal memuat foto: ${evRes.error.message}` };
+  }
+
+  // Fallback ke adapter `detailTables.photos` (`wo_photos`) hanya bila tabel `evidence` tidak tersedia
   const table = SCHEMA_MAPPING.detailTables.photos;
   const { data, error } = await supabase
     .from(table)
@@ -53,11 +122,7 @@ export async function fetchWoPhotos(woId: string): Promise<DetailFetchResult<WoP
 
   if (error) {
     if (isMissingTableError(error)) {
-      return {
-        items: [],
-        state: 'table_missing',
-        message: `Tabel default "${table}" belum tersedia di Supabase. Sesuaikan nama tabel pada adapter skema bila berbeda.`,
-      };
+      return { items: [], state: 'ready', message: null };
     }
     return { items: [], state: 'error', message: `Gagal memuat foto: ${error.message}` };
   }
@@ -83,35 +148,52 @@ export async function fetchWoReports(woId: string): Promise<DetailFetchResult<Wo
     return { items: [], state: 'unconfigured', message: 'Klien Supabase belum siap.' };
   }
 
-  const table = SCHEMA_MAPPING.detailTables.reports;
-  const { data, error } = await supabase
-    .from(table)
-    .select('*')
-    .eq('wo_id', woId)
-    .order('created_at', { ascending: false });
+  // Coba tabel utama `reports` lebih dulu, lalu fallback ke adapter `wo_reports`
+  const tablesToTry = Array.from(
+    new Set([SCHEMA_MAPPING.reportsTable, SCHEMA_MAPPING.detailTables.reports].filter(Boolean)),
+  );
 
-  if (error) {
-    if (isMissingTableError(error)) {
-      return {
-        items: [],
-        state: 'table_missing',
-        message: `Tabel default "${table}" belum tersedia di Supabase. Sesuaikan nama tabel pada adapter skema bila berbeda.`,
-      };
+  for (const table of tablesToTry) {
+    const { data, error } = await supabase
+      .from(table)
+      .select('*')
+      .eq('wo_id', woId)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      if (isMissingTableError(error)) {
+        continue;
+      }
+      return { items: [], state: 'error', message: `Gagal memuat laporan: ${error.message}` };
     }
-    return { items: [], state: 'error', message: `Gagal memuat laporan: ${error.message}` };
+
+    const items: WoReportRecord[] = ((data ?? []) as Record<string, unknown>[]).map((raw, idx) => {
+      const resultLabel = pickStr(raw, ['status', 'result', 'outcome']);
+      return {
+        id: pickStr(raw, ['id']) || `report-${idx}`,
+        title:
+          pickStr(raw, ['title', 'report_type', 'category', 'subject', 'action_taken']) ||
+          'Laporan Lapangan',
+        summary: pickStr(raw, ['summary', 'notes', 'note', 'findings', 'body', 'content', 'description']),
+        status: resultLabel,
+        author: pickStr(raw, [
+          'author_name',
+          'submitted_by_name',
+          'created_by_name',
+          'installer_name',
+          'created_by',
+          'author',
+        ]),
+        createdAt: pickNullableStr(raw, ['created_at', 'submitted_at', 'updated_at']),
+        raw,
+      };
+    });
+
+    return { items, state: 'ready', message: null };
   }
 
-  const items: WoReportRecord[] = ((data ?? []) as Record<string, unknown>[]).map((raw, idx) => ({
-    id: pickStr(raw, ['id']) || `report-${idx}`,
-    title: pickStr(raw, ['title', 'report_type', 'category', 'subject']) || 'Laporan Lapangan',
-    summary: pickStr(raw, ['summary', 'notes', 'note', 'findings', 'body', 'content', 'description']),
-    status: pickStr(raw, ['status', 'result', 'outcome']),
-    author: pickStr(raw, ['author_name', 'submitted_by_name', 'created_by_name', 'created_by', 'author']),
-    createdAt: pickNullableStr(raw, ['created_at', 'submitted_at', 'updated_at']),
-    raw,
-  }));
-
-  return { items, state: 'ready', message: null };
+  // Bila tabel laporan belum tersedia, kembalikan empty state bersih tanpa error "Tabel detail belum tersedia"
+  return { items: [], state: 'ready', message: null };
 }
 
 export async function fetchWoMessages(woId: string): Promise<DetailFetchResult<WoMessageRecord>> {

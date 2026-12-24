@@ -450,7 +450,7 @@ export function TicketPhotosSection({
       id="section-photos"
       ariaLabel="Lampiran Foto"
       title="Lampiran Foto"
-      subtitle="Bukti dokumentasi lapangan. Ketuk foto untuk membuka pratinjau penuh."
+      subtitle="Bukti dokumentasi lapangan (evidence). Ketuk foto untuk membuka pratinjau penuh."
       icon={<Camera className="w-4 h-4" strokeWidth={1.75} />}
       open={open}
       onToggle={setOpen}
@@ -572,9 +572,11 @@ export function TicketPhotosSection({
 export function TicketReportsSection({
   orderId,
   scrollRoot,
+  onLoadedCount,
 }: {
   orderId: string;
   scrollRoot: HTMLElement | null;
+  onLoadedCount?: (orderId: string, count: number) => void;
 }) {
   const [open, setOpen] = useState(true);
 
@@ -587,15 +589,20 @@ export function TicketReportsSection({
       isOpen: open,
     });
 
+  useEffect(() => {
+    if (!orderId || loading || !hasAttempted || !data || data.state !== 'ready') return;
+    onLoadedCount?.(orderId, data.items.length);
+  }, [data, hasAttempted, loading, onLoadedCount, orderId]);
+
   const countLabel =
     data?.state === 'ready' ? `${data.items.length} laporan` : loading ? 'Memuat...' : 'Lazy';
 
   return (
     <CollapsibleCardSection
       id="section-reports"
-      ariaLabel="Laporan Pekerjaan"
-      title="Laporan Pekerjaan"
-      subtitle="Ringkasan hasil kunjungan dan catatan dari tim lapangan."
+      ariaLabel="History Report"
+      title="History Report"
+      subtitle="Riwayat laporan pekerjaan dan catatan hasil kunjungan teknisi."
       icon={<FileText className="w-4 h-4" strokeWidth={1.75} />}
       open={open}
       onToggle={setOpen}
@@ -734,7 +741,13 @@ export function TicketEventsSection({
       {loading || !hasAttempted ? (
         <LoadingSkeleton variant="list" count={3} ariaLabel="Memuat riwayat event..." />
       ) : !data || data.state !== 'ready' ? (
-        data ? (
+        data && data.state === 'table_missing' ? (
+          <EmptyState
+            icon={<History className="w-5 h-5" strokeWidth={1.75} />}
+            title="Belum ada riwayat"
+            description="Belum ada catatan riwayat aktivitas untuk tiket ini."
+          />
+        ) : data ? (
           <SectionNotice result={data} onRetry={refresh} />
         ) : null
       ) : data.items.length === 0 ? (

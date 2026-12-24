@@ -3,6 +3,12 @@ import { MessageSquare } from 'lucide-react';
 import type { WoPhotoRecord, WorkOrderRow } from '../types/app';
 import { getOverdueDaysWIB, isOverdueStatusFinal } from '../lib/date';
 import { buildWorkOrderSummary, copyTextToClipboard } from '../lib/workOrders';
+import {
+  checkWoHasEvidence,
+  hasProgressFieldsOnOrder,
+  hasWorkOrderProgress,
+  shouldProbeEvidenceForProgress,
+} from '../lib/workOrderProgress';
 import { LiveChatThread } from './LiveChatThread';
 import { WoCustomerLocationCards } from './installer/detail/WoCustomerLocationCards';
 import { Card } from './ui';
@@ -65,6 +71,13 @@ export function WorkOrderSidePanel({
   const [lightboxPhoto, setLightboxPhoto] = useState<WoPhotoRecord | null>(null);
   const [scrollRoot, setScrollRoot] = useState<HTMLElement | null>(null);
   const [viewportStyle, setViewportStyle] = useState<{ top: number; height: number } | null>(null);
+  const [progressReport, setProgressReport] = useState<{ orderId: string; count: number } | null>(
+    null,
+  );
+  const [evidenceCheck, setEvidenceCheck] = useState<{
+    orderId: string;
+    hasEvidence: boolean;
+  } | null>(null);
 
   const copyTimerRef = useRef<number | null>(null);
   const onCloseRef = useRef(onClose);
@@ -81,11 +94,31 @@ export function WorkOrderSidePanel({
 
   const chatSection = useSectionInView(orderId, scrollRoot);
 
+  // Gunakan state terikat orderId agar pergantian tiket tidak pernah membawa status progress tiket sebelumnya
+  const activeReportsCount =
+    progressReport && progressReport.orderId === orderId ? progressReport.count : undefined;
+  const activeHasEvidence =
+    evidenceCheck && evidenceCheck.orderId === orderId ? evidenceCheck.hasEvidence : undefined;
+  const hasProgress = hasWorkOrderProgress({
+    order,
+    reportsCount: activeReportsCount,
+    hasEvidence: activeHasEvidence,
+  });
+
+  const handleReportsLoadedCount = useCallback((loadedOrderId: string, count: number) => {
+    setProgressReport((prev) => {
+      if (prev && prev.orderId === loadedOrderId && prev.count === count) return prev;
+      return { orderId: loadedOrderId, count };
+    });
+  }, []);
+
   // Reset state ringan & gulir ke atas saat order berganti
   useEffect(() => {
     setCopied(false);
     setCopyError(false);
     setLightboxPhoto(null);
+    setProgressReport(null);
+    setEvidenceCheck(null);
     if (copyTimerRef.current !== null) {
       window.clearTimeout(copyTimerRef.current);
       copyTimerRef.current = null;
@@ -94,6 +127,36 @@ export function WorkOrderSidePanel({
       scrollRoot.scrollTop = 0;
     }
   }, [orderId, scrollRoot]);
+
+  // Cek ringan ke tabel `evidence` (tanpa menyentuh `wo_photos`) hanya bila:
+  // 1) order.raw belum membawa indikator progress,
+  // 2) History Report sudah selesai dimuat dan kosong,
+  // 3) status WO berpotensi memiliki check-in/evidence lapangan.
+  const orderHasProgressFields = hasProgressFieldsOnOrder(order);
+  const shouldProbeEvidence = shouldProbeEvidenceForProgress(order);
+  useEffect(() => {
+    if (!orderId || orderHasProgressFields) return;
+    if (activeReportsCount === undefined || activeReportsCount > 0) return;
+    if (!shouldProbeEvidence) return;
+    if (evidenceCheck?.orderId === orderId) return;
+
+    let cancelled = false;
+    void checkWoHasEvidence(orderId).then((found) => {
+      if (!cancelled) {
+        setEvidenceCheck({ orderId, hasEvidence: found });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeReportsCount, evidenceCheck?.orderId, orderHasProgressFields, orderId, shouldProbeEvidence]);
+
+  // Tutup lightbox bila tiket tidak memiliki progress
+  useEffect(() => {
+    if (!hasProgress && lightboxPhoto) {
+      setLightboxPhoto(null);
+    }
+  }, [hasProgress, lightboxPhoto]);
 
   useEffect(() => {
     return () => {
@@ -268,19 +331,25 @@ export function WorkOrderSidePanel({
             fullAddress={fullAddress}
           />
 
-          {/* Grid 2 Kolom di Desktop untuk Informasi Teknis & Foto */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-            <TicketTechnicalSection order={order} />
+          {/* Grid 2 Kolom di Desktop untuk Informasi Teknis & Foto — hanya tampil bila WO memiliki progress */}
+          {hasProgress && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+              <TicketTechnicalSection order={order} />
 
-            <TicketPhotosSection
-              orderId={order.id}
-              scrollRoot={scrollRoot}
-              onSelectPhoto={setLightboxPhoto}
-            />
-          </div>
+              <TicketPhotosSection
+                orderId={order.id}
+                scrollRoot={scrollRoot}
+                onSelectPhoto={setLightboxPhoto}
+              />
+            </div>
+          )}
 
-          {/* Laporan Pekerjaan (Lazy-Loaded) */}
-          <TicketReportsSection orderId={order.id} scrollRoot={scrollRoot} />
+          {/* History Report — selalu tampil untuk semua WO (empty state bila belum ada laporan) */}
+          <TicketReportsSection
+            orderId={order.id}
+            scrollRoot={scrollRoot}
+            onLoadedCount={handleReportsLoadedCount}
+          />
 
           {/* LiveChat Tersemat — Setelah Informasi Teknis & Sebelum Riwayat Event */}
           <div
@@ -323,8 +392,10 @@ export function WorkOrderSidePanel({
             </Card>
           </div>
 
-          {/* Riwayat Event (Lazy-Loaded) */}
-          <TicketEventsSection orderId={order.id} scrollRoot={scrollRoot} />
+          {/* Riwayat Event (Lazy-Loaded) — hanya tampil & di-fetch bila WO memiliki progress */}
+          {hasProgress && (
+            <TicketEventsSection orderId={order.id} scrollRoot={scrollRoot} />
+          )}
         </div>
       </main>
 
