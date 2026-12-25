@@ -143,7 +143,7 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
       if (mode === 'reassign' && installerFilter && wo.installer !== installerFilter) return false;
 
       if (q) {
-        const hay = `${wo.ticketCode} ${wo.customerName} ${wo.customerId} ${wo.address} ${wo.area} ${wo.installer}`.toLowerCase();
+        const hay = `${wo.ticketCode} ${wo.customerName} ${wo.customerId} ${wo.address} ${wo.area} ${wo.contractor} ${wo.installer}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;

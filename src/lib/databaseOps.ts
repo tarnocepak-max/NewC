@@ -51,7 +51,7 @@ export async function fetchManagedWorkOrders(params: {
     query = query.is('deleted_at', null);
   }
 
-  const term = params.search?.trim().replace(/[,%()]/g, ' ');
+  const term = params.search?.trim().replace(/[,%()*\\]/g, ' ');
   let searchOrClause = '';
   if (term) {
     const relMatches = await findRelationIdsForSearch(term);

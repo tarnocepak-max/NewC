@@ -6,6 +6,7 @@ import { buildGoogleMapsUrl, computeHaversineMeters } from './geo';
 import { mapWorkOrderRow } from './workOrders';
 import {
   applyIdListFilter,
+  fetchWorkOrderRawRowsByIdsChunked,
   findRelationIdsForSearch,
   hydrateWorkOrderRows,
   resolveContractorFilterIds,
@@ -1008,18 +1009,22 @@ export async function fetchDispatchReportRows(filter: Pick<DispatchReportFilter,
   );
 
   const [woRes, reportsMap, dispatchNameMap] = await Promise.all([
-    woIds.length > 0
-      ? supabase.from(SCHEMA_MAPPING.workOrdersTable).select('*').in('id', woIds)
-      : Promise.resolve({ data: [], error: null }),
+    fetchWorkOrderRawRowsByIdsChunked(woIds, '*'),
     fetchReportsByWoIds(woIds),
     fetchProfileNameMap(dispatchIds),
   ]);
 
+  if (woRes.error) {
+    return { rows: [], state: 'error', message: woRes.error };
+  }
+
   const woMap = new Map<string, WorkOrderRow>();
-  if (!woRes.error && woRes.data) {
+  let relationError: string | null = null;
+  if (woRes.rows.length > 0) {
     const hydratedWos = await hydrateWorkOrderRows(
-      (woRes.data as Record<string, unknown>[]).map((rawWo) => mapWorkOrderRow(rawWo)),
+      woRes.rows.map((rawWo) => mapWorkOrderRow(rawWo)),
     );
+    relationError = hydratedWos.error;
     for (const mapped of hydratedWos.rows) {
       if (mapped.id) woMap.set(mapped.id, mapped);
     }
@@ -1089,7 +1094,7 @@ export async function fetchDispatchReportRows(filter: Pick<DispatchReportFilter,
     };
   });
 
-  return { rows, state: 'ready', message: null };
+  return { rows, state: 'ready', message: relationError };
 }
 
 export function getDefaultDispatchReportFilter(): DispatchReportFilter {

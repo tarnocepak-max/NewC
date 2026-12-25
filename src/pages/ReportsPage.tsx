@@ -14,6 +14,8 @@ import {
   DEFAULT_QUOTA_FALLBACK,
   fetchAppSettings,
   fetchInstallersDirectory,
+  isWoCancelled,
+  isWoUnassigned,
 } from '../lib/leaderOps';
 import {
   buildFlatRecapRows,
@@ -150,7 +152,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
       const filtered = res.rows.filter((r) => {
         if (woStatus && woStatus !== 'SEMUA') {
           if (woStatus === '__UNASSIGNED__') {
-            if (r.installerId || r.installer.trim()) return false;
+            if (!isWoUnassigned(r) || isWoCancelled(r.status)) return false;
           } else if (r.status.trim().toLowerCase() !== woStatus.toLowerCase()) {
             return false;
           }

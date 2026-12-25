@@ -3,6 +3,7 @@ import { SCHEMA_MAPPING } from './schema';
 import {
   fetchContractorNameMapByIds,
   fetchProfileDisplayNameMapByIds,
+  fetchWorkOrderRawRowsByIdsChunked,
 } from './woRelations';
 import { extractIsoDateWIB, getTodayIsoWIB } from './date';
 import { mapAttendanceRow, getAttendanceSignedUrl } from './installerOps';
@@ -798,20 +799,17 @@ export async function fetchEvidencePointsForMap(params: {
     }
   >();
 
+  let relationError: string | null = null;
   if (woIds.length > 0) {
     const cols = SCHEMA_MAPPING.woColumns;
-    const { data: woData, error: woErr } = await supabase
-      .from(SCHEMA_MAPPING.workOrdersTable)
-      .select(
-        `${cols.id}, ${cols.ticketCode}, ${cols.customerName}, ${cols.contractorId}, ${cols.area}, ${cols.installerId}`,
-      )
-      .in(cols.id, woIds.slice(0, 200));
+    const selectCols = `${cols.id}, ${cols.ticketCode}, ${cols.customerName}, ${cols.contractorId}, ${cols.area}, ${cols.installerId}`;
+    const woRes = await fetchWorkOrderRawRowsByIdsChunked(woIds, selectCols);
 
-    if (woErr) {
-      return { points: [], error: `Gagal memuat relasi WO pada peta: ${woErr.message}` };
+    if (woRes.error) {
+      return { points: [], error: `Gagal memuat relasi WO pada peta: ${woRes.error}` };
     }
 
-    const woRows = (woData ?? []) as unknown as Array<Record<string, unknown>>;
+    const woRows = woRes.rows;
     const contractorIds = woRows
       .map((r) => (r[cols.contractorId] ? String(r[cols.contractorId]).trim() : ''))
       .filter(Boolean);
@@ -823,6 +821,7 @@ export async function fetchEvidencePointsForMap(params: {
       fetchContractorNameMapByIds(contractorIds),
       fetchProfileDisplayNameMapByIds(installerIds),
     ]);
+    relationError = ctMapRes.error || pfMapRes.error || null;
 
     for (const row of woRows) {
       const id = String(row[cols.id] ?? '');
@@ -870,5 +869,5 @@ export async function fetchEvidencePointsForMap(params: {
     });
   }
 
-  return { points, error: null };
+  return { points, error: relationError };
 }

@@ -49,15 +49,8 @@ export function isWorkOrderInChatScope(
 
   if (user.role === 'installer') {
     const installerId = order.installerId?.trim();
-    if (installerId) {
-      return installerId === user.id;
-    }
-    const installerText = order.installer.trim().toLowerCase();
-    if (!installerText) return false;
-    if (installerText === user.id.toLowerCase()) return true;
-    if (user.email && installerText === user.email.trim().toLowerCase()) return true;
-    if (user.fullName && installerText === user.fullName.trim().toLowerCase()) return true;
-    return false;
+    if (!installerId || !user.id?.trim()) return false;
+    return installerId.toLowerCase() === user.id.trim().toLowerCase();
   }
 
   return false;
@@ -102,7 +95,7 @@ export async function fetchWorkOrderForChat(
     };
   }
 
-  return { workOrder: mapped, allowed: true, error: null };
+  return { workOrder: mapped, allowed: true, error: hydrated.error };
 }
 
 export function isMissingColumnError(

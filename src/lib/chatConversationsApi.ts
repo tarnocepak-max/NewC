@@ -1,7 +1,7 @@
 import { getSupabaseClient, isSupabaseConfigured } from './supabase';
 import { SCHEMA_MAPPING } from './schema';
 import { mapWorkOrderRow } from './workOrders';
-import { hydrateWorkOrderRows } from './woRelations';
+import { fetchWorkOrderRawRowsByIdsChunked, hydrateWorkOrderRows } from './woRelations';
 import { formatAttachmentSummary, normalizeAttachmentsList } from './chatAttachments';
 import { countUnreadMessagesForWo, isMissingTableError } from './messageReads';
 import {
@@ -80,16 +80,24 @@ export async function fetchConversations(currentUser: UserProfile | null): Promi
   const [readsRes, profilesMap, woRes] = await Promise.all([
     fetchMessageReadsByWoIds(woIds, currentUserId ? { userId: currentUserId } : undefined),
     fetchSenderProfilesMap(senderIds),
-    woIds.length > 0
-      ? supabase.from(SCHEMA_MAPPING.workOrdersTable).select('*').in('id', woIds)
-      : Promise.resolve({ data: [], error: null }),
+    fetchWorkOrderRawRowsByIdsChunked(woIds, '*'),
   ]);
 
+  if (woRes.error) {
+    return {
+      conversations: [],
+      messagesTableMissing: false,
+      error: woRes.error,
+    };
+  }
+
   const woMap = new Map<string, WorkOrderRow>();
-  if (!woRes.error && woRes.data) {
+  let relationError: string | null = null;
+  if (woRes.rows.length > 0) {
     const hydratedWos = await hydrateWorkOrderRows(
-      (woRes.data as Record<string, unknown>[]).map((rawWo) => mapWorkOrderRow(rawWo)),
+      woRes.rows.map((rawWo) => mapWorkOrderRow(rawWo)),
     );
+    relationError = hydratedWos.error;
     for (const mapped of hydratedWos.rows) {
       if (mapped.id) woMap.set(mapped.id, mapped);
     }
@@ -149,5 +157,5 @@ export async function fetchConversations(currentUser: UserProfile | null): Promi
     .filter((conv) => !currentUser || isWorkOrderInChatScope(conv.workOrder, currentUser))
     .sort((a, b) => (b.lastMessageAt ? Date.parse(b.lastMessageAt) : 0) - (a.lastMessageAt ? Date.parse(a.lastMessageAt) : 0));
 
-  return { conversations, messagesTableMissing: false, error: null };
+  return { conversations, messagesTableMissing: false, error: relationError };
 }

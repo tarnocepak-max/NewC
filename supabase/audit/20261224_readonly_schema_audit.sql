@@ -185,3 +185,62 @@ SELECT
 FROM public.work_orders
 GROUP BY status
 ORDER BY status;
+
+-- 14. Deteksi duplikasi wo_number pada public.work_orders
+SELECT
+  wo_number,
+  COUNT(*) AS duplicate_count
+FROM public.work_orders
+WHERE wo_number IS NOT NULL
+  AND BTRIM(wo_number) <> ''
+GROUP BY wo_number
+HAVING COUNT(*) > 1
+ORDER BY duplicate_count DESC, wo_number;
+
+-- 15. Rekap pembanding KPI UI (Total, Unassigned aktif, Assigned, On Progress, Waiting Verification, Revision, Approved, Pending, Cancelled)
+SELECT
+  COUNT(*) AS total_wo_all,
+  COUNT(*) FILTER (WHERE status <> 'cancelled') AS total_wo_non_cancelled,
+  COUNT(*) FILTER (WHERE installer_id IS NULL AND status <> 'cancelled') AS unassigned_active_by_installer_id,
+  COUNT(*) FILTER (WHERE status = 'unassigned') AS status_unassigned,
+  COUNT(*) FILTER (WHERE status = 'assigned') AS status_assigned,
+  COUNT(*) FILTER (WHERE status = 'on_progress') AS status_on_progress,
+  COUNT(*) FILTER (WHERE status = 'waiting_verification') AS status_waiting_verification,
+  COUNT(*) FILTER (WHERE status = 'revision') AS status_revision,
+  COUNT(*) FILTER (WHERE status = 'approved') AS status_approved,
+  COUNT(*) FILTER (WHERE status = 'pending') AS status_pending,
+  COUNT(*) FILTER (WHERE status = 'cancelled') AS status_cancelled
+FROM public.work_orders;
+
+-- 16. Rekap per kontraktor dan area untuk perbandingan scope Leader & Reports
+SELECT
+  w.contractor_id,
+  COALESCE(c.name, '(orphan/null)') AS contractor_name,
+  COALESCE(NULLIF(BTRIM(w.area), ''), '(kosong)') AS area,
+  COUNT(*) AS total_wo,
+  COUNT(*) FILTER (WHERE w.installer_id IS NULL AND w.status <> 'cancelled') AS unassigned_active
+FROM public.work_orders w
+LEFT JOIN public.contractors c ON c.id = w.contractor_id
+GROUP BY w.contractor_id, c.name, COALESCE(NULLIF(BTRIM(w.area), ''), '(kosong)')
+ORDER BY contractor_name, area;
+
+-- 17. Validasi integritas relasi & koordinat public.basecamps (jalankan hanya jika tabel public.basecamps ada)
+SELECT
+  COUNT(*) AS total_basecamps,
+  COUNT(*) FILTER (WHERE active IS TRUE) AS active_basecamps,
+  COUNT(*) FILTER (WHERE lat IS NOT NULL AND lng IS NOT NULL) AS geocoded_basecamps,
+  COUNT(*) FILTER (
+    WHERE contractor_id IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM public.contractors c WHERE c.id = basecamps.contractor_id)
+  ) AS orphan_basecamp_contractor_id
+FROM public.basecamps;
+
+-- 18. Cek kolom legacy pada tabel verifications (informasi untuk fallback display)
+SELECT
+  column_name,
+  data_type
+FROM information_schema.columns
+WHERE table_schema = 'public'
+  AND table_name = 'verifications'
+ORDER BY ordinal_position;
+

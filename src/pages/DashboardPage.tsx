@@ -399,7 +399,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
           label: 'Proses',
           value: loading ? null : proses,
           helperText: pctLabel(proses),
-          onClick: () => onNavigate(`/tiket-wo?date=${todayIso}&status=proses`),
+          onClick: () => onNavigate(`/tiket-wo?date=${todayIso}&status=on_progress`),
         },
         {
           id: 'verifikasi',

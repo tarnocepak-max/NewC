@@ -252,7 +252,7 @@ function buildFilteredQuery(
   }
 
   if (filter.search.trim()) {
-    const clean = filter.search.trim().replace(/[,%()]/g, '');
+    const clean = filter.search.trim().replace(/[,%()*\\]/g, '');
     if (clean) {
       const orClauses = [
         `${cols.ticketCode}.ilike.%${clean}%`,
@@ -712,15 +712,18 @@ export async function fetchDashboardMetrics(): Promise<{
   const table = SCHEMA_MAPPING.workOrdersTable;
   const todayIso = getTodayIsoWIB();
 
-  let overdueQuery = supabase
-    .from(table)
-    .select('*', { count: 'exact', head: true })
-    .lt(cols.scheduledAt, `${todayIso}T00:00:00+07:00`);
-  for (const excluded of NON_OVERDUE_STATUSES) {
-    overdueQuery = overdueQuery.neq(cols.status, excluded);
-  }
+  const runOverdueCount = (usePlainDate: boolean) => {
+    let overdueQuery = supabase
+      .from(table)
+      .select('*', { count: 'exact', head: true })
+      .lt(cols.scheduledAt, usePlainDate ? todayIso : `${todayIso}T00:00:00+07:00`);
+    for (const excluded of NON_OVERDUE_STATUSES) {
+      overdueQuery = overdueQuery.neq(cols.status, excluded);
+    }
+    return overdueQuery;
+  };
 
-  const [totalRes, menungguRes, prosesRes, overdueRes, selesaiRes] = await Promise.all([
+  const [totalRes, menungguRes, prosesRes, initialOverdueRes, selesaiRes] = await Promise.all([
     supabase.from(table).select('*', { count: 'exact', head: true }),
     supabase
       .from(table)
@@ -730,12 +733,20 @@ export async function fetchDashboardMetrics(): Promise<{
       .from(table)
       .select('*', { count: 'exact', head: true })
       .in(cols.status, METRIC_IN_PROGRESS_STATUSES),
-    overdueQuery,
+    runOverdueCount(false),
     supabase
       .from(table)
       .select('*', { count: 'exact', head: true })
       .in(cols.status, METRIC_COMPLETED_STATUSES),
   ]);
+
+  let overdueRes = initialOverdueRes;
+  if (
+    overdueRes.error &&
+    /invalid input syntax for type date/i.test(overdueRes.error.message)
+  ) {
+    overdueRes = await runOverdueCount(true);
+  }
 
   const firstError =
     totalRes.error || menungguRes.error || prosesRes.error || overdueRes.error || selesaiRes.error;

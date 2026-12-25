@@ -368,7 +368,7 @@ export async function resolveInstallerFilterIds(
 export async function findRelationIdsForSearch(
   rawTerm: string | null | undefined,
 ): Promise<SearchRelationMatches> {
-  const clean = (rawTerm ?? '').trim().replace(/[,%()]/g, '');
+  const clean = (rawTerm ?? '').trim().replace(/[,%()*\\]/g, '');
   if (!clean || !isSupabaseConfigured) {
     return { contractorIds: [], installerIds: [], error: null };
   }
@@ -377,41 +377,107 @@ export async function findRelationIdsForSearch(
     return { contractorIds: [], installerIds: [], error: 'Klien Supabase belum siap.' };
   }
 
+  const pageSize = 500;
+  const maxMatches = 2000;
+
+  const fetchMatchingContractors = async (): Promise<{ ids: string[]; error: string | null }> => {
+    const collected: string[] = [];
+    let offset = 0;
+    while (collected.length < maxMatches) {
+      const { data, error } = await supabase
+        .from(SCHEMA_MAPPING.contractorsTable)
+        .select('id')
+        .ilike('name', `%${clean}%`)
+        .order('id', { ascending: true })
+        .range(offset, offset + pageSize - 1);
+
+      if (error) {
+        return { ids: [], error: `Gagal mencari relasi kontraktor: ${error.message}` };
+      }
+
+      const batch = (data ?? []) as Array<{ id?: unknown }>;
+      for (const r of batch) {
+        if (r.id) collected.push(String(r.id));
+      }
+      if (batch.length < pageSize) break;
+      offset += pageSize;
+    }
+    return { ids: uniqueNonEmpty(collected), error: null };
+  };
+
+  const fetchMatchingProfiles = async (): Promise<{ ids: string[]; error: string | null }> => {
+    const collected: string[] = [];
+    let offset = 0;
+    while (collected.length < maxMatches) {
+      const { data, error } = await supabase
+        .from(SCHEMA_MAPPING.profilesTable)
+        .select(SCHEMA_MAPPING.profileIdColumn)
+        .or(
+          `${SCHEMA_MAPPING.profileNameColumn}.ilike.%${clean}%,${SCHEMA_MAPPING.profileEmailColumn}.ilike.%${clean}%`,
+        )
+        .order(SCHEMA_MAPPING.profileIdColumn, { ascending: true })
+        .range(offset, offset + pageSize - 1);
+
+      if (error) {
+        return { ids: [], error: `Gagal mencari relasi installer: ${error.message}` };
+      }
+
+      const batch = ((data ?? []) as unknown) as Array<Record<string, unknown>>;
+      for (const r of batch) {
+        collected.push(String(r[SCHEMA_MAPPING.profileIdColumn] ?? ''));
+      }
+      if (batch.length < pageSize) break;
+      offset += pageSize;
+    }
+    return { ids: uniqueNonEmpty(collected), error: null };
+  };
+
   const [ctRes, pfRes] = await Promise.all([
-    supabase
-      .from(SCHEMA_MAPPING.contractorsTable)
-      .select('id')
-      .ilike('name', `%${clean}%`)
-      .limit(50),
-    supabase
-      .from(SCHEMA_MAPPING.profilesTable)
-      .select(SCHEMA_MAPPING.profileIdColumn)
-      .or(
-        `${SCHEMA_MAPPING.profileNameColumn}.ilike.%${clean}%,${SCHEMA_MAPPING.profileEmailColumn}.ilike.%${clean}%`,
-      )
-      .limit(50),
+    fetchMatchingContractors(),
+    fetchMatchingProfiles(),
   ]);
 
-  const contractorIds = ctRes.error
-    ? []
-    : uniqueNonEmpty(
-        ((ctRes.data ?? []) as Array<{ id?: unknown }>).map((r) => (r.id ? String(r.id) : '')),
-      );
-  const installerIds = pfRes.error
-    ? []
-    : uniqueNonEmpty(
-        ((pfRes.data ?? []) as unknown as Array<Record<string, unknown>>).map((r) =>
-          String(r[SCHEMA_MAPPING.profileIdColumn] ?? ''),
-        ),
-      );
+  return {
+    contractorIds: ctRes.ids,
+    installerIds: pfRes.ids,
+    error: ctRes.error || pfRes.error || null,
+  };
+}
 
-  const error = ctRes.error
-    ? `Gagal mencari relasi kontraktor: ${ctRes.error.message}`
-    : pfRes.error
-      ? `Gagal mencari relasi installer: ${pfRes.error.message}`
-      : null;
+export async function fetchWorkOrderRawRowsByIdsChunked(
+  ids: Array<string | null | undefined>,
+  selectCols = '*',
+): Promise<{ rows: Record<string, unknown>[]; error: string | null }> {
+  const uniqueIds = uniqueNonEmpty(ids);
+  if (uniqueIds.length === 0 || !isSupabaseConfigured) {
+    return { rows: [], error: null };
+  }
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    return { rows: [], error: 'Klien Supabase belum siap.' };
+  }
 
-  return { contractorIds, installerIds, error };
+  const collected: Record<string, unknown>[] = [];
+  for (let i = 0; i < uniqueIds.length; i += ID_CHUNK_SIZE) {
+    const chunk = uniqueIds.slice(i, i + ID_CHUNK_SIZE);
+    const { data, error } = await supabase
+      .from(SCHEMA_MAPPING.workOrdersTable)
+      .select(selectCols)
+      .in(SCHEMA_MAPPING.woColumns.id, chunk);
+
+    if (error) {
+      return {
+        rows: [],
+        error: `Gagal memuat relasi Work Order: ${error.message}`,
+      };
+    }
+
+    for (const row of ((data ?? []) as unknown) as Record<string, unknown>[]) {
+      collected.push(row);
+    }
+  }
+
+  return { rows: collected, error: null };
 }
 
 export function applyIdListFilter<

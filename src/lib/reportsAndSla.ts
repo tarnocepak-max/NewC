@@ -11,6 +11,7 @@ import {
 import { mapWorkOrderRow } from './workOrders';
 import {
   applyIdListFilter,
+  fetchWorkOrderRawRowsByIdsChunked,
   findRelationIdsForSearch,
   hydrateWorkOrderRows,
   resolveContractorFilterIds,
@@ -307,7 +308,7 @@ export async function fetchWorkOrdersReportPage(params: {
       }
     }
     if (params.search?.trim()) {
-      const clean = params.search.trim().replace(/[,%()]/g, '');
+      const clean = params.search.trim().replace(/[,%()*\\]/g, '');
       if (clean) {
         const orClauses = [
           `${cols.ticketCode}.ilike.%${clean}%`,
@@ -595,18 +596,22 @@ export async function fetchDispatchReportPage(params: {
   );
 
   const [woRes, reportsMap, dispatchNameMap] = await Promise.all([
-    woIds.length > 0
-      ? supabase.from(SCHEMA_MAPPING.workOrdersTable).select('*').in('id', woIds)
-      : Promise.resolve({ data: [], error: null }),
+    fetchWorkOrderRawRowsByIdsChunked(woIds, '*'),
     fetchLatestReportsByWoIds(woIds),
     fetchProfileNameMap(dispatchIds),
   ]);
 
+  if (woRes.error) {
+    return { rows: [], total: 0, state: 'error', message: woRes.error };
+  }
+
   const woMap = new Map<string, WorkOrderRow>();
-  if (!woRes.error && woRes.data) {
+  let relationError: string | null = null;
+  if (woRes.rows.length > 0) {
     const hydratedWos = await hydrateWorkOrderRows(
-      (woRes.data as Record<string, unknown>[]).map((rawWo) => mapWorkOrderRow(rawWo)),
+      woRes.rows.map((rawWo) => mapWorkOrderRow(rawWo)),
     );
+    relationError = hydratedWos.error;
     for (const mapped of hydratedWos.rows) {
       if (mapped.id) woMap.set(mapped.id, mapped);
     }
@@ -658,7 +663,7 @@ export async function fetchDispatchReportPage(params: {
     };
   });
 
-  return { rows, total: count ?? rows.length, state: 'ready', message: null };
+  return { rows, total: count ?? rows.length, state: 'ready', message: relationError };
 }
 
 // ---------- Rekap per Kontraktor & Area ----------

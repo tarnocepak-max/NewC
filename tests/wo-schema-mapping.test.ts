@@ -170,26 +170,126 @@ async function main() {
     false,
   );
 
+  // 6b. Strict installer ownership in isWorkOrderInChatScope (no text fallback)
+  const installerUser = {
+    id: INST_ID,
+    email: 'budi@test.local',
+    fullName: 'Budi Teknisi',
+    role: 'installer' as const,
+    active: true,
+    mustChangePassword: false,
+    contractorId: CT_ID,
+    contractorName: 'PT Mora Mitra',
+    quota: null,
+  };
+  assert.equal(isWorkOrderInChatScope(mappedWithLookup, installerUser), true);
+  assert.equal(
+    isWorkOrderInChatScope(
+      { ...mappedWithLookup, installerId: INST_ID.toUpperCase() },
+      installerUser,
+    ),
+    true,
+    'UUID comparison for installerId should be case-insensitive',
+  );
+  assert.equal(
+    isWorkOrderInChatScope(
+      { ...mappedWithLookup, installerId: null, installer: 'Budi Teknisi' },
+      installerUser,
+    ),
+    false,
+    'Installer chat scope must NOT fall back to display name when installerId is null',
+  );
+  assert.equal(
+    isWorkOrderInChatScope(
+      { ...mappedWithLookup, installerId: null, installer: 'budi@test.local' },
+      installerUser,
+    ),
+    false,
+    'Installer chat scope must NOT fall back to email when installerId is null',
+  );
+
   // 7. isUuidLike
   assert.equal(isUuidLike(CT_ID), true);
   assert.equal(isUuidLike('PT Mora Mitra'), false);
   assert.equal(isUuidLike(''), false);
 
-  // 8. Static safeguard: no legacy woColumns.contractor / woColumns.installer / cols.contractor / cols.installer left
-  const sourceFiles = [
-    'src/lib/workOrders.ts',
-    'src/lib/databaseOps.ts',
-    'src/lib/installerOps.ts',
-    'src/lib/leaderOps.ts',
-    'src/lib/opsPrompt6.ts',
-    'src/lib/verificationOps.ts',
-    'src/lib/reportsAndSla.ts',
-    'api/wo-admin.ts',
-  ];
-  for (const rel of sourceFiles) {
-    const content = await fs.readFile(path.resolve(rel), 'utf8');
-    assert.equal(/\b(cols|woColumns)\.(contractor|installer)\b/.test(content), false, `Found legacy column reference in ${rel}`);
+  // 8. Recursive static safeguard across src/ and api/
+  async function walkCodeFiles(dir: string): Promise<string[]> {
+    const entries = await fs.readdir(dir, { withFileTypes: true });
+    const out: string[] = [];
+    for (const entry of entries) {
+      if (entry.name === 'node_modules' || entry.name === 'dist' || entry.name === '.git') continue;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        out.push(...(await walkCodeFiles(full)));
+      } else if (/\.(ts|tsx)$/.test(entry.name)) {
+        out.push(full);
+      }
+    }
+    return out;
   }
+
+  const allCodeFiles = [
+    ...(await walkCodeFiles(path.resolve('src'))),
+    ...(await walkCodeFiles(path.resolve('api'))),
+  ];
+  for (const abs of allCodeFiles) {
+    const content = await fs.readFile(abs, 'utf8');
+    const rel = path.relative(path.resolve('.'), abs);
+    assert.equal(
+      /\b(cols|woColumns)\.(contractor|installer)\b/.test(content),
+      false,
+      `Found legacy column reference in ${rel}`,
+    );
+  }
+
+  // 9. Post-audit regression safeguards
+  const [
+    woRelationsSrc,
+    workOrdersSrc,
+    opsPrompt6Src,
+    chatConvSrc,
+    verifOpsSrc,
+    reportsSlaSrc,
+    dashboardSrc,
+    reportsPageSrc,
+    assignWsSrc,
+  ] = await Promise.all([
+    fs.readFile(path.resolve('src/lib/woRelations.ts'), 'utf8'),
+    fs.readFile(path.resolve('src/lib/workOrders.ts'), 'utf8'),
+    fs.readFile(path.resolve('src/lib/opsPrompt6.ts'), 'utf8'),
+    fs.readFile(path.resolve('src/lib/chatConversationsApi.ts'), 'utf8'),
+    fs.readFile(path.resolve('src/lib/verificationOps.ts'), 'utf8'),
+    fs.readFile(path.resolve('src/lib/reportsAndSla.ts'), 'utf8'),
+    fs.readFile(path.resolve('src/pages/DashboardPage.tsx'), 'utf8'),
+    fs.readFile(path.resolve('src/pages/ReportsPage.tsx'), 'utf8'),
+    fs.readFile(path.resolve('src/components/AssignmentWorkspace.tsx'), 'utf8'),
+  ]);
+
+  assert.equal(woRelationsSrc.includes('.limit(50)'), false, 'findRelationIdsForSearch must not cap results at 50');
+  assert.equal(woRelationsSrc.includes('export async function fetchWorkOrderRawRowsByIdsChunked'), true);
+  assert.equal(
+    /runOverdueCount\(true\)/.test(workOrdersSrc),
+    true,
+    'fetchDashboardMetrics must retry overdue query with plain DATE format',
+  );
+  assert.equal(opsPrompt6Src.includes('woIds.slice(0, 200)'), false, 'Map evidence WO lookup must not truncate at 200');
+  assert.equal(opsPrompt6Src.includes('fetchWorkOrderRawRowsByIdsChunked'), true);
+  assert.equal(chatConvSrc.includes('fetchWorkOrderRawRowsByIdsChunked'), true);
+  assert.equal(verifOpsSrc.includes('fetchWorkOrderRawRowsByIdsChunked'), true);
+  assert.equal(reportsSlaSrc.includes('fetchWorkOrderRawRowsByIdsChunked'), true);
+  assert.equal(dashboardSrc.includes('status=proses'), false, 'Dashboard KPI link must not use invalid status=proses');
+  assert.equal(dashboardSrc.includes('status=on_progress'), true);
+  assert.equal(
+    reportsPageSrc.includes('!isWoUnassigned(r) || isWoCancelled(r.status)'),
+    true,
+    'Reports export __UNASSIGNED__ filter must match server rule',
+  );
+  assert.equal(
+    assignWsSrc.includes('${wo.contractor}'),
+    true,
+    'AssignmentWorkspace search must include wo.contractor',
+  );
 
   console.log('wo-schema-mapping.test.ts: PASS');
 }
