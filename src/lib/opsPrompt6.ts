@@ -660,7 +660,15 @@ export async function fetchBasecamps(
   const ctMap = new Map(contractors.map((c) => [c.id, c.name]));
 
   if (bcRes.error) {
-    return { basecamps: [], contractors, error: bcRes.error.message };
+    return {
+      basecamps: [],
+      contractors: ctRes.error ? [] : contractors,
+      error: bcRes.error.message,
+    };
+  }
+
+  if (ctRes.error) {
+    return { basecamps: [], contractors: [], error: ctRes.error.message };
   }
 
   const basecamps: BasecampRecord[] = ((bcRes.data ?? []) as Array<Record<string, unknown>>)

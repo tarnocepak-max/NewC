@@ -2,7 +2,7 @@ import { getSupabaseClient, isSupabaseConfigured } from './supabase';
 import { SCHEMA_MAPPING } from './schema';
 import { mapWorkOrderRow } from './workOrders';
 import { hydrateWorkOrderRows } from './woRelations';
-import { normalizeContractorName } from './leaderOps';
+import { isOrderWithinLeaderScope } from './leaderOps';
 import type { UserProfile, WorkOrderRow } from '../types/app';
 
 export const UNKNOWN_SENDER_LABEL = 'Pengguna tidak dikenal';
@@ -27,24 +27,7 @@ export function isWorkOrderInChatScope(
   if (!order) return false;
 
   if (user.role === 'leader') {
-    const scopes = user.leaderScopes ?? [];
-    if (scopes.length === 0) return false;
-    const orderContractorId = (order.contractorId ?? '').trim().toLowerCase();
-    const orderContractor = normalizeContractorName(order.contractor);
-    const orderArea = order.area.trim().toLowerCase();
-    if (!orderContractorId && !orderContractor) return false;
-
-    return scopes.some((scope) => {
-      const scopeContractorId = scope.contractorId.trim().toLowerCase();
-      const scopeContractorName = normalizeContractorName(scope.contractorName);
-      const contractorOk =
-        (Boolean(orderContractorId) && orderContractorId === scopeContractorId) ||
-        (Boolean(orderContractor) && orderContractor === scopeContractorId) ||
-        Boolean(scopeContractorName && orderContractor && orderContractor === scopeContractorName);
-      const scopeArea = scope.area.trim().toLowerCase();
-      const areaOk = !scopeArea || scopeArea === '*' || (Boolean(orderArea) && orderArea === scopeArea);
-      return contractorOk && areaOk;
-    });
+    return isOrderWithinLeaderScope(order, user);
   }
 
   if (user.role === 'installer') {

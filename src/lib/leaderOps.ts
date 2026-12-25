@@ -115,24 +115,21 @@ export function isOrderWithinLeaderScope(
   order: WorkOrderRow,
   user: UserProfile | null,
 ): boolean {
-  if (!user || user.role === 'superadmin') return true;
+  if (!user) return false;
+  if (user.role === 'superadmin') return true;
   if (user.role !== 'leader') return false;
   const scopes = user.leaderScopes ?? [];
-  if (scopes.length === 0) return true;
+  if (scopes.length === 0) return false;
   const orderContractorId = (order.contractorId ?? '').trim().toLowerCase();
-  const orderContractor = normalizeContractorName(order.contractor);
-  const orderArea = order.area.trim().toLowerCase();
+  if (!orderContractorId) return false;
+  const orderArea = (order.area ?? '').trim().toLowerCase();
   return scopes.some((scope) => {
-    const scopeContractorId = scope.contractorId.trim().toLowerCase();
-    const scopeContractorName = normalizeContractorName(scope.contractorName);
-    const contractorOk =
-      (!orderContractorId && !orderContractor) ||
-      (Boolean(orderContractorId) && orderContractorId === scopeContractorId) ||
-      (Boolean(orderContractor) && orderContractor === scopeContractorId) ||
-      Boolean(scopeContractorName && orderContractor && orderContractor === scopeContractorName);
-    const scopeArea = scope.area.trim().toLowerCase();
-    const areaOk = !scopeArea || scopeArea === '*' || !orderArea || orderArea === scopeArea;
-    return contractorOk && areaOk;
+    const scopeContractorId = (scope.contractorId ?? '').trim().toLowerCase();
+    if (!scopeContractorId || orderContractorId !== scopeContractorId) return false;
+    const scopeArea = (scope.area ?? '').trim().toLowerCase();
+    return scopeArea === '*'
+      ? true
+      : Boolean(scopeArea) && Boolean(orderArea) && orderArea === scopeArea;
   });
 }
 

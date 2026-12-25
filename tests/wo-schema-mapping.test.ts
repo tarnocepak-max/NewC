@@ -46,6 +46,86 @@ async function loadModules() {
     typeof import('../src/lib/chatScope');
 }
 
+type MockTableResult = { data: unknown; error: { message: string } | null };
+
+async function loadFetchBasecampsWithMock() {
+  const outDir = path.resolve('.tmp-test-basecamp-mock');
+  await fs.mkdir(outDir, { recursive: true });
+  const entry = path.join(outDir, 'entry.ts');
+  const outFile = path.join(outDir, 'bundle.mjs');
+  const supabaseTarget = path.resolve('src/lib/supabase.ts');
+
+  await fs.writeFile(
+    entry,
+    `
+    export { fetchBasecamps } from ${JSON.stringify(path.resolve('src/lib/opsPrompt6.ts'))};
+    export { __setMockTables } from 'virtual:mock-supabase';
+    `,
+    'utf8',
+  );
+
+  await build({
+    entryPoints: [entry],
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    outfile: outFile,
+    plugins: [
+      {
+        name: 'mock-supabase',
+        setup(b) {
+          b.onResolve({ filter: /^(virtual:mock-supabase|\.?\.\/supabase(\.ts)?)$/ }, (args) => {
+            if (args.path === 'virtual:mock-supabase') {
+              return { path: 'mock-supabase', namespace: 'mock' };
+            }
+            const resolved = path.resolve(args.resolveDir, args.path);
+            if (resolved === supabaseTarget || `${resolved}.ts` === supabaseTarget) {
+              return { path: 'mock-supabase', namespace: 'mock' };
+            }
+            return null;
+          });
+          b.onLoad({ filter: /^mock-supabase$/, namespace: 'mock' }, () => ({
+            contents: `
+              let tableResults = {};
+              export const isSupabaseConfigured = true;
+              export function __setMockTables(next) {
+                tableResults = next;
+              }
+              export function getSupabaseClient() {
+                return {
+                  from(table) {
+                    const result = tableResults[table] ?? { data: [], error: null };
+                    const chain = {
+                      select() { return chain; },
+                      order() { return Promise.resolve(result); },
+                    };
+                    return chain;
+                  },
+                };
+              }
+            `,
+            loader: 'js',
+          }));
+        },
+      },
+    ],
+    define: {
+      'import.meta.env': '{}',
+      'import.meta.env.VITE_SUPABASE_URL': '"https://mock.supabase.local"',
+      'import.meta.env.VITE_SUPABASE_ANON_KEY': '"mock-anon-key"',
+      'import.meta.env.VITE_SUPABASE_QUOTA_COLUMN': '""',
+    },
+    logLevel: 'silent',
+  });
+
+  const mod = await import(`${pathToFileURL(outFile).href}?t=${Date.now()}`);
+  await fs.rm(outDir, { recursive: true, force: true });
+  return mod as {
+    fetchBasecamps: typeof import('../src/lib/opsPrompt6').fetchBasecamps;
+    __setMockTables: (next: Record<string, MockTableResult>) => void;
+  };
+}
+
 async function main() {
   const {
     SCHEMA_MAPPING,
@@ -169,6 +249,270 @@ async function main() {
     isWorkOrderInChatScope({ ...mappedWithoutLookup, contractorId: CT_OTHER_ID, contractor: '' }, leaderUser),
     false,
   );
+
+  // 6a. Fail-closed Leader RBAC & null-user hardening
+  const superadminUser = {
+    ...leaderUser,
+    id: 'sa-1',
+    role: 'superadmin' as const,
+    leaderScopes: [],
+  };
+  const dispatchUser = {
+    ...leaderUser,
+    id: 'dp-1',
+    role: 'dispatch' as const,
+    leaderScopes: [],
+  };
+  const leaderEmptyScope = { ...leaderUser, leaderScopes: [] };
+  const leaderNoScopeProp = { ...leaderUser, leaderScopes: undefined };
+  const leaderWildcardArea = {
+    ...leaderUser,
+    leaderScopes: [
+      {
+        leaderId: 'leader-1',
+        contractorId: CT_ID,
+        contractorName: 'PT Mora Mitra',
+        area: '*',
+      },
+    ],
+  };
+  const leaderEmptyScopeArea = {
+    ...leaderUser,
+    leaderScopes: [
+      {
+        leaderId: 'leader-1',
+        contractorId: CT_ID,
+        contractorName: 'PT Mora Mitra',
+        area: '',
+      },
+    ],
+  };
+  const leaderEmptyScopeContractor = {
+    ...leaderUser,
+    leaderScopes: [
+      {
+        leaderId: 'leader-1',
+        contractorId: '',
+        contractorName: 'PT Mora Mitra',
+        area: 'Jakarta Selatan',
+      },
+    ],
+  };
+
+  // Unauthenticated / null user always denied (fail-closed)
+  assert.equal(isOrderWithinLeaderScope(mappedWithLookup, null), false);
+  assert.equal(isWorkOrderInChatScope(mappedWithLookup, null), false);
+
+  // Empty / missing leaderScopes denied
+  assert.equal(isOrderWithinLeaderScope(mappedWithLookup, leaderEmptyScope), false);
+  assert.equal(isWorkOrderInChatScope(mappedWithLookup, leaderEmptyScope), false);
+  assert.equal(isOrderWithinLeaderScope(mappedWithLookup, leaderNoScopeProp), false);
+  assert.equal(isWorkOrderInChatScope(mappedWithLookup, leaderNoScopeProp), false);
+
+  // Different contractor rejected even if display name matches scope
+  assert.equal(
+    isOrderWithinLeaderScope(
+      { ...mappedWithLookup, contractorId: CT_OTHER_ID, contractor: 'PT Mora Mitra' },
+      leaderUser,
+    ),
+    false,
+  );
+  assert.equal(
+    isWorkOrderInChatScope(
+      { ...mappedWithLookup, contractorId: CT_OTHER_ID, contractor: 'PT Mora Mitra' },
+      leaderUser,
+    ),
+    false,
+  );
+
+  // Different area rejected
+  assert.equal(
+    isOrderWithinLeaderScope({ ...mappedWithLookup, area: 'Jakarta Utara' }, leaderUser),
+    false,
+  );
+  assert.equal(
+    isWorkOrderInChatScope({ ...mappedWithLookup, area: 'Jakarta Utara' }, leaderUser),
+    false,
+  );
+
+  // Missing / blank contractorId rejected even when contractor text matches
+  for (const badContractorId of [null, '', '   '] as const) {
+    assert.equal(
+      isOrderWithinLeaderScope(
+        { ...mappedWithLookup, contractorId: badContractorId, contractor: 'PT Mora Mitra' },
+        leaderUser,
+      ),
+      false,
+    );
+    assert.equal(
+      isWorkOrderInChatScope(
+        { ...mappedWithLookup, contractorId: badContractorId, contractor: 'PT Mora Mitra' },
+        leaderUser,
+      ),
+      false,
+    );
+  }
+
+  // Empty order area rejected on specific scope area and empty scope area
+  for (const badArea of ['', '   ']) {
+    assert.equal(
+      isOrderWithinLeaderScope({ ...mappedWithLookup, area: badArea }, leaderUser),
+      false,
+    );
+    assert.equal(
+      isWorkOrderInChatScope({ ...mappedWithLookup, area: badArea }, leaderUser),
+      false,
+    );
+    assert.equal(
+      isOrderWithinLeaderScope({ ...mappedWithLookup, area: badArea }, leaderEmptyScopeArea),
+      false,
+    );
+    assert.equal(
+      isWorkOrderInChatScope({ ...mappedWithLookup, area: badArea }, leaderEmptyScopeArea),
+      false,
+    );
+  }
+
+  // Empty scope contractorId rejected
+  assert.equal(isOrderWithinLeaderScope(mappedWithLookup, leaderEmptyScopeContractor), false);
+  assert.equal(isWorkOrderInChatScope(mappedWithLookup, leaderEmptyScopeContractor), false);
+
+  // Wildcard area '*' allows empty order area ONLY when contractorId is valid and matches
+  assert.equal(
+    isOrderWithinLeaderScope({ ...mappedWithLookup, area: '' }, leaderWildcardArea),
+    true,
+  );
+  assert.equal(
+    isWorkOrderInChatScope({ ...mappedWithLookup, area: '' }, leaderWildcardArea),
+    true,
+  );
+  assert.equal(
+    isOrderWithinLeaderScope(
+      { ...mappedWithLookup, contractorId: null, area: '' },
+      leaderWildcardArea,
+    ),
+    false,
+  );
+  assert.equal(
+    isWorkOrderInChatScope(
+      { ...mappedWithLookup, contractorId: CT_OTHER_ID, area: '' },
+      leaderWildcardArea,
+    ),
+    false,
+  );
+
+  // Case-insensitive & trimmed valid match passes
+  assert.equal(
+    isOrderWithinLeaderScope(
+      {
+        ...mappedWithLookup,
+        contractorId: `  ${CT_ID.toUpperCase()}  `,
+        area: '  jakarta selatan ',
+      },
+      leaderUser,
+    ),
+    true,
+  );
+  assert.equal(
+    isWorkOrderInChatScope(
+      {
+        ...mappedWithLookup,
+        contractorId: `  ${CT_ID.toUpperCase()}  `,
+        area: '  jakarta selatan ',
+      },
+      leaderUser,
+    ),
+    true,
+  );
+
+  // Superadmin & Dispatch preserve their respective feature policies
+  assert.equal(
+    isOrderWithinLeaderScope({ ...mappedWithLookup, contractorId: null, area: '' }, superadminUser),
+    true,
+  );
+  assert.equal(
+    isWorkOrderInChatScope({ ...mappedWithLookup, contractorId: null, area: '' }, superadminUser),
+    true,
+  );
+  assert.equal(
+    isOrderWithinLeaderScope(mappedWithLookup, dispatchUser),
+    false,
+    'Dispatch remains disallowed by leader-only scope guard',
+  );
+  assert.equal(
+    isWorkOrderInChatScope({ ...mappedWithLookup, contractorId: null, area: '' }, dispatchUser),
+    true,
+    'Dispatch keeps full LiveChat access',
+  );
+
+  // 6c. Basecamp fetchBasecamps() relation error handling & Leader filtering
+  const { fetchBasecamps, __setMockTables } = await loadFetchBasecampsWithMock();
+  const sampleContractors = [
+    { id: CT_ID, name: 'PT Mora Mitra' },
+    { id: CT_OTHER_ID, name: 'PT Mitra Lain' },
+  ];
+  const sampleBasecamps = [
+    {
+      id: 'bc-1',
+      name: 'Basecamp Selatan',
+      contractor_id: CT_ID,
+      area: 'Jakarta Selatan',
+      active: true,
+    },
+    {
+      id: 'bc-2',
+      name: 'Basecamp Utara',
+      contractor_id: CT_OTHER_ID,
+      area: 'Jakarta Utara',
+      active: true,
+    },
+  ];
+
+  // Both queries succeed: relation mapped & Leader filter preserved
+  __setMockTables({
+    [SCHEMA_MAPPING.basecampsTable]: { data: sampleBasecamps, error: null },
+    [SCHEMA_MAPPING.contractorsTable]: { data: sampleContractors, error: null },
+  });
+  const bcSuccessAdmin = await fetchBasecamps(superadminUser);
+  assert.equal(bcSuccessAdmin.error, null);
+  assert.equal(bcSuccessAdmin.basecamps.length, 2);
+  assert.equal(bcSuccessAdmin.basecamps[0].contractorName, 'PT Mora Mitra');
+  assert.equal(bcSuccessAdmin.basecamps[1].contractorName, 'PT Mitra Lain');
+
+  const bcSuccessLeader = await fetchBasecamps(leaderUser);
+  assert.equal(bcSuccessLeader.error, null);
+  assert.equal(bcSuccessLeader.basecamps.length, 1);
+  assert.equal(bcSuccessLeader.basecamps[0].id, 'bc-1');
+
+  // Basecamp query fails -> explicit error, empty basecamps
+  __setMockTables({
+    [SCHEMA_MAPPING.basecampsTable]: { data: null, error: { message: 'basecamps query failed' } },
+    [SCHEMA_MAPPING.contractorsTable]: { data: sampleContractors, error: null },
+  });
+  const bcFailRes = await fetchBasecamps(superadminUser);
+  assert.equal(bcFailRes.error, 'basecamps query failed');
+  assert.deepEqual(bcFailRes.basecamps, []);
+  assert.equal(bcFailRes.contractors.length, 2);
+
+  // Contractors query fails while basecamps has rows -> fail closed, empty arrays & explicit error
+  __setMockTables({
+    [SCHEMA_MAPPING.basecampsTable]: { data: sampleBasecamps, error: null },
+    [SCHEMA_MAPPING.contractorsTable]: { data: null, error: { message: 'contractors query failed' } },
+  });
+  const ctFailRes = await fetchBasecamps(superadminUser);
+  assert.equal(ctFailRes.error, 'contractors query failed');
+  assert.deepEqual(ctFailRes.basecamps, []);
+  assert.deepEqual(ctFailRes.contractors, []);
+
+  // Both queries fail -> empty basecamps & contractors, explicit error
+  __setMockTables({
+    [SCHEMA_MAPPING.basecampsTable]: { data: null, error: { message: 'bc failed' } },
+    [SCHEMA_MAPPING.contractorsTable]: { data: null, error: { message: 'ct failed' } },
+  });
+  const bothFailRes = await fetchBasecamps(superadminUser);
+  assert.equal(bothFailRes.error, 'bc failed');
+  assert.deepEqual(bothFailRes.basecamps, []);
+  assert.deepEqual(bothFailRes.contractors, []);
 
   // 6b. Strict installer ownership in isWorkOrderInChatScope (no text fallback)
   const installerUser = {
