@@ -28,6 +28,11 @@ import {
   resolveInstallerFilterIds,
   type WoRelationLookupMaps,
 } from './woRelations';
+import {
+  formatMissingReportRpcError,
+  hasActiveReportResultFilter,
+  normalizeReportResultParam,
+} from './reportResultKpi';
 import type {
   ContractorRecord,
   DashboardMetrics,
@@ -130,6 +135,15 @@ export function resolveServerWorkOrderFilter(
   filter: WorkOrderFilter,
   todayActiveMode: boolean,
 ): WorkOrderFilter {
+  if (hasActiveReportResultFilter(filter)) {
+    // Filter hasil report menggantikan default "aktif hari ini" agar WO approved/cancelled/reschedule tetap tampil
+    return {
+      ...filter,
+      activeOnly: false,
+      overdueOnly: false,
+    };
+  }
+
   if (!todayActiveMode) {
     return filter;
   }
@@ -313,6 +327,100 @@ async function resolveWorkOrderQueryFilters(filter: WorkOrderFilter): Promise<{
   };
 }
 
+function buildLatestReportRpcArgs(
+  filter: WorkOrderFilter,
+  resolved: ResolvedWoQueryFilters,
+  rangeOverride?: { from: number; to: number },
+): Record<string, unknown> | null {
+  const result = normalizeReportResultParam(filter.reportResult);
+  const fromDate = (filter.reportDateFrom || '').trim();
+  const toDate = (filter.reportDateTo || '').trim();
+  if (!result || !fromDate || !toDate) return null;
+
+  const offset = rangeOverride
+    ? Math.max(0, rangeOverride.from)
+    : Math.max(0, (filter.page - 1) * filter.pageSize);
+  const limit = rangeOverride
+    ? Math.max(1, rangeOverride.to - offset + 1)
+    : Math.max(1, filter.pageSize);
+
+  return {
+    p_result: result,
+    p_from: fromDate,
+    p_to: toDate,
+    p_search: filter.search.trim() || null,
+    p_status: filter.status && filter.status !== 'SEMUA' ? filter.status : null,
+    p_contractor_ids: resolved.contractorIds.length > 0 ? resolved.contractorIds : null,
+    p_area: filter.area.trim() || null,
+    p_slot: filter.slot.trim() || null,
+    p_installer_ids:
+      filter.installer.trim() && filter.installer !== '__EMPTY__' && resolved.installerIds.length > 0
+        ? resolved.installerIds
+        : null,
+    p_installer_empty: filter.installer === '__EMPTY__',
+    p_search_contractor_ids:
+      resolved.searchContractorIds.length > 0 ? resolved.searchContractorIds : null,
+    p_search_installer_ids:
+      resolved.searchInstallerIds.length > 0 ? resolved.searchInstallerIds : null,
+    p_sort_by: filter.sortBy,
+    p_sort_dir: filter.sortDir,
+    p_offset: offset,
+    p_limit: limit,
+  };
+}
+
+async function fetchWorkOrdersByLatestReportBatch(
+  filter: WorkOrderFilter,
+  resolved: ResolvedWoQueryFilters,
+  rangeOverride?: { from: number; to: number },
+): Promise<{ rows: WorkOrderRow[]; total: number; error: string | null }> {
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    return { rows: [], total: 0, error: 'Klien Supabase belum siap.' };
+  }
+  const rpcArgs = buildLatestReportRpcArgs(filter, resolved, rangeOverride);
+  if (!rpcArgs) {
+    return { rows: [], total: 0, error: 'Parameter filter hasil report tidak valid.' };
+  }
+
+  const rpcName = SCHEMA_MAPPING.rpcs.wosByLatestReport;
+  const { data, error } = await supabase.rpc(rpcName, rpcArgs);
+  if (error) {
+    return {
+      rows: [],
+      total: 0,
+      error: formatMissingReportRpcError(rpcName, error),
+    };
+  }
+
+  const rpcRows = (Array.isArray(data) ? data : []) as Array<Record<string, unknown>>;
+  if (rpcRows.length === 0) {
+    return { rows: [], total: 0, error: null };
+  }
+
+  const rawTotal = rpcRows[0]?.total_count;
+  const total =
+    typeof rawTotal === 'number' && Number.isFinite(rawTotal)
+      ? Math.max(0, Math.floor(rawTotal))
+      : typeof rawTotal === 'string' && rawTotal.trim() !== ''
+        ? Math.max(0, Math.floor(Number(rawTotal) || 0))
+        : rpcRows.length;
+
+  const mapped: WorkOrderRow[] = [];
+  for (const item of rpcRows) {
+    const woRaw = item.wo;
+    if (!woRaw || typeof woRaw !== 'object' || Array.isArray(woRaw)) continue;
+    mapped.push(mapWorkOrderRow(woRaw as Record<string, unknown>));
+  }
+
+  const hydrated = await hydrateWorkOrderRows(mapped);
+  return {
+    rows: hydrated.rows,
+    total,
+    error: hydrated.error,
+  };
+}
+
 export async function fetchWorkOrders(
   filter: WorkOrderFilter,
 ): Promise<WorkOrderQueryResult> {
@@ -365,6 +473,24 @@ export async function fetchWorkOrders(
       total: 0,
       state: 'ready',
       message: null,
+    };
+  }
+
+  if (hasActiveReportResultFilter(filter)) {
+    const rpcRes = await fetchWorkOrdersByLatestReportBatch(filter, filterResolution.resolved);
+    if (rpcRes.error && rpcRes.rows.length === 0) {
+      return {
+        rows: [],
+        total: 0,
+        state: 'error',
+        message: rpcRes.error,
+      };
+    }
+    return {
+      rows: rpcRes.rows,
+      total: rpcRes.total,
+      state: 'ready',
+      message: rpcRes.error,
     };
   }
 
@@ -519,12 +645,29 @@ export async function fetchAllWorkOrdersForExport(
     };
   }
 
+  const useLatestReportRpc = hasActiveReportResultFilter(filter);
   let usePlainDateBounds = false;
 
   return fetchBatchedWorkOrders<WorkOrderRow>({
     batchSize: options?.batchSize ?? 500,
     onProgress: options?.onProgress,
     fetchBatch: async (from, to) => {
+      if (useLatestReportRpc) {
+        const rpcRes = await fetchWorkOrdersByLatestReportBatch(
+          filter,
+          filterResolution.resolved,
+          { from, to },
+        );
+        if (rpcRes.error) {
+          return { rows: [], total: null, error: rpcRes.error };
+        }
+        return {
+          rows: rpcRes.rows,
+          total: rpcRes.total,
+          error: null,
+        };
+      }
+
       let query = buildFilteredQuery(filter, usePlainDateBounds, filterResolution.resolved, {
         from,
         to,

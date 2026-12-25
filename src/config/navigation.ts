@@ -258,6 +258,7 @@ export const ROLE_MENUS: Record<AppRole, MenuItem[]> = {
   ],
   leader: [
     ALL_MENUS.dashboard,
+    ALL_MENUS.tiket_wo,
     ALL_MENUS.assign,
     ALL_MENUS.reassign,
     ALL_MENUS.overdue,

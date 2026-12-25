@@ -151,6 +151,9 @@ export interface WorkOrderFilter {
   pageSize: number;
   overdueOnly?: boolean;
   activeOnly?: boolean;
+  reportResult?: ReportResultType | '';
+  reportDateFrom?: string;
+  reportDateTo?: string;
 }
 
 export interface WorkOrderFilterOptions {

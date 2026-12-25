@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { usePresence } from '../context/PresenceContext';
 import { ROLE_LABELS } from '../config/navigation';
@@ -24,11 +24,19 @@ import {
   isPendingStatus,
   isRevisionStatus,
 } from '../lib/reportsAndSla';
+import {
+  buildTiketWoReportPath,
+  fetchLatestReportKpiCounts,
+  getReportPeriodRangeWIB,
+  type ReportKpiPeriod,
+  type ReportResultCounts,
+} from '../lib/reportResultKpi';
 import { useRealtimeTables } from '../lib/useRealtimeTables';
 import { SCHEMA_MAPPING } from '../lib/schema';
 import { PaginationBar } from '../components/PaginationBar';
 import { StatusText } from '../components/StatusText';
 import { KpiCard, type KpiComparison } from '../components/kpi/KpiCard';
+import { ReportResultKpiSection } from '../components/kpi/ReportResultKpiSection';
 import {
   TotalWoDonutIndicator,
   TotalWoLegend,
@@ -99,6 +107,18 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
 
   // Khusus superadmin: angka "Staff Online" menukar tampilan tabel tunggal
   const [superadminView, setSuperadminView] = useState<'kontraktor' | 'online'>('kontraktor');
+
+  // KPI Hasil Report interaktif (superadmin, dispatch, leader; installer tidak diubah)
+  const canViewReportKpi = role === 'superadmin' || role === 'dispatch' || role === 'leader';
+  const [reportPeriod, setReportPeriod] = useState<ReportKpiPeriod>('today');
+  const [reportCounts, setReportCounts] = useState<ReportResultCounts | null>(null);
+  const [reportLoading, setReportLoading] = useState(true);
+  const [reportError, setReportError] = useState<string | null>(null);
+  const reportReqSeqRef = useRef(0);
+  const reportPeriodRange = useMemo(
+    () => getReportPeriodRangeWIB(reportPeriod, todayIso),
+    [reportPeriod, todayIso],
+  );
 
   // Paginasi klien untuk tabel utama
   const [page, setPage] = useState(1);
@@ -220,6 +240,41 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
     void loadData();
   }, [loadData]);
 
+  const loadReportKpi = useCallback(async () => {
+    if (!user || !canViewReportKpi) return;
+    if (!isConfigured || isPreviewMode) {
+      setReportLoading(false);
+      setReportCounts(null);
+      setReportError(
+        !isConfigured
+          ? 'Supabase belum dikonfigurasi.'
+          : 'Mode pratinjau tidak terhubung ke database Supabase.',
+      );
+      return;
+    }
+
+    const seq = ++reportReqSeqRef.current;
+    setReportLoading(true);
+    setReportError(null);
+
+    const res = await fetchLatestReportKpiCounts(reportPeriodRange.from, reportPeriodRange.to);
+    if (seq !== reportReqSeqRef.current) return;
+
+    if (res.error) {
+      setReportCounts(null);
+      setReportError(res.error);
+    } else {
+      setReportCounts(res.counts);
+      setReportError(null);
+    }
+    setReportLoading(false);
+  }, [canViewReportKpi, isConfigured, isPreviewMode, reportPeriodRange.from, reportPeriodRange.to, user]);
+
+  useEffect(() => {
+    if (!canViewReportKpi) return;
+    void loadReportKpi();
+  }, [canViewReportKpi, loadReportKpi]);
+
   // Pembaruan real-time Supabase postgres_changes tanpa polling setInterval
   useRealtimeTables({
     channelName: `dashboard-${role}`,
@@ -236,6 +291,9 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
     debounceMs: 400,
     onChange: () => {
       void loadData();
+      if (canViewReportKpi) {
+        void loadReportKpi();
+      }
     },
   });
 
@@ -620,6 +678,24 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
           />
         ))}
       </section>
+
+      {/* KPI Hasil Report interaktif (superadmin, dispatch, leader; installer tidak diubah) */}
+      {canViewReportKpi && (
+        <ReportResultKpiSection
+          period={reportPeriod}
+          periodRange={reportPeriodRange}
+          counts={reportCounts}
+          loading={reportLoading}
+          error={reportError}
+          onPeriodChange={setReportPeriod}
+          onSelectResult={(result) =>
+            onNavigate(
+              buildTiketWoReportPath(result, reportPeriodRange.from, reportPeriodRange.to),
+            )
+          }
+          onRetry={() => void loadReportKpi()}
+        />
+      )}
 
       {/* Panel SLA (tertutup default, hanya superadmin, dispatch, leader) */}
       {canViewSla && (

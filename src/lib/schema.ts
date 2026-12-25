@@ -74,6 +74,8 @@ export interface SchemaMapping {
     submitReport: string;
     verifyReport: string;
     endSessions: string;
+    latestReportKpiCounts: string;
+    wosByLatestReport: string;
   };
 }
 
@@ -149,6 +151,8 @@ export const SCHEMA_MAPPING: SchemaMapping = {
     submitReport: 'submit_report',
     verifyReport: 'verify_report',
     endSessions: 'end_sessions',
+    latestReportKpiCounts: 'get_latest_report_kpi_counts',
+    wosByLatestReport: 'get_wos_by_latest_report',
   },
 };
 
