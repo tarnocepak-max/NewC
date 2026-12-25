@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshCw, UserPlus } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, RefreshCw, UserPlus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { formatDateWIB, getTodayIsoWIB } from '../lib/date';
 import {
@@ -41,6 +41,48 @@ interface AssignmentWorkspaceProps {
 
 type WorkspaceTab = 'queue' | 'excel';
 
+export type SortDirection = 'none' | 'asc' | 'desc';
+
+export function getNextClusterSortDir(current: SortDirection): SortDirection {
+  if (current === 'none') return 'asc';
+  if (current === 'asc') return 'desc';
+  return 'none';
+}
+
+export function compareWorkOrdersForAssign(
+  a: Pick<WorkOrderRow, 'clusterName' | 'slotTime'>,
+  b: Pick<WorkOrderRow, 'clusterName' | 'slotTime'>,
+  clusterSortDir: SortDirection,
+  slotSortDir: SortDirection,
+): number {
+  if (clusterSortDir !== 'none') {
+    const aCluster = a.clusterName?.trim() || '';
+    const bCluster = b.clusterName?.trim() || '';
+    const aEmpty = aCluster.length === 0;
+    const bEmpty = bCluster.length === 0;
+
+    if (aEmpty !== bEmpty) {
+      return aEmpty ? 1 : -1;
+    }
+
+    if (!aEmpty && !bEmpty) {
+      const clusterCmp = aCluster.localeCompare(bCluster, 'id');
+      if (clusterCmp !== 0) {
+        return clusterSortDir === 'asc' ? clusterCmp : -clusterCmp;
+      }
+    }
+  }
+
+  if (slotSortDir !== 'none') {
+    const slotCmp = (a.slotTime || '99:99').localeCompare(b.slotTime || '99:99', 'id');
+    if (slotCmp !== 0) {
+      return slotSortDir === 'asc' ? slotCmp : -slotCmp;
+    }
+  }
+
+  return 0;
+}
+
 export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
   const { user, accessToken, isConfigured } = useAuth();
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('queue');
@@ -50,7 +92,8 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
   const [installerFilter, setInstallerFilter] = useState('');
   const [search, setSearch] = useState('');
   const [showLocked, setShowLocked] = useState(false);
-  const [slotSortDir, setSlotSortDir] = useState<'none' | 'asc' | 'desc'>('none');
+  const [slotSortDir, setSlotSortDir] = useState<SortDirection>('none');
+  const [clusterSortDir, setClusterSortDir] = useState<SortDirection>('none');
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [expandedCardIds, setExpandedCardIds] = useState<Set<string>>(() => new Set());
 
@@ -149,12 +192,11 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
       return true;
     });
 
-    if (slotSortDir === 'none') return list;
-    return [...list].sort((a, b) => {
-      const cmp = (a.slotTime || '99:99').localeCompare(b.slotTime || '99:99', 'id');
-      return slotSortDir === 'asc' ? cmp : -cmp;
-    });
-  }, [areaFilter, contractorFilter, installerFilter, mode, search, showLocked, slotSortDir, workOrders]);
+    if (clusterSortDir === 'none' && slotSortDir === 'none') return list;
+    return [...list].sort((a, b) =>
+      compareWorkOrdersForAssign(a, b, clusterSortDir, slotSortDir),
+    );
+  }, [areaFilter, clusterSortDir, contractorFilter, installerFilter, mode, search, showLocked, slotSortDir, workOrders]);
 
   // Ringkasan beban & sisa kuota installer pada tanggal terpilih
   const installerQuotaSnapshot = useMemo(() => {
@@ -235,6 +277,7 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
     setSearch('');
     setShowLocked(false);
     setSlotSortDir('none');
+    setClusterSortDir('none');
   };
 
   const activeChips = useMemo<ActiveFilterChip[]>(() => {
@@ -296,7 +339,8 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
     (areaFilter ? 1 : 0) +
     (mode === 'reassign' && installerFilter ? 1 : 0) +
     (showLocked ? 1 : 0) +
-    (slotSortDir !== 'none' ? 1 : 0);
+    (slotSortDir !== 'none' ? 1 : 0) +
+    (clusterSortDir !== 'none' ? 1 : 0);
 
   return (
     <div className="space-y-4">
@@ -537,6 +581,42 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
                           submitOnType
                         />
                       </th>
+                      <th
+                        className="p-3 min-w-[150px] whitespace-nowrap"
+                        aria-sort={
+                          clusterSortDir === 'asc'
+                            ? 'ascending'
+                            : clusterSortDir === 'desc'
+                              ? 'descending'
+                              : 'none'
+                        }
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setClusterSortDir((prev) => getNextClusterSortDir(prev))}
+                          className={`inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors ${
+                            clusterSortDir !== 'none'
+                              ? 'text-primary font-semibold'
+                              : 'text-ink-secondary hover:text-ink font-semibold'
+                          }`}
+                          title={
+                            clusterSortDir === 'none'
+                              ? 'Urutkan Cluster Name (A–Z)'
+                              : clusterSortDir === 'asc'
+                                ? 'Urutkan Cluster Name (Z–A)'
+                                : 'Kembalikan urutan default Cluster Name'
+                          }
+                        >
+                          <span>Cluster Name</span>
+                          {clusterSortDir === 'none' ? (
+                            <ArrowUpDown className="w-3 h-3 opacity-55 shrink-0" strokeWidth={2} />
+                          ) : clusterSortDir === 'asc' ? (
+                            <ArrowUp className="w-3 h-3 shrink-0" strokeWidth={2} />
+                          ) : (
+                            <ArrowDown className="w-3 h-3 shrink-0" strokeWidth={2} />
+                          )}
+                        </button>
+                      </th>
                       <th className="p-3 min-w-[140px]">
                         <ColumnSelectDropdown
                           label="Kontraktor"
@@ -574,7 +654,7 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
                     {loading ? (
                       Array.from({ length: 5 }).map((_, idx) => (
                         <tr key={idx} className="wo-table-row">
-                          <td colSpan={mode === 'reassign' ? 9 : 8} className="p-2">
+                          <td colSpan={mode === 'reassign' ? 10 : 9} className="p-2">
                             <div className="h-9 rounded-[8px] skeleton-shimmer" />
                           </td>
                         </tr>
@@ -582,7 +662,7 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
                     ) : filteredOrders.length === 0 ? (
                       <tr>
                         <td
-                          colSpan={mode === 'reassign' ? 9 : 8}
+                          colSpan={mode === 'reassign' ? 10 : 9}
                           className="py-10 px-4 text-center text-ink-muted"
                         >
                           <div>
@@ -634,6 +714,14 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
                               </div>
                               <div className="font-code text-[11px] text-ink-muted tabular-nums truncate max-w-[240px]">
                                 {wo.customerId || '—'}
+                              </div>
+                            </td>
+                            <td className="wo-table-cell align-middle text-ink-secondary min-w-[150px]">
+                              <div
+                                className="truncate max-w-[220px]"
+                                title={wo.clusterName?.trim() || undefined}
+                              >
+                                {wo.clusterName?.trim() || '—'}
                               </div>
                             </td>
                             <td className="wo-table-cell align-middle text-ink-secondary whitespace-nowrap">
@@ -715,7 +803,10 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
                       selectDisabled={locked}
                       onToggleSelect={() => toggleOne(wo.id)}
                       selectAriaLabel={`Pilih ${wo.ticketCode}`}
-                      address={[wo.address, wo.clusterName].filter(Boolean).join(', ')}
+                      address={wo.address}
+                      extraDetailFields={[
+                        { label: 'Cluster Name', value: wo.clusterName?.trim() || '—' },
+                      ]}
                       fdtCode={wo.fdtCode}
                       fatCode={wo.fatCode}
                       category={wo.serviceType}
