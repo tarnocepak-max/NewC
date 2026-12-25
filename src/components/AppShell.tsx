@@ -1,14 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import {
-  Calendar,
-  ClipboardList,
-  Home,
   LogOut,
   Menu,
-  MessageSquare,
   PanelLeftClose,
   PanelLeftOpen,
-  Phone,
   User,
   X,
 } from 'lucide-react';
@@ -28,15 +23,6 @@ interface AppShellProps {
 }
 
 const ALL_ROLES: AppRole[] = ['superadmin', 'dispatch', 'leader', 'installer'];
-
-function InstallerBottomIcon({ id, active }: { id: string; active: boolean }) {
-  const sw = active ? 2.1 : 1.75;
-  if (id === 'dashboard') return <Home className="w-[18px] h-[18px]" strokeWidth={sw} />;
-  if (id === 'tugas_saya') return <ClipboardList className="w-[18px] h-[18px]" strokeWidth={sw} />;
-  if (id === 'jadwal') return <Calendar className="w-[18px] h-[18px]" strokeWidth={sw} />;
-  if (id === 'whatsapp') return <Phone className="w-[18px] h-[18px]" strokeWidth={sw} />;
-  return <MessageSquare className="w-[18px] h-[18px]" strokeWidth={sw} />;
-}
 
 const INSTALLER_SHORT_LABELS: Record<string, string> = {
   dashboard: 'Beranda',
@@ -92,8 +78,8 @@ export function AppShell({ activeMenu, onNavigate, onOpenWoChat, children }: App
 
   if (isInstaller) {
     return (
-      <div className="min-h-screen bg-background flex flex-col">
-        <header className="sticky top-0 z-30 bg-surface/95 backdrop-blur-sm border-b border-border pt-[env(safe-area-inset-top)] shadow-[0_2px_10px_-6px_rgba(22,13,41,0.12)]">
+      <div className="min-h-[100dvh] bg-background flex flex-col">
+        <header className="sticky top-0 z-chrome-popover bg-surface/95 backdrop-blur-sm border-b border-border pt-[env(safe-area-inset-top)] shadow-[0_2px_10px_-6px_rgba(22,13,41,0.12)]">
           <div className="h-[56px] px-3 sm:px-4 flex items-center justify-between gap-2">
             <div className="min-w-0 flex items-center gap-2 flex-1">
               <span className="hidden sm:inline font-display text-[14px] font-semibold text-primary whitespace-nowrap shrink-0">
@@ -152,17 +138,18 @@ export function AppShell({ activeMenu, onNavigate, onOpenWoChat, children }: App
           </div>
         </header>
 
-        <main className="flex-1 w-full max-w-2xl mx-auto px-3 sm:px-4 py-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))]">
+        <main className="flex-1 min-w-0 w-full max-w-2xl mx-auto px-3 sm:px-4 py-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
           {children}
         </main>
 
         <nav
           aria-label="Navigasi bawah installer"
-          className="fixed bottom-0 left-0 right-0 z-30 bg-surface/95 backdrop-blur-sm border-t border-border pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_-8px_rgba(22,13,41,0.14)]"
+          className="fixed bottom-0 left-0 right-0 z-app-chrome bg-surface/95 backdrop-blur-sm border-t border-border pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_-8px_rgba(22,13,41,0.14)]"
         >
           <div className="grid grid-cols-5">
             {menus.map((item) => {
               const active = activeMenu.path === item.path;
+              const Icon = item.icon;
               return (
                 <button
                   key={item.id}
@@ -175,7 +162,7 @@ export function AppShell({ activeMenu, onNavigate, onOpenWoChat, children }: App
                       : 'text-ink-secondary hover:text-ink hover:bg-hover/60 font-medium border-transparent'
                   }`}
                 >
-                  <InstallerBottomIcon id={item.id} active={active} />
+                  <Icon className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
                   <span>{INSTALLER_SHORT_LABELS[item.id] ?? item.label}</span>
                 </button>
               );
@@ -187,7 +174,7 @@ export function AppShell({ activeMenu, onNavigate, onOpenWoChat, children }: App
   }
 
   return (
-    <div className="min-h-screen bg-background flex">
+    <div className="min-h-[100dvh] bg-background flex">
       {/* Desktop collapsible sidebar */}
       <aside
         className={`hidden lg:flex flex-col shrink-0 bg-surface border-r border-border transition-[width] duration-150 ${
@@ -207,19 +194,21 @@ export function AppShell({ activeMenu, onNavigate, onOpenWoChat, children }: App
           <ul className="space-y-1">
             {menus.map((item) => {
               const active = activeMenu.path === item.path;
+              const Icon = item.icon;
               return (
                 <li key={item.id}>
                   <button
                     type="button"
                     onClick={() => handleSelectMenu(item.path)}
                     aria-current={active ? 'page' : undefined}
-                    className={`w-full min-h-[38px] text-left px-3 py-2 rounded-[10px] text-[13px] whitespace-nowrap truncate cursor-pointer border transition-colors ${
+                    className={`w-full min-h-[38px] text-left px-3 py-2 rounded-[10px] text-[13px] whitespace-nowrap flex items-center gap-2.5 cursor-pointer border transition-colors ${
                       active
                         ? 'bg-primary text-surface font-semibold border-primary shadow-[var(--shadow-tactile-primary)]'
                         : 'text-ink hover:bg-hover border-transparent font-medium'
                     }`}
                   >
-                    {item.label}
+                    <Icon className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                    <span className="truncate">{item.label}</span>
                   </button>
                 </li>
               );
@@ -234,7 +223,7 @@ export function AppShell({ activeMenu, onNavigate, onOpenWoChat, children }: App
 
       {/* Mobile slide-over sidebar */}
       {mobileMenuOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 flex">
+        <div className="lg:hidden fixed inset-0 z-drawer flex">
           <div
             className="fixed inset-0 bg-deep/50 backdrop-blur-[2px]"
             onClick={() => setMobileMenuOpen(false)}
@@ -258,19 +247,21 @@ export function AppShell({ activeMenu, onNavigate, onOpenWoChat, children }: App
               <ul className="space-y-1">
                 {menus.map((item) => {
                   const active = activeMenu.path === item.path;
+                  const Icon = item.icon;
                   return (
                     <li key={item.id}>
                       <button
                         type="button"
                         onClick={() => handleSelectMenu(item.path)}
                         aria-current={active ? 'page' : undefined}
-                        className={`w-full min-h-[44px] text-left px-3.5 py-2.5 rounded-[10px] text-[13px] whitespace-nowrap truncate cursor-pointer border transition-colors ${
+                        className={`w-full min-h-[44px] text-left px-3.5 py-2.5 rounded-[10px] text-[13px] whitespace-nowrap flex items-center gap-2.5 cursor-pointer border transition-colors ${
                           active
                             ? 'bg-primary text-surface font-semibold border-primary shadow-[var(--shadow-tactile-primary)]'
                             : 'text-ink hover:bg-hover border-transparent font-medium'
                         }`}
                       >
-                        {item.label}
+                        <Icon className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                        <span className="truncate">{item.label}</span>
                       </button>
                     </li>
                   );
@@ -286,32 +277,35 @@ export function AppShell({ activeMenu, onNavigate, onOpenWoChat, children }: App
 
       {/* Main area */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur-sm border-b border-border pt-[env(safe-area-inset-top)] shadow-[0_2px_10px_-6px_rgba(22,13,41,0.12)] shrink-0">
+        <header className="sticky top-0 z-chrome-popover bg-surface/95 backdrop-blur-sm border-b border-border pt-[env(safe-area-inset-top)] shadow-[0_2px_10px_-6px_rgba(22,13,41,0.12)] shrink-0">
           <div className="h-[56px] px-3 sm:px-4 flex items-center justify-between gap-2 sm:gap-4">
             <div className="flex items-center gap-2 min-w-0 flex-1">
-              <Button
-                variant="secondary"
-                size="icon"
-                onClick={() => setSidebarOpen((prev) => !prev)}
-                aria-label={sidebarOpen ? 'Ciutkan sidebar' : 'Buka sidebar'}
-                className="hidden lg:inline-flex lg:min-w-[38px] lg:min-h-[38px]"
-              >
-                {sidebarOpen ? (
-                  <PanelLeftClose className="w-4 h-4" strokeWidth={1.75} />
-                ) : (
-                  <PanelLeftOpen className="w-4 h-4" strokeWidth={1.75} />
-                )}
-              </Button>
+              <div className="hidden lg:block">
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  onClick={() => setSidebarOpen((prev) => !prev)}
+                  aria-label={sidebarOpen ? 'Ciutkan sidebar' : 'Buka sidebar'}
+                  className="lg:min-w-[38px] lg:min-h-[38px]"
+                >
+                  {sidebarOpen ? (
+                    <PanelLeftClose className="w-4 h-4" strokeWidth={1.75} />
+                  ) : (
+                    <PanelLeftOpen className="w-4 h-4" strokeWidth={1.75} />
+                  )}
+                </Button>
+              </div>
 
-              <Button
-                variant="secondary"
-                size="icon"
-                onClick={() => setMobileMenuOpen(true)}
-                aria-label="Buka menu"
-                className="lg:hidden"
-              >
-                <Menu className="w-4 h-4" strokeWidth={1.75} />
-              </Button>
+              <div className="lg:hidden">
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  onClick={() => setMobileMenuOpen(true)}
+                  aria-label="Buka menu"
+                >
+                  <Menu className="w-4 h-4" strokeWidth={1.75} />
+                </Button>
+              </div>
 
               <h1 className="font-display text-[15px] font-semibold text-ink truncate">
                 {activeMenu.label}

@@ -5,6 +5,7 @@ import type { EvidenceRecord, QueuedUploadItem } from '../../../types/app';
 import { Button, Card, LoadingSkeleton } from '../../ui';
 import { SignedEvidenceImage } from '../SignedEvidenceImage';
 import { getLatestCheckinEntry } from './woDetailUtils';
+import { PhotoUploadStatus } from './PhotoUploadStatus';
 
 export type CheckinEntry =
   | { source: 'remote'; record: EvidenceRecord }
@@ -18,6 +19,9 @@ interface WoCheckinCardProps {
   evidenceLoading: boolean;
   evidenceError: string | null;
   locked: boolean;
+  isOnline?: boolean;
+  syncing?: boolean;
+  onRetrySync?: () => void;
   onOpenCheckinCamera: () => void;
 }
 
@@ -29,6 +33,9 @@ export function WoCheckinCard({
   evidenceLoading,
   evidenceError,
   locked,
+  isOnline = true,
+  syncing = false,
+  onRetrySync,
   onOpenCheckinCamera,
 }: WoCheckinCardProps) {
   const latestEntry = getLatestCheckinEntry(entries);
@@ -100,16 +107,19 @@ export function WoCheckinCard({
                 alt="Foto check-in antrean offline"
                 className="w-full h-44 object-cover"
               />
-              <div className="px-3 py-2 text-[11.5px] text-status-pending tabular-nums leading-snug">
-                Menunggu sinkron ·{' '}
-                {formatDateTimeWIB(
+              <PhotoUploadStatus
+                entry={latestEntry}
+                isOnline={isOnline}
+                syncing={syncing}
+                onRetry={onRetrySync}
+                caption={`${formatDateTimeWIB(
                   typeof latestEntry.item.meta?.captured_at_iso === 'string'
                     ? latestEntry.item.meta.captured_at_iso
                     : latestEntry.item.createdAt,
-                )}{' '}
-                · {formatCoords(latestEntry.item.lat, latestEntry.item.lng)} (
-                {formatAccuracy(latestEntry.item.accuracyM)})
-              </div>
+                )} · ${formatCoords(latestEntry.item.lat, latestEntry.item.lng)} (${formatAccuracy(
+                  latestEntry.item.accuracyM,
+                )})`}
+              />
             </div>
           ) : (
             <div
@@ -122,19 +132,21 @@ export function WoCheckinCard({
                 alt="Foto check-in rumah pelanggan"
                 className="w-full h-44 object-cover"
               />
-              <div className="px-3 py-2 text-[11.5px] text-ink-secondary tabular-nums leading-snug">
-                Tersimpan ·{' '}
-                {latestEntry.record.createdAt ||
-                typeof latestEntry.record.meta?.captured_at_iso === 'string'
-                  ? formatDateTimeWIB(
-                      typeof latestEntry.record.meta?.captured_at_iso === 'string'
-                        ? latestEntry.record.meta.captured_at_iso
-                        : latestEntry.record.createdAt || '',
-                    )
-                  : 'Baru saja'}{' '}
-                · {formatCoords(latestEntry.record.lat, latestEntry.record.lng)} (
-                {formatAccuracy(latestEntry.record.accuracyM)})
-              </div>
+              <PhotoUploadStatus
+                entry={latestEntry}
+                caption={`${
+                  latestEntry.record.createdAt ||
+                  typeof latestEntry.record.meta?.captured_at_iso === 'string'
+                    ? formatDateTimeWIB(
+                        typeof latestEntry.record.meta?.captured_at_iso === 'string'
+                          ? latestEntry.record.meta.captured_at_iso
+                          : latestEntry.record.createdAt || '',
+                      )
+                    : 'Baru saja'
+                } · ${formatCoords(latestEntry.record.lat, latestEntry.record.lng)} (${formatAccuracy(
+                  latestEntry.record.accuracyM,
+                )})`}
+              />
             </div>
           )}
         </div>

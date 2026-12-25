@@ -120,7 +120,7 @@ export function TicketDetailHeader({
   stickyMode = 'fixed',
 }: TicketDetailHeaderProps) {
   const positionClass =
-    stickyMode === 'inline' ? 'shrink-0 relative z-20' : 'fixed top-0 left-0 right-0 z-40';
+    stickyMode === 'inline' ? 'shrink-0 relative z-sticky-header' : 'fixed top-0 left-0 right-0 z-app-chrome';
 
   return (
     <header
@@ -1220,7 +1220,7 @@ export function TicketActionFooter({
   const statusMeta = getWoStatusMeta(order);
 
   return (
-    <footer className="fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-sm border-t border-border pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_-8px_rgba(22,13,41,0.14)]">
+    <footer className="fixed bottom-0 left-0 right-0 z-app-chrome bg-surface/95 backdrop-blur-sm border-t border-border pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_-8px_rgba(22,13,41,0.14)]">
       <div className="max-w-[1240px] mx-auto px-3 sm:px-5 lg:px-6 pt-2.5 flex items-center justify-between gap-3">
         <div className="min-w-0 hidden sm:flex items-center gap-2 text-[12px] text-ink-secondary">
           {statusMeta.locked ? (
@@ -1294,7 +1294,7 @@ export function TicketPhotoLightbox({
       ariaLabel="Pratinjau foto"
       size="xl"
       noBodyPadding
-      zIndexClass="z-[55]"
+      zIndexClass="z-lightbox"
     >
       {photo && (
         <div className="bg-deep flex items-center justify-center min-h-[240px] max-h-[72dvh] overflow-auto">

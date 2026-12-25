@@ -23,6 +23,7 @@ import {
   type ActiveFilterChip,
 } from '../components/table/ColumnHeaderFilter';
 import { WorkOrderMobileCard } from '../components/table/WorkOrderMobileCard';
+import { MobileCardDetails, MobileDetailRow } from '../components/ui/ResponsiveTable';
 
 export function SlaPage() {
   const { user, isConfigured, isPreviewMode } = useAuth();
@@ -279,7 +280,59 @@ export function SlaPage() {
             </button>
           )}
         </div>
-        <div className="overflow-x-auto">
+        <div className="md:hidden divide-y divide-border">
+          {loading ? (
+            <div className="py-6 text-center text-[13px] text-ink-secondary">
+              Menghitung SLA per kontraktor...
+            </div>
+          ) : recaps.length === 0 ? (
+            <div className="py-6 text-center text-[13px] text-ink-secondary px-4">
+              Tidak ada WO non-cancelled pada rentang tanggal ini.
+            </div>
+          ) : (
+            recaps.map((r) => {
+              const active = contractorFilter === r.contractor;
+              return (
+                <article
+                  key={r.contractor}
+                  onClick={() => {
+                    setContractorFilter(active ? '' : r.contractor);
+                    setPage(1);
+                  }}
+                  className={`p-3.5 space-y-2.5 cursor-pointer ${active ? 'bg-primary-tint/50' : 'bg-white hover:bg-hover'}`}
+                >
+                  <div className="flex items-start justify-between gap-2 min-w-0">
+                    <div className="text-[13px] font-semibold text-ink truncate">{r.contractor}</div>
+                    <span className="shrink-0 inline-flex items-center rounded-md bg-secondary px-2 py-0.5 text-[11px] font-semibold tabular-nums text-ink">
+                      {r.compliancePct}% SLA
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 text-[12px]">
+                    <div>
+                      <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Dinilai</div>
+                      <div className="font-semibold text-ink tabular-nums">{r.total}</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Tepat Waktu</div>
+                      <div className="font-semibold text-status-done tabular-nums">{r.tepatWaktu}</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Terlambat</div>
+                      <div className="font-semibold text-status-cancel tabular-nums">{r.terlambat}</div>
+                    </div>
+                  </div>
+                  <div onClick={(e) => e.stopPropagation()}>
+                    <MobileCardDetails>
+                      <MobileDetailRow label="Mendekati Batas" value={<span className="text-status-pending tabular-nums">{r.mendekatiBatas}</span>} />
+                      <MobileDetailRow label="Dalam Batas" value={<span className="text-status-info tabular-nums">{r.dalamBatas}</span>} />
+                    </MobileCardDetails>
+                  </div>
+                </article>
+              );
+            })
+          )}
+        </div>
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead className="wo-table-thead border-b border-border text-[12px] text-ink-secondary">
               <tr>
@@ -661,7 +714,7 @@ export function SlaPage() {
 
       {/* Panel Samping Rincian Perhitungan SLA */}
       {selectedRow && (
-        <div className="fixed inset-0 z-40 flex justify-end">
+        <div className="fixed inset-0 z-drawer flex justify-end">
           <div className="fixed inset-0 bg-ink/35" onClick={() => setSelectedRow(null)} aria-hidden="true" />
           <aside
             role="dialog"

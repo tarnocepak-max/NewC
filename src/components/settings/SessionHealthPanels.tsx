@@ -170,56 +170,89 @@ export function SessionPanel({
               Tidak ada pengguna yang cocok dengan pencarian.
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-border bg-background text-[12px] font-semibold text-ink-secondary">
-                    <th className="px-4 py-2">Nama</th>
-                    <th className="px-4 py-2">Email</th>
-                    <th className="px-4 py-2">Peran</th>
-                    <th className="px-4 py-2">Status</th>
-                    <th className="px-4 py-2">Login Terakhir (WIB)</th>
-                    <th className="px-4 py-2 text-right">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-secondary text-[13px]">
-                  {filteredStaff.map((member) => (
-                    <tr key={member.id} className="hover:bg-hover">
-                      <td className="px-4 py-2 font-medium text-ink whitespace-nowrap">
-                        {member.fullName || '—'}
-                      </td>
-                      <td className="px-4 py-2 text-ink-secondary whitespace-nowrap">{member.email}</td>
-                      <td className="px-4 py-2 text-ink whitespace-nowrap">
-                        {ROLE_LABELS[member.role] || member.role}
-                      </td>
-                      <td className="px-4 py-2 whitespace-nowrap text-ink-secondary">
+            <>
+              <div className="md:hidden divide-y divide-border">
+                {filteredStaff.map((member) => (
+                  <article key={member.id} className="p-3.5 space-y-2 bg-white">
+                    <div className="flex items-start justify-between gap-2 min-w-0">
+                      <div className="min-w-0">
+                        <div className="text-[13px] font-semibold text-ink truncate">
+                          {member.fullName || '—'}
+                        </div>
+                        <div className="text-[12px] text-ink-secondary truncate">{member.email}</div>
+                      </div>
+                      <span className={`shrink-0 text-[11px] font-semibold ${member.active ? 'text-status-done' : 'text-ink-muted'}`}>
                         {member.active ? 'Aktif' : 'Nonaktif'}
-                      </td>
-                      <td className="px-4 py-2 text-ink-secondary tabular-nums whitespace-nowrap">
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-ink-secondary">
+                      <span>{ROLE_LABELS[member.role] || member.role}</span>
+                      <span className="tabular-nums">
                         {member.lastSignInAt ? formatDateTimeWIB(member.lastSignInAt) : '—'}
-                      </td>
-                      <td className="px-4 py-2 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          disabled={forcingId === member.id}
-                          onClick={() => setForceTarget(member)}
-                          className="h-7 px-2.5 border border-border bg-white hover:border-status-cancel hover:text-status-cancel rounded-[4px] text-[12px] font-medium text-ink disabled:opacity-50 cursor-pointer"
-                        >
-                          {forcingId === member.id ? 'Memproses...' : 'Force Logout'}
-                        </button>
-                      </td>
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={forcingId === member.id}
+                      onClick={() => setForceTarget(member)}
+                      className="w-full min-h-[38px] px-3 border border-border bg-white hover:border-status-cancel hover:text-status-cancel rounded-[6px] text-[12px] font-medium text-ink disabled:opacity-50 cursor-pointer"
+                    >
+                      {forcingId === member.id ? 'Memproses...' : 'Force Logout'}
+                    </button>
+                  </article>
+                ))}
+              </div>
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-border bg-background text-[12px] font-semibold text-ink-secondary">
+                      <th className="px-4 py-2">Nama</th>
+                      <th className="px-4 py-2">Email</th>
+                      <th className="px-4 py-2">Peran</th>
+                      <th className="px-4 py-2">Status</th>
+                      <th className="px-4 py-2">Login Terakhir (WIB)</th>
+                      <th className="px-4 py-2 text-right">Aksi</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-secondary text-[13px]">
+                    {filteredStaff.map((member) => (
+                      <tr key={member.id} className="hover:bg-hover">
+                        <td className="px-4 py-2 font-medium text-ink whitespace-nowrap">
+                          {member.fullName || '—'}
+                        </td>
+                        <td className="px-4 py-2 text-ink-secondary whitespace-nowrap">{member.email}</td>
+                        <td className="px-4 py-2 text-ink whitespace-nowrap">
+                          {ROLE_LABELS[member.role] || member.role}
+                        </td>
+                        <td className="px-4 py-2 whitespace-nowrap text-ink-secondary">
+                          {member.active ? 'Aktif' : 'Nonaktif'}
+                        </td>
+                        <td className="px-4 py-2 text-ink-secondary tabular-nums whitespace-nowrap">
+                          {member.lastSignInAt ? formatDateTimeWIB(member.lastSignInAt) : '—'}
+                        </td>
+                        <td className="px-4 py-2 text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            disabled={forcingId === member.id}
+                            onClick={() => setForceTarget(member)}
+                            className="h-7 px-2.5 border border-border bg-white hover:border-status-cancel hover:text-status-cancel rounded-[4px] text-[12px] font-medium text-ink disabled:opacity-50 cursor-pointer"
+                          >
+                            {forcingId === member.id ? 'Memproses...' : 'Force Logout'}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </section>
       )}
 
       {confirmSelfOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4"
           role="dialog"
           aria-modal="true"
         >
@@ -259,7 +292,7 @@ export function SessionPanel({
 
       {forceTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4"
           role="dialog"
           aria-modal="true"
         >

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   MAX_ATTACHMENTS_PER_MESSAGE,
+  prepareGalleryChatFiles,
   revokeDraftAttachmentUrls,
-  validateSelectedChatFiles,
 } from '../../lib/chatAttachments';
 import {
   prepareCameraChatAttachment,
@@ -15,12 +15,12 @@ export function useChatComposerState(
   woId: string,
   userId: string | null,
   canAttach: boolean,
-  isCameraOnly = false,
 ) {
   const [draftsByWoId, setDraftsByWoId] = useState<Record<string, string>>({});
   const [categoryByWoId, setCategoryByWoId] = useState<Record<string, ChatMessageCategory | ''>>({});
   const [draftAttachmentsByWoId, setDraftAttachmentsByWoId] = useState<Record<string, DraftChatAttachment[]>>({});
   const [attachmentErrorsByWoId, setAttachmentErrorsByWoId] = useState<Record<string, string | null>>({});
+  const [preparingByWoId, setPreparingByWoId] = useState<Record<string, number>>({});
   const [failedByWoId, setFailedByWoId] = useState<Record<string, ChatMessageItem[]>>({});
   const [failedDraftsByTempId, setFailedDraftsByTempId] = useState<Record<string, DraftChatAttachment[]>>({});
 
@@ -45,6 +45,7 @@ export function useChatComposerState(
     setCategoryByWoId({});
     setDraftAttachmentsByWoId({});
     setAttachmentErrorsByWoId({});
+    setPreparingByWoId({});
     setFailedByWoId({});
     setFailedDraftsByTempId({});
   }, [userId]);
@@ -53,6 +54,7 @@ export function useChatComposerState(
   const selectedCategory: ChatMessageCategory | '' = categoryByWoId[woId] ?? '';
   const draftAttachments = draftAttachmentsByWoId[woId] ?? [];
   const attachmentError = attachmentErrorsByWoId[woId] ?? null;
+  const isPreparingAttachments = (preparingByWoId[woId] ?? 0) > 0;
   const localMessages = failedByWoId[woId] ?? [];
 
   const setDraft = (val: string) => setDraftsByWoId((prev) => ({ ...prev, [woId]: val }));
@@ -60,54 +62,112 @@ export function useChatComposerState(
   const setSelectedCategory = (cat: ChatMessageCategory) =>
     setCategoryByWoId((prev) => ({ ...prev, [woId]: cat }));
 
-  const addAttachments = (files: FileList) => {
-    if (!canAttach || isCameraOnly) return;
-    const existing = draftAttachmentsByWoId[woId] ?? [];
-    const { accepted, errors } = validateSelectedChatFiles(files, existing.length);
-    if (accepted.length > 0) {
-      setDraftAttachmentsByWoId((prev) => ({ ...prev, [woId]: [...(prev[woId] ?? []), ...accepted] }));
+  const addAttachments = async (files: FileList): Promise<void> => {
+    if (!canAttach) return;
+    const targetWoId = woId;
+    const targetUserId = userId;
+    const snapshot = Array.from(files);
+    if (snapshot.length === 0) return;
+
+    const existingCount = (draftAttachmentsRef.current[targetWoId] ?? []).length;
+    setPreparingByWoId((prev) => ({ ...prev, [targetWoId]: (prev[targetWoId] ?? 0) + 1 }));
+    try {
+      const { accepted, errors } = await prepareGalleryChatFiles(snapshot, existingCount);
+
+      if (activeUserIdRef.current !== targetUserId) {
+        if (accepted.length > 0) revokeDraftAttachmentUrls(accepted);
+        return;
+      }
+
+      const nextErrors = [...errors];
+      if (accepted.length > 0) {
+        let skippedByRace = 0;
+        setDraftAttachmentsByWoId((prev) => {
+          const list = prev[targetWoId] ?? [];
+          const remaining = Math.max(0, MAX_ATTACHMENTS_PER_MESSAGE - list.length);
+          const toAdd = accepted.slice(0, remaining);
+          const dropped = accepted.slice(remaining);
+          if (dropped.length > 0) {
+            revokeDraftAttachmentUrls(dropped);
+            skippedByRace = dropped.length;
+          }
+          if (toAdd.length === 0) return prev;
+          return { ...prev, [targetWoId]: [...list, ...toAdd] };
+        });
+        if (skippedByRace > 0) {
+          nextErrors.push(
+            `Sebagian file dilewati karena batas maksimal ${MAX_ATTACHMENTS_PER_MESSAGE} foto per pesan.`,
+          );
+        }
+      }
+      setAttachmentErrorsByWoId((prev) => ({
+        ...prev,
+        [targetWoId]: nextErrors.length > 0 ? nextErrors.join(' ') : null,
+      }));
+    } finally {
+      setPreparingByWoId((prev) => {
+        const nextCount = Math.max(0, (prev[targetWoId] ?? 1) - 1);
+        if (nextCount === 0) {
+          const next = { ...prev };
+          delete next[targetWoId];
+          return next;
+        }
+        return { ...prev, [targetWoId]: nextCount };
+      });
     }
-    setAttachmentErrorsByWoId((prev) => ({ ...prev, [woId]: errors.length > 0 ? errors.join(' ') : null }));
   };
 
   const addCameraAttachment = async (result: CameraCapturePayload): Promise<boolean> => {
-    if (!canAttach || !isCameraOnly) return false;
+    if (!canAttach) return false;
     const targetWoId = woId;
     const targetUserId = userId;
     const existingCount = (draftAttachmentsRef.current[targetWoId] ?? []).length;
-    const prepared = await prepareCameraChatAttachment(result, existingCount);
+    setPreparingByWoId((prev) => ({ ...prev, [targetWoId]: (prev[targetWoId] ?? 0) + 1 }));
+    try {
+      const prepared = await prepareCameraChatAttachment(result, existingCount);
 
-    if (activeUserIdRef.current !== targetUserId) {
-      if (prepared.ok) revokeDraftAttachmentUrls([prepared.attachment]);
-      return false;
-    }
-
-    if (!prepared.ok) {
-      setAttachmentErrorsByWoId((prev) => ({ ...prev, [targetWoId]: prepared.error }));
-      return false;
-    }
-
-    let added = false;
-    setDraftAttachmentsByWoId((prev) => {
-      const list = prev[targetWoId] ?? [];
-      if (list.length >= MAX_ATTACHMENTS_PER_MESSAGE) {
-        revokeDraftAttachmentUrls([prepared.attachment]);
-        return prev;
+      if (activeUserIdRef.current !== targetUserId) {
+        if (prepared.ok) revokeDraftAttachmentUrls([prepared.attachment]);
+        return false;
       }
-      added = true;
-      return { ...prev, [targetWoId]: [...list, prepared.attachment] };
-    });
 
-    if (!added) {
-      setAttachmentErrorsByWoId((prev) => ({
-        ...prev,
-        [targetWoId]: `Maksimal ${MAX_ATTACHMENTS_PER_MESSAGE} foto per pesan.`,
-      }));
-      return false;
+      if (!prepared.ok) {
+        setAttachmentErrorsByWoId((prev) => ({ ...prev, [targetWoId]: prepared.error }));
+        return false;
+      }
+
+      let added = false;
+      setDraftAttachmentsByWoId((prev) => {
+        const list = prev[targetWoId] ?? [];
+        if (list.length >= MAX_ATTACHMENTS_PER_MESSAGE) {
+          revokeDraftAttachmentUrls([prepared.attachment]);
+          return prev;
+        }
+        added = true;
+        return { ...prev, [targetWoId]: [...list, prepared.attachment] };
+      });
+
+      if (!added) {
+        setAttachmentErrorsByWoId((prev) => ({
+          ...prev,
+          [targetWoId]: `Maksimal ${MAX_ATTACHMENTS_PER_MESSAGE} foto per pesan.`,
+        }));
+        return false;
+      }
+
+      setAttachmentErrorsByWoId((prev) => ({ ...prev, [targetWoId]: null }));
+      return true;
+    } finally {
+      setPreparingByWoId((prev) => {
+        const nextCount = Math.max(0, (prev[targetWoId] ?? 1) - 1);
+        if (nextCount === 0) {
+          const next = { ...prev };
+          delete next[targetWoId];
+          return next;
+        }
+        return { ...prev, [targetWoId]: nextCount };
+      });
     }
-
-    setAttachmentErrorsByWoId((prev) => ({ ...prev, [targetWoId]: null }));
-    return true;
   };
 
   const removeAttachment = (attachmentId: string) => {
@@ -139,6 +199,7 @@ export function useChatComposerState(
     selectedCategory,
     draftAttachments,
     attachmentError,
+    isPreparingAttachments,
     localMessages,
     draftAttachmentsByWoId,
     failedDraftsByTempId,

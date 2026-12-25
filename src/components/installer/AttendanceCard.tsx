@@ -6,8 +6,9 @@ import { formatDateTimeWIB, formatDateWIB } from '../../lib/date';
 import { buildGoogleMapsUrl } from '../../lib/geo';
 import { getAttendanceSignedUrl } from '../../lib/installerOps';
 import { OSM_ATTRIBUTION_TEXT, useReverseGeocodeAddress } from '../../lib/reverseGeocode';
+import { useToast } from '../../context/ToastContext';
 import type { GeoFix } from '../../types/app';
-import { Badge } from '../ui';
+import { Badge, Button, SuccessMark } from '../ui';
 import { AttendanceSelfieCamera } from './AttendanceSelfieCamera';
 
 interface AttendanceCardProps {
@@ -16,6 +17,7 @@ interface AttendanceCardProps {
 
 export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
   const { user, isPreviewMode } = useAuth();
+  const { showToast } = useToast();
   const {
     attendance,
     attendanceLoading,
@@ -76,14 +78,15 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
         if (!res.ok) {
           const msg = res.error || 'Gagal menyimpan absen masuk.';
           setActionError(msg);
+          showToast({ type: 'error', title: 'Absen masuk gagal', description: msg });
           return { ok: false, error: msg };
         }
         setCameraMode(null);
-        setActionMessage(
-          res.alreadySaved
-            ? 'Absen masuk hari ini sudah tercatat sebelumnya di server.'
-            : 'Absen masuk berhasil dicatat dengan selfie & GPS.',
-        );
+        const okMsg = res.alreadySaved
+          ? 'Absen masuk hari ini sudah tercatat sebelumnya di server.'
+          : 'Absen masuk berhasil dicatat dengan selfie & GPS.';
+        setActionMessage(okMsg);
+        showToast({ type: 'success', title: 'Absen masuk berhasil', description: okMsg });
         onChanged?.();
         return { ok: true, error: null, alreadySaved: res.alreadySaved };
       }
@@ -92,14 +95,15 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
       if (!res.ok) {
         const msg = res.error || 'Gagal menyimpan absen pulang.';
         setActionError(msg);
+        showToast({ type: 'error', title: 'Absen pulang gagal', description: msg });
         return { ok: false, error: msg };
       }
       setCameraMode(null);
-      setActionMessage(
-        res.alreadySaved
-          ? 'Absen pulang hari ini sudah tercatat sebelumnya di server.'
-          : 'Absen pulang berhasil dicatat dengan selfie & GPS.',
-      );
+      const okMsg = res.alreadySaved
+        ? 'Absen pulang hari ini sudah tercatat sebelumnya di server.'
+        : 'Absen pulang berhasil dicatat dengan selfie & GPS.';
+      setActionMessage(okMsg);
+      showToast({ type: 'success', title: 'Absen pulang berhasil', description: okMsg });
       onChanged?.();
       return { ok: true, error: null, alreadySaved: res.alreadySaved };
     } finally {
@@ -171,35 +175,43 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
 
         <div className="shrink-0 flex items-center gap-2 w-full sm:w-auto">
           {!attendance && !attendanceLoading && (
-            <button
+            <Button
               type="button"
-              disabled={busy || !isOnline || isPreviewMode}
+              variant="primary"
+              size="md"
+              loading={busy}
+              loadingText="Menyimpan…"
+              disabled={!isOnline || isPreviewMode}
               onClick={() => {
                 setActionError(null);
                 setActionMessage(null);
                 setCameraMode('in');
               }}
-              className="w-full sm:w-auto min-h-[44px] px-4 rounded-[10px] bg-primary hover:bg-primary-hover disabled:bg-ink-muted text-surface text-[13px] font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer disabled:cursor-not-allowed shadow-[var(--shadow-tactile-primary)]"
+              leftIcon={<Camera className="w-4 h-4" strokeWidth={1.75} />}
+              className="w-full sm:w-auto"
             >
-              <Camera className="w-4 h-4" strokeWidth={1.75} />
-              <span>{busy ? 'Menyimpan...' : 'Absen Masuk'}</span>
-            </button>
+              Absen Masuk
+            </Button>
           )}
 
           {isClockedIn && (
-            <button
+            <Button
               type="button"
-              disabled={busy || !isOnline || isPreviewMode}
+              variant="secondary"
+              size="md"
+              loading={busy}
+              loadingText="Menyimpan…"
+              disabled={!isOnline || isPreviewMode}
               onClick={() => {
                 setActionError(null);
                 setActionMessage(null);
                 setCameraMode('out');
               }}
-              className="tactile-control w-full sm:w-auto min-h-[44px] px-4 rounded-[10px] disabled:opacity-50 text-ink text-[13px] font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer disabled:cursor-not-allowed"
+              leftIcon={<LogOut className="w-4 h-4" strokeWidth={1.75} />}
+              className="w-full sm:w-auto"
             >
-              <LogOut className="w-4 h-4" strokeWidth={1.75} />
-              <span>{busy ? 'Menyimpan...' : 'Absen Pulang'}</span>
-            </button>
+              Absen Pulang
+            </Button>
           )}
         </div>
       </div>
@@ -294,9 +306,7 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
       )}
 
       {actionMessage && (
-        <p className="rounded-[10px] bg-status-done-bg border border-status-done-border px-3.5 py-2.5 text-[12px] text-status-done">
-          {actionMessage}
-        </p>
+        <SuccessMark label={actionMessage} />
       )}
       {(actionError || attendanceError) && (
         <p className="rounded-[10px] bg-status-cancel-bg border border-status-cancel-border px-3.5 py-2.5 text-[12px] text-status-cancel">
@@ -317,7 +327,7 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
           role="dialog"
           aria-modal="true"
           aria-label={previewSelfie.title}
-          className="fixed inset-0 z-50 bg-deep/75 flex items-center justify-center p-4"
+          className="fixed inset-0 z-lightbox bg-deep/75 flex items-center justify-center p-4"
           onClick={() => setPreviewSelfie(null)}
         >
           <div
@@ -342,7 +352,7 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
                 src={previewSelfie.url}
                 alt={previewSelfie.title}
                 referrerPolicy="no-referrer"
-                className="w-full max-h-[70vh] object-contain"
+                className="w-full max-h-[70dvh] object-contain"
               />
             </div>
           </div>

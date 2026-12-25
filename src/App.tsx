@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { SettingsProvider } from './context/SettingsContext';
 import { InstallerRuntimeProvider } from './context/InstallerRuntimeContext';
+import { OfflineSyncFeedbackProvider } from './context/OfflineSyncFeedbackContext';
 import { PresenceProvider } from './context/PresenceContext';
+import { ToastProvider } from './context/ToastContext';
 import { findMenuByPath } from './config/navigation';
 import { AppShell } from './components/AppShell';
 import { AttendanceGate } from './components/AttendanceGate';
@@ -130,7 +132,7 @@ function MoraJawsWorkspace() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center text-[13px] text-ink-secondary">
+      <div className="min-h-[100dvh] bg-background flex items-center justify-center text-[13px] text-ink-secondary">
         Memeriksa sesi pengguna...
       </div>
     );
@@ -294,11 +296,13 @@ function MoraJawsWorkspace() {
     <SettingsProvider>
       <PresenceProvider>
         <InstallerRuntimeProvider>
-          <AttendanceGate>
-            <AppShell activeMenu={activeMenu} onNavigate={navigate} onOpenWoChat={openWoChat}>
-              {renderContent()}
-            </AppShell>
-          </AttendanceGate>
+          <OfflineSyncFeedbackProvider>
+            <AttendanceGate>
+              <AppShell activeMenu={activeMenu} onNavigate={navigate} onOpenWoChat={openWoChat}>
+                {renderContent()}
+              </AppShell>
+            </AttendanceGate>
+          </OfflineSyncFeedbackProvider>
         </InstallerRuntimeProvider>
       </PresenceProvider>
     </SettingsProvider>
@@ -307,8 +311,10 @@ function MoraJawsWorkspace() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <MoraJawsWorkspace />
-    </AuthProvider>
+    <ToastProvider>
+      <AuthProvider>
+        <MoraJawsWorkspace />
+      </AuthProvider>
+    </ToastProvider>
   );
 }

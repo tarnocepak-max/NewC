@@ -3,6 +3,7 @@ import { Download, ExternalLink, ImageOff, RefreshCw, Search, X } from 'lucide-r
 import { useAuth } from '../context/AuthContext';
 import { formatDateTimeWIB, formatDateWIB, getTodayIsoWIB } from '../lib/date';
 import { formatAccuracy, formatCoords } from '../lib/geo';
+import { MobileCardDetails, MobileDetailRow } from '../components/ui/ResponsiveTable';
 import { fetchWoEvents } from '../lib/workOrderDetails';
 import {
   QC_CHECKLIST_ITEMS,
@@ -1045,7 +1046,72 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
           )}
 
           <section className="wo-table-shell">
-            <div className="overflow-x-auto">
+            <div className="md:hidden divide-y divide-border">
+              {dispLoading ? (
+                <div className="py-8 text-center text-[13px] text-ink-secondary">
+                  Memuat laporan dispatch...
+                </div>
+              ) : filteredDispRows.length === 0 ? (
+                <div className="py-8 text-center text-[13px] text-ink-secondary px-4">
+                  Tidak ada catatan verifikasi pada filter ini.
+                </div>
+              ) : (
+                filteredDispRows.map((row) => {
+                  const isSelected = selectedDispatch?.verificationId === row.verificationId;
+                  return (
+                    <article
+                      key={row.verificationId}
+                      onClick={() => setSelectedDispatch(row)}
+                      className={`p-3.5 space-y-2.5 cursor-pointer ${isSelected ? 'bg-primary-tint/50' : 'bg-white hover:bg-hover'}`}
+                    >
+                      <div className="flex items-start justify-between gap-2 min-w-0">
+                        <div className="min-w-0">
+                          <div className="font-code text-[13px] font-semibold text-primary tabular-nums truncate">
+                            {row.woNumber}
+                          </div>
+                          <div className="text-[12px] text-ink-secondary tabular-nums truncate">
+                            {formatDateTimeWIB(row.verifiedAt)}
+                          </div>
+                        </div>
+                        <div className="shrink-0">
+                          <StatusText status={row.decision === 'approve' ? 'approve' : 'revision'} />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[12px]">
+                        <div className="min-w-0">
+                          <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Installer</div>
+                          <div className="text-ink truncate">{row.installer}</div>
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Hasil</div>
+                          <div className="text-ink truncate">{row.reportResult}</div>
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Dispatcher</div>
+                          <div className="text-ink truncate">{row.dispatchName}</div>
+                        </div>
+                      </div>
+                      <div onClick={(e) => e.stopPropagation()}>
+                        <MobileCardDetails>
+                          <MobileDetailRow label="Catatan" value={row.note || '—'} />
+                        </MobileCardDetails>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedDispatch(row);
+                        }}
+                        className="w-full min-h-[40px] px-3 rounded-[8px] border border-border bg-secondary/60 hover:bg-hover text-[12px] font-semibold text-ink cursor-pointer"
+                      >
+                        Lihat Detail
+                      </button>
+                    </article>
+                  );
+                })
+              )}
+            </div>
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead className="wo-table-thead border-b border-border text-[12px] text-ink-secondary">
                   <tr>
@@ -1198,7 +1264,76 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
           )}
 
           <section className="wo-table-shell">
-            <div className="overflow-x-auto">
+            <div className="md:hidden divide-y divide-border">
+              {recapLoading ? (
+                <div className="py-8 text-center text-[13px] text-ink-secondary">
+                  Menghitung rekap per kontraktor dan area...
+                </div>
+              ) : recapSlice.length === 0 ? (
+                <div className="py-8 text-center text-[13px] text-ink-secondary px-4">
+                  Belum ada data Work Order pada rentang tanggal ini.
+                </div>
+              ) : (
+                recapSlice.map((row) => {
+                  const isSelected = selectedRecap?.key === row.key;
+                  return (
+                    <article
+                      key={row.key}
+                      onClick={() => setSelectedRecap(row)}
+                      className={`p-3.5 space-y-2.5 cursor-pointer ${isSelected ? 'bg-primary-tint/50' : 'bg-white hover:bg-hover'}`}
+                    >
+                      <div className="flex items-start justify-between gap-2 min-w-0">
+                        <div className="min-w-0">
+                          <div className="text-[13px] font-semibold text-ink truncate">{row.contractor}</div>
+                          <div className="text-[12px] text-ink-secondary truncate">{row.area}</div>
+                        </div>
+                        <span className="shrink-0 inline-flex items-center rounded-md bg-secondary px-2 py-0.5 text-[11px] font-semibold tabular-nums text-ink">
+                          {row.completionPct}% Selesai
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 text-[12px]">
+                        <div>
+                          <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Total</div>
+                          <div className="font-semibold text-ink tabular-nums">{row.total}</div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Approved</div>
+                          <div className="font-semibold text-status-done tabular-nums">{row.approved}</div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Overdue</div>
+                          <div className={`font-semibold tabular-nums ${row.overdue > 0 ? 'text-status-cancel' : 'text-ink-secondary'}`}>
+                            {row.overdue}
+                          </div>
+                        </div>
+                      </div>
+                      <div onClick={(e) => e.stopPropagation()}>
+                        <MobileCardDetails>
+                          <MobileDetailRow label="Installer Aktif" value={<span className="tabular-nums">{row.activeInstallers}</span>} />
+                          <MobileDetailRow label="Kapasitas/Hari" value={<span className="tabular-nums">{row.totalDailyQuota}</span>} />
+                          <MobileDetailRow label="Belum Assign" value={<span className="text-status-pending tabular-nums">{row.belumAssign}</span>} />
+                          <MobileDetailRow label="Menunggu" value={<span className="tabular-nums">{row.menunggu}</span>} />
+                          <MobileDetailRow label="Proses" value={<span className="text-status-info tabular-nums">{row.proses}</span>} />
+                          <MobileDetailRow label="Verifikasi" value={<span className="text-status-pending tabular-nums">{row.verifikasi}</span>} />
+                          <MobileDetailRow label="Batal" value={<span className="tabular-nums">{row.cancelled}</span>} />
+                        </MobileCardDetails>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedRecap(row);
+                        }}
+                        className="w-full min-h-[40px] px-3 rounded-[8px] border border-border bg-secondary/60 hover:bg-hover text-[12px] font-semibold text-ink cursor-pointer"
+                      >
+                        Lihat Rincian
+                      </button>
+                    </article>
+                  );
+                })
+              )}
+            </div>
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead className="wo-table-thead border-b border-border text-[12px] text-ink-secondary">
                   <tr>
@@ -1463,7 +1598,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
 
       {/* ---------- PANEL SAMPING: Detail WO ---------- */}
       {selectedWo && (
-        <div className="fixed inset-0 z-40 flex justify-end">
+        <div className="fixed inset-0 z-drawer flex justify-end">
           <div className="fixed inset-0 bg-ink/35" onClick={() => setSelectedWo(null)} aria-hidden="true" />
           <aside
             role="dialog"
@@ -1555,7 +1690,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
 
       {/* ---------- PANEL SAMPING: Detail Dispatch ---------- */}
       {selectedDispatch && (
-        <div className="fixed inset-0 z-40 flex justify-end">
+        <div className="fixed inset-0 z-drawer flex justify-end">
           <div className="fixed inset-0 bg-ink/35" onClick={() => setSelectedDispatch(null)} aria-hidden="true" />
           <aside
             role="dialog"
@@ -1707,7 +1842,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
 
       {/* ---------- PANEL SAMPING: Detail Rekap Kontraktor/Area ---------- */}
       {selectedRecap && (
-        <div className="fixed inset-0 z-40 flex justify-end">
+        <div className="fixed inset-0 z-drawer flex justify-end">
           <div className="fixed inset-0 bg-ink/35" onClick={() => setSelectedRecap(null)} aria-hidden="true" />
           <aside
             role="dialog"
@@ -1774,7 +1909,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
           role="dialog"
           aria-modal="true"
           aria-label="Pratinjau foto"
-          className="fixed inset-0 z-50 bg-ink/85 flex items-center justify-center p-4"
+          className="fixed inset-0 z-lightbox bg-ink/85 flex items-center justify-center p-4"
           onClick={() => setLightbox(null)}
         >
           <div
@@ -1806,12 +1941,12 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                 </button>
               </div>
             </div>
-            <div className="bg-ink flex items-center justify-center max-h-[75vh] overflow-hidden">
+            <div className="bg-ink flex items-center justify-center max-h-[75dvh] overflow-hidden">
               <img
                 src={lightbox.url}
                 alt={lightbox.title}
                 referrerPolicy="no-referrer"
-                className="max-h-[75vh] w-auto object-contain"
+                className="max-h-[75dvh] w-auto object-contain"
               />
             </div>
           </div>

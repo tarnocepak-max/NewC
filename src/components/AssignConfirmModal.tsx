@@ -298,12 +298,12 @@ export function AssignConfirmModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4"
+      className="fixed inset-0 z-modal flex items-center justify-center bg-black/35 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="assign-modal-title"
     >
-      <div className="w-full max-w-3xl max-h-[90vh] flex flex-col bg-white border border-border rounded-[8px] overflow-hidden">
+      <div className="w-full max-w-3xl max-h-[90dvh] flex flex-col bg-white border border-border rounded-[8px] overflow-hidden">
         <div className="px-5 py-3.5 border-b border-border flex items-center justify-between gap-3 shrink-0">
           <div>
             <h2 id="assign-modal-title" className="text-[15px] font-semibold text-ink">
@@ -485,7 +485,7 @@ export function AssignConfirmModal({
 
                   <div className="overflow-x-auto border border-border rounded-[6px] max-h-56 overflow-y-auto">
                     <table className="w-full text-left border-collapse text-[12px]">
-                      <thead className="bg-secondary border-b border-border text-ink-secondary sticky top-0">
+                      <thead className="bg-secondary border-b border-border text-ink-secondary sticky top-0 z-sticky-header">
                         <tr>
                           <th className="py-2 px-3 font-medium">WO Number</th>
                           <th className="py-2 px-3 font-medium">Jadwal</th>

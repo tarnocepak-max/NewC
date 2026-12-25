@@ -7,6 +7,10 @@ import {
   MAX_ATTACHMENT_BYTES,
   MAX_ATTACHMENTS_PER_MESSAGE,
 } from './chatAttachmentRules';
+import {
+  prepareGalleryChatFiles,
+  type PrepareGalleryOptions,
+} from './chatGalleryPhoto';
 import type { ChatMessageAttachment, DraftChatAttachment } from '../types/app';
 
 export {
@@ -15,6 +19,8 @@ export {
   canUserUploadChatAttachment,
   MAX_ATTACHMENT_BYTES,
   MAX_ATTACHMENTS_PER_MESSAGE,
+  prepareGalleryChatFiles,
+  type PrepareGalleryOptions,
 };
 
 const SIGNED_URL_TTL_SECONDS = 3600;

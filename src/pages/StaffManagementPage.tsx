@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { Badge } from '../components/ui';
+import { MobileCardDetails, MobileDetailRow } from '../components/ui/ResponsiveTable';
 import { useAuth } from '../context/AuthContext';
 import { ROLE_LABELS } from '../config/navigation';
 import { getSupabaseClient } from '../lib/supabase';
@@ -1133,7 +1134,151 @@ export function StaffManagementPage({ onNavigateInstallers }: StaffManagementPag
             )}
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="md:hidden divide-y divide-border">
+            {isSuperadmin && filteredStaff.length > 0 && (
+              <div className="px-3.5 py-2 bg-secondary/50 flex items-center justify-between gap-2 text-[12px]">
+                <label className="inline-flex items-center gap-2 cursor-pointer text-ink-secondary font-medium">
+                  <input
+                    type="checkbox"
+                    aria-label="Pilih semua akun selain diri sendiri"
+                    checked={allVisibleSelected}
+                    onChange={toggleSelectAll}
+                    className="rounded border-border"
+                  />
+                  <span>Pilih semua ({filteredStaff.filter((m) => m.id !== selfId).length})</span>
+                </label>
+                {selectedIds.size > 0 && (
+                  <span className="font-semibold text-primary tabular-nums">{selectedIds.size} dipilih</span>
+                )}
+              </div>
+            )}
+            {loading && staff.length === 0 ? (
+              <div className="py-8 px-4 text-center text-[13px] text-ink-muted">
+                Memuat daftar akun...
+              </div>
+            ) : filteredStaff.length === 0 ? (
+              <div className="py-8 px-4 text-center text-[13px] text-ink-muted">
+                Tidak ada akun yang sesuai filter.
+              </div>
+            ) : (
+              filteredStaff.map((member) => {
+                const isSelf = member.id === selfId;
+                const busy = busyUserId === member.id;
+                return (
+                  <article key={member.id} className="p-3.5 space-y-2.5 bg-white">
+                    <div className="flex items-start justify-between gap-2 min-w-0">
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        {isSuperadmin && (
+                          <input
+                            type="checkbox"
+                            disabled={isSelf}
+                            aria-label={`Pilih ${member.email}`}
+                            checked={selectedIds.has(member.id)}
+                            onChange={() => toggleSelectOne(member.id)}
+                            className="mt-0.5 rounded border-border disabled:opacity-40 shrink-0"
+                          />
+                        )}
+                        <div className="min-w-0">
+                          <div className="text-[13px] font-semibold text-ink truncate">
+                            {member.fullName || '—'}
+                            {isSelf && (
+                              <span className="ml-1 text-[11px] font-normal text-ink-muted">(Anda)</span>
+                            )}
+                          </div>
+                          <div className="text-[12px] text-ink-secondary truncate">
+                            {ROLE_LABELS[member.role]}
+                            {member.role === 'leader' ? ` · ${member.leaderScopes.length} scope` : ''}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="shrink-0">
+                        <Badge variant={member.active ? 'neon-success' : 'neon-neutral'} size="compact">
+                          {member.active ? 'Aktif' : 'Nonaktif'}
+                        </Badge>
+                      </div>
+                    </div>
+                    <div className="text-[12px] text-ink-secondary truncate">
+                      {member.contractorName || member.contractorId || '—'}
+                      {member.role === 'leader' && member.leaderScopes.length > 0
+                        ? ` · ${member.leaderScopes.map((s) => s.area).join(', ')}`
+                        : member.area
+                          ? ` · ${member.area}`
+                          : ''}
+                    </div>
+                    <MobileCardDetails>
+                      <MobileDetailRow label="Username" value={<span className="font-code">{member.username || '—'}</span>} />
+                      <MobileDetailRow label="Email" value={member.email} />
+                      {member.altEmail && <MobileDetailRow label="Email Alt" value={member.altEmail} />}
+                      <MobileDetailRow label="Telepon" value={<span className="tabular-nums">{member.phone || '—'}</span>} />
+                      <MobileDetailRow
+                        label="Flag Sandi"
+                        value={member.mustChangePassword ? 'Wajib ganti' : 'Normal'}
+                      />
+                    </MobileCardDetails>
+                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(member)}
+                        className="min-h-[36px] px-2.5 tactile-control rounded-[8px] text-[12px] font-medium text-ink-secondary cursor-pointer"
+                      >
+                        Edit
+                      </button>
+                      {member.role === 'leader' && (
+                        <button
+                          type="button"
+                          onClick={() => openScopeModal(member)}
+                          className="min-h-[36px] px-2.5 tactile-control rounded-[8px] text-[12px] font-medium text-primary cursor-pointer"
+                        >
+                          Scope
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setResetTarget(member)}
+                        className="min-h-[36px] px-2.5 tactile-control rounded-[8px] text-[12px] font-medium text-ink-secondary cursor-pointer"
+                      >
+                        Reset / Token
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void handleEndSessions(member)}
+                        className="min-h-[36px] px-2.5 tactile-control rounded-[8px] text-[12px] font-medium text-ink-secondary inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <LogOut className="w-3.5 h-3.5" strokeWidth={1.75} />
+                        <span>Sesi</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy || (isSelf && member.active)}
+                        onClick={() => void handleToggleActive(member)}
+                        className={`min-h-[36px] px-2.5 border rounded-[8px] text-[12px] font-medium disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${
+                          member.active
+                            ? 'border-status-cancel-border bg-surface hover:bg-status-cancel-bg text-status-cancel'
+                            : 'border-status-done-border bg-surface hover:bg-status-done-bg text-status-done'
+                        }`}
+                      >
+                        {member.active ? 'Nonaktif' : 'Aktif'}
+                      </button>
+                      {!isSelf && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => setDeleteTarget(member)}
+                          aria-label={`Hapus ${member.fullName || member.email}`}
+                          className="min-h-[36px] w-9 border border-status-cancel-border bg-surface hover:bg-status-cancel-bg text-status-cancel rounded-[8px] inline-flex items-center justify-center cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                        </button>
+                      )}
+                    </div>
+                  </article>
+                );
+              })
+            )}
+          </div>
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-[13px] border-collapse">
               <thead className="wo-table-thead text-[12px] text-ink-secondary">
                 <tr>
@@ -1328,7 +1473,39 @@ export function StaffManagementPage({ onNavigateInstallers }: StaffManagementPag
               </p>
             </div>
           </div>
-          <div className="overflow-x-auto">
+          <div className="md:hidden divide-y divide-border">
+            {allScopes.length === 0 ? (
+              <div className="py-8 px-4 text-center text-[13px] text-ink-muted">
+                Belum ada cakupan leader_scopes yang diatur.
+              </div>
+            ) : (
+              allScopes.map((scope) => {
+                const leaderObj = staff.find((s) => s.id === scope.leaderId);
+                return (
+                  <article key={`${scope.contractorId}-${scope.area}`} className="p-3.5 bg-white flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="text-[13px] font-semibold text-ink truncate">
+                        {scope.contractorName || contractorNameById.get(scope.contractorId) || scope.contractorId}
+                      </div>
+                      <div className="text-[12px] text-ink-secondary truncate">
+                        {scope.area} · {leaderNameById.get(scope.leaderId) || scope.leaderId}
+                      </div>
+                    </div>
+                    {leaderObj && (
+                      <button
+                        type="button"
+                        onClick={() => openScopeModal(leaderObj)}
+                        className="shrink-0 min-h-[36px] px-3 tactile-control rounded-[8px] text-[12px] font-medium text-primary cursor-pointer"
+                      >
+                        Atur Scope
+                      </button>
+                    )}
+                  </article>
+                );
+              })
+            )}
+          </div>
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-[13px] border-collapse">
               <thead className="wo-table-thead text-[12px] text-ink-secondary">
                 <tr>
@@ -1382,8 +1559,8 @@ export function StaffManagementPage({ onNavigateInstallers }: StaffManagementPag
 
       {/* Modal: Buat Staff Baru (superadmin only, no installer) */}
       {createOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-deep/40 p-4">
-          <div className="w-full max-w-[540px] tactile-menu rounded-[18px] p-5 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-modal flex items-center justify-center bg-deep/40 p-4">
+          <div className="w-full max-w-[540px] tactile-menu rounded-[18px] p-5 max-h-[90dvh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-border">
               <div>
                 <h3 className="font-display text-[15px] font-semibold text-ink">
@@ -1638,8 +1815,8 @@ export function StaffManagementPage({ onNavigateInstallers }: StaffManagementPag
 
       {/* Modal: Edit Akun */}
       {editingMember && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-deep/40 p-4">
-          <div className="w-full max-w-[520px] tactile-menu rounded-[18px] p-5 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-modal flex items-center justify-center bg-deep/40 p-4">
+          <div className="w-full max-w-[520px] tactile-menu rounded-[18px] p-5 max-h-[90dvh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-border">
               <h3 className="font-display text-[15px] font-semibold text-ink">Edit Data Akun</h3>
               <button
@@ -1888,7 +2065,7 @@ export function StaffManagementPage({ onNavigateInstallers }: StaffManagementPag
 
       {/* Modal: Konfirmasi Reset Massal */}
       {isSuperadmin && bulkConfirmOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-deep/40 p-4">
+        <div className="fixed inset-0 z-modal flex items-center justify-center bg-deep/40 p-4">
           <div className="w-full max-w-[420px] tactile-menu rounded-[18px] p-5 space-y-4">
             <h3 className="font-display text-[15px] font-semibold text-ink">
               Konfirmasi Reset Password Massal
@@ -1946,8 +2123,8 @@ export function StaffManagementPage({ onNavigateInstallers }: StaffManagementPag
 
       {/* Modal: Atur leader_scopes */}
       {scopeLeader && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-deep/40 p-4">
-          <div className="w-full max-w-[560px] tactile-menu rounded-[18px] p-5 space-y-4 max-h-[85vh] flex flex-col">
+        <div className="fixed inset-0 z-modal flex items-center justify-center bg-deep/40 p-4">
+          <div className="w-full max-w-[560px] tactile-menu rounded-[18px] p-5 space-y-4 max-h-[85dvh] flex flex-col">
             <div className="flex items-start justify-between gap-3 pb-3 border-b border-border">
               <div>
                 <h3 className="font-display text-[15px] font-semibold text-ink">
@@ -2011,7 +2188,33 @@ export function StaffManagementPage({ onNavigateInstallers }: StaffManagementPag
               </button>
             </div>
 
-            <div className="overflow-y-auto border border-border rounded-[12px] min-h-[120px]">
+            <div className="md:hidden divide-y divide-border border border-border rounded-[12px] overflow-y-auto min-h-[80px]">
+              {scopeDraft.length === 0 ? (
+                <div className="py-6 px-3 text-center text-[13px] text-ink-muted">
+                  Belum ada scope dalam daftar ini.
+                </div>
+              ) : (
+                scopeDraft.map((row) => (
+                  <div key={row.key} className="p-3 bg-white flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-[13px] font-medium text-ink truncate">
+                        {contractorNameById.get(row.contractorId) || row.contractorId}
+                      </div>
+                      <div className="text-[12px] text-ink-secondary truncate">{row.area}</div>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label={`Hapus scope ${row.area}`}
+                      onClick={() => removeScopeDraftRow(row.key)}
+                      className="shrink-0 p-2 text-ink-muted hover:text-status-cancel cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" strokeWidth={1.75} />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="hidden md:block overflow-y-auto border border-border rounded-[12px] min-h-[120px]">
               <table className="w-full text-left text-[13px] border-collapse">
                 <thead className="bg-secondary border-b border-border text-ink-secondary">
                   <tr>

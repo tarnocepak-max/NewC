@@ -429,7 +429,7 @@ export function MapPage() {
   };
 
   return (
-    <div className="flex flex-col lg:flex-row gap-4 lg:h-[calc(100vh-96px)]">
+    <div className="flex flex-col lg:flex-row gap-4 lg:h-[calc(100dvh-96px)]">
       {/* Panel Filter & Daftar */}
       <aside className="w-full lg:w-[330px] shrink-0 bg-white border border-border rounded-[6px] flex flex-col overflow-hidden lg:h-full">
         <div className="p-3 border-b border-border space-y-2.5 shrink-0">
@@ -701,11 +701,11 @@ export function MapPage() {
       </aside>
 
       {/* Area Peta Leaflet */}
-      <div className="flex-1 min-w-0 bg-white border border-border rounded-[6px] overflow-hidden min-h-[460px] lg:h-full relative">
+      <div className="isolate flex-1 min-w-0 bg-white border border-border rounded-[6px] overflow-hidden min-h-[360px] sm:min-h-[460px] lg:h-full relative">
         <div
           ref={mapContainerRef}
           aria-label="Peta operasional Leaflet MoraJaws"
-          className="w-full h-full min-h-[460px] z-0"
+          className="w-full h-full min-h-[360px] sm:min-h-[460px] relative z-0"
         />
       </div>
 
@@ -715,7 +715,7 @@ export function MapPage() {
           role="dialog"
           aria-modal="true"
           aria-label={photoPreview.title}
-          className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
+          className="fixed inset-0 z-lightbox bg-black/70 flex items-center justify-center p-4"
           onClick={() => setPhotoPreview(null)}
         >
           <div
@@ -745,7 +745,7 @@ export function MapPage() {
                 src={photoPreview.url}
                 alt={photoPreview.title}
                 referrerPolicy="no-referrer"
-                className="w-full max-h-[65vh] object-contain"
+                className="w-full max-h-[65dvh] object-contain"
               />
             </div>
             <div className="px-4 py-2.5 border-t border-border flex justify-end">

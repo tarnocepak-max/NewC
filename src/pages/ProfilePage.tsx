@@ -129,26 +129,36 @@ export function ProfilePage() {
           <div className="mt-5 pt-4 border-t border-border">
             <h3 className="text-[13px] font-semibold text-ink">Cakupan Leader (leader_scopes)</h3>
             {user.leaderScopes && user.leaderScopes.length > 0 ? (
-              <div className="mt-2 overflow-x-auto border border-border rounded-[6px]">
-                <table className="w-full text-left text-[13px]">
-                  <thead className="bg-secondary border-b border-border text-ink-secondary">
-                    <tr>
-                      <th className="py-2 px-3 font-medium">Kontraktor</th>
-                      <th className="py-2 px-3 font-medium">Area</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {user.leaderScopes.map((scope) => (
-                      <tr key={`${scope.contractorId}-${scope.area}`}>
-                        <td className="py-2 px-3 text-ink">
-                          {scope.contractorName || scope.contractorId}
-                        </td>
-                        <td className="py-2 px-3 text-ink-secondary">{scope.area}</td>
+              <>
+                <div className="mt-2 md:hidden divide-y divide-border border border-border rounded-[6px] overflow-hidden">
+                  {user.leaderScopes.map((scope) => (
+                    <div key={`${scope.contractorId}-${scope.area}`} className="p-3 bg-white flex items-center justify-between gap-2 text-[13px]">
+                      <span className="font-medium text-ink truncate">{scope.contractorName || scope.contractorId}</span>
+                      <span className="text-ink-secondary shrink-0">{scope.area}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="hidden md:block mt-2 overflow-x-auto border border-border rounded-[6px]">
+                  <table className="w-full text-left text-[13px]">
+                    <thead className="bg-secondary border-b border-border text-ink-secondary">
+                      <tr>
+                        <th className="py-2 px-3 font-medium">Kontraktor</th>
+                        <th className="py-2 px-3 font-medium">Area</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {user.leaderScopes.map((scope) => (
+                        <tr key={`${scope.contractorId}-${scope.area}`}>
+                          <td className="py-2 px-3 text-ink">
+                            {scope.contractorName || scope.contractorId}
+                          </td>
+                          <td className="py-2 px-3 text-ink-secondary">{scope.area}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             ) : (
               <p className="mt-1.5 text-[13px] text-ink-muted">
                 Belum ada kombinasi kontraktor dan area yang ditugaskan.

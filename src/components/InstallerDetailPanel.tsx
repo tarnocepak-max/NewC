@@ -181,7 +181,7 @@ export function InstallerDetailPanel({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-deep/35"
+      className="fixed inset-0 z-drawer flex justify-end bg-deep/35"
       role="dialog"
       aria-modal="true"
       aria-label={`Detail Installer ${displayName}`}
@@ -566,7 +566,7 @@ export function InstallerDetailPanel({
           role="dialog"
           aria-modal="true"
           aria-label={selfieModal.title}
-          className="fixed inset-0 z-[60] bg-deep/80 flex items-center justify-center p-4"
+          className="fixed inset-0 z-lightbox bg-deep/80 flex items-center justify-center p-4"
           onClick={(e) => {
             e.stopPropagation();
             setSelfieModal(null);
@@ -599,7 +599,7 @@ export function InstallerDetailPanel({
                 src={selfieModal.url}
                 alt={selfieModal.title}
                 referrerPolicy="no-referrer"
-                className="w-full max-h-[70vh] object-contain"
+                className="w-full max-h-[70dvh] object-contain"
               />
             </div>
           </div>

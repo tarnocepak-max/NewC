@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download, ExternalLink, ImageOff, RefreshCw, Search, X } from 'lucide-react';
 import { StatusText } from '../components/StatusText';
 import { EvidenceLeafletMap } from '../components/EvidenceLeafletMap';
+import { MobileCardDetails, MobileDetailRow } from '../components/ui/ResponsiveTable';
 import { formatDateTimeWIB } from '../lib/date';
 import { formatAccuracy, formatCoords } from '../lib/geo';
 import {
@@ -335,70 +336,130 @@ export function DispatchReportPage() {
             Tidak ada catatan verifikasi pada rentang tanggal dan filter ini.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-[12px]">
-              <thead>
-                <tr className="bg-secondary border-b border-border text-ink-secondary">
-                  <th className="px-3 py-2 font-semibold whitespace-nowrap">Waktu Verifikasi</th>
-                  <th className="px-3 py-2 font-semibold whitespace-nowrap">Nomor WO</th>
-                  <th className="px-3 py-2 font-semibold whitespace-nowrap">Pelanggan</th>
-                  <th className="px-3 py-2 font-semibold whitespace-nowrap">Kontraktor</th>
-                  <th className="px-3 py-2 font-semibold whitespace-nowrap">Area</th>
-                  <th className="px-3 py-2 font-semibold whitespace-nowrap">Installer</th>
-                  <th className="px-3 py-2 font-semibold whitespace-nowrap">Hasil Laporan</th>
-                  <th className="px-3 py-2 font-semibold whitespace-nowrap">Keputusan</th>
-                  <th className="px-3 py-2 font-semibold whitespace-nowrap">Catatan</th>
-                  <th className="px-3 py-2 font-semibold whitespace-nowrap">Nama Dispatch</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {filteredRows.map((row) => (
-                  <tr
-                    key={row.verificationId}
-                    onClick={() => setSelectedRow(row)}
-                    className="hover:bg-hover cursor-pointer"
-                  >
-                    <td className="px-3 py-2.5 whitespace-nowrap tabular-nums text-ink-secondary">
-                      {formatDateTimeWIB(row.verifiedAt)}
-                    </td>
-                    <td className="px-3 py-2.5 whitespace-nowrap font-semibold text-primary tabular-nums">
-                      {row.woNumber}
-                    </td>
-                    <td className="px-3 py-2.5 whitespace-nowrap text-ink">
-                      {row.customerName}
-                    </td>
-                    <td className="px-3 py-2.5 whitespace-nowrap text-ink-secondary">
-                      {row.contractor}
-                    </td>
-                    <td className="px-3 py-2.5 whitespace-nowrap text-ink-secondary">
-                      {row.area}
-                    </td>
-                    <td className="px-3 py-2.5 whitespace-nowrap text-ink-secondary">
-                      {row.installer}
-                    </td>
-                    <td className="px-3 py-2.5 whitespace-nowrap text-ink-secondary">
-                      {row.reportResult}
-                    </td>
-                    <td className="px-3 py-2.5 whitespace-nowrap">
+          <>
+            <div className="md:hidden divide-y divide-border">
+              {filteredRows.map((row) => (
+                <article
+                  key={row.verificationId}
+                  onClick={() => setSelectedRow(row)}
+                  className="p-3.5 space-y-2.5 bg-white hover:bg-hover active:bg-hover cursor-pointer"
+                >
+                  <div className="flex items-start justify-between gap-2 min-w-0">
+                    <div className="min-w-0">
+                      <div className="font-code text-[13px] font-semibold text-primary tabular-nums truncate">
+                        {row.woNumber}
+                      </div>
+                      <div className="text-[13px] font-semibold text-ink truncate">
+                        {row.customerName}
+                      </div>
+                    </div>
+                    <div className="shrink-0">
                       <StatusText status={row.decision === 'approve' ? 'approve' : 'revision'} />
-                    </td>
-                    <td className="px-3 py-2.5 max-w-[240px] truncate text-ink-secondary" title={row.note}>
-                      {row.note || '—'}
-                    </td>
-                    <td className="px-3 py-2.5 whitespace-nowrap text-ink">
-                      {row.dispatchName}
-                    </td>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[12px]">
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Waktu</div>
+                      <div className="text-ink tabular-nums truncate">{formatDateTimeWIB(row.verifiedAt)}</div>
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Hasil</div>
+                      <div className="text-ink truncate">{row.reportResult}</div>
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Installer</div>
+                      <div className="text-ink truncate">{row.installer}</div>
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Dispatch</div>
+                      <div className="text-ink truncate">{row.dispatchName}</div>
+                    </div>
+                  </div>
+                  <div onClick={(e) => e.stopPropagation()}>
+                    <MobileCardDetails>
+                      <MobileDetailRow label="Kontraktor" value={row.contractor} />
+                      <MobileDetailRow label="Area" value={row.area} />
+                      <MobileDetailRow label="Catatan" value={row.note || '—'} />
+                    </MobileCardDetails>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedRow(row);
+                    }}
+                    className="w-full min-h-[40px] px-3 rounded-[8px] border border-border bg-secondary/60 hover:bg-hover text-[12px] font-semibold text-ink cursor-pointer"
+                  >
+                    Lihat Detail & Foto Bukti
+                  </button>
+                </article>
+              ))}
+            </div>
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse text-[12px]">
+                <thead>
+                  <tr className="bg-secondary border-b border-border text-ink-secondary">
+                    <th className="px-3 py-2 font-semibold whitespace-nowrap">Waktu Verifikasi</th>
+                    <th className="px-3 py-2 font-semibold whitespace-nowrap">Nomor WO</th>
+                    <th className="px-3 py-2 font-semibold whitespace-nowrap">Pelanggan</th>
+                    <th className="px-3 py-2 font-semibold whitespace-nowrap">Kontraktor</th>
+                    <th className="px-3 py-2 font-semibold whitespace-nowrap">Area</th>
+                    <th className="px-3 py-2 font-semibold whitespace-nowrap">Installer</th>
+                    <th className="px-3 py-2 font-semibold whitespace-nowrap">Hasil Laporan</th>
+                    <th className="px-3 py-2 font-semibold whitespace-nowrap">Keputusan</th>
+                    <th className="px-3 py-2 font-semibold whitespace-nowrap">Catatan</th>
+                    <th className="px-3 py-2 font-semibold whitespace-nowrap">Nama Dispatch</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {filteredRows.map((row) => (
+                    <tr
+                      key={row.verificationId}
+                      onClick={() => setSelectedRow(row)}
+                      className="hover:bg-hover cursor-pointer"
+                    >
+                      <td className="px-3 py-2.5 whitespace-nowrap tabular-nums text-ink-secondary">
+                        {formatDateTimeWIB(row.verifiedAt)}
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap font-semibold text-primary tabular-nums">
+                        {row.woNumber}
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap text-ink">
+                        {row.customerName}
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap text-ink-secondary">
+                        {row.contractor}
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap text-ink-secondary">
+                        {row.area}
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap text-ink-secondary">
+                        {row.installer}
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap text-ink-secondary">
+                        {row.reportResult}
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap">
+                        <StatusText status={row.decision === 'approve' ? 'approve' : 'revision'} />
+                      </td>
+                      <td className="px-3 py-2.5 max-w-[240px] truncate text-ink-secondary" title={row.note}>
+                        {row.note || '—'}
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap text-ink">
+                        {row.dispatchName}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </section>
 
       {/* Drawer Detail & Foto Bukti */}
       {selectedRow && (
-        <div className="fixed inset-0 z-40 flex justify-end">
+        <div className="fixed inset-0 z-drawer flex justify-end">
           <div className="fixed inset-0 bg-black/25" onClick={() => setSelectedRow(null)} aria-hidden="true" />
           <aside
             role="dialog"
@@ -557,7 +618,7 @@ export function DispatchReportPage() {
           role="dialog"
           aria-modal="true"
           aria-label="Pratinjau foto"
-          className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
+          className="fixed inset-0 z-lightbox bg-black/80 flex items-center justify-center p-4"
           onClick={() => setLightbox(null)}
         >
           <div
@@ -589,12 +650,12 @@ export function DispatchReportPage() {
                 </button>
               </div>
             </div>
-            <div className="bg-ink flex items-center justify-center max-h-[75vh] overflow-hidden">
+            <div className="bg-ink flex items-center justify-center max-h-[75dvh] overflow-hidden">
               <img
                 src={lightbox.url}
                 alt={lightbox.title}
                 referrerPolicy="no-referrer"
-                className="max-h-[75vh] w-auto object-contain"
+                className="max-h-[75dvh] w-auto object-contain"
               />
             </div>
           </div>

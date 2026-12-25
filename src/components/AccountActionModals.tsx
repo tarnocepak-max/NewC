@@ -81,8 +81,8 @@ export function OnceCredentialsModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-deep/40 p-4">
-      <div className="w-full max-w-[700px] tactile-menu rounded-[18px] p-5 space-y-4 max-h-[88vh] flex flex-col">
+    <div className="fixed inset-0 z-modal flex items-center justify-center bg-deep/40 p-4">
+      <div className="w-full max-w-[700px] tactile-menu rounded-[18px] p-5 space-y-4 max-h-[88dvh] flex flex-col">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h3 className="font-display text-[15px] font-semibold text-ink">{title}</h3>
@@ -185,8 +185,8 @@ export function OnceRecoveryTokenModal({
   onClose: () => void;
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-deep/40 p-4">
-      <div className="w-full max-w-[600px] tactile-menu rounded-[18px] p-5 space-y-4 max-h-[88vh] overflow-y-auto">
+    <div className="fixed inset-0 z-modal flex items-center justify-center bg-deep/40 p-4">
+      <div className="w-full max-w-[600px] tactile-menu rounded-[18px] p-5 space-y-4 max-h-[88dvh] overflow-y-auto">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h3 className="font-display text-[15px] font-semibold text-ink">{title}</h3>
@@ -320,7 +320,7 @@ export function ResetPasswordModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-deep/40 p-4">
+    <div className="fixed inset-0 z-modal flex items-center justify-center bg-deep/40 p-4">
       <div className="w-full max-w-[480px] tactile-menu rounded-[18px] p-5 space-y-4">
         <div className="flex items-start justify-between gap-3 pb-3 border-b border-border">
           <div>
@@ -454,7 +454,7 @@ export function DeleteAccountConfirmModal({
   onConfirm: () => Promise<void>;
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-deep/40 p-4">
+    <div className="fixed inset-0 z-modal flex items-center justify-center bg-deep/40 p-4">
       <div className="w-full max-w-[440px] tactile-menu rounded-[18px] p-5 space-y-4">
         <div className="flex items-start gap-3">
           <div className="w-9 h-9 rounded-[10px] bg-status-cancel-bg border border-status-cancel-border flex items-center justify-center shrink-0">

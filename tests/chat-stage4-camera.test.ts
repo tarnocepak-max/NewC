@@ -10,6 +10,7 @@ import {
   isCameraOnlyChatAttachmentRole,
   validateWatermarkCameraResult,
 } from '../src/lib/chatCameraPhoto.js';
+import { prepareGalleryChatFiles } from '../src/lib/chatGalleryPhoto.js';
 import type { UserProfile } from '../src/types/app.js';
 
 const results: Array<{ name: string; status: 'PASS' | 'FAIL'; detail?: string }> = [];
@@ -50,14 +51,14 @@ const VALID_FIX = {
 };
 
 async function runTests(): Promise<void> {
-  await testCase('Izin lampiran: teknisi boleh unggah HANYA lewat kamera; leader tetap ditolak', () => {
+  await testCase('Izin lampiran LiveChat: superadmin, dispatch, dan installer boleh Kamera & Galeri; leader tetap ditolak', () => {
     assert.equal(canUserUploadChatAttachment(makeUser('superadmin')), true);
     assert.equal(canUserUploadChatAttachment(makeUser('dispatch')), true);
     assert.equal(canUserUploadChatAttachment(makeUser('installer')), true);
     assert.equal(canUserUploadChatAttachment(makeUser('leader')), false);
     assert.equal(canUserUploadChatAttachment(null), false);
 
-    assert.equal(isCameraOnlyChatAttachmentRole('installer'), true);
+    assert.equal(isCameraOnlyChatAttachmentRole('installer'), false);
     assert.equal(isCameraOnlyChatAttachmentRole('superadmin'), false);
     assert.equal(isCameraOnlyChatAttachmentRole('dispatch'), false);
     assert.equal(isCameraOnlyChatAttachmentRole('leader'), false);
@@ -157,6 +158,77 @@ async function runTests(): Promise<void> {
     assert.equal(buildSafeCameraFileName('2026-12-22T15:26:29.000Z', 'image/jpeg'), 'kamera-gps-20261222-152629.jpg');
     assert.equal(buildSafeCameraFileName('2026-12-22T15:26:29.000Z', 'image/webp'), 'kamera-gps-20261222-152629.webp');
     assert.equal(buildSafeCameraFileName('invalid', 'image/png'), 'kamera-gps.png');
+  });
+
+  await testCase('prepareGalleryChatFiles menerima multi-file JPG/PNG/WEBP <= 5 MB tanpa re-encode dan tanpa prefix kamera-gps', async () => {
+    let reencodeCalls = 0;
+    const files = [
+      new File([new Uint8Array(100_000)], 'tiang-1.jpg', { type: 'image/jpeg' }),
+      new File([new Uint8Array(80_000)], 'fat.png', { type: 'image/png' }),
+      new File([new Uint8Array(60_000)], 'rumah.webp', { type: 'image/webp' }),
+    ];
+    const res = await prepareGalleryChatFiles(files, 0, {
+      reencode: async () => {
+        reencodeCalls += 1;
+        return makeBlob(10_000, 'image/jpeg');
+      },
+      createPreviewUrl: (f) => `blob:test/${f.name}`,
+    });
+    assert.equal(res.accepted.length, 3);
+    assert.equal(res.errors.length, 0);
+    assert.equal(res.compressedCount, 0);
+    assert.equal(reencodeCalls, 0);
+    assert.equal(res.accepted[0].fileName, 'tiang-1.jpg');
+    assert.equal(res.accepted[1].mimeType, 'image/png');
+    assert.equal(res.accepted[2].mimeType, 'image/webp');
+    assert.equal(res.accepted.every((a) => !a.fileName.startsWith('kamera-gps')), true);
+  });
+
+  await testCase('prepareGalleryChatFiles mengompres foto galeri > 5 MB tanpa watermark dan menjaga file valid lain', async () => {
+    let reencodeCalls = 0;
+    const big = new File([new Uint8Array(MAX_ATTACHMENT_BYTES + 2048)], 'foto-besar.png', {
+      type: 'image/png',
+    });
+    const small = new File([new Uint8Array(50_000)], 'kecil.jpg', { type: 'image/jpeg' });
+    const res = await prepareGalleryChatFiles([big, small], 0, {
+      reencode: async () => {
+        reencodeCalls += 1;
+        return makeBlob(900_000, 'image/jpeg');
+      },
+      createPreviewUrl: (f) => `blob:test/${f.name}`,
+    });
+    assert.equal(reencodeCalls, 1);
+    assert.equal(res.compressedCount, 1);
+    assert.equal(res.errors.length, 0);
+    assert.equal(res.accepted.length, 2);
+    assert.equal(res.accepted[0].fileName, 'foto-besar.jpg');
+    assert.equal(res.accepted[0].sizeBytes, 900_000);
+    assert.equal(res.accepted[0].mimeType, 'image/jpeg');
+    assert.equal(res.accepted[0].fileName.startsWith('kamera-gps'), false);
+  });
+
+  await testCase('prepareGalleryChatFiles menolak format tidak didukung, file kosong, gagal kompres, dan batas 5 foto', async () => {
+    const pdf = new File([new Uint8Array(1000)], 'dokumen.pdf', { type: 'application/pdf' });
+    const svg = new File([new Uint8Array(500)], 'vektor.svg', { type: 'image/svg+xml' });
+    const empty = new File([new Uint8Array(0)], 'kosong.jpg', { type: 'image/jpeg' });
+    const stillBig = new File([new Uint8Array(MAX_ATTACHMENT_BYTES + 5000)], 'raksasa.jpg', {
+      type: 'image/jpeg',
+    });
+    const ok1 = new File([new Uint8Array(20_000)], 'ok1.jpg', { type: 'image/jpeg' });
+    const ok2 = new File([new Uint8Array(20_000)], 'ok2.jpg', { type: 'image/jpeg' });
+
+    const res = await prepareGalleryChatFiles([pdf, svg, empty, stillBig, ok1, ok2], 4, {
+      reencode: async () => makeBlob(MAX_ATTACHMENT_BYTES + 100, 'image/jpeg'),
+      createPreviewUrl: (f) => `blob:test/${f.name}`,
+    });
+
+    assert.equal(res.accepted.length, 1);
+    assert.equal(res.accepted[0].fileName, 'ok1.jpg');
+    assert.equal(res.errors.some((e) => e.includes('dokumen.pdf') && /tidak didukung/i.test(e)), true);
+    assert.equal(res.errors.some((e) => e.includes('vektor.svg') && /tidak didukung/i.test(e)), true);
+    assert.equal(res.errors.some((e) => e.includes('kosong.jpg') && /kosong/i.test(e)), true);
+    assert.equal(res.errors.some((e) => e.includes('raksasa.jpg') && /5 MB/i.test(e)), true);
+    assert.equal(res.errors.some((e) => /maksimal 5 foto/i.test(e)), true);
   });
 
   let failed = 0;

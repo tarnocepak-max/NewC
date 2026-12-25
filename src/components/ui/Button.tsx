@@ -17,6 +17,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
   loading?: boolean;
+  loadingText?: string;
   fullWidth?: boolean;
   leftIcon?: ReactNode;
   rightIcon?: ReactNode;
@@ -53,6 +54,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     variant = 'secondary',
     size = 'md',
     loading = false,
+    loadingText,
     fullWidth = false,
     leftIcon,
     rightIcon,
@@ -65,6 +67,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   ref,
 ) {
   const isDisabled = Boolean(disabled || loading);
+  const resolvedLoadingLabel = loadingText ?? 'Menyimpan…';
 
   return (
     <button
@@ -72,16 +75,25 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       type={type}
       disabled={isDisabled}
       aria-busy={loading || undefined}
-      className={`inline-flex items-center justify-center font-semibold whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed active:translate-y-px motion-reduce:active:translate-y-0 transition-[background-color,border-color,color,box-shadow,transform,opacity] duration-150 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${fullWidth ? 'w-full' : ''} ${className}`}
+      className={`btn-press inline-flex items-center justify-center font-semibold whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${fullWidth ? 'w-full' : ''} ${className}`}
       {...rest}
     >
       {loading ? (
-        <Loader2 className="w-4 h-4 animate-spin shrink-0" strokeWidth={2} />
+        <>
+          <Loader2
+            className="w-4 h-4 animate-spin motion-reduce:animate-none shrink-0"
+            strokeWidth={2}
+            aria-hidden="true"
+          />
+          {size !== 'icon' && <span>{resolvedLoadingLabel}</span>}
+        </>
       ) : (
-        leftIcon && <span className="inline-flex shrink-0">{leftIcon}</span>
+        <>
+          {leftIcon && <span className="inline-flex shrink-0">{leftIcon}</span>}
+          {children}
+          {rightIcon && <span className="inline-flex shrink-0">{rightIcon}</span>}
+        </>
       )}
-      {children}
-      {!loading && rightIcon && <span className="inline-flex shrink-0">{rightIcon}</span>}
     </button>
   );
 });

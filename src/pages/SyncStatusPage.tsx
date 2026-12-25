@@ -5,12 +5,17 @@ import { usePresence } from '../context/PresenceContext';
 import { getSupabaseClient, isSupabaseConfigured } from '../lib/supabase';
 import { formatDateTimeWIB } from '../lib/date';
 import { fetchTableSummaries, runSystemHealthCheck } from '../lib/settingsOps';
-import { Badge } from '../components/ui';
+import {
+  getQueueStatusLabel,
+  useOfflineSyncFeedback,
+} from '../context/OfflineSyncFeedbackContext';
+import { Badge, Button } from '../components/ui';
 import { StatusText } from '../components/StatusText';
 import type { SystemHealthSnapshot, TableSummaryItem } from '../types/app';
 
 export function SyncStatusPage() {
   const { isOnline, syncSnapshot, pendingCount, triggerSync } = useInstallerRuntime();
+  const { recentlySent } = useOfflineSyncFeedback();
   const { onlineUsers } = usePresence();
 
   const [health, setHealth] = useState<SystemHealthSnapshot | null>(null);
@@ -70,24 +75,29 @@ export function SyncStatusPage() {
         </div>
         <div className="flex items-center gap-2 shrink-0">
           {pendingCount > 0 && (
-            <button
+            <Button
               type="button"
-              disabled={!isOnline || syncSnapshot.syncing}
+              variant="secondary"
+              size="sm"
+              loading={syncSnapshot.syncing}
+              loadingText="Mengirim…"
+              disabled={!isOnline}
               onClick={() => void triggerSync()}
-              className="h-8 px-3 border border-primary text-primary bg-white hover:bg-hover disabled:opacity-50 rounded-[6px] text-[12px] font-medium whitespace-nowrap cursor-pointer"
             >
-              {syncSnapshot.syncing ? 'Menyinkronkan...' : `Sinkronkan Antrean (${pendingCount})`}
-            </button>
+              Sinkronkan Antrean ({pendingCount})
+            </Button>
           )}
-          <button
+          <Button
             type="button"
-            disabled={checking}
+            variant="primary"
+            size="sm"
+            loading={checking}
+            loadingText="Memeriksa…"
             onClick={() => void checkAll()}
-            className="h-8 px-3 bg-primary hover:bg-primary-hover disabled:opacity-60 text-white rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+            leftIcon={<RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} />}
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${checking ? 'animate-spin' : ''}`} strokeWidth={1.75} />
-            <span>Uji Koneksi</span>
-          </button>
+            Uji Koneksi
+          </Button>
         </div>
       </div>
 
@@ -143,38 +153,79 @@ export function SyncStatusPage() {
           <div className="px-4 py-2.5 border-b border-border text-[13px] font-semibold text-ink">
             Antrean Offline Perangkat Ini
           </div>
-          {pendingCount === 0 ? (
+          {pendingCount === 0 && recentlySent.length === 0 ? (
             <div className="p-6 text-center text-[13px] text-status-done">
               Tidak ada antrean upload atau laporan tertunda di perangkat ini.
             </div>
           ) : (
             <div className="divide-y divide-secondary text-[13px] max-h-[320px] overflow-y-auto">
-              {syncSnapshot.uploads.map((item) => (
-                <div key={item.id} className="px-4 py-2.5 flex items-center justify-between gap-2">
+              {recentlySent.map((item) => (
+                <div key={`sent-${item.id}`} className="success-mark-pop px-4 py-2.5 flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-medium text-ink truncate">
-                      Upload {item.itemType} · {item.woNumber}
-                    </p>
-                    <p className="text-[12px] text-ink-secondary truncate">
-                      {item.lastError || `Percobaan ${item.attempts} · ${item.status}`}
-                    </p>
+                    <p className="font-medium text-ink truncate">{item.label}</p>
+                    <p className="text-[12px] text-status-done truncate">Berhasil dikirim ke server</p>
                   </div>
-                  <StatusText status={item.status} size="compact" />
+                  <Badge variant="neon-success" size="compact">
+                    Terkirim
+                  </Badge>
                 </div>
               ))}
-              {syncSnapshot.reports.map((item) => (
-                <div key={item.id} className="px-4 py-2.5 flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="font-medium text-ink truncate">
-                      Laporan ({item.pResult}) · {item.woNumber}
-                    </p>
-                    <p className="text-[12px] text-ink-secondary truncate">
-                      {item.lastError || `Percobaan ${item.attempts} · ${item.status}`}
-                    </p>
+              {syncSnapshot.uploads.map((item) => {
+                const statusLabel = getQueueStatusLabel(item.status);
+                return (
+                  <div key={item.id} className="px-4 py-2.5 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-medium text-ink truncate">
+                        Upload {item.itemType} · {item.woNumber}
+                      </p>
+                      <p className="text-[12px] text-ink-secondary truncate">
+                        {item.lastError || `Percobaan ${item.attempts} · ${statusLabel}`}
+                      </p>
+                    </div>
+                    <Badge
+                      variant={
+                        item.status === 'uploading'
+                          ? 'neon-progress'
+                          : item.status === 'error'
+                            ? 'neon-danger'
+                            : 'neon-pending'
+                      }
+                      dot={item.status === 'uploading'}
+                      size="compact"
+                    >
+                      {statusLabel}
+                    </Badge>
                   </div>
-                  <StatusText status={item.status} size="compact" />
-                </div>
-              ))}
+                );
+              })}
+              {syncSnapshot.reports.map((item) => {
+                const statusLabel = getQueueStatusLabel(item.status);
+                return (
+                  <div key={item.id} className="px-4 py-2.5 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-medium text-ink truncate">
+                        Laporan ({item.pResult}) · {item.woNumber}
+                      </p>
+                      <p className="text-[12px] text-ink-secondary truncate">
+                        {item.lastError || `Percobaan ${item.attempts} · ${statusLabel}`}
+                      </p>
+                    </div>
+                    <Badge
+                      variant={
+                        item.status === 'uploading'
+                          ? 'neon-progress'
+                          : item.status === 'error'
+                            ? 'neon-danger'
+                            : 'neon-pending'
+                      }
+                      dot={item.status === 'uploading'}
+                      size="compact"
+                    >
+                      {statusLabel}
+                    </Badge>
+                  </div>
+                );
+              })}
             </div>
           )}
         </section>

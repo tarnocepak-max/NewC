@@ -92,7 +92,7 @@ export function Modal({
   submitting = false,
   blockDismiss = false,
   disableHistoryBack = false,
-  zIndexClass = 'z-50',
+  zIndexClass = 'z-modal',
   hideHeader = false,
   discardTitle = 'Buang perubahan yang belum disimpan?',
   discardDescription = 'Isian yang belum dikirim pada formulir ini akan hilang jika Anda menutup sekarang.',

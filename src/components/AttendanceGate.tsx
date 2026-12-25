@@ -12,7 +12,9 @@ import { ROLE_LABELS } from '../config/navigation';
 import { useAuth } from '../context/AuthContext';
 import { useInstallerRuntime } from '../context/InstallerRuntimeContext';
 import { formatDateWIB } from '../lib/date';
+import { useToast } from '../context/ToastContext';
 import { AttendanceSelfieCamera } from './installer/AttendanceSelfieCamera';
+import { Button } from './ui';
 import type { GeoFix } from '../types/app';
 
 interface AttendanceGateProps {
@@ -21,6 +23,7 @@ interface AttendanceGateProps {
 
 export function AttendanceGate({ children }: AttendanceGateProps) {
   const { user, signOut } = useAuth();
+  const { showToast } = useToast();
   const {
     gateStatus,
     gateWorkDate,
@@ -78,9 +81,17 @@ export function AttendanceGate({ children }: AttendanceGateProps) {
       if (!res.ok) {
         const msg = res.error || 'Gagal menyimpan absen masuk. Silakan coba lagi.';
         setActionError(msg);
+        showToast({ type: 'error', title: 'Absen masuk gagal', description: msg });
         return { ok: false, error: msg };
       }
       setCameraOpen(false);
+      showToast({
+        type: 'success',
+        title: 'Absen masuk berhasil',
+        description: res.alreadySaved
+          ? 'Kehadiran hari ini sudah tercatat sebelumnya.'
+          : 'Selfie & GPS berhasil dicatat.',
+      });
       return { ok: true, error: null, alreadySaved: res.alreadySaved };
     } finally {
       savingRef.current = false;
@@ -94,7 +105,7 @@ export function AttendanceGate({ children }: AttendanceGateProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="attendance-gate-title"
-        className="fixed inset-0 z-50 bg-canvas flex items-center justify-center p-4 overflow-y-auto"
+        className="fixed inset-0 z-modal bg-canvas flex items-center justify-center p-4 overflow-y-auto"
       >
         <div className="tactile-card rounded-[18px] w-full max-w-md p-6 space-y-5">
           {/* Header identitas */}
@@ -150,28 +161,31 @@ export function AttendanceGate({ children }: AttendanceGateProps) {
               </div>
 
               <div className="flex flex-col sm:flex-row gap-2.5">
-                <button
+                <Button
                   type="button"
-                  disabled={retrying || signingOut}
-                  onClick={() => void handleRetryCheck()}
-                  className="flex-1 min-h-[44px] px-4 rounded-[10px] bg-primary hover:bg-primary-hover disabled:opacity-60 text-surface text-[13px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed shadow-[var(--shadow-tactile-primary)]"
-                >
-                  <RefreshCw
-                    className={`w-4 h-4 ${retrying ? 'animate-spin' : ''}`}
-                    strokeWidth={1.75}
-                  />
-                  <span>{retrying ? 'Memeriksa...' : 'Coba Lagi'}</span>
-                </button>
-
-                <button
-                  type="button"
+                  variant="primary"
+                  size="md"
+                  loading={retrying}
+                  loadingText="Memeriksa…"
                   disabled={signingOut}
-                  onClick={() => void handleSignOut()}
-                  className="tactile-control min-h-[44px] px-4 rounded-[10px] text-[13px] font-medium text-ink inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  onClick={() => void handleRetryCheck()}
+                  leftIcon={<RefreshCw className="w-4 h-4" strokeWidth={1.75} />}
+                  className="flex-1"
                 >
-                  <LogOut className="w-4 h-4" strokeWidth={1.75} />
-                  <span>Keluar</span>
-                </button>
+                  Coba Lagi
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="md"
+                  loading={signingOut}
+                  loadingText="Keluar…"
+                  onClick={() => void handleSignOut()}
+                  leftIcon={<LogOut className="w-4 h-4" strokeWidth={1.75} />}
+                >
+                  Keluar
+                </Button>
               </div>
             </div>
           )}
@@ -215,28 +229,34 @@ export function AttendanceGate({ children }: AttendanceGateProps) {
                 </button>
 
                 <div className="grid grid-cols-2 gap-2.5">
-                  <button
+                  <Button
                     type="button"
-                    disabled={saving || !isOnline || signingOut}
+                    variant="secondary"
+                    size="md"
+                    loading={saving}
+                    loadingText="Menyimpan…"
+                    disabled={!isOnline || signingOut}
                     onClick={() => {
                       setActionError(null);
                       setCameraOpen(true);
                     }}
-                    className="tactile-control min-h-[44px] px-3 rounded-[10px] text-[13px] font-medium text-ink inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    leftIcon={<Camera className="w-4 h-4" strokeWidth={1.75} />}
                   >
-                    <Camera className="w-4 h-4" strokeWidth={1.75} />
-                    <span>{saving ? 'Menyimpan...' : 'Absen Masuk'}</span>
-                  </button>
+                    Absen Masuk
+                  </Button>
 
-                  <button
+                  <Button
                     type="button"
-                    disabled={saving || signingOut}
+                    variant="secondary"
+                    size="md"
+                    loading={signingOut}
+                    loadingText="Keluar…"
+                    disabled={saving}
                     onClick={() => void handleSignOut()}
-                    className="tactile-control min-h-[44px] px-3 rounded-[10px] text-[13px] font-medium text-ink inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                    leftIcon={<LogOut className="w-4 h-4" strokeWidth={1.75} />}
                   >
-                    <LogOut className="w-4 h-4" strokeWidth={1.75} />
-                    <span>Keluar</span>
-                  </button>
+                    Keluar
+                  </Button>
                 </div>
               </div>
             </div>
@@ -276,28 +296,35 @@ export function AttendanceGate({ children }: AttendanceGateProps) {
               )}
 
               <div className="flex flex-col sm:flex-row gap-2.5">
-                <button
+                <Button
                   type="button"
-                  disabled={saving || !isOnline || signingOut}
+                  variant="primary"
+                  size="md"
+                  loading={saving}
+                  loadingText="Menyimpan…"
+                  disabled={!isOnline || signingOut}
                   onClick={() => {
                     setActionError(null);
                     setCameraOpen(true);
                   }}
-                  className="flex-1 min-h-[44px] px-4 rounded-[10px] bg-primary hover:bg-primary-hover disabled:opacity-50 text-surface text-[13px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed shadow-[var(--shadow-tactile-primary)]"
+                  leftIcon={<Camera className="w-4 h-4" strokeWidth={1.75} />}
+                  className="flex-1"
                 >
-                  <Camera className="w-4 h-4" strokeWidth={1.75} />
-                  <span>{saving ? 'Menyimpan...' : 'Absen Masuk'}</span>
-                </button>
+                  Absen Masuk
+                </Button>
 
-                <button
+                <Button
                   type="button"
-                  disabled={saving || signingOut}
+                  variant="secondary"
+                  size="md"
+                  loading={signingOut}
+                  loadingText="Keluar…"
+                  disabled={saving}
                   onClick={() => void handleSignOut()}
-                  className="tactile-control min-h-[44px] px-4 rounded-[10px] text-[13px] font-medium text-ink inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  leftIcon={<LogOut className="w-4 h-4" strokeWidth={1.75} />}
                 >
-                  <LogOut className="w-4 h-4" strokeWidth={1.75} />
-                  <span>Keluar</span>
-                </button>
+                  Keluar
+                </Button>
               </div>
             </div>
           )}

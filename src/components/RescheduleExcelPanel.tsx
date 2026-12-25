@@ -530,7 +530,7 @@ export function RescheduleExcelPanel({ onExecuted, onNavigate }: RescheduleExcel
 
           <div className="overflow-x-auto max-h-[420px] overflow-y-auto">
             <table className="w-full border-collapse text-[12px]">
-              <thead className="sticky top-0 bg-secondary border-b border-border">
+              <thead className="sticky top-0 z-sticky-header bg-secondary border-b border-border">
                 <tr>
                   <th className="px-3 py-2 text-left font-semibold text-ink-secondary">Baris</th>
                   <th className="px-3 py-2 text-left font-semibold text-ink-secondary">WO Number</th>

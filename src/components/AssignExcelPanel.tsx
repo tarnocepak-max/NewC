@@ -467,7 +467,7 @@ export function AssignExcelPanel({
 
           <div className="overflow-x-auto max-h-[420px] overflow-y-auto">
             <table className="w-full text-left border-collapse text-[12px]">
-              <thead className="bg-secondary border-b border-border text-ink-secondary sticky top-0">
+              <thead className="bg-secondary border-b border-border text-ink-secondary sticky top-0 z-sticky-header">
                 <tr>
                   <th className="py-2 px-3 font-medium">Baris</th>
                   <th className="py-2 px-3 font-medium">WO Number</th>
@@ -639,7 +639,7 @@ export function AssignExcelPanel({
 
           <div className="overflow-x-auto max-h-[400px] overflow-y-auto">
             <table className="w-full text-left border-collapse text-[12px]">
-              <thead className="bg-secondary border-b border-border text-ink-secondary sticky top-0">
+              <thead className="bg-secondary border-b border-border text-ink-secondary sticky top-0 z-sticky-header">
                 <tr>
                   <th className="py-2 px-3 font-medium">WO Number</th>
                   <th className="py-2 px-3 font-medium">Tanggal</th>

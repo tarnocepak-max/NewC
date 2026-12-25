@@ -480,8 +480,133 @@ export function SettingsPage() {
                 Belum ada data droplist untuk filter ini.
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
+              <>
+                <div className="md:hidden divide-y divide-border">
+                  {filteredDroplists.map((item) => {
+                    const isEditing = editingDropId === item.id && editingDropDraft;
+                    return (
+                      <article key={item.id} className="p-3.5 space-y-2.5 bg-white">
+                        {isEditing ? (
+                          <div className="space-y-2">
+                            <select
+                              value={editingDropDraft.result}
+                              onChange={(e) =>
+                                setEditingDropDraft({
+                                  ...editingDropDraft,
+                                  result: e.target.value,
+                                })
+                              }
+                              className="w-full h-9 px-2 border border-border rounded-[6px] bg-white text-[13px]"
+                            >
+                              {RESULT_OPTIONS.map((opt) => (
+                                <option key={opt.value} value={opt.value}>
+                                  {opt.label}
+                                </option>
+                              ))}
+                            </select>
+                            <input
+                              type="text"
+                              value={editingDropDraft.reason}
+                              onChange={(e) =>
+                                setEditingDropDraft({
+                                  ...editingDropDraft,
+                                  reason: e.target.value,
+                                })
+                              }
+                              className="w-full h-9 px-2.5 border border-border rounded-[6px] text-[13px]"
+                            />
+                            <input
+                              type="text"
+                              value={editingDropDraft.remark}
+                              onChange={(e) =>
+                                setEditingDropDraft({
+                                  ...editingDropDraft,
+                                  remark: e.target.value,
+                                })
+                              }
+                              placeholder="Remark"
+                              className="w-full h-9 px-2.5 border border-border rounded-[6px] text-[13px]"
+                            />
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => void handleSaveEditDrop()}
+                                className="flex-1 min-h-[38px] px-3 bg-primary text-white rounded-[6px] text-[12px] font-medium cursor-pointer"
+                              >
+                                Simpan
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingDropId(null);
+                                  setEditingDropDraft(null);
+                                }}
+                                className="flex-1 min-h-[38px] px-3 border border-border bg-white rounded-[6px] text-[12px] font-medium cursor-pointer"
+                              >
+                                Batal
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <>
+                            <div className="flex items-start justify-between gap-2 min-w-0">
+                              <div className="min-w-0">
+                                <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted capitalize">
+                                  {item.result}
+                                </div>
+                                <div className="text-[13px] font-semibold text-ink break-words">
+                                  {item.reason}
+                                </div>
+                              </div>
+                              {canEditOperational ? (
+                                <button
+                                  type="button"
+                                  onClick={() => void handleToggleDropActive(item)}
+                                  className={`shrink-0 text-[12px] font-semibold cursor-pointer hover:underline ${
+                                    item.active ? 'text-status-done' : 'text-ink-secondary'
+                                  }`}
+                                >
+                                  {item.active ? 'Aktif' : 'Nonaktif'}
+                                </button>
+                              ) : (
+                                <span className="shrink-0 text-[12px] text-ink-secondary">
+                                  {item.active ? 'Aktif' : 'Nonaktif'}
+                                </span>
+                              )}
+                            </div>
+                            {item.remark && (
+                              <div className="text-[12px] text-ink-secondary break-words">{item.remark}</div>
+                            )}
+                            {canEditOperational && (
+                              <div className="flex items-center gap-2 pt-0.5">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingDropId(item.id);
+                                    setEditingDropDraft({ ...item });
+                                  }}
+                                  className="flex-1 min-h-[36px] px-3 border border-border bg-white hover:bg-hover rounded-[6px] text-[12px] text-ink cursor-pointer"
+                                >
+                                  Ubah
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-label={`Hapus ${item.reason}`}
+                                  onClick={() => void handleDeleteDrop(item)}
+                                  className="min-h-[36px] w-10 inline-flex items-center justify-center border border-border bg-white hover:border-status-cancel hover:text-status-cancel rounded-[6px] text-ink-secondary cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                                </button>
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-border bg-background text-[12px] font-semibold text-ink-secondary">
                       <th className="px-4 py-2">Hasil</th>
@@ -623,6 +748,7 @@ export function SettingsPage() {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </section>
         </div>

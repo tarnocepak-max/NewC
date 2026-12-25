@@ -61,7 +61,7 @@ function PopoverShell({
 
   return (
     <div
-      className={`tactile-menu absolute top-full mt-1.5 z-30 rounded-[12px] p-2.5 text-left font-normal normal-case tracking-normal animate-panel-in ${
+      className={`tactile-menu absolute top-full mt-1.5 z-table-popover rounded-[12px] p-2.5 text-left font-normal normal-case tracking-normal animate-panel-in ${
         align === 'right' ? 'right-0' : 'left-0'
       } ${widthClass}`}
       onClick={(e) => e.stopPropagation()}
@@ -695,7 +695,7 @@ export function MobileFilterSheet({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center"
+      className="fixed inset-0 z-modal flex items-end justify-center"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -705,7 +705,7 @@ export function MobileFilterSheet({
         onClick={onClose}
         aria-hidden="true"
       />
-      <div className="relative z-10 w-full max-w-xl max-h-[85vh] bg-surface rounded-t-[18px] border-t border-border shadow-[var(--shadow-tactile-menu)] flex flex-col animate-panel-in">
+      <div className="relative z-10 w-full max-w-xl max-h-[85dvh] pb-[env(safe-area-inset-bottom)] bg-surface rounded-t-[18px] border-t border-border shadow-[var(--shadow-tactile-menu)] flex flex-col animate-panel-in">
         <div className="pt-2.5 pb-2 px-4 border-b border-border shrink-0">
           <div className="w-10 h-1 rounded-full bg-border mx-auto mb-2.5" aria-hidden="true" />
           <div className="flex items-center justify-between gap-2">

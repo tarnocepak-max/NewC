@@ -1,3 +1,5 @@
+import type { LucideIcon } from 'lucide-react';
+
 export type AppRole = 'superadmin' | 'dispatch' | 'leader' | 'installer';
 
 export interface MenuItem {
@@ -5,6 +7,7 @@ export interface MenuItem {
   label: string;
   path: string;
   description: string;
+  icon: LucideIcon;
   implementedInStage1?: boolean;
 }
 

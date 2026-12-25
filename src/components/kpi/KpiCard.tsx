@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
+import type { NeonBadgeVariant } from '../ui/Badge';
 import { AnimatedCount } from './AnimatedCount';
 import { KpiFreshnessBadge } from './KpiFreshnessBadge';
+import { KpiProgressBar } from './KpiProgressBar';
 import { getKpiIconConfig } from './kpiIconMap';
 
 export interface KpiComparison {
@@ -8,14 +10,23 @@ export interface KpiComparison {
   tone: 'up' | 'down' | 'flat';
 }
 
+export interface KpiCardProgress {
+  value: number;
+  total: number;
+  variant: NeonBadgeVariant;
+  label: string;
+}
+
 interface KpiCardProps {
   id: string;
   label: string;
   value: number | null;
   loading?: boolean;
+  error?: boolean;
   active?: boolean;
   helperText?: string | null;
   comparison?: KpiComparison | null;
+  progress?: KpiCardProgress | null;
   supportingSlot?: ReactNode;
   updatedAtIso: string | null;
   freshnessLabelOverride?: string;
@@ -29,9 +40,11 @@ export function KpiCard({
   label,
   value,
   loading = false,
+  error = false,
   active = false,
   helperText = null,
   comparison = null,
+  progress = null,
   supportingSlot,
   updatedAtIso,
   freshnessLabelOverride,
@@ -48,12 +61,14 @@ export function KpiCard({
         ? 'text-status-cancel'
         : 'text-ink-secondary';
 
+  const showErrorDash = !loading && (error || value === null);
+
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`group relative text-left flex flex-col justify-between gap-2.5 p-3 sm:p-3.5 md:p-4 lg:p-5 rounded-[14px] md:rounded-[18px] cursor-pointer overflow-hidden min-w-0 min-h-[132px] md:min-h-[150px] ${
+      className={`group relative text-left flex flex-col justify-between gap-2.5 p-3 sm:p-3.5 md:p-4 lg:p-5 rounded-[14px] md:rounded-[18px] cursor-pointer overflow-hidden min-w-0 min-h-[144px] md:min-h-[164px] ${
         active ? 'tactile-card-selected' : 'tactile-card-interactive'
       } ${className}`}
     >
@@ -78,12 +93,16 @@ export function KpiCard({
       </div>
 
       {/* 2. Angka besar (+ optional donut indicator on Total WO) */}
-      <div className="flex items-center justify-between gap-2.5 min-w-0">
-        {loading || value === null ? (
+      <div className="flex items-center justify-between gap-2.5 min-w-0 min-h-[34px] md:min-h-[42px]">
+        {loading ? (
           <div
             aria-hidden="true"
             className="h-[30px] md:h-[38px] w-20 rounded-lg skeleton-shimmer"
           />
+        ) : error || value === null ? (
+          <span className="font-code text-[26px] leading-[30px] md:text-[32px] md:leading-[38px] font-bold tracking-tight text-ink-muted tabular-nums">
+            —
+          </span>
         ) : (
           <AnimatedCount
             value={value}
@@ -96,8 +115,15 @@ export function KpiCard({
             {loading ? (
               <div
                 aria-hidden="true"
-                className="h-12 w-12 rounded-full skeleton-shimmer"
+                className="h-[50px] w-[50px] rounded-full skeleton-shimmer"
               />
+            ) : error ? (
+              <div
+                aria-hidden="true"
+                className="h-[50px] w-[50px] rounded-full border-4 border-border/70 bg-transparent flex items-center justify-center text-[10px] font-code text-ink-muted"
+              >
+                —
+              </div>
             ) : (
               donutSlot
             )}
@@ -105,13 +131,37 @@ export function KpiCard({
         )}
       </div>
 
-      {/* 3. Info pendukung */}
+      {/* 3. Info pendukung (+ optional progress bar berbasis token Badge) */}
       <div className="min-h-[18px] flex flex-col gap-1.5 text-[11.5px] leading-4 w-full">
         {loading ? (
-          <span
-            aria-hidden="true"
-            className="inline-block h-3.5 w-28 rounded-md skeleton-shimmer"
-          />
+          <>
+            <span
+              aria-hidden="true"
+              className="inline-block h-4 w-28 rounded-md skeleton-shimmer"
+            />
+            {progress && (
+              <KpiProgressBar
+                value={0}
+                total={0}
+                variant={progress.variant}
+                label={progress.label}
+                loading
+              />
+            )}
+          </>
+        ) : showErrorDash ? (
+          <>
+            <span className="text-ink-muted truncate">Data gagal dimuat</span>
+            {progress && (
+              <KpiProgressBar
+                value={0}
+                total={0}
+                variant={progress.variant}
+                label={progress.label}
+                error
+              />
+            )}
+          </>
         ) : (
           <>
             {comparison ? (
@@ -122,6 +172,14 @@ export function KpiCard({
               <span className="text-ink-secondary truncate">{helperText}</span>
             ) : (
               <span className="text-ink-muted">—</span>
+            )}
+            {progress && (
+              <KpiProgressBar
+                value={progress.value}
+                total={progress.total}
+                variant={progress.variant}
+                label={progress.label}
+              />
             )}
             {supportingSlot}
           </>

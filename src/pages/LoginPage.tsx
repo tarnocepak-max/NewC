@@ -39,7 +39,7 @@ export function LoginPage({ onNavigateSetPassword }: LoginPageProps) {
   const displayError = localError || authError;
 
   return (
-    <div className="min-h-screen bg-background flex flex-col justify-center items-center px-4 py-8">
+    <div className="min-h-[100dvh] bg-background flex flex-col justify-center items-center px-4 py-8">
       <div className="w-full max-w-[400px] tactile-card rounded-[18px] p-6">
         <div className="mb-5">
           <h1 className="font-display text-[20px] font-semibold text-primary leading-6">MoraJaws</h1>

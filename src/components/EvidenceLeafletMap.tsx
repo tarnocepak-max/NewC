@@ -172,11 +172,11 @@ export function EvidenceLeafletMap({ points, onSelectPointPhoto }: EvidenceLeafl
 
   return (
     <div className="space-y-3">
-      <div className="rounded-[14px] border border-border overflow-hidden bg-secondary">
+      <div className="isolate rounded-[14px] border border-border overflow-hidden bg-secondary">
         <div
           ref={containerRef}
           aria-label="Peta lokasi bukti verifikasi OpenStreetMap"
-          className="w-full h-[300px] sm:h-[340px] z-0"
+          className="w-full h-[280px] sm:h-[340px] relative z-0"
         />
       </div>
 
@@ -206,7 +206,55 @@ export function EvidenceLeafletMap({ points, onSelectPointPhoto }: EvidenceLeafl
           </div>
         )}
 
-        <div className="overflow-x-auto">
+        {/* Tampilan kartu mobile (<768px) */}
+        <div className="md:hidden p-2.5 space-y-2">
+          {points.map((pt) => {
+            const palette = MARKER_COLORS[pt.label];
+            return (
+              <div
+                key={pt.evidenceId}
+                className="rounded-[12px] border border-border bg-surface p-3 space-y-2 text-[12px]"
+              >
+                <div className="flex items-start justify-between gap-2 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => onSelectPointPhoto?.(pt)}
+                    className={`inline-flex items-center gap-1.5 text-left font-semibold text-ink min-w-0 ${
+                      onSelectPointPhoto && pt.signedUrl ? 'hover:underline cursor-pointer' : 'cursor-default'
+                    }`}
+                  >
+                    <span
+                      className="inline-block w-2.5 h-2.5 rounded-[3px] shrink-0"
+                      style={{ backgroundColor: palette.bg }}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{pt.label}</span>
+                  </button>
+                  <span className="font-code text-[11px] tabular-nums text-ink-secondary shrink-0">
+                    {formatAccuracy(pt.accuracyM)}
+                  </span>
+                </div>
+                <div className="space-y-1 text-[11.5px] text-ink-secondary">
+                  <p className="font-code tabular-nums break-all">{formatCoords(pt.lat, pt.lng)}</p>
+                  <p className="font-code tabular-nums">{formatDateTimeWIB(pt.capturedAt)}</p>
+                </div>
+                <div className="pt-1 flex justify-end">
+                  <a
+                    href={pt.googleMapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-[8px] border border-border bg-secondary/40 text-primary hover:bg-hover font-semibold text-[12px]"
+                  >
+                    <span>Google Maps</span>
+                    <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  </a>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse text-[12px]">
             <thead>
               <tr className="border-b border-border bg-secondary/30 text-ink-muted">

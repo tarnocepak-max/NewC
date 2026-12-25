@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { StatusText } from './StatusText';
 import type { WorkOrderRow } from '../types/app';
@@ -7,16 +8,22 @@ interface WoInfoModalProps {
   order: WorkOrderRow | null;
   open: boolean;
   onClose: () => void;
+  /** Gunakan lapisan di atas overlay fullview (mis. dibuka dari LiveChat layar penuh) */
+  stacked?: boolean;
 }
 
-export function WoInfoModal({ order, open, onClose }: WoInfoModalProps) {
+export function WoInfoModal({ order, open, onClose, stacked = false }: WoInfoModalProps) {
   useEffect(() => {
-    if (!open) return;
+    if (!open || typeof document === 'undefined') return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+      }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
   }, [open, onClose]);
 
   if (!open || !order) return null;
@@ -26,12 +33,12 @@ export function WoInfoModal({ order, open, onClose }: WoInfoModalProps) {
     .filter(Boolean)
     .join(', ');
 
-  return (
+  const modalNode = (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={`Informasi Work Order ${order.ticketCode || order.id}`}
-      className="fixed inset-0 z-50 bg-deep/35 flex items-center justify-center p-4"
+      className={`fixed inset-0 ${stacked ? 'z-lightbox' : 'z-modal'} bg-deep/35 flex items-center justify-center p-4`}
       onClick={onClose}
     >
       <div
@@ -104,4 +111,6 @@ export function WoInfoModal({ order, open, onClose }: WoInfoModalProps) {
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalNode, document.body) : modalNode;
 }

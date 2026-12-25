@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { ROLE_LABELS } from '../config/navigation';
 import { AttendanceCard } from '../components/installer/AttendanceCard';
 import { MyAttendanceHistorySection } from '../components/attendance/MyAttendanceHistorySection';
+import { MobileCardDetails, OverflowTableContainer } from '../components/ui';
 import { formatDateTimeWIB, formatDateWIB, getTodayIsoWIB } from '../lib/date';
 import {
   cancelOwnLeaveRequest,
@@ -317,11 +318,102 @@ export function SchedulePage() {
 
   const renderRosterMatrix = (editable: boolean, activeRoster: RosterSettings) => (
     <div className="bg-white border border-border rounded-[6px] overflow-hidden">
-      <div className="overflow-x-auto">
+      {/* Mobile Cards (<768px): ringkasan staf + grid tanggal dalam panel lipat */}
+      <div className="md:hidden p-2.5 space-y-2">
+        {loading && visibleStaff.length === 0 ? (
+          <div className="py-8 px-4 text-center text-[13px] text-ink-muted">
+            Memuat kalender roster...
+          </div>
+        ) : visibleStaff.length === 0 ? (
+          <div className="py-8 px-4 text-center text-[13px] text-ink-muted">
+            {isPreviewMode
+              ? 'Mode pratinjau: hubungkan Supabase untuk menampilkan jadwal roster.'
+              : 'Tidak ada data staf yang cocok.'}
+          </div>
+        ) : (
+          visibleStaff.map((staff) => {
+            let countK = 0;
+            let countL = 0;
+            let countC = 0;
+            const name = staff.fullName || staff.email || staff.id;
+            const dayCells = monthDates.map((d) => {
+              const lv = getLeaveForStaffDate(staff.id, d);
+              const isApprovedLeave = lv?.status.toLowerCase() === 'approved';
+              const isPendingLeave = lv?.status.toLowerCase() === 'requested';
+              const shift = computeShiftForDate(staff.id, d, activeRoster);
+              const isOverride = Boolean(activeRoster.manualOverrides[staff.id]?.[d]);
+              let code: string = shift;
+              let cellClass = 'text-status-done bg-white border-border';
+              if (isApprovedLeave) {
+                code = 'C';
+                cellClass = 'text-status-cancel bg-status-cancel-bg border-status-cancel-border font-semibold';
+                countC += 1;
+              } else if (isPendingLeave) {
+                code = 'P';
+                cellClass = 'text-status-pending bg-status-pending-bg border-status-pending-border font-medium';
+                countK += 1;
+              } else if (shift === 'L') {
+                cellClass = 'text-ink-secondary bg-hover border-border font-medium';
+                countL += 1;
+              } else {
+                cellClass = isOverride
+                  ? 'text-primary bg-secondary border-lilac font-semibold'
+                  : 'text-status-done bg-white border-border';
+                countK += 1;
+              }
+              return { d, dayNum: Number(d.slice(8, 10)), code, cellClass, canClick: editable && !isApprovedLeave };
+            });
+
+            return (
+              <article key={staff.id} className="rounded-[12px] border border-border bg-surface p-3 space-y-2 text-[12px]">
+                <div className="flex items-start justify-between gap-2 min-w-0">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-[13px] text-ink truncate">{name}</p>
+                    <p className="text-[11px] text-ink-muted truncate">
+                      {ROLE_LABELS[staff.role]}
+                      {staff.contractorName ? ` · ${staff.contractorName}` : ''}
+                    </p>
+                  </div>
+                  <span className="font-code text-[11px] tabular-nums text-ink-secondary shrink-0">
+                    {countK}/{countL}/{countC}
+                  </span>
+                </div>
+                <MobileCardDetails label="Lihat jadwal tanggal">
+                  <div className="grid grid-cols-7 gap-1 pt-1">
+                    {dayCells.map((cell) =>
+                      cell.canClick ? (
+                        <button
+                          key={cell.d}
+                          type="button"
+                          onClick={() => toggleManualOverride(staff.id, cell.d, activeRoster)}
+                          className={`min-h-[36px] rounded-[6px] border flex flex-col items-center justify-center leading-none cursor-pointer ${cell.cellClass}`}
+                        >
+                          <span className="text-[9px] text-ink-muted tabular-nums">{cell.dayNum}</span>
+                          <span className="text-[11px] font-bold">{cell.code}</span>
+                        </button>
+                      ) : (
+                        <div
+                          key={cell.d}
+                          className={`min-h-[36px] rounded-[6px] border flex flex-col items-center justify-center leading-none ${cell.cellClass}`}
+                        >
+                          <span className="text-[9px] text-ink-muted tabular-nums">{cell.dayNum}</span>
+                          <span className="text-[11px] font-bold">{cell.code}</span>
+                        </div>
+                      ),
+                    )}
+                  </div>
+                </MobileCardDetails>
+              </article>
+            );
+          })
+        )}
+      </div>
+
+      <OverflowTableContainer depsKey={`${monthDates.length}-${visibleStaff.length}`} className="hidden md:block sticky-left-scroll">
         <table className="w-full text-left border-collapse text-[12px]">
           <thead>
             <tr className="bg-secondary border-b border-border text-ink-muted">
-              <th className="sticky left-0 z-10 bg-secondary px-3 py-2 font-medium min-w-[170px] border-r border-border">
+              <th className="sticky-left-head bg-secondary px-3 py-2 font-medium min-w-[170px] border-r border-border">
                 Staf
               </th>
               {monthDates.map((d) => {
@@ -370,7 +462,7 @@ export function SchedulePage() {
                 const name = staff.fullName || staff.email || staff.id;
                 return (
                   <tr key={staff.id} className="hover:bg-hover">
-                    <td className="sticky left-0 z-10 bg-white px-3 py-2 border-r border-border">
+                    <td className="sticky-left-cell bg-white px-3 py-2 border-r border-border">
                       <div className="font-medium text-ink truncate max-w-[160px]">{name}</div>
                       <div className="text-[11px] text-ink-muted truncate max-w-[160px]">
                         {ROLE_LABELS[staff.role]}
@@ -444,7 +536,7 @@ export function SchedulePage() {
             )}
           </tbody>
         </table>
-      </div>
+      </OverflowTableContainer>
       <div className="px-4 py-2 border-t border-border bg-secondary flex flex-wrap items-center gap-x-5 gap-y-1 text-[11px] text-ink-secondary">
         <span><strong className="text-status-done">K</strong> = Kerja</span>
         <span><strong className="text-ink-secondary">L</strong> = Libur</span>
@@ -713,7 +805,86 @@ export function SchedulePage() {
               </div>
             </div>
 
-            <div className="overflow-x-auto">
+            {/* Mobile Cards (<768px) */}
+            <div className="md:hidden p-2.5 space-y-2">
+              {visibleLeaves.length === 0 ? (
+                <div className="py-8 px-4 text-center text-[13px] text-ink-muted">
+                  Tidak ada pengajuan cuti pada bulan dan filter ini.
+                </div>
+              ) : (
+                visibleLeaves.map((lv) => {
+                  const st = lv.status.toLowerCase();
+                  const staffInfo = staffById.get(lv.staffId);
+                  const staffName =
+                    staffInfo?.fullName || staffInfo?.email || (lv.staffId === user?.id ? user.fullName || user.email : lv.staffId);
+                  const isOwn = lv.staffId === user?.id;
+                  const statusLabel =
+                    st === 'approved' ? 'Disetujui' : st === 'rejected' ? 'Ditolak' : 'Menunggu';
+                  return (
+                    <article key={lv.id} className="rounded-[12px] border border-border bg-surface p-3 space-y-2 text-[12px]">
+                      <div className="flex items-start justify-between gap-2 min-w-0">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-[13px] text-ink truncate">{staffName}</p>
+                          {staffInfo && (
+                            <p className="text-[11px] text-ink-muted truncate">
+                              {ROLE_LABELS[staffInfo.role]}
+                              {staffInfo.contractorName ? ` · ${staffInfo.contractorName}` : ''}
+                            </p>
+                          )}
+                        </div>
+                        <StatusText
+                          status={st === 'approved' ? 'approved' : st === 'rejected' ? 'rejected' : 'pending'}
+                          labelOverride={statusLabel}
+                        />
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 tabular-nums text-ink-secondary">
+                        <span>{formatDateWIB(lv.dateFrom)} – {formatDateWIB(lv.dateTo)}</span>
+                        <span className="text-border" aria-hidden="true">·</span>
+                        <span className="font-medium text-ink">{lv.kind}</span>
+                      </div>
+                      {lv.note && <p className="text-[11.5px] text-ink-muted break-words">{lv.note}</p>}
+                      {canManageRoster && st === 'requested' && (
+                        <div className="pt-1 flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            disabled={decidingId === lv.id}
+                            onClick={() => void handleDecideLeave(lv.id, 'approved')}
+                            className="flex-1 min-w-[110px] min-h-[38px] px-3 rounded-[6px] bg-status-done text-white text-[12px] font-medium inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+                          >
+                            <Check className="w-3.5 h-3.5" strokeWidth={2} />
+                            <span>Setujui</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={decidingId === lv.id}
+                            onClick={() => void handleDecideLeave(lv.id, 'rejected')}
+                            className="flex-1 min-w-[110px] min-h-[38px] px-3 rounded-[6px] border border-border bg-white text-status-cancel text-[12px] font-medium inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+                          >
+                            <X className="w-3.5 h-3.5" strokeWidth={2} />
+                            <span>Tolak</span>
+                          </button>
+                        </div>
+                      )}
+                      {isOwn && st === 'requested' && !canManageRoster && (
+                        <div className="pt-1 flex justify-end">
+                          <button
+                            type="button"
+                            disabled={decidingId === lv.id}
+                            onClick={() => void handleCancelLeave(lv.id)}
+                            className="min-h-[38px] px-3 rounded-[6px] border border-border bg-white text-status-cancel text-[12px] font-medium inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                            <span>Batalkan</span>
+                          </button>
+                        </div>
+                      )}
+                    </article>
+                  );
+                })
+              )}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-[12px]">
                 <thead>
                   <tr className="bg-secondary border-b border-border text-ink-muted">

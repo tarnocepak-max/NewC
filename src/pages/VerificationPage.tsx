@@ -756,7 +756,7 @@ export function VerificationPage({
             ? { top: `${viewportBox.top}px`, height: `${viewportBox.height}px` }
             : undefined
         }
-        className={`fixed inset-x-0 z-40 ${
+        className={`fixed inset-x-0 z-drawer ${
           viewportBox ? '' : 'top-0 h-[100dvh]'
         } bg-canvas text-ink flex flex-col overflow-hidden`}
       >
@@ -791,7 +791,7 @@ export function VerificationPage({
             }
           />
         ) : (
-          <header className="shrink-0 relative z-20 bg-surface/95 backdrop-blur-sm border-b border-border pt-[env(safe-area-inset-top)] shadow-[0_2px_10px_-6px_rgba(22,13,41,0.12)]">
+          <header className="shrink-0 relative z-sticky-header bg-surface/95 backdrop-blur-sm border-b border-border pt-[env(safe-area-inset-top)] shadow-[0_2px_10px_-6px_rgba(22,13,41,0.12)]">
             <div className="max-w-[1240px] mx-auto h-[56px] px-3 sm:px-5 lg:px-6 flex items-center justify-between gap-2.5">
               <div className="flex items-center gap-2.5 min-w-0 flex-1">
                 <Button
@@ -1406,7 +1406,7 @@ export function VerificationPage({
 
         {/* Fixed Bottom Action Footer: Approve/Revisi & Simpan (aman saat keyboard Android muncul) */}
         {selectedItem && !loadingDetail && (
-          <footer className="shrink-0 relative z-20 border-t border-border bg-surface/95 backdrop-blur-sm pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_-8px_rgba(22,13,41,0.14)]">
+          <footer className="shrink-0 relative z-sticky-header border-t border-border bg-surface/95 backdrop-blur-sm pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_-8px_rgba(22,13,41,0.14)]">
             <div className="max-w-[1240px] mx-auto px-3 sm:px-5 lg:px-6 pt-2.5 space-y-2">
               {feedback && (
                 <div
@@ -1481,7 +1481,7 @@ export function VerificationPage({
         role="alertdialog"
         aria-modal="true"
         aria-label="Buang isian pemeriksaan?"
-        className="fixed inset-0 z-[60] bg-deep/55 backdrop-blur-[2px] flex items-center justify-center p-4"
+        className="fixed inset-0 z-stacked-alert bg-deep/55 backdrop-blur-[2px] flex items-center justify-center p-4"
         onClick={(e) => {
           if (e.target === e.currentTarget) setShowDiscardConfirm(false);
         }}
@@ -1540,7 +1540,7 @@ export function VerificationPage({
         role="dialog"
         aria-modal="true"
         aria-label={`Pratinjau ${lightbox.title}`}
-        className="fixed inset-0 z-[55] bg-[#0B0912]/95 text-white flex flex-col overflow-hidden"
+        className="fixed inset-0 z-lightbox bg-[#0B0912]/95 text-white flex flex-col overflow-hidden"
         onClick={() => setLightbox(null)}
       >
         {/* Header Gelap Safe-Area */}

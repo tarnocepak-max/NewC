@@ -426,18 +426,29 @@ export function WoUnsuccessModal({
                 {photoRows.map((row) => {
                   const Icon = row.icon;
                   const isQueued = row.entry?.source === 'queue';
+                  const queueStatus = row.entry?.source === 'queue' ? row.entry.item.status : null;
                   const statusLabel = isQueued
-                    ? 'Menunggu sinkron'
+                    ? queueStatus === 'uploading'
+                      ? 'Mengunggah…'
+                      : queueStatus === 'error'
+                        ? 'Gagal'
+                        : 'Menunggu'
                     : row.done
-                      ? 'Sudah'
+                      ? 'Berhasil'
                       : 'Belum';
                   const statusToneClass = isQueued
-                    ? 'text-status-pending'
+                    ? queueStatus === 'uploading'
+                      ? 'text-primary'
+                      : queueStatus === 'error'
+                        ? 'text-status-cancel'
+                        : 'text-status-pending'
                     : row.done
                       ? 'text-status-done'
                       : 'text-status-cancel';
                   const rowBorderClass = isQueued
-                    ? 'border-status-pending-border bg-status-pending-bg/45'
+                    ? queueStatus === 'error'
+                      ? 'border-status-cancel-border bg-status-cancel-bg/45'
+                      : 'border-status-pending-border bg-status-pending-bg/45'
                     : row.done
                       ? 'border-status-done-border bg-status-done-bg/35'
                       : 'border-border bg-surface';

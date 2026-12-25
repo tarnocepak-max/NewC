@@ -105,7 +105,7 @@ export function BarcodeScannerModal({ open, onDetected, onClose }: BarcodeScanne
       role="dialog"
       aria-modal="true"
       aria-label="Scan Barcode SN/MAC"
-      className="fixed inset-0 z-50 bg-deep text-white flex flex-col"
+      className="fixed inset-0 z-lightbox bg-deep text-white flex flex-col"
     >
       <div className="pt-[env(safe-area-inset-top)] bg-ink border-b border-white/10 shrink-0">
         <div className="h-14 px-4 flex items-center justify-between gap-3">

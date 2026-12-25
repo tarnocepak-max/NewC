@@ -1,30 +1,73 @@
 import { useEffect, useRef, useState } from 'react';
+import {
+  KPI_COUNT_DURATION_MS,
+  easeOutCubic,
+  formatAnimatedNumber,
+  inferDecimalPlaces,
+  prefersReducedMotion,
+} from '../../lib/kpiMotion';
 
 interface AnimatedCountProps {
   value: number;
   durationMs?: number;
+  decimals?: number;
+  prefix?: string;
+  suffix?: string;
+  animateOnMount?: boolean;
   className?: string;
 }
 
-export function AnimatedCount({ value, durationMs = 420, className = '' }: AnimatedCountProps) {
-  const [displayValue, setDisplayValue] = useState(value);
-  const prevValueRef = useRef(value);
+export function AnimatedCount({
+  value,
+  durationMs = KPI_COUNT_DURATION_MS,
+  decimals,
+  prefix = '',
+  suffix = '',
+  animateOnMount = true,
+  className = '',
+}: AnimatedCountProps) {
+  const resolvedDecimals = decimals ?? inferDecimalPlaces(value);
+  const reducedOnMount = prefersReducedMotion();
+  const initialDisplay =
+    !Number.isFinite(value) || !animateOnMount || reducedOnMount || durationMs <= 0 ? value : 0;
+
+  const [displayValue, setDisplayValue] = useState<number>(initialDisplay);
+  const displayedRef = useRef<number>(initialDisplay);
+  const prevTargetRef = useRef<number>(
+    animateOnMount && !reducedOnMount && durationMs > 0 ? 0 : value,
+  );
+  const hasMountedRef = useRef(false);
 
   useEffect(() => {
-    const start = prevValueRef.current;
-    const end = value;
-    prevValueRef.current = value;
+    if (!Number.isFinite(value)) {
+      displayedRef.current = value;
+      prevTargetRef.current = value;
+      setDisplayValue(value);
+      return;
+    }
 
+    const isFirstRun = !hasMountedRef.current;
+    hasMountedRef.current = true;
+
+    const end = value;
+    const prevTarget = prevTargetRef.current;
+    const start = displayedRef.current;
+
+    // Refresh with identical value: skip animation.
+    if (!isFirstRun && end === prevTarget) {
+      return;
+    }
     if (start === end) {
+      prevTargetRef.current = end;
+      displayedRef.current = end;
       setDisplayValue(end);
       return;
     }
 
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    prevTargetRef.current = end;
 
-    if (prefersReduced || durationMs <= 0) {
+    if (prefersReducedMotion() || durationMs <= 0) {
+      displayedRef.current = end;
       setDisplayValue(end);
       return;
     }
@@ -35,14 +78,15 @@ export function AnimatedCount({ value, durationMs = 420, className = '' }: Anima
     const tick = (now: number) => {
       const elapsed = now - startedAt;
       const progress = Math.min(1, elapsed / durationMs);
-      // Smooth ease-out cubic
-      const eased = 1 - Math.pow(1 - progress, 3);
-      const current = Math.round(start + (end - start) * eased);
-      setDisplayValue(current);
+      const eased = easeOutCubic(progress);
+      const current = start + (end - start) * eased;
 
       if (progress < 1) {
+        displayedRef.current = current;
+        setDisplayValue(current);
         frameId = window.requestAnimationFrame(tick);
       } else {
+        displayedRef.current = end;
         setDisplayValue(end);
       }
     };
@@ -53,7 +97,11 @@ export function AnimatedCount({ value, durationMs = 420, className = '' }: Anima
 
   return (
     <span className={`font-code tabular-nums ${className}`}>
-      {displayValue.toLocaleString('id-ID')}
+      {formatAnimatedNumber(displayValue, {
+        decimals: resolvedDecimals,
+        prefix,
+        suffix,
+      })}
     </span>
   );
 }

@@ -148,11 +148,13 @@ function AttendanceMap({ points }: { points: AttendanceMapPoint[] }) {
   }, []);
 
   return (
-    <div
-      ref={containerRef}
-      aria-label="Peta lokasi absensi Leaflet"
-      className="w-full h-[240px] sm:h-[260px] rounded-[14px] border border-border overflow-hidden bg-secondary z-0"
-    />
+    <div className="isolate rounded-[14px] border border-border overflow-hidden bg-secondary">
+      <div
+        ref={containerRef}
+        aria-label="Peta lokasi absensi Leaflet"
+        className="w-full h-[240px] sm:h-[260px] relative z-0"
+      />
+    </div>
   );
 }
 
@@ -342,14 +344,14 @@ export function AttendanceDetailModal({
       role="dialog"
       aria-modal="true"
       aria-label={`Detail Absensi ${staffName}`}
-      className="fixed inset-0 z-[70] bg-deep/70 flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+      className="fixed inset-0 z-modal bg-deep/70 flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
       onClick={(e) => {
         e.stopPropagation();
         onClose();
       }}
     >
       <div
-        className="tactile-card rounded-[18px] w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden"
+        className="tactile-card rounded-[18px] w-full max-w-2xl max-h-[92dvh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -589,7 +591,7 @@ export function AttendanceDetailModal({
           role="dialog"
           aria-modal="true"
           aria-label={zoomedSelfie.title}
-          className="fixed inset-0 z-[80] bg-deep/85 flex items-center justify-center p-4"
+          className="fixed inset-0 z-stacked-alert bg-deep/85 flex items-center justify-center p-4"
           onClick={(e) => {
             e.stopPropagation();
             setZoomedSelfie(null);
@@ -617,7 +619,7 @@ export function AttendanceDetailModal({
                 src={zoomedSelfie.url}
                 alt={zoomedSelfie.title}
                 referrerPolicy="no-referrer"
-                className="w-full max-h-[75vh] object-contain"
+                className="w-full max-h-[75dvh] object-contain"
               />
             </div>
           </div>

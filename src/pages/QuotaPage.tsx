@@ -300,7 +300,106 @@ export function QuotaPage() {
 
       {/* Table */}
       <div className="bg-white border border-border rounded-[6px] overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Mobile Cards (<768px) */}
+        <div className="md:hidden p-2.5 space-y-2">
+          {loading ? (
+            <div className="py-8 px-4 text-center text-[13px] text-ink-muted">
+              Memuat data kuota installer...
+            </div>
+          ) : filteredInstallers.length === 0 ? (
+            <div className="py-8 px-4 text-center text-[13px] text-ink-muted">
+              Tidak ada installer ditemukan.
+            </div>
+          ) : (
+            filteredInstallers.map((inst) => {
+              const effQuota = getEffectiveQuota(inst, defaultQuota);
+              const load = loadMap.get(buildInstallerLoadKey(inst.id, selectedDate)) ?? 0;
+              const remaining = effQuota - load;
+              const leave = findApprovedLeaveForDate(inst.id, selectedDate, leaves);
+              const draft = quotaDrafts[inst.id] ?? '';
+              const isDirty =
+                (inst.dailyQuota === null ? '' : String(inst.dailyQuota)) !== draft.trim();
+              return (
+                <article
+                  key={inst.id}
+                  className="rounded-[12px] border border-border bg-surface p-3 space-y-2 text-[12px]"
+                >
+                  <div className="flex items-start justify-between gap-2 min-w-0">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[13px] text-ink truncate">
+                        {inst.fullName || inst.email || inst.id}
+                      </p>
+                      <p className="text-[11.5px] text-ink-muted truncate">{inst.contractorName || '—'}</p>
+                    </div>
+                    <span className={`shrink-0 text-[11px] font-semibold ${inst.active ? 'text-status-done' : 'text-ink-muted'}`}>
+                      {inst.active ? 'Aktif' : 'Nonaktif'}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums text-[12px]">
+                    <span>Efektif: <strong className="text-ink">{effQuota}</strong></span>
+                    <span>Beban: <strong className="text-ink">{load}</strong></span>
+                    <span>
+                      Sisa:{' '}
+                      <strong
+                        className={
+                          remaining <= 0
+                            ? 'text-status-cancel'
+                            : remaining === 1
+                              ? 'text-status-pending'
+                              : 'text-status-done'
+                        }
+                      >
+                        {Math.max(0, remaining)}
+                        {remaining < 0 ? ` (+${Math.abs(remaining)})` : ''}
+                      </strong>
+                    </span>
+                    {leave && <span className="text-status-pending font-medium">Cuti ({leave.kind})</span>}
+                  </div>
+                  <p className="text-[11px] text-ink-muted truncate">{inst.email || '—'}</p>
+                  {isSuperadmin && (
+                    <div className="pt-1 flex flex-wrap items-center gap-2 border-t border-border">
+                      <input
+                        type="number"
+                        min={0}
+                        step={1}
+                        aria-label={`Kuota khusus ${inst.fullName || inst.email || inst.id}`}
+                        placeholder={`Default (${defaultQuota})`}
+                        value={draft}
+                        onChange={(e) =>
+                          setQuotaDrafts((prev) => ({
+                            ...prev,
+                            [inst.id]: e.target.value,
+                          }))
+                        }
+                        className="flex-1 min-w-[110px] h-9 px-2.5 border border-border bg-white rounded-[6px] text-[12px] text-right tabular-nums text-ink"
+                      />
+                      <button
+                        type="button"
+                        disabled={!isDirty || savingId === inst.id}
+                        onClick={() => void handleSaveInstallerQuota(inst)}
+                        className="h-9 px-3.5 bg-primary hover:bg-primary-hover text-white rounded-[6px] text-[12px] font-medium disabled:opacity-40 cursor-pointer"
+                      >
+                        {savingId === inst.id ? '...' : 'Simpan'}
+                      </button>
+                      {inst.dailyQuota !== null && (
+                        <button
+                          type="button"
+                          disabled={savingId === inst.id}
+                          onClick={() => void handleSaveInstallerQuota(inst, true)}
+                          className="h-9 px-3 border border-border bg-white hover:bg-hover rounded-[6px] text-[12px] text-ink-secondary cursor-pointer"
+                        >
+                          Reset
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </article>
+              );
+            })
+          )}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse text-[13px]">
             <thead className="bg-secondary border-b border-border text-[12px] text-ink-secondary">
               <tr>

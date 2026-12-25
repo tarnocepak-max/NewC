@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { usePresence } from '../context/PresenceContext';
 import { ROLE_LABELS } from '../config/navigation';
 import { AttendanceCard } from '../components/installer/AttendanceCard';
+import { MobileCardDetails, MobileDetailRow } from '../components/ui/ResponsiveTable';
 import { formatDateTimeWIB, formatDateWIB, getTodayIsoWIB } from '../lib/date';
 import { buildGoogleMapsUrl, formatCoords, formatWorkDuration } from '../lib/geo';
 import { fetchAttendanceHistoryForStaff } from '../lib/leaderOps';
@@ -367,7 +368,163 @@ export function AttendancePage() {
               </button>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="md:hidden divide-y divide-border">
+              {loading && filteredRows.length === 0 ? (
+                <div className="px-4 py-8 text-center text-[12px] text-ink-muted">
+                  Memuat data absensi...
+                </div>
+              ) : filteredRows.length === 0 ? (
+                <div className="px-4 py-8 text-center text-[12px] text-ink-muted">
+                  {isPreviewMode
+                    ? 'Mode pratinjau: hubungkan Supabase untuk menampilkan data absensi.'
+                    : 'Tidak ada data staf yang cocok dengan filter.'}
+                </div>
+              ) : (
+                filteredRows.map((row) => {
+                  const att = row.attendance;
+                  const staffName = row.staff.fullName || row.staff.email || row.staff.id;
+                  let statusText = 'Belum Absen';
+                  let statusClass = 'text-status-pending bg-status-pending-bg';
+                  if (att?.outAt) {
+                    statusText = 'Selesai';
+                    statusClass = 'text-ink-secondary bg-secondary';
+                  } else if (att?.inAt) {
+                    statusText = 'Hadir';
+                    statusClass = 'text-status-done bg-status-done-bg';
+                  } else if (row.activeLeave) {
+                    statusText = `Cuti (${row.activeLeave.kind})`;
+                    statusClass = 'text-ink-secondary bg-secondary';
+                  }
+
+                  const duration = att?.inAt
+                    ? formatWorkDuration(
+                        att.inAt,
+                        att.outAt ? new Date(att.outAt).getTime() : Date.now(),
+                      )
+                    : '—';
+
+                  return (
+                    <article key={row.staff.id} className="p-3.5 space-y-2.5 bg-white">
+                      <div className="flex items-start justify-between gap-2 min-w-0">
+                        <div className="min-w-0">
+                          <div className="text-[13px] font-semibold text-ink truncate">{staffName}</div>
+                          <div className="text-[12px] text-ink-secondary truncate">
+                            {ROLE_LABELS[row.staff.role]} · {row.staff.contractorName || 'Internal'}
+                          </div>
+                        </div>
+                        <span className={`shrink-0 inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold ${statusClass}`}>
+                          {statusText}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 text-[12px]">
+                        <div>
+                          <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Masuk</div>
+                          <div className="text-ink tabular-nums truncate">{att?.inAt ? formatDateTimeWIB(att.inAt) : '—'}</div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Pulang</div>
+                          <div className="text-ink tabular-nums truncate">{att?.outAt ? formatDateTimeWIB(att.outAt) : '—'}</div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Durasi</div>
+                          <div className="text-ink tabular-nums truncate">{duration}</div>
+                        </div>
+                      </div>
+                      <MobileCardDetails>
+                        {row.staff.email && <MobileDetailRow label="Email" value={row.staff.email} />}
+                        <MobileDetailRow
+                          label="Online"
+                          value={
+                            row.isOnline ? (
+                              <span className="text-status-done font-medium">
+                                Online
+                                {[row.presenceOnline ? 'Presence' : null, row.locationOnline ? 'GPS ≤5m' : null]
+                                  .filter(Boolean)
+                                  .join(' · ')
+                                  ? ` (${[row.presenceOnline ? 'Presence' : null, row.locationOnline ? 'GPS ≤5m' : null]
+                                      .filter(Boolean)
+                                      .join(' · ')})`
+                                  : ''}
+                              </span>
+                            ) : (
+                              <span className="text-ink-muted">
+                                Offline{row.lastLocation ? ` · ${formatDateTimeWIB(row.lastLocation.recordedAt)}` : ''}
+                              </span>
+                            )
+                          }
+                        />
+                      </MobileCardDetails>
+                      {(att || row.lastLocation) && (
+                        <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                          {att?.selfiePath && (
+                            <button
+                              type="button"
+                              disabled={selfieLoadingId === `${row.staff.id}-in`}
+                              onClick={() =>
+                                void openSelfie(
+                                  att.selfiePath,
+                                  `${row.staff.id}-in`,
+                                  `Selfie Masuk · ${staffName}`,
+                                  `${formatDateWIB(att.workDate)} · ${att.inAt ? formatDateTimeWIB(att.inAt) : '—'}`,
+                                )
+                              }
+                              className="tactile-control min-h-[38px] px-3 rounded-[8px] text-primary text-[12px] font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                            >
+                              <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
+                              <span>Masuk</span>
+                            </button>
+                          )}
+                          {att?.outSelfiePath && (
+                            <button
+                              type="button"
+                              disabled={selfieLoadingId === `${row.staff.id}-out`}
+                              onClick={() =>
+                                void openSelfie(
+                                  att.outSelfiePath,
+                                  `${row.staff.id}-out`,
+                                  `Selfie Pulang · ${staffName}`,
+                                  `${formatDateWIB(att.workDate)} · ${att.outAt ? formatDateTimeWIB(att.outAt) : '—'}`,
+                                )
+                              }
+                              className="tactile-control min-h-[38px] px-3 rounded-[8px] text-primary text-[12px] font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                            >
+                              <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
+                              <span>Pulang</span>
+                            </button>
+                          )}
+                          {att && att.lat !== null && att.lng !== null && (
+                            <a
+                              href={buildGoogleMapsUrl({ lat: att.lat, lng: att.lng })}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="tactile-control min-h-[38px] px-3 rounded-[8px] text-ink-secondary hover:text-primary text-[12px] inline-flex items-center gap-1"
+                            >
+                              <span>GPS</span>
+                              <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.75} />
+                            </a>
+                          )}
+                          {!att && row.lastLocation && (
+                            <a
+                              href={buildGoogleMapsUrl({
+                                lat: row.lastLocation.lat,
+                                lng: row.lastLocation.lng,
+                              })}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="tactile-control min-h-[38px] px-3 rounded-[8px] text-ink-secondary hover:text-primary text-[12px] inline-flex items-center gap-1"
+                            >
+                              <span>Lokasi Terakhir</span>
+                              <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.75} />
+                            </a>
+                          )}
+                        </div>
+                      )}
+                    </article>
+                  );
+                })
+              )}
+            </div>
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-[12px]">
                 <thead>
                   <tr className="bg-secondary border-b border-border text-ink-muted">
@@ -557,7 +714,78 @@ export function AttendancePage() {
           </h2>
           <span className="text-[12px] text-ink-muted tabular-nums">{myHistory.length} baris</span>
         </div>
-        <div className="overflow-x-auto">
+        <div className="md:hidden divide-y divide-border">
+          {myHistory.length === 0 ? (
+            <div className="px-4 py-6 text-center text-[12px] text-ink-muted">
+              Belum ada riwayat absensi tercatat.
+            </div>
+          ) : (
+            myHistory.map((item) => (
+              <article key={`${item.staffId}-${item.workDate}`} className="p-3.5 space-y-2 bg-white">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="text-[13px] font-semibold text-ink tabular-nums">
+                    {formatDateWIB(item.workDate)}
+                  </div>
+                  <span className="text-[11px] font-semibold text-ink-secondary">
+                    {item.outAt ? 'Selesai' : item.inAt ? 'Masuk' : '—'}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-[12px]">
+                  <div>
+                    <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Masuk</div>
+                    <div className="text-ink tabular-nums">{item.inAt ? formatDateTimeWIB(item.inAt) : '—'}</div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Pulang</div>
+                    <div className="text-ink tabular-nums">{item.outAt ? formatDateTimeWIB(item.outAt) : '—'}</div>
+                  </div>
+                </div>
+                {item.lat !== null && item.lng !== null && (
+                  <div className="text-[11px] text-ink-muted tabular-nums">
+                    Koordinat: {formatCoords(item.lat, item.lng)}
+                  </div>
+                )}
+                {(item.selfiePath || item.outSelfiePath) && (
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    {item.selfiePath && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void openSelfie(
+                            item.selfiePath,
+                            `hist-in-${item.workDate}`,
+                            'Selfie Absen Masuk',
+                            formatDateWIB(item.workDate),
+                          )
+                        }
+                        className="tactile-control min-h-[38px] px-3 rounded-[8px] text-primary text-[12px] font-medium inline-flex items-center cursor-pointer"
+                      >
+                        Selfie Masuk
+                      </button>
+                    )}
+                    {item.outSelfiePath && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void openSelfie(
+                            item.outSelfiePath,
+                            `hist-out-${item.workDate}`,
+                            'Selfie Absen Pulang',
+                            formatDateWIB(item.workDate),
+                          )
+                        }
+                        className="tactile-control min-h-[38px] px-3 rounded-[8px] text-primary text-[12px] font-medium inline-flex items-center cursor-pointer"
+                      >
+                        Selfie Pulang
+                      </button>
+                    )}
+                  </div>
+                )}
+              </article>
+            ))
+          )}
+        </div>
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse text-[12px]">
             <thead>
               <tr className="bg-secondary border-b border-border text-ink-muted">
@@ -641,7 +869,7 @@ export function AttendancePage() {
           role="dialog"
           aria-modal="true"
           aria-label={selfieModal.title}
-          className="fixed inset-0 z-50 bg-deep/75 flex items-center justify-center p-4"
+          className="fixed inset-0 z-lightbox bg-deep/75 flex items-center justify-center p-4"
           onClick={() => setSelfieModal(null)}
         >
           <div
@@ -669,7 +897,7 @@ export function AttendancePage() {
                 src={selfieModal.url}
                 alt={selfieModal.title}
                 referrerPolicy="no-referrer"
-                className="w-full max-h-[70vh] object-contain"
+                className="w-full max-h-[70dvh] object-contain"
               />
             </div>
           </div>

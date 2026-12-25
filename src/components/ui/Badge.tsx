@@ -78,6 +78,8 @@ const STATUS_BADGE_MAP: Record<string, { variant: NeonBadgeVariant; showDot: boo
   jalan: { variant: 'neon-progress', showDot: true },
   syncing: { variant: 'neon-progress', showDot: true },
   uploading: { variant: 'neon-progress', showDot: true },
+  mengirim: { variant: 'neon-progress', showDot: true },
+  mengunggah: { variant: 'neon-progress', showDot: true },
   'memeriksa...': { variant: 'neon-progress', showDot: true },
 
   // Pending / Yellow Neon
@@ -119,6 +121,8 @@ const STATUS_BADGE_MAP: Record<string, { variant: NeonBadgeVariant; showDot: boo
   'tepat waktu': { variant: 'neon-success', showDot: false },
   tepat_waktu: { variant: 'neon-success', showDot: false },
   konfirmasi: { variant: 'neon-success', showDot: false },
+  terkirim: { variant: 'neon-success', showDot: false },
+  berhasil: { variant: 'neon-success', showDot: false },
   online: { variant: 'neon-success', showDot: true },
   hadir: { variant: 'neon-success', showDot: true },
   terhubung: { variant: 'neon-success', showDot: true },
@@ -155,6 +159,9 @@ const DISPLAY_LABELS: Record<string, string> = {
   cancel: 'Cancel',
   reschedule: 'Reschedule',
   rescheduled: 'Rescheduled',
+  pending: 'Menunggu',
+  uploading: 'Mengirim',
+  error: 'Gagal',
 };
 
 export function resolveStatusBadge(status: string | null | undefined): ResolvedStatusBadge {

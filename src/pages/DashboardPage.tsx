@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePresence } from '../context/PresenceContext';
+import { MobileCardDetails, MobileDetailRow } from '../components/ui/ResponsiveTable';
 import { ROLE_LABELS } from '../config/navigation';
 import { addDaysIsoWIB, formatDateTimeWIB, formatDateWIB, getTodayIsoWIB } from '../lib/date';
 import {
@@ -35,7 +37,8 @@ import { useRealtimeTables } from '../lib/useRealtimeTables';
 import { SCHEMA_MAPPING } from '../lib/schema';
 import { PaginationBar } from '../components/PaginationBar';
 import { StatusText } from '../components/StatusText';
-import { KpiCard, type KpiComparison } from '../components/kpi/KpiCard';
+import { shouldShowKpiSkeleton, shouldShowPeriodSkeleton } from '../lib/kpiMotion';
+import { KpiCard, type KpiCardProgress, type KpiComparison } from '../components/kpi/KpiCard';
 import { ReportResultKpiSection } from '../components/kpi/ReportResultKpiSection';
 import {
   TotalWoDonutIndicator,
@@ -64,6 +67,7 @@ interface MetricItem {
   active?: boolean;
   helperText?: string | null;
   comparison?: KpiComparison | null;
+  progress?: KpiCardProgress | null;
   freshnessLabelOverride?: string;
   showDonut?: boolean;
   onClick: () => void;
@@ -102,8 +106,11 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
   const [slaHours, setSlaHours] = useState(DEFAULT_SLA_HOURS_FALLBACK);
   const [dispatchQueue, setDispatchQueue] = useState<DispatchQueueItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
+  const hasLoadedOnceRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [lastUpdatedAt, setLastUpdatedAt] = useState<string | null>(null);
+  const dataReqSeqRef = useRef(0);
 
   // Khusus superadmin: angka "Staff Online" menukar tampilan tabel tunggal
   const [superadminView, setSuperadminView] = useState<'kontraktor' | 'online'>('kontraktor');
@@ -114,11 +121,14 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
   const [reportCounts, setReportCounts] = useState<ReportResultCounts | null>(null);
   const [reportLoading, setReportLoading] = useState(true);
   const [reportError, setReportError] = useState<string | null>(null);
+  const [loadedPeriodKey, setLoadedPeriodKey] = useState<string | null>(null);
+  const loadedPeriodKeyRef = useRef<string | null>(null);
   const reportReqSeqRef = useRef(0);
   const reportPeriodRange = useMemo(
     () => getReportPeriodRangeWIB(reportPeriod, todayIso),
     [reportPeriod, todayIso],
   );
+  const activePeriodKey = `${reportPeriodRange.from}|${reportPeriodRange.to}`;
 
   // Paginasi klien untuk tabel utama
   const [page, setPage] = useState(1);
@@ -146,17 +156,23 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
       return;
     }
 
+    const seq = ++dataReqSeqRef.current;
     setError(null);
 
     try {
       if (role === 'installer') {
         const res = await fetchInstallerTasksForToday(user);
+        if (seq !== dataReqSeqRef.current) return;
         const sorted = [...res.rows].sort((a, b) =>
           (a.slotTime || '99:99').localeCompare(b.slotTime || '99:99', 'id'),
         );
-        setTodayWos(sorted);
+        if (!res.error) {
+          setTodayWos(sorted);
+          hasLoadedOnceRef.current = true;
+          setHasLoadedOnce(true);
+          setLastUpdatedAt(new Date().toISOString());
+        }
         setError(res.error);
-        setLastUpdatedAt(new Date().toISOString());
         return;
       }
 
@@ -182,30 +198,46 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
         yesterdayPromise,
       ]);
 
+      if (seq !== dataReqSeqRef.current) return;
+
       setDefaultQuota(settingsRes.settings.defaultQuota);
       setSlaHours(
         Number.isFinite(settingsRes.settings.slaHours) && settingsRes.settings.slaHours > 0
           ? settingsRes.settings.slaHours
           : DEFAULT_SLA_HOURS_FALLBACK,
       );
-      setTodayWos(wosRes.rows);
-      setInstallers(instRes.installers);
-      setAttendance(attRes.records);
-      setLeaves(leaveRes.leaves);
+
+      // Jaga nilai lama saat refresh otomatis gagal (jangan menimpa dengan [])
+      if (!wosRes.error) {
+        setTodayWos(wosRes.rows);
+        hasLoadedOnceRef.current = true;
+        setHasLoadedOnce(true);
+        setLastUpdatedAt(new Date().toISOString());
+      }
+      if (!instRes.error) {
+        setInstallers(instRes.installers);
+      }
+      if (!attRes.error) {
+        setAttendance(attRes.records);
+      }
+      if (!leaveRes.error) {
+        setLeaves(leaveRes.leaves);
+      }
 
       if (canCompareYesterday && yestRes && !yestRes.error) {
         const yestNonCancelled = yestRes.rows.filter((w) => !isWoCancelled(w.status)).length;
         setYesterdayTotal(yestNonCancelled);
-      } else {
+      } else if (!hasLoadedOnceRef.current) {
         setYesterdayTotal(null);
       }
 
-      if (role === 'dispatch') {
+      if (role === 'dispatch' && !wosRes.error) {
         const waitingWos = wosRes.rows.filter((w) => isWoWaitingVerification(w.status));
         let reportsMap = new Map<string, WoReportRecord[]>();
         if (waitingWos.length > 0) {
           reportsMap = await fetchLatestReportsByWoIds(waitingWos.map((w) => w.id));
         }
+        if (seq !== dataReqSeqRef.current) return;
         const queue: DispatchQueueItem[] = waitingWos
           .map((order) => {
             const latest = reportsMap.get(order.id)?.[0] ?? null;
@@ -221,22 +253,30 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
             return ta - tb;
           });
         setDispatchQueue(queue);
-      } else {
+      } else if (role !== 'dispatch') {
         setDispatchQueue([]);
       }
 
       const firstErr = wosRes.error || instRes.error || null;
       if (firstErr) setError(firstErr);
-      setLastUpdatedAt(new Date().toISOString());
     } finally {
-      setLoading(false);
+      if (seq === dataReqSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, [accessToken, isConfigured, isPreviewMode, role, todayIso, user, yesterdayIso]);
 
   useEffect(() => {
+    hasLoadedOnceRef.current = false;
+    setHasLoadedOnce(false);
     setLoading(true);
     setPage(1);
     setSuperadminView('kontraktor');
+    void loadData();
+  }, [loadData]);
+
+  const handleRetryMain = useCallback(() => {
+    if (!hasLoadedOnceRef.current) setLoading(true);
     void loadData();
   }, [loadData]);
 
@@ -254,21 +294,37 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
     }
 
     const seq = ++reportReqSeqRef.current;
-    setReportLoading(true);
+    // Hanya tampilkan skeleton pada muat pertama atau ganti periode (bukan refresh otomatis)
+    const isPeriodChangeOrFirst = loadedPeriodKeyRef.current !== activePeriodKey;
+    if (isPeriodChangeOrFirst) {
+      setReportLoading(true);
+    }
     setReportError(null);
 
     const res = await fetchLatestReportKpiCounts(reportPeriodRange.from, reportPeriodRange.to);
     if (seq !== reportReqSeqRef.current) return;
 
     if (res.error) {
-      setReportCounts(null);
+      if (isPeriodChangeOrFirst) {
+        setReportCounts(null);
+      }
       setReportError(res.error);
     } else {
       setReportCounts(res.counts);
       setReportError(null);
+      loadedPeriodKeyRef.current = activePeriodKey;
+      setLoadedPeriodKey(activePeriodKey);
     }
     setReportLoading(false);
-  }, [canViewReportKpi, isConfigured, isPreviewMode, reportPeriodRange.from, reportPeriodRange.to, user]);
+  }, [
+    activePeriodKey,
+    canViewReportKpi,
+    isConfigured,
+    isPreviewMode,
+    reportPeriodRange.from,
+    reportPeriodRange.to,
+    user,
+  ]);
 
   useEffect(() => {
     if (!canViewReportKpi) return;
@@ -396,6 +452,14 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
     [installers],
   );
 
+  const showMainSkeleton = shouldShowKpiSkeleton({ loading, hasLoadedOnce });
+  const mainShowErrorDash = !showMainSkeleton && Boolean(error) && !hasLoadedOnce;
+  const showReportSkeleton = shouldShowPeriodSkeleton({
+    loading: reportLoading,
+    loadedPeriodKey,
+    activePeriodKey,
+  });
+
   const metricItems = useMemo<MetricItem[]>(() => {
     const nonCancelled = todayWos.filter((w) => !isWoCancelled(w.status));
     const cancelledCount = todayWos.length - nonCancelled.length;
@@ -407,7 +471,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
     };
 
     const buildTotalComparison = (): KpiComparison | null => {
-      if (loading || (role !== 'superadmin' && role !== 'dispatch')) return null;
+      if (showMainSkeleton || (role !== 'superadmin' && role !== 'dispatch')) return null;
       if (yesterdayTotal === null) return null;
       const diff = totalToday - yesterdayTotal;
       if (diff === 0) {
@@ -439,38 +503,63 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
         {
           id: 'total',
           label: 'Total WO',
-          value: loading ? null : totalToday,
+          value: showMainSkeleton || mainShowErrorDash ? null : totalToday,
           comparison: buildTotalComparison(),
           helperText: totalHelperFallback,
+          progress: null,
           showDonut: true,
           onClick: () => onNavigate(`/tiket-wo?date=${todayIso}`),
         },
         {
           id: 'belum_assign',
           label: 'Belum Assign',
-          value: loading ? null : belumAssign,
+          value: showMainSkeleton || mainShowErrorDash ? null : belumAssign,
           helperText: pctLabel(belumAssign),
+          progress: {
+            value: belumAssign,
+            total: totalToday,
+            variant: 'neon-pending',
+            label: `Proporsi Belum Assign: ${belumAssign} dari ${totalToday} WO hari ini`,
+          },
           onClick: () => onNavigate(`/tiket-wo?date=${todayIso}&status=__UNASSIGNED__`),
         },
         {
           id: 'proses',
           label: 'Proses',
-          value: loading ? null : proses,
+          value: showMainSkeleton || mainShowErrorDash ? null : proses,
           helperText: pctLabel(proses),
+          progress: {
+            value: proses,
+            total: totalToday,
+            variant: 'neon-progress',
+            label: `Proporsi Proses: ${proses} dari ${totalToday} WO hari ini`,
+          },
           onClick: () => onNavigate(`/tiket-wo?date=${todayIso}&status=on_progress`),
         },
         {
           id: 'verifikasi',
           label: 'Verifikasi',
-          value: loading ? null : verifikasi,
+          value: showMainSkeleton || mainShowErrorDash ? null : verifikasi,
           helperText: pctLabel(verifikasi),
+          progress: {
+            value: verifikasi,
+            total: totalToday,
+            variant: 'neon-warning',
+            label: `Proporsi Verifikasi: ${verifikasi} dari ${totalToday} WO hari ini`,
+          },
           onClick: () => onNavigate('/verifikasi'),
         },
         {
           id: 'approved',
           label: 'Approved',
-          value: loading ? null : approved,
+          value: showMainSkeleton || mainShowErrorDash ? null : approved,
           helperText: pctLabel(approved),
+          progress: {
+            value: approved,
+            total: totalToday,
+            variant: 'neon-success',
+            label: `Proporsi Approved: ${approved} dari ${totalToday} WO hari ini`,
+          },
           onClick: () => onNavigate(`/tiket-wo?date=${todayIso}&status=approved`),
         },
         {
@@ -478,6 +567,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
           label: 'Staff Online',
           value: onlineUsers.length,
           helperText: onlineUsers.length > 0 ? 'Terdeteksi aktif saat ini' : 'Belum ada staf online',
+          progress: null,
           freshnessLabelOverride: 'Realtime presence',
           active: superadminView === 'online',
           onClick: () => {
@@ -496,38 +586,63 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
         {
           id: 'total',
           label: 'Total WO',
-          value: loading ? null : totalToday,
+          value: showMainSkeleton || mainShowErrorDash ? null : totalToday,
           comparison: buildTotalComparison(),
           helperText: totalHelperFallback,
+          progress: null,
           showDonut: true,
           onClick: () => onNavigate(`/tiket-wo?date=${todayIso}`),
         },
         {
           id: 'verifikasi',
           label: 'Verifikasi',
-          value: loading ? null : verifikasi,
+          value: showMainSkeleton || mainShowErrorDash ? null : verifikasi,
           helperText: pctLabel(verifikasi),
+          progress: {
+            value: verifikasi,
+            total: totalToday,
+            variant: 'neon-warning',
+            label: `Proporsi Verifikasi: ${verifikasi} dari ${totalToday} WO hari ini`,
+          },
           onClick: () => onNavigate('/verifikasi'),
         },
         {
           id: 'revisi',
           label: 'Revisi',
-          value: loading ? null : revisi,
+          value: showMainSkeleton || mainShowErrorDash ? null : revisi,
           helperText: pctLabel(revisi),
+          progress: {
+            value: revisi,
+            total: totalToday,
+            variant: 'neon-revision',
+            label: `Proporsi Revisi: ${revisi} dari ${totalToday} WO hari ini`,
+          },
           onClick: () => onNavigate(`/tiket-wo?date=${todayIso}&status=revision`),
         },
         {
           id: 'pending',
           label: 'Pending',
-          value: loading ? null : pending,
+          value: showMainSkeleton || mainShowErrorDash ? null : pending,
           helperText: pctLabel(pending),
+          progress: {
+            value: pending,
+            total: totalToday,
+            variant: 'neon-pending',
+            label: `Proporsi Pending: ${pending} dari ${totalToday} WO hari ini`,
+          },
           onClick: () => onNavigate(`/tiket-wo?date=${todayIso}&status=pending`),
         },
         {
           id: 'belum_checkin',
           label: 'Belum Check-in',
-          value: loading ? null : belumCheckInCount,
+          value: showMainSkeleton || mainShowErrorDash ? null : belumCheckInCount,
           helperText: `Dari ${activeInstallersCount} installer aktif`,
+          progress: {
+            value: belumCheckInCount,
+            total: activeInstallersCount,
+            variant: 'neon-danger',
+            label: `Proporsi Belum Check-in: ${belumCheckInCount} dari ${activeInstallersCount} installer aktif`,
+          },
           onClick: () => onNavigate('/progress?tab=recap&subtab=staff&status=absent'),
         },
       ];
@@ -541,36 +656,55 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
         {
           id: 'total',
           label: 'Total WO',
-          value: loading ? null : totalToday,
+          value: showMainSkeleton || mainShowErrorDash ? null : totalToday,
           helperText: totalHelperFallback,
+          progress: null,
           showDonut: true,
           onClick: () => onNavigate('/progress'),
         },
         {
           id: 'belum_assign',
           label: 'Belum Assign',
-          value: loading ? null : belumAssign,
+          value: showMainSkeleton || mainShowErrorDash ? null : belumAssign,
           helperText: pctLabel(belumAssign),
+          progress: {
+            value: belumAssign,
+            total: totalToday,
+            variant: 'neon-pending',
+            label: `Proporsi Belum Assign: ${belumAssign} dari ${totalToday} WO hari ini`,
+          },
           onClick: () => onNavigate('/assign'),
         },
         {
           id: 'proses',
           label: 'Proses',
-          value: loading ? null : proses,
+          value: showMainSkeleton || mainShowErrorDash ? null : proses,
           helperText: pctLabel(proses),
+          progress: {
+            value: proses,
+            total: totalToday,
+            variant: 'neon-progress',
+            label: `Proporsi Proses: ${proses} dari ${totalToday} WO hari ini`,
+          },
           onClick: () => onNavigate('/progress'),
         },
         {
           id: 'selesai',
           label: 'Selesai',
-          value: loading ? null : selesai,
+          value: showMainSkeleton || mainShowErrorDash ? null : selesai,
           helperText: pctLabel(selesai),
+          progress: {
+            value: selesai,
+            total: totalToday,
+            variant: 'neon-success',
+            label: `Proporsi Selesai: ${selesai} dari ${totalToday} WO hari ini`,
+          },
           onClick: () => onNavigate('/laporan?tab=rekap'),
         },
       ];
     }
 
-    // Installer (tanpa pembanding H-1 dan tanpa SLA)
+    // Installer (hanya animasi angka & skeleton, tanpa progress bar, tanpa pembanding H-1, tanpa SLA)
     const tugas = totalToday;
     const selesai = nonCancelled.filter((w) => isWoCompleted(w.status)).length;
     const revisi = nonCancelled.filter((w) => isRevisionWorkOrder(w)).length;
@@ -579,28 +713,28 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
       {
         id: 'tugas',
         label: 'Tugas',
-        value: loading ? null : tugas,
+        value: showMainSkeleton || mainShowErrorDash ? null : tugas,
         helperText: cancelledCount > 0 ? `${cancelledCount} WO batal hari ini` : 'Tugas aktif hari ini',
         onClick: () => onNavigate('/tugas-saya'),
       },
       {
         id: 'selesai',
         label: 'Selesai',
-        value: loading ? null : selesai,
+        value: showMainSkeleton || mainShowErrorDash ? null : selesai,
         helperText: pctLabel(selesai),
         onClick: () => onNavigate('/tugas-saya'),
       },
       {
         id: 'sisa',
         label: 'Sisa',
-        value: loading ? null : sisa,
+        value: showMainSkeleton || mainShowErrorDash ? null : sisa,
         helperText: pctLabel(sisa),
         onClick: () => onNavigate('/tugas-saya'),
       },
       {
         id: 'revisi',
         label: 'Revisi',
-        value: loading ? null : revisi,
+        value: showMainSkeleton || mainShowErrorDash ? null : revisi,
         helperText: pctLabel(revisi),
         onClick: () => onNavigate('/tugas-saya'),
       },
@@ -608,10 +742,11 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
   }, [
     activeInstallersCount,
     belumCheckInCount,
-    loading,
+    mainShowErrorDash,
     onNavigate,
     onlineUsers.length,
     role,
+    showMainSkeleton,
     superadminView,
     todayIso,
     todayWos,
@@ -644,8 +779,19 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
   return (
     <div className="space-y-4">
       {error && (
-        <div className="tactile-card rounded-[14px] border-status-cancel-border bg-status-cancel-bg px-4 py-3 text-[13px] text-status-cancel">
-          {error}
+        <div
+          role="alert"
+          className="tactile-card rounded-[14px] border-status-cancel-border bg-status-cancel-bg px-4 py-3 text-[13px] text-status-cancel flex flex-wrap items-center justify-between gap-3"
+        >
+          <span className="min-w-0 flex-1">{error}</span>
+          <button
+            type="button"
+            onClick={handleRetryMain}
+            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-[10px] border border-status-cancel-border bg-surface text-status-cancel text-[12px] font-semibold cursor-pointer hover:bg-hover shrink-0"
+          >
+            <RefreshCw className="w-3.5 h-3.5" strokeWidth={2} />
+            <span>Coba Lagi</span>
+          </button>
         </div>
       )}
 
@@ -660,10 +806,12 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
             id={item.id}
             label={item.label}
             value={item.value}
-            loading={loading && item.id !== 'online'}
+            loading={showMainSkeleton && item.id !== 'online'}
+            error={mainShowErrorDash && item.id !== 'online'}
             active={item.active}
             helperText={item.helperText}
             comparison={item.comparison}
+            progress={item.progress}
             updatedAtIso={lastUpdatedAt}
             freshnessLabelOverride={item.freshnessLabelOverride}
             onClick={item.onClick}
@@ -685,7 +833,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
           period={reportPeriod}
           periodRange={reportPeriodRange}
           counts={reportCounts}
-          loading={reportLoading}
+          loading={showReportSkeleton}
           error={reportError}
           onPeriodChange={setReportPeriod}
           onSelectResult={(result) =>
@@ -703,7 +851,8 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
           role={role}
           workOrders={todayWos}
           slaHours={slaHours}
-          parentLoading={loading}
+          parentLoading={showMainSkeleton}
+          parentError={mainShowErrorDash}
           onOpenSlaPage={() => onNavigate('/sla')}
         />
       )}
@@ -743,11 +892,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
             </div>
           </div>
 
-          <div
-            className={`overflow-x-auto max-h-[65vh] ${
-              role === 'dispatch' || role === 'installer' ? 'hidden md:block' : 'block'
-            }`}
-          >
+          <div className="hidden md:block overflow-x-auto max-h-[65dvh]">
             {role === 'superadmin' && superadminView === 'kontraktor' && (
               <table className="w-full text-left border-collapse text-[13px]">
                 <thead className="wo-table-thead text-[12px] text-ink-secondary">
@@ -762,7 +907,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {loading ? (
+                  {showMainSkeleton ? (
                     Array.from({ length: 4 }).map((_, idx) => (
                       <tr key={idx} className="wo-table-row">
                         <td colSpan={7} className="p-2">
@@ -872,7 +1017,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {loading ? (
+                  {showMainSkeleton ? (
                     Array.from({ length: 4 }).map((_, idx) => (
                       <tr key={idx} className="wo-table-row">
                         <td colSpan={7} className="p-2">
@@ -943,7 +1088,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {loading ? (
+                  {showMainSkeleton ? (
                     Array.from({ length: 4 }).map((_, idx) => (
                       <tr key={idx} className="wo-table-row">
                         <td colSpan={7} className="p-2">
@@ -1008,7 +1153,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {loading ? (
+                  {showMainSkeleton ? (
                     Array.from({ length: 4 }).map((_, idx) => (
                       <tr key={idx} className="wo-table-row">
                         <td colSpan={5} className="p-2">
@@ -1057,12 +1202,165 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
             )}
           </div>
 
+          {/* Mobile cards for superadmin & leader views */}
+          {(role === 'superadmin' || role === 'leader') && (
+            <div className="md:hidden divide-y divide-border">
+              {role === 'superadmin' && superadminView === 'kontraktor' && (
+                showMainSkeleton ? (
+                  <div className="p-3 space-y-2">
+                    {[1, 2, 3].map((idx) => (
+                      <div key={idx} className="h-[92px] rounded-[12px] skeleton-shimmer" />
+                    ))}
+                  </div>
+                ) : superadminRecaps.length === 0 ? (
+                  <div className="py-10 px-4 text-center text-[13px] text-ink-secondary">
+                    Belum ada Work Order untuk hari ini ({formatDateWIB(todayIso)}).
+                  </div>
+                ) : (
+                  superadminRecaps.slice(startIdx, endIdx).map((row) => (
+                    <article
+                      key={row.contractor}
+                      onClick={() =>
+                        onNavigate(
+                          `/tiket-wo?date=${todayIso}&contractor=${encodeURIComponent(row.contractor)}`,
+                        )
+                      }
+                      className="p-3.5 space-y-2.5 bg-white hover:bg-hover cursor-pointer"
+                    >
+                      <div className="flex items-start justify-between gap-2 min-w-0">
+                        <div className="text-[13px] font-semibold text-ink truncate">{row.contractor}</div>
+                        <span className="shrink-0 inline-flex items-center rounded-md bg-secondary px-2 py-0.5 text-[11px] font-semibold tabular-nums text-ink">
+                          {row.completionPct}% Selesai
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 text-[12px]">
+                        <div>
+                          <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Total</div>
+                          <div className="font-semibold text-ink tabular-nums">{row.total}</div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Approved</div>
+                          <div className="font-semibold text-status-done tabular-nums">{row.approved}</div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Belum Assign</div>
+                          <div className="font-semibold text-status-pending tabular-nums">{row.belumAssign}</div>
+                        </div>
+                      </div>
+                      <div onClick={(e) => e.stopPropagation()}>
+                        <MobileCardDetails>
+                          <MobileDetailRow label="Proses" value={<span className="text-status-info tabular-nums">{row.proses}</span>} />
+                          <MobileDetailRow label="Verifikasi" value={<span className="text-status-pending tabular-nums">{row.verifikasi}</span>} />
+                        </MobileCardDetails>
+                      </div>
+                    </article>
+                  ))
+                )
+              )}
+
+              {role === 'superadmin' && superadminView === 'online' && (
+                onlineUsers.length === 0 ? (
+                  <div className="py-10 px-4 text-center text-[13px] text-ink-secondary">
+                    Tidak ada staf lain yang terdeteksi online saat ini.
+                  </div>
+                ) : (
+                  onlineUsers.slice(startIdx, endIdx).map((u) => (
+                    <article
+                      key={u.userId}
+                      onClick={() => onNavigate('/progress?tab=recap&subtab=staff&status=online')}
+                      className="p-3.5 space-y-1.5 bg-white hover:bg-hover cursor-pointer"
+                    >
+                      <div className="flex items-start justify-between gap-2 min-w-0">
+                        <div className="min-w-0">
+                          <div className="text-[13px] font-semibold text-ink truncate">{u.fullName}</div>
+                          <div className="text-[12px] text-ink-secondary truncate">{u.email || '—'}</div>
+                        </div>
+                        <span className="shrink-0 inline-flex items-center rounded-md bg-secondary px-2 py-0.5 text-[11px] font-semibold text-ink">
+                          {ROLE_LABELS[u.role]}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-ink-muted tabular-nums">
+                        Aktif sejak {formatDateTimeWIB(u.onlineAt)}
+                      </div>
+                    </article>
+                  ))
+                )
+              )}
+
+              {role === 'leader' && (
+                showMainSkeleton ? (
+                  <div className="p-3 space-y-2">
+                    {[1, 2, 3].map((idx) => (
+                      <div key={idx} className="h-[92px] rounded-[12px] skeleton-shimmer" />
+                    ))}
+                  </div>
+                ) : leaderProgressRows.length === 0 ? (
+                  <div className="py-10 px-4 text-center text-[13px] text-ink-secondary">
+                    Belum ada data installer dalam cakupan Anda.
+                  </div>
+                ) : (
+                  leaderProgressRows.slice(startIdx, endIdx).map((row) => (
+                    <article
+                      key={row.installer.id}
+                      onClick={() => onNavigate('/progress')}
+                      className="p-3.5 space-y-2.5 bg-white hover:bg-hover cursor-pointer"
+                    >
+                      <div className="flex items-start justify-between gap-2 min-w-0">
+                        <div className="min-w-0">
+                          <div className="text-[13px] font-semibold text-ink truncate">
+                            {row.installer.fullName || row.installer.email || row.installer.id}
+                          </div>
+                          <div className="text-[12px] text-ink-secondary truncate">
+                            {row.installer.contractorName || '—'}
+                          </div>
+                        </div>
+                        <span
+                          className={`shrink-0 inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+                            row.remainingQuota <= 0
+                              ? 'bg-status-cancel-bg text-status-cancel'
+                              : 'bg-status-done-bg text-status-done'
+                          }`}
+                        >
+                          Sisa {Math.max(0, row.remainingQuota)}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 text-[12px]">
+                        <div>
+                          <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Beban</div>
+                          <div className="font-semibold text-ink tabular-nums">
+                            {row.loadToday} / {row.effectiveQuota}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Proses</div>
+                          <div className="font-semibold text-status-info tabular-nums">{row.proses}</div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Selesai</div>
+                          <div className="font-semibold text-status-done tabular-nums">{row.selesai}</div>
+                        </div>
+                      </div>
+                      <div onClick={(e) => e.stopPropagation()}>
+                        <MobileCardDetails>
+                          <MobileDetailRow
+                            label="Verifikasi"
+                            value={<span className="text-status-pending tabular-nums">{row.waitingVerification}</span>}
+                          />
+                        </MobileCardDetails>
+                      </div>
+                    </article>
+                  ))
+                )
+              )}
+            </div>
+          )}
+
           <div className={role === 'dispatch' || role === 'installer' ? 'hidden md:block' : 'block'}>
             <PaginationBar
               page={page}
               pageSize={pageSize}
               total={tableRowsTotal}
-              loading={loading}
+              loading={showMainSkeleton}
               onPageChange={setPage}
               onPageSizeChange={(next) => {
                 setPageSize(next);
@@ -1075,7 +1373,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
         {/* Mobile WO cards for dispatch & installer roles */}
         {(role === 'dispatch' || role === 'installer') && (
           <div className="md:hidden space-y-2">
-            {loading ? (
+            {showMainSkeleton ? (
               <div className="space-y-2">
                 {[1, 2, 3].map((idx) => (
                   <div key={idx} className="h-[104px] rounded-[14px] skeleton-shimmer" />
@@ -1166,7 +1464,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
                 page={page}
                 pageSize={pageSize}
                 total={tableRowsTotal}
-                loading={loading}
+                loading={showMainSkeleton}
                 onPageChange={setPage}
                 onPageSizeChange={(next) => {
                   setPageSize(next);

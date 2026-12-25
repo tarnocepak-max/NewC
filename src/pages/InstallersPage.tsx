@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Badge } from '../components/ui';
+import { MobileCardDetails, MobileDetailRow } from '../components/ui/ResponsiveTable';
 import { formatDateTimeWIB, getTodayIsoWIB } from '../lib/date';
 import {
   buildInstallerProgressRows,
@@ -992,7 +993,119 @@ export function InstallersPage() {
 
       {activeTab === 'accounts' ? (
         <div className="wo-table-shell overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="md:hidden divide-y divide-border">
+            {accountsLoading && accounts.length === 0 ? (
+              <div className="py-10 px-4 text-center text-[13px] text-ink-muted">
+                Memuat daftar akun installer...
+              </div>
+            ) : filteredAccounts.length === 0 ? (
+              <div className="py-10 px-4 text-center text-[13px] text-ink-muted">
+                Belum ada installer dalam cakupan atau tidak sesuai filter.
+              </div>
+            ) : (
+              filteredAccounts.map((acc) => {
+                const busy = busyUserId === acc.id;
+                const waUrl = acc.phone ? buildWhatsAppUrl(acc.phone, '') : '';
+                return (
+                  <article key={acc.id} className="p-3.5 space-y-2.5 bg-white">
+                    <div className="flex items-start justify-between gap-2 min-w-0">
+                      <div className="min-w-0">
+                        <div className="text-[13px] font-semibold text-ink truncate">{acc.fullName || '—'}</div>
+                        <div className="text-[12px] text-ink-secondary font-code truncate">{acc.username || '—'}</div>
+                      </div>
+                      <div className="shrink-0 flex items-center gap-1">
+                        <Badge variant={acc.active ? 'neon-success' : 'neon-neutral'} size="compact">
+                          {acc.active ? 'Aktif' : 'Nonaktif'}
+                        </Badge>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-[12px]">
+                      <div className="min-w-0">
+                        <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Kontraktor / Area</div>
+                        <div className="text-ink truncate">{acc.contractorName || '—'}</div>
+                        <div className="text-ink-muted truncate">{acc.area || '—'}</div>
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Kuota & Sandi</div>
+                        <div className="text-ink tabular-nums">Kuota: {acc.quota !== null && acc.quota !== undefined ? acc.quota : '—'}</div>
+                        <div className="text-ink-muted">{acc.mustChangePassword ? 'Wajib ganti sandi' : 'Normal'}</div>
+                      </div>
+                    </div>
+                    <MobileCardDetails>
+                      <MobileDetailRow label="Email" value={acc.email || '—'} />
+                      <MobileDetailRow
+                        label="WhatsApp"
+                        value={
+                          acc.phone ? (
+                            <a
+                              href={waUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-status-done hover:underline inline-flex items-center gap-1 tabular-nums"
+                            >
+                              <MessageCircle className="w-3.5 h-3.5" strokeWidth={1.75} />
+                              <span>{acc.phone}</span>
+                            </a>
+                          ) : (
+                            '—'
+                          )
+                        }
+                      />
+                    </MobileCardDetails>
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(acc)}
+                        className="min-h-[36px] px-2.5 tactile-control rounded-[8px] text-[12px] font-medium text-ink-secondary cursor-pointer"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setResetTarget(acc)}
+                        className="min-h-[36px] px-2.5 tactile-control rounded-[8px] text-[12px] font-medium text-ink-secondary cursor-pointer"
+                      >
+                        Reset / Token
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void handleEndSessions(acc)}
+                        title="Akhiri semua sesi aktif (end_sessions)"
+                        className="min-h-[36px] px-2.5 tactile-control rounded-[8px] text-[12px] font-medium text-ink-secondary inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <LogOut className="w-3.5 h-3.5" strokeWidth={1.75} />
+                        <span>Sesi</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void handleToggleActive(acc)}
+                        className={`min-h-[36px] px-2.5 border rounded-[8px] text-[12px] font-medium disabled:opacity-40 cursor-pointer ${
+                          acc.active
+                            ? 'border-status-cancel-border bg-surface hover:bg-status-cancel-bg text-status-cancel'
+                            : 'border-status-done-border bg-surface hover:bg-status-done-bg text-status-done'
+                        }`}
+                      >
+                        {acc.active ? 'Nonaktif' : 'Aktif'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setDeleteTarget(acc)}
+                        aria-label={`Hapus ${acc.fullName || acc.username || acc.id}`}
+                        className="min-h-[36px] w-9 border border-status-cancel-border bg-surface hover:bg-status-cancel-bg text-status-cancel rounded-[8px] inline-flex items-center justify-center cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                      </button>
+                    </div>
+                  </article>
+                );
+              })
+            )}
+          </div>
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse text-[13px]">
               <thead className="wo-table-thead text-[12px] text-ink-secondary">
                 <tr>
@@ -1132,7 +1245,101 @@ export function InstallersPage() {
         </div>
       ) : (
         <div className="wo-table-shell overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="md:hidden divide-y divide-border">
+            {opsLoading ? (
+              <div className="py-10 px-4 text-center text-[13px] text-ink-muted">
+                Memuat daftar installer dan catatan absensi...
+              </div>
+            ) : filteredOpsRows.length === 0 ? (
+              <div className="py-10 px-4 text-center text-[13px] text-ink-muted">
+                Tidak ada installer yang sesuai filter.
+              </div>
+            ) : (
+              filteredOpsRows.map((row) => {
+                const full = row.remainingQuota <= 0;
+                const low = row.remainingQuota === 1;
+                const waMessage = buildTaskListWhatsAppMessage({
+                  installer: row.installer,
+                  workOrders: row.workOrders,
+                  targetDate: selectedDate,
+                  templates: waTemplates,
+                });
+                const waUrl = buildWhatsAppUrl(row.installer.phone, waMessage);
+                return (
+                  <article
+                    key={row.installer.id}
+                    onClick={() => setDetailRow(row)}
+                    className="p-3.5 space-y-2.5 bg-white hover:bg-hover cursor-pointer"
+                  >
+                    <div className="flex items-start justify-between gap-2 min-w-0">
+                      <div className="min-w-0">
+                        <div className="text-[13px] font-semibold text-ink truncate">
+                          {row.installer.fullName || row.installer.email || row.installer.id}
+                        </div>
+                        <div className="text-[12px] text-ink-secondary truncate">
+                          {row.installer.contractorName || '—'}
+                        </div>
+                      </div>
+                      <div className="shrink-0">
+                        <Badge variant={row.installer.active ? 'neon-success' : 'neon-neutral'} size="compact">
+                          {row.installer.active ? 'Aktif' : 'Nonaktif'}
+                        </Badge>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 text-[12px]">
+                      <div>
+                        <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Beban</div>
+                        <div className="font-semibold text-ink tabular-nums">{row.loadToday} / {row.effectiveQuota}</div>
+                        <div className={`text-[11px] tabular-nums ${full ? 'text-status-cancel' : low ? 'text-status-pending' : 'text-status-done'}`}>
+                          Sisa {Math.max(0, row.remainingQuota)}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Selesai</div>
+                        <div className="font-semibold text-ink tabular-nums">
+                          {row.selesai} / {Math.max(0, row.totalWo - row.batal)}
+                        </div>
+                        {row.overdue > 0 && (
+                          <div className="text-[11px] text-status-cancel font-semibold">{row.overdue} overdue</div>
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Absensi</div>
+                        <div className="text-[12px] text-ink truncate">
+                          {row.activeLeave
+                            ? `Cuti (${row.activeLeave.kind})`
+                            : row.attendance?.inAt
+                              ? row.attendance.outAt
+                                ? 'Sudah Pulang'
+                                : 'Hadir'
+                              : 'Belum Absen'}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 pt-0.5" onClick={(e) => e.stopPropagation()}>
+                      <a
+                        href={waUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex-1 min-h-[38px] px-3 border border-status-done-border bg-status-done-bg text-status-done rounded-[8px] text-[12px] font-medium inline-flex items-center justify-center gap-1.5"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" strokeWidth={1.75} />
+                        <span>Kirim WA</span>
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => setDetailRow(row)}
+                        className="flex-1 min-h-[38px] px-3 tactile-control rounded-[8px] text-[12px] font-medium text-ink-secondary cursor-pointer"
+                      >
+                        Detail
+                      </button>
+                    </div>
+                  </article>
+                );
+              })
+            )}
+          </div>
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse text-[13px]">
               <thead className="wo-table-thead text-[12px] text-ink-secondary">
                 <tr>
@@ -1286,8 +1493,8 @@ export function InstallersPage() {
 
       {/* Modal: Buat Installer Baru (Leader ONLY) */}
       {isLeader && createOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-deep/40 p-4">
-          <div className="w-full max-w-[540px] tactile-menu rounded-[18px] p-5 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-modal flex items-center justify-center bg-deep/40 p-4">
+          <div className="w-full max-w-[540px] tactile-menu rounded-[18px] p-5 max-h-[90dvh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-border">
               <div>
                 <h3 className="font-display text-[15px] font-semibold text-ink">
@@ -1562,8 +1769,8 @@ export function InstallersPage() {
 
       {/* Modal: Edit Installer */}
       {editingAccount && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-deep/40 p-4">
-          <div className="w-full max-w-[500px] tactile-menu rounded-[18px] p-5 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-modal flex items-center justify-center bg-deep/40 p-4">
+          <div className="w-full max-w-[500px] tactile-menu rounded-[18px] p-5 max-h-[90dvh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-border">
               <h3 className="font-display text-[15px] font-semibold text-ink">
                 Edit Akun Installer

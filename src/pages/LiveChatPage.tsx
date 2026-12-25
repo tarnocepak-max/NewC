@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MessageSquare, Plus, RefreshCw, Search, X } from 'lucide-react';
 import { LiveChatThread } from '../components/LiveChatThread';
+import { LiveChatFullviewOverlay } from '../components/chat/LiveChatFullviewOverlay';
+import { getWoStatusMeta } from '../components/installer/detail/woDetailUtils';
 import { StatusText } from '../components/StatusText';
 import { WoInfoModal } from '../components/WoInfoModal';
 import { CounterBadge } from '../components/ui';
@@ -45,14 +47,26 @@ export function LiveChatPage({ initialWoId }: LiveChatPageProps) {
       ? window.matchMedia('(min-width: 1024px)').matches
       : true,
   );
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(max-width: 767px)').matches
+      : false,
+  );
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const mq = window.matchMedia('(min-width: 1024px)');
-    const handleChange = (e: MediaQueryListEvent) => setIsDesktopLayout(e.matches);
-    setIsDesktopLayout(mq.matches);
-    mq.addEventListener('change', handleChange);
-    return () => mq.removeEventListener('change', handleChange);
+    const mqDesktop = window.matchMedia('(min-width: 1024px)');
+    const mqMobile = window.matchMedia('(max-width: 767px)');
+    const handleDesktopChange = (e: MediaQueryListEvent) => setIsDesktopLayout(e.matches);
+    const handleMobileChange = (e: MediaQueryListEvent) => setIsMobileViewport(e.matches);
+    setIsDesktopLayout(mqDesktop.matches);
+    setIsMobileViewport(mqMobile.matches);
+    mqDesktop.addEventListener('change', handleDesktopChange);
+    mqMobile.addEventListener('change', handleMobileChange);
+    return () => {
+      mqDesktop.removeEventListener('change', handleDesktopChange);
+      mqMobile.removeEventListener('change', handleMobileChange);
+    };
   }, []);
 
   // Modal mulai percakapan WO baru
@@ -193,10 +207,21 @@ export function LiveChatPage({ initialWoId }: LiveChatPageProps) {
     }
   }, []);
 
+  const handleCloseMobileThread = useCallback(() => {
+    setWoInfoOpen(false);
+    setMobileShowThread(false);
+  }, []);
+
+  const activeStatusMeta = useMemo(
+    () => (activeWorkOrder ? getWoStatusMeta(activeWorkOrder) : null),
+    [activeWorkOrder],
+  );
+  const mobileFullviewOpen = isMobileViewport && mobileShowThread && Boolean(selectedWoId);
+
   const containerHeightClass =
     user?.role === 'installer'
-      ? 'h-[calc(100dvh-148px)] min-h-[440px]'
-      : 'h-[calc(100dvh-80px)] min-h-[500px]';
+      ? 'h-[calc(100dvh-56px-56px-32px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[380px]'
+      : 'h-[calc(100dvh-56px-32px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[420px]';
 
   return (
     <div className="w-full">
@@ -406,11 +431,11 @@ export function LiveChatPage({ initialWoId }: LiveChatPageProps) {
           </div>
         </aside>
 
-        {/* Panel Kanan: Percakapan Aktif */}
+        {/* Panel Kanan: Percakapan Aktif (inline pada >=768px; di <768px dirender lewat portal fullview di bawah agar tidak double-mount) */}
         <section
           aria-label="Ruang percakapan aktif"
           className={`flex flex-col min-h-0 bg-white ${
-            !mobileShowThread ? 'hidden lg:flex' : 'flex'
+            !mobileShowThread || mobileFullviewOpen ? 'hidden lg:flex' : 'flex'
           }`}
         >
           {!selectedWoId ? (
@@ -425,7 +450,7 @@ export function LiveChatPage({ initialWoId }: LiveChatPageProps) {
                 Pilih thread di daftar sebelah kiri atau tekan WO Baru untuk membuka percakapan Work Order.
               </p>
             </div>
-          ) : (
+          ) : !mobileFullviewOpen ? (
             <div className="flex flex-col h-full min-h-0">
               <LiveChatThread
                 woId={selectedWoId}
@@ -438,15 +463,41 @@ export function LiveChatPage({ initialWoId }: LiveChatPageProps) {
                 onWorkOrderResolved={handleWorkOrderResolved}
               />
             </div>
-          )}
+          ) : null}
         </section>
       </div>
+
+      {/* Overlay Fullview Layar Penuh di HP (<768px) memakai komponen bersama dengan Detail WO */}
+      {mobileFullviewOpen && selectedWoId && (
+        <LiveChatFullviewOverlay
+          open={mobileFullviewOpen}
+          ariaLabel={`LiveChat Work Order ${activeWorkOrder?.ticketCode || selectedWoId}`}
+          onClose={handleCloseMobileThread}
+          suspendEscape={woInfoOpen}
+          sidePanelOnDesktop={false}
+        >
+          <LiveChatThread
+            woId={selectedWoId}
+            workOrder={activeWorkOrder}
+            isVisible
+            compact
+            woStatusLabel={activeStatusMeta?.label}
+            woStatusClassName={activeStatusMeta?.className}
+            onBack={handleCloseMobileThread}
+            onOpenWoInfo={activeWorkOrder ? () => setWoInfoOpen(true) : undefined}
+            onMessagesRead={handleSilentRefresh}
+            onMessageSent={handleSilentRefresh}
+            onWorkOrderResolved={handleWorkOrderResolved}
+          />
+        </LiveChatFullviewOverlay>
+      )}
 
       {/* Modal Informasi WO (Baca Saja) */}
       <WoInfoModal
         order={activeWorkOrder}
         open={woInfoOpen}
         onClose={() => setWoInfoOpen(false)}
+        stacked={mobileFullviewOpen}
       />
 
       {/* Modal Mulai Chat WO Baru */}
@@ -455,7 +506,7 @@ export function LiveChatPage({ initialWoId }: LiveChatPageProps) {
           role="dialog"
           aria-modal="true"
           aria-label="Mulai chat Work Order baru"
-          className="fixed inset-0 z-50 bg-deep/35 flex items-center justify-center p-4"
+          className="fixed inset-0 z-modal bg-deep/35 flex items-center justify-center p-4"
           onClick={() => setNewChatOpen(false)}
         >
           <div

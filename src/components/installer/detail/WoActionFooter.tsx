@@ -1,3 +1,4 @@
+import type { RefObject } from 'react';
 import { Camera, CheckCircle2, Clock, Lock, ScanBarcode, XCircle } from 'lucide-react';
 import { Button } from '../../ui';
 
@@ -14,6 +15,7 @@ interface WoActionFooterProps {
   onCompleted: () => void;
   onUnsuccess: () => void;
   onBack: () => void;
+  footerRef?: RefObject<HTMLElement | null>;
 }
 
 export function WoActionFooter({
@@ -29,11 +31,15 @@ export function WoActionFooter({
   onCompleted,
   onUnsuccess,
   onBack,
+  footerRef,
 }: WoActionFooterProps) {
   const mandatoryReady = mandatoryFilled >= mandatoryTotal;
 
   return (
-    <footer className="fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-sm border-t border-border pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_-8px_rgba(22,13,41,0.14)]">
+    <footer
+      ref={footerRef}
+      className="fixed bottom-0 left-0 right-0 z-app-chrome bg-surface/95 backdrop-blur-sm border-t border-border pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_-8px_rgba(22,13,41,0.14)]"
+    >
       <div className="max-w-2xl mx-auto px-3 sm:px-4 pt-2.5 space-y-2">
         {!locked && hasQueuedReport && (
           <p className="text-[12px] font-semibold text-primary flex items-center gap-1.5">
@@ -89,14 +95,14 @@ export function WoActionFooter({
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 variant="secondary"
                 size="icon"
                 onClick={onScanBarcode}
                 aria-label="Scan barcode SN ONT"
                 title="Scan Barcode SN"
-                className="min-w-[48px] min-h-[48px]"
+                className="min-w-[44px] min-h-[44px] sm:min-w-[48px] sm:min-h-[48px] shrink-0"
               >
                 <ScanBarcode className="w-5 h-5 text-primary" strokeWidth={1.75} />
               </Button>
@@ -106,8 +112,8 @@ export function WoActionFooter({
                 size="lg"
                 disabled={hasQueuedReport}
                 onClick={onCompleted}
-                className="flex-1 text-[13px] px-3"
-                leftIcon={<CheckCircle2 className="w-4 h-4" strokeWidth={2} />}
+                className="flex-1 min-w-[120px] text-[12.5px] sm:text-[13px] px-2.5 sm:px-3"
+                leftIcon={<CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={2} />}
               >
                 COMPLETED
               </Button>
@@ -117,8 +123,8 @@ export function WoActionFooter({
                 size="lg"
                 disabled={hasQueuedReport}
                 onClick={onUnsuccess}
-                className="flex-1 text-[13px] px-3"
-                leftIcon={<XCircle className="w-4 h-4" strokeWidth={2} />}
+                className="flex-1 min-w-[120px] text-[12.5px] sm:text-[13px] px-2.5 sm:px-3"
+                leftIcon={<XCircle className="w-4 h-4 shrink-0" strokeWidth={2} />}
               >
                 UNSUCCESS
               </Button>

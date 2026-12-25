@@ -132,7 +132,7 @@ export function RescheduleModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-modal flex items-center justify-center p-4">
       <div
         className="fixed inset-0 bg-black/30"
         onClick={() => {
@@ -144,7 +144,7 @@ export function RescheduleModal({
         role="dialog"
         aria-modal="true"
         aria-label={isBulk ? 'Reschedule Massal Work Order' : `Reschedule ${orders[0].ticketCode}`}
-        className="relative z-10 w-full max-w-[680px] max-h-[90vh] bg-white border border-border rounded-[6px] flex flex-col"
+        className="relative z-10 w-full max-w-[680px] max-h-[90dvh] bg-white border border-border rounded-[6px] flex flex-col"
       >
         <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-2 shrink-0">
           <div>

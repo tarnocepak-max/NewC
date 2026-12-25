@@ -207,7 +207,7 @@ export function WoCheckoutResultSection({
             onClick={onSaveDraft}
             leftIcon={<Save className="w-4 h-4 shrink-0 text-primary" strokeWidth={1.9} />}
           >
-            {draftSaving ? 'Menyimpan...' : 'Simpan Draft'}
+            Simpan Draft
           </Button>
 
           <p

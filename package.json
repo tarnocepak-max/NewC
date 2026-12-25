@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx tests/chat-messages-security.test.ts && tsx tests/chat-messages-attachments.test.ts && tsx tests/chat-messages-categories.test.ts && tsx tests/message-reads.test.ts && tsx tests/chat-stage3-logic.test.ts && tsx tests/chat-stage4-camera.test.ts && tsx tests/installer-upload-retry.test.ts && tsx tests/installer-stage4-monitoring.test.ts && tsx tests/wo-status-enum.test.ts && tsx tests/tiket-wo-today-filter.test.ts && tsx tests/attendance-address.test.ts && tsx tests/rpc-params.test.ts && tsx tests/work-order-progress.test.ts && tsx tests/history-report-sessions.test.ts && tsx tests/wo-schema-mapping.test.ts && tsx tests/assignment-cluster-sort.test.ts && tsx tests/report-result-kpi-parity.test.ts"
+    "test": "tsx tests/chat-messages-security.test.ts && tsx tests/chat-messages-attachments.test.ts && tsx tests/chat-messages-categories.test.ts && tsx tests/message-reads.test.ts && tsx tests/chat-stage3-logic.test.ts && tsx tests/chat-stage4-camera.test.ts && tsx tests/installer-upload-retry.test.ts && tsx tests/installer-stage4-monitoring.test.ts && tsx tests/wo-status-enum.test.ts && tsx tests/tiket-wo-today-filter.test.ts && tsx tests/attendance-address.test.ts && tsx tests/rpc-params.test.ts && tsx tests/work-order-progress.test.ts && tsx tests/history-report-sessions.test.ts && tsx tests/wo-schema-mapping.test.ts && tsx tests/assignment-cluster-sort.test.ts && tsx tests/report-result-kpi-parity.test.ts && tsx tests/kpi-motion-progress.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

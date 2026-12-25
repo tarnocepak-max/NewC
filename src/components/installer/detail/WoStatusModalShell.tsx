@@ -96,7 +96,7 @@ export function WoStatusModalFooter({
         leftIcon={hasQueuedReport ? <Clock className="w-4 h-4 shrink-0" /> : saveIcon}
         className="flex-[1.5]"
       >
-        {submitting ? 'Menyimpan...' : hasQueuedReport ? 'Menunggu Sinkron' : 'Simpan'}
+        {hasQueuedReport ? 'Menunggu Sinkron' : 'Simpan'}
       </Button>
     </div>
   );

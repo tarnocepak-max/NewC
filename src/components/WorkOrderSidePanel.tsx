@@ -301,7 +301,7 @@ export function WorkOrderSidePanel({
           ? { top: `${viewportStyle.top}px`, height: `${viewportStyle.height}px` }
           : undefined
       }
-      className={`fixed inset-x-0 top-0 z-40 ${
+      className={`fixed inset-x-0 top-0 z-drawer ${
         viewportStyle ? '' : 'h-[100dvh]'
       } w-full bg-canvas text-ink flex flex-col overflow-hidden`}
     >

@@ -40,7 +40,7 @@ export function ChatHeader({
         compact ? 'pt-[env(safe-area-inset-top)]' : ''
       }`}
     >
-      <div className="px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2.5">
+      <div className="px-3 sm:px-4 pt-2.5 pb-1.5 flex items-center justify-between gap-2.5">
         <div className="min-w-0 flex items-center gap-2.5 flex-1">
           {onBack && (
             <button
@@ -70,47 +70,53 @@ export function ChatHeader({
             <h3 className="text-[14px] font-semibold font-display text-slate-900 truncate leading-tight">
               {displayName}
             </h3>
-            <p className="text-[11.5px] text-slate-500 truncate mt-0.5 tabular-nums leading-tight">
-              <span className={isOnline ? 'text-emerald-600 font-medium' : 'text-slate-500'}>
+            <p className="text-[11.5px] mt-0.5 leading-tight">
+              <span className={isOnline ? 'text-emerald-700 font-medium' : 'text-slate-600'}>
                 {isOnline ? 'Online' : 'Offline'}
               </span>
-              <span aria-hidden="true"> · </span>
-              <span className="font-medium text-slate-600">{woNumber}</span>
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          {compact && badgeLabel && (
-            <span
-              data-testid="livechat-wo-status-badge"
-              className={
-                woStatusClassName
-                  ? `${woStatusClassName} neon-badge-compact`
-                  : 'neon-badge neon-badge-compact neon-neutral'
-              }
-            >
-              {badgeLabel}
-            </span>
-          )}
+        {onOpenWoInfo && (
+          <button
+            type="button"
+            onClick={onOpenWoInfo}
+            disabled={!workOrder}
+            aria-label={
+              workOrder
+                ? `Lihat informasi Work Order ${workOrder.ticketCode}`
+                : 'Informasi Work Order tidak tersedia'
+            }
+            className="min-w-[36px] min-h-[36px] sm:min-h-[38px] px-2 sm:px-3 border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed rounded-[10px] text-[12px] font-medium text-slate-700 inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+          >
+            <Info className="w-4 h-4 text-[#2563EB] shrink-0" strokeWidth={1.85} />
+            <span className="hidden sm:inline">Info WO</span>
+          </button>
+        )}
+      </div>
 
-          {onOpenWoInfo && (
-            <button
-              type="button"
-              onClick={onOpenWoInfo}
-              disabled={!workOrder}
-              aria-label={
-                workOrder
-                  ? `Lihat informasi Work Order ${workOrder.ticketCode}`
-                  : 'Informasi Work Order tidak tersedia'
-              }
-              className="min-h-[38px] px-2.5 sm:px-3 border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed rounded-[10px] text-[12px] font-medium text-slate-700 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-            >
-              <Info className="w-4 h-4 text-[#2563EB]" strokeWidth={1.85} />
-              <span className="hidden sm:inline">Info WO</span>
-            </button>
-          )}
-        </div>
+      {/* Baris terpisah nomor WO & badge status agar nomor WO tidak pernah terpotong */}
+      <div className="px-3 sm:px-4 pb-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 min-w-0">
+        <span
+          data-testid="livechat-wo-number"
+          className="font-mono text-[12px] font-semibold text-slate-700 tabular-nums break-words"
+        >
+          {woNumber}
+        </span>
+
+        {compact && badgeLabel && (
+          <span
+            data-testid="livechat-wo-status-badge"
+            className={
+              woStatusClassName
+                ? `${woStatusClassName} chat-wo-status-badge-compact`
+                : 'neon-badge chat-wo-status-badge-compact neon-neutral'
+            }
+          >
+            {badgeLabel}
+          </span>
+        )}
       </div>
 
       {/* Strip satu baris konteks WO */}

@@ -3,6 +3,7 @@ import { Download, RefreshCw, Search, X } from 'lucide-react';
 import { formatDateTimeWIB, getTodayIsoWIB } from '../lib/date';
 import { exportAuditLogsToExcel, fetchAuditLogs } from '../lib/auditOps';
 import type { AuditLogEntry } from '../types/app';
+import { MobileCardDetails } from '../components/ui';
 
 export function AuditLogPage() {
   const [dateFrom, setDateFrom] = useState<string>(() => {
@@ -160,56 +161,96 @@ export function AuditLogPage() {
             Tidak ada catatan audit pada rentang filter ini.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-border bg-background text-[12px] font-semibold text-ink-secondary">
-                  <th className="px-4 py-2">Waktu (WIB)</th>
-                  <th className="px-4 py-2">Aksi</th>
-                  <th className="px-4 py-2">Pengguna</th>
-                  <th className="px-4 py-2">Peran</th>
-                  <th className="px-4 py-2">Ringkasan Detail</th>
-                  <th className="px-4 py-2 text-right">Detail</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-secondary text-[13px]">
-                {entries.map((entry) => (
-                  <tr key={entry.id} className="hover:bg-hover">
-                    <td className="px-4 py-2 text-ink-secondary tabular-nums whitespace-nowrap text-[12px]">
-                      {formatDateTimeWIB(entry.createdAt)}
-                    </td>
-                    <td className="px-4 py-2 font-mono text-[12px] font-medium text-primary whitespace-nowrap">
+          <>
+            {/* Mobile Cards (<768px) */}
+            <div className="md:hidden p-2.5 space-y-2">
+              {entries.map((entry) => (
+                <article
+                  key={entry.id}
+                  className="rounded-[12px] border border-border bg-surface p-3 space-y-2 text-[12px]"
+                >
+                  <div className="flex items-start justify-between gap-2 min-w-0">
+                    <span className="font-mono text-[12px] font-semibold text-primary break-all min-w-0">
                       {entry.action}
-                    </td>
-                    <td className="px-4 py-2 text-ink whitespace-nowrap">
-                      {entry.userName}
-                    </td>
-                    <td className="px-4 py-2 text-ink-secondary whitespace-nowrap text-[12px]">
-                      {entry.userRole || '—'}
-                    </td>
-                    <td className="px-4 py-2 text-ink-secondary text-[12px] max-w-[320px] truncate font-mono">
+                    </span>
+                    <span className="text-[11px] text-ink-secondary tabular-nums shrink-0">
+                      {formatDateTimeWIB(entry.createdAt)}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+                    <span className="font-semibold text-ink truncate">{entry.userName}</span>
+                    <span className="text-border" aria-hidden="true">·</span>
+                    <span className="text-ink-secondary">{entry.userRole || '—'}</span>
+                  </div>
+                  <MobileCardDetails label="Ringkasan detail">
+                    <p className="font-mono text-[11px] text-ink-secondary break-all">
                       {entry.metadata ? JSON.stringify(entry.metadata) : '—'}
-                    </td>
-                    <td className="px-4 py-2 text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => setSelected(entry)}
-                        className="h-7 px-2.5 border border-border bg-white hover:bg-hover rounded-[4px] text-[12px] text-ink cursor-pointer"
-                      >
-                        Lihat
-                      </button>
-                    </td>
+                    </p>
+                  </MobileCardDetails>
+                  <div className="pt-1 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setSelected(entry)}
+                      className="min-h-[38px] px-3.5 border border-border bg-white hover:bg-hover rounded-[8px] text-[12px] font-medium text-ink cursor-pointer"
+                    >
+                      Lihat Detail
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-border bg-background text-[12px] font-semibold text-ink-secondary">
+                    <th className="px-4 py-2">Waktu (WIB)</th>
+                    <th className="px-4 py-2">Aksi</th>
+                    <th className="px-4 py-2">Pengguna</th>
+                    <th className="px-4 py-2">Peran</th>
+                    <th className="px-4 py-2">Ringkasan Detail</th>
+                    <th className="px-4 py-2 text-right">Detail</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-secondary text-[13px]">
+                  {entries.map((entry) => (
+                    <tr key={entry.id} className="hover:bg-hover">
+                      <td className="px-4 py-2 text-ink-secondary tabular-nums whitespace-nowrap text-[12px]">
+                        {formatDateTimeWIB(entry.createdAt)}
+                      </td>
+                      <td className="px-4 py-2 font-mono text-[12px] font-medium text-primary whitespace-nowrap">
+                        {entry.action}
+                      </td>
+                      <td className="px-4 py-2 text-ink whitespace-nowrap">
+                        {entry.userName}
+                      </td>
+                      <td className="px-4 py-2 text-ink-secondary whitespace-nowrap text-[12px]">
+                        {entry.userRole || '—'}
+                      </td>
+                      <td className="px-4 py-2 text-ink-secondary text-[12px] max-w-[320px] truncate font-mono">
+                        {entry.metadata ? JSON.stringify(entry.metadata) : '—'}
+                      </td>
+                      <td className="px-4 py-2 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => setSelected(entry)}
+                          className="h-7 px-2.5 border border-border bg-white hover:bg-hover rounded-[4px] text-[12px] text-ink cursor-pointer"
+                        >
+                          Lihat
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </section>
 
       {selected && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4"
           role="dialog"
           aria-modal="true"
         >

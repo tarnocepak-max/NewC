@@ -536,7 +536,7 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
               </div>
 
               {/* Desktop table 52px */}
-              <div className="hidden md:block overflow-x-auto max-h-[65vh]">
+              <div className="hidden md:block overflow-x-auto max-h-[65dvh]">
                 <table className="w-full text-left border-collapse text-[13px]">
                   <thead className="wo-table-thead text-[12px] text-ink-secondary">
                     <tr>

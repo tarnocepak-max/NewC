@@ -167,7 +167,7 @@ function PortalPopover({
       ref={popoverRef}
       role="dialog"
       aria-label={ariaLabel}
-      className="wo-popover fixed z-50 text-left animate-panel-in"
+      className="wo-popover fixed z-chrome-popover text-left animate-panel-in"
       style={{
         top: coords.top,
         left: coords.left,

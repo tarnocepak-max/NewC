@@ -112,7 +112,7 @@ export function EvidenceLightboxModal({
       ariaLabel={`Pratinjau foto ${label}`}
       size="xl"
       noBodyPadding
-      zIndexClass="z-[55]"
+      zIndexClass="z-lightbox"
       headerRight={
         <Button
           type="button"

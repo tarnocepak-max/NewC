@@ -314,7 +314,7 @@ export function WatermarkCameraModal({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-[60] bg-deep text-white flex flex-col"
+      className="fixed inset-0 z-camera bg-deep text-white flex flex-col"
     >
       {/* Top Bar */}
       <div className="pt-[env(safe-area-inset-top)] bg-ink border-b border-white/10 shrink-0">

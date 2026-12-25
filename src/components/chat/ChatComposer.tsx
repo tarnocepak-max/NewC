@@ -19,11 +19,11 @@ interface ChatComposerProps {
   draft: string;
   canSend: boolean;
   canAttach: boolean;
-  isCameraOnlyAttach: boolean;
   canPickCategory: boolean;
   selectedCategory: ChatMessageCategory | '';
   draftAttachments: DraftChatAttachment[];
   attachmentError: string | null;
+  isPreparingAttachments?: boolean;
   isSending: boolean;
   onDraftChange: (value: string) => void;
   onSelectCategory: (category: ChatMessageCategory) => void;
@@ -44,11 +44,11 @@ export function ChatComposer({
   draft,
   canSend,
   canAttach,
-  isCameraOnlyAttach,
   canPickCategory,
   selectedCategory,
   draftAttachments,
   attachmentError,
+  isPreparingAttachments = false,
   isSending,
   onDraftChange,
   onSelectCategory,
@@ -60,15 +60,13 @@ export function ChatComposer({
 }: ChatComposerProps) {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
 
   const hasContent = Boolean(draft.trim()) || draftAttachments.length > 0;
   const missingCategory = canPickCategory && !selectedCategory;
-  const canSubmit = canSend && hasContent && !missingCategory && !isSending;
+  const isBusy = isSending || isPreparingAttachments;
+  const canSubmit = canSend && hasContent && !missingCategory && !isBusy;
   const reachedMax = draftAttachments.length >= MAX_ATTACHMENTS_PER_MESSAGE;
-  const showFilePickers = canAttach && !isCameraOnlyAttach;
-  const showCameraToolbarBtn = canAttach && isCameraOnlyAttach;
 
   useEffect(() => {
     setCameraOpen(false);
@@ -103,31 +101,73 @@ export function ChatComposer({
     }
   };
 
+  const toolbarBtnClass =
+    'h-8 sm:h-9 min-h-[32px] sm:min-h-[36px] px-2.5 shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface text-ink hover:border-lilac hover:bg-hover disabled:opacity-45 disabled:cursor-not-allowed text-[11px] font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 whitespace-nowrap';
+
   return (
     <div className="bg-white border-t border-slate-200 px-3 sm:px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] shrink-0">
       <div className="w-full max-w-[768px] mx-auto">
         {canSend ? (
           <div className="space-y-2">
-            {(canPickCategory || showCameraToolbarBtn) && (
-              <div className="flex items-center gap-2 min-w-0">
+            {(canPickCategory || canAttach) && (
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
                 {canPickCategory && (
                   <div className="min-w-0">
-                    <ChatCategoryPicker woId={woId} selected={selectedCategory} disabled={isSending} showHint={hasContent} onSelect={onSelectCategory} />
+                    <ChatCategoryPicker
+                      woId={woId}
+                      selected={selectedCategory}
+                      disabled={isSending}
+                      showHint={hasContent}
+                      onSelect={onSelectCategory}
+                    />
                   </div>
                 )}
-                {showCameraToolbarBtn && (
-                  <button
-                    type="button"
-                    onClick={() => setCameraOpen(true)}
-                    disabled={isSending || reachedMax}
-                    title={reachedMax ? `Maksimal ${MAX_ATTACHMENTS_PER_MESSAGE} foto per pesan` : 'Ambil foto kamera (cap GPS & waktu)'}
-                    aria-label="Ambil foto dari kamera"
-                    data-testid="chat-camera-toolbar-btn"
-                    className="h-8 sm:h-9 min-h-[32px] sm:min-h-[36px] px-2.5 shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface text-ink hover:border-lilac hover:bg-hover disabled:opacity-45 disabled:cursor-not-allowed text-[11px] font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                  >
-                    <Camera className="w-3.5 h-3.5 shrink-0" strokeWidth={1.9} />
-                    <span>Kamera</span>
-                  </button>
+
+                {canAttach && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setCameraOpen(true)}
+                      disabled={isBusy || reachedMax}
+                      title={
+                        reachedMax
+                          ? `Maksimal ${MAX_ATTACHMENTS_PER_MESSAGE} foto per pesan`
+                          : 'Ambil foto kamera (cap GPS & waktu)'
+                      }
+                      aria-label="Ambil foto dari kamera"
+                      data-testid="chat-camera-toolbar-btn"
+                      className={toolbarBtnClass}
+                    >
+                      <Camera className="w-3.5 h-3.5 shrink-0" strokeWidth={1.9} />
+                      <span>Kamera</span>
+                    </button>
+
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept={ALLOWED_ATTACHMENT_ACCEPT}
+                      multiple
+                      onChange={handleFileInput}
+                      className="hidden"
+                      aria-hidden="true"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={isBusy || reachedMax}
+                      title={
+                        reachedMax
+                          ? `Maksimal ${MAX_ATTACHMENTS_PER_MESSAGE} foto per pesan`
+                          : 'Pilih foto dari galeri atau file (JPG, PNG, WebP · maks 5 MB)'
+                      }
+                      aria-label="Lampiran foto dari galeri atau file"
+                      data-testid="chat-attachment-toolbar-btn"
+                      className={toolbarBtnClass}
+                    >
+                      <Paperclip className="w-3.5 h-3.5 shrink-0" strokeWidth={1.9} />
+                      <span>Lampiran</span>
+                    </button>
+                  </>
                 )}
               </div>
             )}
@@ -136,7 +176,7 @@ export function ChatComposer({
               <ChatAttachmentDraftBar
                 draftAttachments={draftAttachments}
                 attachmentError={attachmentError}
-                cameraOnly={isCameraOnlyAttach}
+                isPreparing={isPreparingAttachments}
                 isSending={isSending}
                 onRemoveAttachment={onRemoveAttachment}
                 onClearAttachmentError={onClearAttachmentError}
@@ -144,49 +184,6 @@ export function ChatComposer({
             )}
 
             <form onSubmit={handleSubmit} className="flex items-end gap-1.5 sm:gap-2">
-              {showFilePickers && (
-                <>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept={ALLOWED_ATTACHMENT_ACCEPT}
-                    multiple
-                    onChange={handleFileInput}
-                    className="hidden"
-                    aria-hidden="true"
-                  />
-                  <input
-                    ref={cameraInputRef}
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    capture="environment"
-                    onChange={handleFileInput}
-                    className="hidden"
-                    aria-hidden="true"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={isSending || reachedMax}
-                    title="Pilih foto dari galeri atau file"
-                    aria-label="Lampiran foto dari galeri atau file"
-                    className="w-[40px] h-[42px] rounded-full border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed text-slate-600 inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
-                  >
-                    <Paperclip className="w-4 h-4" strokeWidth={1.9} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => cameraInputRef.current?.click()}
-                    disabled={isSending || reachedMax}
-                    title="Ambil foto dari kamera"
-                    aria-label="Ambil foto dari kamera"
-                    className="w-[40px] h-[42px] rounded-full border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed text-slate-600 inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
-                  >
-                    <Camera className="w-4 h-4" strokeWidth={1.9} />
-                  </button>
-                </>
-              )}
-
               <textarea
                 ref={textareaRef}
                 rows={1}
@@ -214,7 +211,7 @@ export function ChatComposer({
               </button>
             </form>
 
-            {showCameraToolbarBtn && (
+            {canAttach && (
               <ChatCameraModal
                 open={cameraOpen}
                 woLabel={woLabel}

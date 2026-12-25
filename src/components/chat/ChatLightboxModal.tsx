@@ -23,14 +23,18 @@ export function ChatLightboxModal({ state, onClose, onChangeIndex }: ChatLightbo
   const total = state?.attachments.length ?? 0;
 
   useEffect(() => {
-    if (!state || !current) return;
+    if (!state || !current || typeof document === 'undefined') return;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+      }
       if (total > 1 && e.key === 'ArrowLeft') onChangeIndex((state.index - 1 + total) % total);
       if (total > 1 && e.key === 'ArrowRight') onChangeIndex((state.index + 1) % total);
     };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
+    document.addEventListener('keydown', handleKey);
+    return () => document.removeEventListener('keydown', handleKey);
   }, [state, current, total, onClose, onChangeIndex]);
 
   useEffect(() => {
@@ -71,7 +75,7 @@ export function ChatLightboxModal({ state, onClose, onChangeIndex }: ChatLightbo
       role="dialog"
       aria-modal="true"
       aria-label="Pratinjau foto LiveChat"
-      className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-xs flex flex-col items-center justify-center p-4"
+      className="fixed inset-0 z-lightbox bg-slate-950/90 backdrop-blur-xs flex flex-col items-center justify-center p-4"
       onClick={onClose}
     >
       <div
@@ -92,7 +96,7 @@ export function ChatLightboxModal({ state, onClose, onChangeIndex }: ChatLightbo
       </div>
 
       <div
-        className="relative max-w-full max-h-[82vh] flex items-center justify-center"
+        className="relative max-w-full max-h-[82dvh] flex items-center justify-center"
         onClick={(e) => e.stopPropagation()}
       >
         {total > 1 && (
@@ -111,7 +115,7 @@ export function ChatLightboxModal({ state, onClose, onChangeIndex }: ChatLightbo
             src={url}
             alt={current.fileName || 'Pratinjau foto'}
             referrerPolicy="no-referrer"
-            className="max-w-[90vw] sm:max-w-[78vw] max-h-[80vh] rounded-lg object-contain shadow-2xl"
+            className="max-w-[90vw] sm:max-w-[78vw] max-h-[80dvh] rounded-lg object-contain shadow-2xl"
           />
         ) : loading ? (
           <div className="w-64 h-48 rounded-lg bg-white/10 animate-pulse" />

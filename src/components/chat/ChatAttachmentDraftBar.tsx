@@ -1,11 +1,11 @@
-import { AlertCircle, X } from 'lucide-react';
+import { AlertCircle, Loader2, X } from 'lucide-react';
 import { formatBytesCompact, MAX_ATTACHMENTS_PER_MESSAGE } from '../../lib/chatAttachments';
 import type { DraftChatAttachment } from '../../types/app';
 
 interface ChatAttachmentDraftBarProps {
   draftAttachments: DraftChatAttachment[];
   attachmentError: string | null;
-  cameraOnly: boolean;
+  isPreparing?: boolean;
   isSending: boolean;
   onRemoveAttachment: (attachmentId: string) => void;
   onClearAttachmentError: () => void;
@@ -14,7 +14,7 @@ interface ChatAttachmentDraftBarProps {
 export function ChatAttachmentDraftBar({
   draftAttachments,
   attachmentError,
-  cameraOnly,
+  isPreparing = false,
   isSending,
   onRemoveAttachment,
   onClearAttachmentError,
@@ -41,13 +41,23 @@ export function ChatAttachmentDraftBar({
         </div>
       )}
 
+      {isPreparing && (
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11.5px] text-slate-600"
+        >
+          <Loader2 className="w-3.5 h-3.5 animate-spin text-primary shrink-0" strokeWidth={2} />
+          <span>Menyiapkan & mengompres foto bila diperlukan...</span>
+        </div>
+      )}
+
       {draftAttachments.length > 0 && (
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-[11px] text-slate-500">
-            <span className="tabular-nums">
+          <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+            <span className="tabular-nums shrink-0">
               Lampiran siap dikirim · {draftAttachments.length}/{MAX_ATTACHMENTS_PER_MESSAGE}
             </span>
-            <span>{cameraOnly ? 'Kamera GPS & waktu · maks 5 MB' : 'JPG, PNG, WebP · maks 5 MB'}</span>
+            <span className="truncate">JPG, PNG, WebP · maks 5 MB</span>
           </div>
           <div className="flex items-center gap-2 overflow-x-auto pb-1">
             {draftAttachments.map((item) => (

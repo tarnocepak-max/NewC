@@ -32,8 +32,13 @@ const MIME_EXT_MAP: Record<string, string> = {
   'image/webp': 'webp',
 };
 
-export function isCameraOnlyChatAttachmentRole(role: string | null | undefined): boolean {
-  return role === 'installer';
+/**
+ * LiveChat tidak lagi membatasi role tertentu khusus kamera:
+ * Installer, Dispatch, dan Superadmin sama-sama dapat memakai Kamera (cap GPS)
+ * maupun Lampiran galeri (tanpa watermark). Kamera WO & foto bukti WO tetap tanpa galeri.
+ */
+export function isCameraOnlyChatAttachmentRole(_role: string | null | undefined): boolean {
+  return false;
 }
 
 export function hasValidGpsFix(fix: GeoFix | null | undefined): fix is GeoFix {

@@ -15,6 +15,7 @@ export interface ChatCategoryMeta {
   dotColor: string;
   pickerActiveClass: string;
   pickerIdleClass: string;
+  badgeClassName: string;
   badgeOnSelfClass: string;
   badgeOnOtherClass: string;
 }
@@ -23,38 +24,42 @@ export const CHAT_CATEGORY_META: Record<ChatMessageCategory, ChatCategoryMeta> =
   PROGRESS: {
     value: 'PROGRESS',
     label: 'Progress',
-    dotColor: '#0ea5e9',
+    dotColor: '#0284c7',
     pickerActiveClass: 'bg-sky-600 text-white border-sky-600 shadow-xs',
     pickerIdleClass: 'bg-sky-50 text-sky-700 border-sky-200 hover:bg-sky-100',
-    badgeOnSelfClass: 'bg-sky-100/20 text-sky-50 border-sky-200/40',
-    badgeOnOtherClass: 'bg-sky-500/20 text-sky-200 border-sky-400/40',
+    badgeClassName: 'chat-cat-progress',
+    badgeOnSelfClass: 'chat-cat-badge chat-cat-progress',
+    badgeOnOtherClass: 'chat-cat-badge chat-cat-progress',
   },
   KONFIRMASI: {
     value: 'KONFIRMASI',
     label: 'Konfirmasi',
-    dotColor: '#10b981',
+    dotColor: '#059669',
     pickerActiveClass: 'bg-emerald-600 text-white border-emerald-600 shadow-xs',
     pickerIdleClass: 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100',
-    badgeOnSelfClass: 'bg-emerald-100/20 text-emerald-50 border-emerald-200/40',
-    badgeOnOtherClass: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40',
+    badgeClassName: 'chat-cat-konfirmasi',
+    badgeOnSelfClass: 'chat-cat-badge chat-cat-konfirmasi',
+    badgeOnOtherClass: 'chat-cat-badge chat-cat-konfirmasi',
   },
   PROVISIONING: {
     value: 'PROVISIONING',
     label: 'Provisioning',
-    dotColor: '#6366f1',
+    dotColor: '#4f46e5',
     pickerActiveClass: 'bg-indigo-600 text-white border-indigo-600 shadow-xs',
     pickerIdleClass: 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100',
-    badgeOnSelfClass: 'bg-indigo-100/20 text-indigo-50 border-indigo-200/40',
-    badgeOnOtherClass: 'bg-indigo-500/20 text-indigo-200 border-indigo-400/40',
+    badgeClassName: 'chat-cat-provisioning',
+    badgeOnSelfClass: 'chat-cat-badge chat-cat-provisioning',
+    badgeOnOtherClass: 'chat-cat-badge chat-cat-provisioning',
   },
   KENDALA: {
     value: 'KENDALA',
     label: 'Kendala',
-    dotColor: '#f43f5e',
+    dotColor: '#e11d48',
     pickerActiveClass: 'bg-rose-600 text-white border-rose-600 shadow-xs',
     pickerIdleClass: 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100',
-    badgeOnSelfClass: 'bg-rose-100/25 text-rose-50 border-rose-200/45',
-    badgeOnOtherClass: 'bg-rose-500/25 text-rose-200 border-rose-400/45',
+    badgeClassName: 'chat-cat-kendala',
+    badgeOnSelfClass: 'chat-cat-badge chat-cat-kendala',
+    badgeOnOtherClass: 'chat-cat-badge chat-cat-kendala',
   },
 };
 

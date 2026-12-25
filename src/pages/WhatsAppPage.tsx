@@ -805,7 +805,7 @@ export function WhatsAppPage({ initialOrder }: WhatsAppPageProps) {
           role="dialog"
           aria-modal="true"
           aria-label="Pilih Work Order"
-          className="fixed inset-0 z-50 bg-black/30 flex items-center justify-center p-4"
+          className="fixed inset-0 z-modal bg-black/30 flex items-center justify-center p-4"
           onClick={() => setWoPickerOpen(false)}
         >
           <div

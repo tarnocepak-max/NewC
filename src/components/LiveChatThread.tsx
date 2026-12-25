@@ -95,15 +95,15 @@ export function LiveChatThread({
             draft={thread.draft}
             canSend={thread.canSend}
             canAttach={thread.canAttach}
-            isCameraOnlyAttach={thread.isCameraOnlyAttach}
             canPickCategory={thread.canPickCategory}
             selectedCategory={thread.selectedCategory}
             draftAttachments={thread.draftAttachments}
             attachmentError={thread.attachmentError}
+            isPreparingAttachments={thread.isPreparingAttachments}
             isSending={thread.isSending}
             onDraftChange={thread.setDraft}
             onSelectCategory={thread.setSelectedCategory}
-            onFilesSelected={thread.addAttachments}
+            onFilesSelected={(files) => void thread.addAttachments(files)}
             onCameraCapture={thread.addCameraAttachment}
             onRemoveAttachment={thread.removeAttachment}
             onClearAttachmentError={thread.clearAttachmentError}

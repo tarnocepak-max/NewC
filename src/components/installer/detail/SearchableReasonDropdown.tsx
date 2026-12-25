@@ -278,7 +278,7 @@ export function SearchableReasonDropdown({
               left: `${menuStyle.left}px`,
               top: `${menuStyle.top}px`,
               width: `${menuStyle.width}px`,
-              zIndex: 55,
+              zIndex: 'var(--z-stacked-alert)',
             }}
             data-testid={`${dataTestId}-menu`}
             onClick={(e) => e.stopPropagation()}

@@ -208,7 +208,7 @@ export function SetPasswordPage({ onBackToLogin }: SetPasswordPageProps) {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col justify-center items-center px-4 py-8">
+    <div className="min-h-[100dvh] bg-background flex flex-col justify-center items-center px-4 py-8">
       <div className="w-full max-w-[440px] tactile-card rounded-[18px] p-6 space-y-4">
         <div>
           <p className="font-display text-[13px] font-semibold text-primary">MoraJaws</p>

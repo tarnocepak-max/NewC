@@ -340,7 +340,7 @@ export function MyAttendanceHistorySection({
           role="dialog"
           aria-modal="true"
           aria-label={selfieModal.title}
-          className="fixed inset-0 z-50 bg-deep/75 flex items-center justify-center p-4"
+          className="fixed inset-0 z-lightbox bg-deep/75 flex items-center justify-center p-4"
           onClick={() => setSelfieModal(null)}
         >
           <div
@@ -368,7 +368,7 @@ export function MyAttendanceHistorySection({
                 src={selfieModal.url}
                 alt={selfieModal.title}
                 referrerPolicy="no-referrer"
-                className="w-full max-h-[70vh] object-contain"
+                className="w-full max-h-[70dvh] object-contain"
               />
             </div>
           </div>

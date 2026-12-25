@@ -102,20 +102,20 @@ export function BasecampMapPicker({ lat, lng, onChange }: BasecampMapPickerProps
 
   return (
     <div className="space-y-1.5">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[12px] text-ink-secondary">Klik di peta untuk menentukan koordinat basecamp</span>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[12px] text-ink-secondary min-w-0">Klik di peta untuk menentukan koordinat basecamp</span>
         <button
           type="button"
           onClick={() => void handleUseMyLocation()}
           disabled={locating}
-          className="h-7 px-2.5 border border-border bg-white hover:bg-hover rounded-[4px] text-[11px] font-medium text-ink-secondary inline-flex items-center gap-1 whitespace-nowrap cursor-pointer disabled:opacity-60"
+          className="h-7 px-2.5 border border-border bg-white hover:bg-hover rounded-[4px] text-[11px] font-medium text-ink-secondary inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
         >
           <Crosshair className="w-3 h-3" strokeWidth={1.75} />
           <span>{locating ? 'Mencari GPS...' : 'Lokasi Saya'}</span>
         </button>
       </div>
-      <div className="border border-border rounded-[6px] overflow-hidden bg-hover">
-        <div ref={containerRef} className="w-full h-[220px] z-0" aria-label="Peta pemilih koordinat basecamp" />
+      <div className="isolate border border-border rounded-[6px] overflow-hidden bg-hover">
+        <div ref={containerRef} className="w-full h-[220px] relative z-0" aria-label="Peta pemilih koordinat basecamp" />
       </div>
       {locError && <p className="text-[11px] text-status-cancel">{locError}</p>}
     </div>

@@ -3,6 +3,7 @@ import { ExternalLink, MapPin, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide
 import { useAuth } from '../context/AuthContext';
 import { BasecampMapPicker } from '../components/BasecampMapPicker';
 import { Badge } from '../components/ui';
+import { MobileCardDetails, MobileDetailRow } from '../components/ui/ResponsiveTable';
 import { buildGoogleMapsUrl, formatCoords } from '../lib/geo';
 import {
   createContractor,
@@ -303,7 +304,80 @@ export function ContractorsBasecampsPage({
             )}
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="md:hidden divide-y divide-border">
+            {contractors.length === 0 ? (
+              <div className="px-4 py-6 text-center text-[12px] text-ink-muted">
+                {isPreviewMode
+                  ? 'Mode pratinjau: hubungkan Supabase untuk mengelola kontraktor.'
+                  : 'Belum ada data kontraktor.'}
+              </div>
+            ) : (
+              contractors.map((ct) => {
+                const isEditing = editingContractor?.id === ct.id;
+                return (
+                  <article key={ct.id} className="p-3.5 space-y-2 bg-white">
+                    {isEditing ? (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <input
+                          type="text"
+                          value={editingContractor.name}
+                          onChange={(e) =>
+                            setEditingContractor({ ...editingContractor, name: e.target.value })
+                          }
+                          className="h-9 flex-1 min-w-[160px] px-2.5 text-[12px] border border-border rounded-[6px] bg-white"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => void handleSaveContractorEdit()}
+                          className="h-9 px-3 rounded-[6px] bg-primary text-white text-[12px] font-medium cursor-pointer"
+                        >
+                          Simpan
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingContractor(null)}
+                          className="h-9 px-2.5 text-[12px] text-ink-secondary cursor-pointer"
+                        >
+                          Batal
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="flex items-start justify-between gap-2 min-w-0">
+                          <div className="text-[13px] font-semibold text-ink truncate">{ct.name}</div>
+                          {canEditContractors && (
+                            <div className="shrink-0 inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setEditingContractor({ id: ct.id, name: ct.name })}
+                                className="w-8 h-8 inline-flex items-center justify-center rounded-[6px] border border-border text-ink-secondary hover:text-primary cursor-pointer"
+                                aria-label={`Ubah ${ct.name}`}
+                              >
+                                <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void handleDeleteContractor(ct)}
+                                className="w-8 h-8 inline-flex items-center justify-center rounded-[6px] border border-border text-ink-muted hover:text-status-cancel cursor-pointer"
+                                aria-label={`Hapus ${ct.name}`}
+                              >
+                                <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-ink-secondary tabular-nums">
+                          <span>Installer aktif: <strong className="text-ink">{statsByContractor.installersCount.get(ct.id) ?? 0}</strong></span>
+                          <span>Basecamp: <strong className="text-ink">{statsByContractor.basecampCount.get(ct.id) ?? 0}</strong></span>
+                        </div>
+                      </>
+                    )}
+                  </article>
+                );
+              })
+            )}
+          </div>
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse text-[12px]">
               <thead>
                 <tr className="bg-secondary border-b border-border text-ink-muted">
@@ -467,7 +541,82 @@ export function ContractorsBasecampsPage({
           />
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="md:hidden divide-y divide-border">
+          {loading && filteredBasecamps.length === 0 ? (
+            <div className="px-4 py-8 text-center text-[12px] text-ink-muted">
+              Memuat data basecamp...
+            </div>
+          ) : filteredBasecamps.length === 0 ? (
+            <div className="px-4 py-8 text-center text-[12px] text-ink-muted">
+              {isPreviewMode
+                ? 'Mode pratinjau: hubungkan Supabase untuk mengelola titik basecamp.'
+                : 'Belum ada data basecamp tercatat.'}
+            </div>
+          ) : (
+            filteredBasecamps.map((bc) => (
+              <article key={bc.id} className="p-3.5 space-y-2.5 bg-white">
+                <div className="flex items-start justify-between gap-2 min-w-0">
+                  <div className="min-w-0">
+                    <div className="text-[13px] font-semibold text-ink truncate">{bc.name}</div>
+                    <div className="text-[12px] text-ink-secondary truncate">
+                      {bc.contractorName || 'Umum'} · {bc.area || '—'}
+                    </div>
+                  </div>
+                  <div className="shrink-0">
+                    <Badge variant={bc.active ? 'neon-success' : 'neon-neutral'} size="compact">
+                      {bc.active ? 'Aktif' : 'Nonaktif'}
+                    </Badge>
+                  </div>
+                </div>
+                <div className="text-[12px] text-ink-secondary break-words">
+                  {bc.address || '—'}
+                </div>
+                <div className="text-[12px] tabular-nums">
+                  {bc.lat !== null && bc.lng !== null ? (
+                    <a
+                      href={buildGoogleMapsUrl({ lat: bc.lat, lng: bc.lng })}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary hover:underline inline-flex items-center gap-1"
+                    >
+                      <span>{formatCoords(bc.lat, bc.lng)}</span>
+                      <ExternalLink className="w-3 h-3" strokeWidth={1.75} />
+                    </a>
+                  ) : (
+                    <span className="text-ink-muted">Belum dipetakan</span>
+                  )}
+                </div>
+                {(bc.notes || bc.phone) && (
+                  <MobileCardDetails>
+                    {bc.phone && <MobileDetailRow label="Telepon" value={<span className="tabular-nums">{bc.phone}</span>} />}
+                    {bc.notes && <MobileDetailRow label="Catatan" value={bc.notes} />}
+                  </MobileCardDetails>
+                )}
+                {canEditBasecamps && (
+                  <div className="flex items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => openEditBasecamp(bc)}
+                      className="flex-1 min-h-[38px] px-3 rounded-[8px] border border-border bg-white hover:bg-hover text-[12px] font-medium text-ink inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} />
+                      <span>Ubah</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteBasecamp(bc)}
+                      className="flex-1 min-h-[38px] px-3 rounded-[8px] border border-border bg-white hover:bg-hover text-[12px] font-medium text-status-cancel inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                      <span>Hapus</span>
+                    </button>
+                  </div>
+                )}
+              </article>
+            ))
+          )}
+        </div>
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse text-[12px]">
             <thead>
               <tr className="bg-secondary border-b border-border text-ink-muted">
@@ -576,13 +725,13 @@ export function ContractorsBasecampsPage({
           role="dialog"
           aria-modal="true"
           aria-label={bcForm.id ? 'Ubah Basecamp' : 'Tambah Basecamp'}
-          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-modal flex items-center justify-center bg-black/50 p-4"
           onClick={() => setBcModalOpen(false)}
         >
           <form
             onSubmit={(e) => void handleSaveBasecamp(e)}
             onClick={(e) => e.stopPropagation()}
-            className="bg-white border border-border rounded-[6px] w-full max-w-xl max-h-[92vh] flex flex-col overflow-hidden"
+            className="bg-white border border-border rounded-[6px] w-full max-w-xl max-h-[92dvh] flex flex-col overflow-hidden"
           >
             <div className="px-4 py-3 border-b border-border flex items-center justify-between shrink-0">
               <h3 className="text-[14px] font-semibold text-ink">

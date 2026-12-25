@@ -54,7 +54,7 @@ export function WoDetailHeader({
   const durationLabel = checkinStartIso ? formatWorkDuration(checkinStartIso, nowMs) : 'Belum check-in';
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-sm border-b border-border pt-[env(safe-area-inset-top)] shadow-[0_2px_10px_-6px_rgba(22,13,41,0.12)]">
+    <header className="fixed top-0 left-0 right-0 z-chrome-popover bg-surface/95 backdrop-blur-sm border-b border-border pt-[env(safe-area-inset-top)] shadow-[0_2px_10px_-6px_rgba(22,13,41,0.12)]">
       <div className="max-w-2xl mx-auto h-[56px] px-3 sm:px-4 flex items-center justify-between gap-2.5">
         <Button
           variant="secondary"

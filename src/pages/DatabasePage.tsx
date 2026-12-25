@@ -23,6 +23,7 @@ import {
   type ActiveFilterChip,
 } from '../components/table/ColumnHeaderFilter';
 import { WorkOrderMobileCard } from '../components/table/WorkOrderMobileCard';
+import { MobileCardDetails, MobileDetailRow } from '../components/ui/ResponsiveTable';
 import type {
   DataQualityReport,
   ManagedWorkOrderRow,
@@ -378,43 +379,74 @@ export function DatabasePage({
             {loadingSummary ? (
               <div className="p-6 text-center text-[13px] text-ink-secondary">Menghitung baris tabel...</div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                  <thead className="wo-table-thead border-b border-border text-[12px] font-semibold text-ink-secondary">
-                    <tr>
-                      <th className="wo-table-cell font-semibold whitespace-nowrap">Entitas</th>
-                      <th className="wo-table-cell font-semibold whitespace-nowrap">Nama Tabel</th>
-                      <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Jumlah Baris</th>
-                      <th className="wo-table-cell font-semibold whitespace-nowrap">Status</th>
-                      <th className="wo-table-cell font-semibold whitespace-nowrap">Catatan</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {summaries.map((item) => (
-                      <tr key={item.table} className="wo-table-row">
-                        <td className="wo-table-cell font-medium text-ink whitespace-nowrap">
-                          {item.label}
-                        </td>
-                        <td className="wo-table-cell font-code text-[12px] text-ink-secondary whitespace-nowrap">
-                          {item.table}
-                        </td>
-                        <td className="wo-table-cell text-right tabular-nums font-medium text-ink">
-                          {item.count !== null ? item.count.toLocaleString('id-ID') : '—'}
-                        </td>
-                        <td className="wo-table-cell whitespace-nowrap text-[12px] font-medium">
+              <>
+                <div className="md:hidden divide-y divide-border">
+                  {summaries.map((item) => (
+                    <article key={item.table} className="p-3.5 space-y-1.5 bg-white">
+                      <div className="flex items-start justify-between gap-2 min-w-0">
+                        <div className="min-w-0">
+                          <div className="text-[13px] font-semibold text-ink truncate">{item.label}</div>
+                          <div className="font-code text-[11px] text-ink-secondary truncate">{item.table}</div>
+                        </div>
+                        <span className="shrink-0 text-[12px] font-medium">
                           {item.status === 'ready' && <span className="text-status-done">Tersedia</span>}
                           {item.status === 'missing' && <span className="text-status-pending">Belum Ada</span>}
                           {item.status === 'restricted' && <span className="text-status-pending">Dibatasi RLS</span>}
                           {item.status === 'error' && <span className="text-status-cancel">Error</span>}
-                        </td>
-                        <td className="wo-table-cell text-[12px] text-ink-secondary">
-                          {item.message || '—'}
-                        </td>
+                        </span>
+                      </div>
+                      <div className="text-[12px] text-ink-secondary">
+                        Jumlah baris:{' '}
+                        <span className="font-semibold text-ink tabular-nums">
+                          {item.count !== null ? item.count.toLocaleString('id-ID') : '—'}
+                        </span>
+                      </div>
+                      {item.message && (
+                        <MobileCardDetails>
+                          <MobileDetailRow label="Catatan" value={item.message} />
+                        </MobileCardDetails>
+                      )}
+                    </article>
+                  ))}
+                </div>
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead className="wo-table-thead border-b border-border text-[12px] font-semibold text-ink-secondary">
+                      <tr>
+                        <th className="wo-table-cell font-semibold whitespace-nowrap">Entitas</th>
+                        <th className="wo-table-cell font-semibold whitespace-nowrap">Nama Tabel</th>
+                        <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Jumlah Baris</th>
+                        <th className="wo-table-cell font-semibold whitespace-nowrap">Status</th>
+                        <th className="wo-table-cell font-semibold whitespace-nowrap">Catatan</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {summaries.map((item) => (
+                        <tr key={item.table} className="wo-table-row">
+                          <td className="wo-table-cell font-medium text-ink whitespace-nowrap">
+                            {item.label}
+                          </td>
+                          <td className="wo-table-cell font-code text-[12px] text-ink-secondary whitespace-nowrap">
+                            {item.table}
+                          </td>
+                          <td className="wo-table-cell text-right tabular-nums font-medium text-ink">
+                            {item.count !== null ? item.count.toLocaleString('id-ID') : '—'}
+                          </td>
+                          <td className="wo-table-cell whitespace-nowrap text-[12px] font-medium">
+                            {item.status === 'ready' && <span className="text-status-done">Tersedia</span>}
+                            {item.status === 'missing' && <span className="text-status-pending">Belum Ada</span>}
+                            {item.status === 'restricted' && <span className="text-status-pending">Dibatasi RLS</span>}
+                            {item.status === 'error' && <span className="text-status-cancel">Error</span>}
+                          </td>
+                          <td className="wo-table-cell text-[12px] text-ink-secondary">
+                            {item.message || '—'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </div>
         </section>
@@ -848,45 +880,76 @@ export function DatabasePage({
                       Tidak ditemukan duplikat pelanggan.
                     </div>
                   ) : (
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left border-collapse">
-                        <thead className="wo-table-thead border-b border-border text-[12px] font-semibold text-ink-secondary">
-                          <tr>
-                            <th className="wo-table-cell font-semibold whitespace-nowrap">Kriteria</th>
-                            <th className="wo-table-cell font-semibold whitespace-nowrap">ID Pelanggan</th>
-                            <th className="wo-table-cell font-semibold whitespace-nowrap">Nama</th>
-                            <th className="wo-table-cell font-semibold whitespace-nowrap">Telepon</th>
-                            <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Jumlah WO</th>
-                            <th className="wo-table-cell font-semibold whitespace-nowrap">Nomor WO Terkait</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border">
-                          {qualityReport.duplicateCustomers.map((d) => (
-                            <tr key={d.key} className="wo-table-row">
-                              <td className="wo-table-cell whitespace-nowrap text-ink-secondary">
-                                {d.reason === 'customer_id' ? 'ID sama' : 'Nama & telepon'}
-                              </td>
-                              <td className="wo-table-cell font-code text-[12px] text-ink whitespace-nowrap">
-                                {d.customerId}
-                              </td>
-                              <td className="wo-table-cell text-ink whitespace-nowrap">
-                                {d.customerName}
-                              </td>
-                              <td className="wo-table-cell font-code text-[12px] text-ink-secondary whitespace-nowrap">
-                                {d.phone}
-                              </td>
-                              <td className="wo-table-cell text-right tabular-nums font-semibold text-status-pending">
-                                {d.count}
-                              </td>
-                              <td className="wo-table-cell font-code text-[12px] text-ink-secondary">
-                                {d.woNumbers.slice(0, 6).join(', ')}
-                                {d.woNumbers.length > 6 ? ` (+${d.woNumbers.length - 6})` : ''}
-                              </td>
+                    <>
+                      <div className="md:hidden divide-y divide-border">
+                        {qualityReport.duplicateCustomers.map((d) => (
+                          <article key={d.key} className="p-3.5 space-y-1.5 bg-white">
+                            <div className="flex items-start justify-between gap-2 min-w-0">
+                              <div className="min-w-0">
+                                <div className="text-[13px] font-semibold text-ink truncate">{d.customerName}</div>
+                                <div className="font-code text-[11px] text-ink-secondary truncate">{d.customerId}</div>
+                              </div>
+                              <span className="shrink-0 inline-flex items-center rounded-md bg-status-pending-bg px-2 py-0.5 text-[11px] font-semibold text-status-pending tabular-nums">
+                                {d.count} WO
+                              </span>
+                            </div>
+                            <div className="text-[12px] text-ink-secondary">
+                              {d.reason === 'customer_id' ? 'ID sama' : 'Nama & telepon'} · <span className="font-code">{d.phone}</span>
+                            </div>
+                            <MobileCardDetails>
+                              <MobileDetailRow
+                                label="Nomor WO"
+                                value={
+                                  <span className="font-code break-words">
+                                    {d.woNumbers.slice(0, 6).join(', ')}
+                                    {d.woNumbers.length > 6 ? ` (+${d.woNumbers.length - 6})` : ''}
+                                  </span>
+                                }
+                              />
+                            </MobileCardDetails>
+                          </article>
+                        ))}
+                      </div>
+                      <div className="hidden md:block overflow-x-auto">
+                        <table className="w-full text-left border-collapse">
+                          <thead className="wo-table-thead border-b border-border text-[12px] font-semibold text-ink-secondary">
+                            <tr>
+                              <th className="wo-table-cell font-semibold whitespace-nowrap">Kriteria</th>
+                              <th className="wo-table-cell font-semibold whitespace-nowrap">ID Pelanggan</th>
+                              <th className="wo-table-cell font-semibold whitespace-nowrap">Nama</th>
+                              <th className="wo-table-cell font-semibold whitespace-nowrap">Telepon</th>
+                              <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Jumlah WO</th>
+                              <th className="wo-table-cell font-semibold whitespace-nowrap">Nomor WO Terkait</th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                          </thead>
+                          <tbody className="divide-y divide-border">
+                            {qualityReport.duplicateCustomers.map((d) => (
+                              <tr key={d.key} className="wo-table-row">
+                                <td className="wo-table-cell whitespace-nowrap text-ink-secondary">
+                                  {d.reason === 'customer_id' ? 'ID sama' : 'Nama & telepon'}
+                                </td>
+                                <td className="wo-table-cell font-code text-[12px] text-ink whitespace-nowrap">
+                                  {d.customerId}
+                                </td>
+                                <td className="wo-table-cell text-ink whitespace-nowrap">
+                                  {d.customerName}
+                                </td>
+                                <td className="wo-table-cell font-code text-[12px] text-ink-secondary whitespace-nowrap">
+                                  {d.phone}
+                                </td>
+                                <td className="wo-table-cell text-right tabular-nums font-semibold text-status-pending">
+                                  {d.count}
+                                </td>
+                                <td className="wo-table-cell font-code text-[12px] text-ink-secondary">
+                                  {d.woNumbers.slice(0, 6).join(', ')}
+                                  {d.woNumbers.length > 6 ? ` (+${d.woNumbers.length - 6})` : ''}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
                   ))}
 
                 {qualitySubTab === 'phones' &&
@@ -895,38 +958,57 @@ export function DatabasePage({
                       Semua nomor telepon valid.
                     </div>
                   ) : (
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left border-collapse">
-                        <thead className="wo-table-thead border-b border-border text-[12px] font-semibold text-ink-secondary">
-                          <tr>
-                            <th className="wo-table-cell font-semibold whitespace-nowrap">WO Number</th>
-                            <th className="wo-table-cell font-semibold whitespace-nowrap">Pelanggan</th>
-                            <th className="wo-table-cell font-semibold whitespace-nowrap">Kolom</th>
-                            <th className="wo-table-cell font-semibold whitespace-nowrap">Nilai</th>
-                            <th className="wo-table-cell font-semibold whitespace-nowrap">Keterangan</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border">
-                          {qualityReport.invalidPhones.slice(0, 300).map((p, idx) => (
-                            <tr key={`${p.woId}-${p.field}-${idx}`} className="wo-table-row">
-                              <td className="wo-table-cell font-code text-[12px] text-ink whitespace-nowrap">
-                                {p.woNumber}
-                              </td>
-                              <td className="wo-table-cell text-ink whitespace-nowrap">
-                                {p.customerName || '—'}
-                              </td>
-                              <td className="wo-table-cell font-code text-[12px] text-ink-secondary whitespace-nowrap">
+                    <>
+                      <div className="md:hidden divide-y divide-border">
+                        {qualityReport.invalidPhones.slice(0, 300).map((p, idx) => (
+                          <article key={`${p.woId}-${p.field}-${idx}`} className="p-3.5 space-y-1.5 bg-white">
+                            <div className="flex items-start justify-between gap-2 min-w-0">
+                              <div className="min-w-0">
+                                <div className="font-code text-[13px] font-semibold text-ink truncate">{p.woNumber}</div>
+                                <div className="text-[12px] text-ink-secondary truncate">{p.customerName || '—'}</div>
+                              </div>
+                              <span className="shrink-0 font-code text-[11px] rounded-md bg-secondary px-2 py-0.5 text-ink-secondary">
                                 {p.field}
-                              </td>
-                              <td className="wo-table-cell font-code text-[12px] text-status-cancel whitespace-nowrap">
-                                {p.value}
-                              </td>
-                              <td className="wo-table-cell text-ink-secondary">{p.reason}</td>
+                              </span>
+                            </div>
+                            <div className="font-code text-[12px] text-status-cancel break-all">{p.value}</div>
+                            <div className="text-[12px] text-ink-secondary">{p.reason}</div>
+                          </article>
+                        ))}
+                      </div>
+                      <div className="hidden md:block overflow-x-auto">
+                        <table className="w-full text-left border-collapse">
+                          <thead className="wo-table-thead border-b border-border text-[12px] font-semibold text-ink-secondary">
+                            <tr>
+                              <th className="wo-table-cell font-semibold whitespace-nowrap">WO Number</th>
+                              <th className="wo-table-cell font-semibold whitespace-nowrap">Pelanggan</th>
+                              <th className="wo-table-cell font-semibold whitespace-nowrap">Kolom</th>
+                              <th className="wo-table-cell font-semibold whitespace-nowrap">Nilai</th>
+                              <th className="wo-table-cell font-semibold whitespace-nowrap">Keterangan</th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                          </thead>
+                          <tbody className="divide-y divide-border">
+                            {qualityReport.invalidPhones.slice(0, 300).map((p, idx) => (
+                              <tr key={`${p.woId}-${p.field}-${idx}`} className="wo-table-row">
+                                <td className="wo-table-cell font-code text-[12px] text-ink whitespace-nowrap">
+                                  {p.woNumber}
+                                </td>
+                                <td className="wo-table-cell text-ink whitespace-nowrap">
+                                  {p.customerName || '—'}
+                                </td>
+                                <td className="wo-table-cell font-code text-[12px] text-ink-secondary whitespace-nowrap">
+                                  {p.field}
+                                </td>
+                                <td className="wo-table-cell font-code text-[12px] text-status-cancel whitespace-nowrap">
+                                  {p.value}
+                                </td>
+                                <td className="wo-table-cell text-ink-secondary">{p.reason}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
                   ))}
 
                 {qualitySubTab === 'leaders' &&
@@ -935,32 +1017,49 @@ export function DatabasePage({
                       Semua kontraktor telah memiliki pemetaan leader aktif.
                     </div>
                   ) : (
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left border-collapse">
-                        <thead className="wo-table-thead border-b border-border text-[12px] font-semibold text-ink-secondary">
-                          <tr>
-                            <th className="wo-table-cell font-semibold whitespace-nowrap">Kontraktor</th>
-                            <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Installer Aktif</th>
-                            <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Total WO</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border">
-                          {qualityReport.contractorsWithoutLeader.map((c) => (
-                            <tr key={c.contractorId} className="wo-table-row">
-                              <td className="wo-table-cell font-medium text-ink">
-                                {c.contractorName}
-                              </td>
-                              <td className="wo-table-cell text-right tabular-nums text-ink-secondary">
-                                {c.activeInstallers}
-                              </td>
-                              <td className="wo-table-cell text-right tabular-nums text-ink font-medium">
-                                {c.totalWo}
-                              </td>
+                    <>
+                      <div className="md:hidden divide-y divide-border">
+                        {qualityReport.contractorsWithoutLeader.map((c) => (
+                          <article key={c.contractorId} className="p-3.5 bg-white flex items-center justify-between gap-3">
+                            <div className="min-w-0">
+                              <div className="text-[13px] font-semibold text-ink truncate">{c.contractorName}</div>
+                              <div className="text-[12px] text-ink-secondary tabular-nums">
+                                Installer aktif: {c.activeInstallers}
+                              </div>
+                            </div>
+                            <span className="shrink-0 rounded-md bg-secondary px-2 py-0.5 text-[12px] font-semibold text-ink tabular-nums">
+                              {c.totalWo} WO
+                            </span>
+                          </article>
+                        ))}
+                      </div>
+                      <div className="hidden md:block overflow-x-auto">
+                        <table className="w-full text-left border-collapse">
+                          <thead className="wo-table-thead border-b border-border text-[12px] font-semibold text-ink-secondary">
+                            <tr>
+                              <th className="wo-table-cell font-semibold whitespace-nowrap">Kontraktor</th>
+                              <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Installer Aktif</th>
+                              <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Total WO</th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                          </thead>
+                          <tbody className="divide-y divide-border">
+                            {qualityReport.contractorsWithoutLeader.map((c) => (
+                              <tr key={c.contractorId} className="wo-table-row">
+                                <td className="wo-table-cell font-medium text-ink">
+                                  {c.contractorName}
+                                </td>
+                                <td className="wo-table-cell text-right tabular-nums text-ink-secondary">
+                                  {c.activeInstallers}
+                                </td>
+                                <td className="wo-table-cell text-right tabular-nums text-ink font-medium">
+                                  {c.totalWo}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
                   ))}
               </div>
             </>
@@ -980,7 +1079,7 @@ export function DatabasePage({
                 gagal di tengah, proses dibatalkan tanpa membuat file tidak lengkap).
               </p>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
                 disabled={Boolean(backupProgress)}
@@ -1060,7 +1159,7 @@ export function DatabasePage({
       {/* Modal Konfirmasi Ketik Hapus Permanen (Superadmin) */}
       {hardDeleteTarget && isSuperadmin && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
+          className="fixed inset-0 z-modal flex items-center justify-center bg-black/45 p-4"
           role="dialog"
           aria-modal="true"
         >

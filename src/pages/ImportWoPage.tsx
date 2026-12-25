@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { getSupabaseClient } from '../lib/supabase';
 import { SCHEMA_MAPPING } from '../lib/schema';
 import { downloadCsvFile } from '../lib/csv';
+import { MobileCardDetails, MobileDetailRow } from '../components/ui/ResponsiveTable';
 import {
   IMPORT_FIELD_DEFS,
   autoMapColumns,
@@ -531,7 +532,44 @@ export function ImportWoPage() {
             </div>
           </div>
 
-          <div className="overflow-x-auto border border-border rounded-[6px]">
+          <div className="md:hidden divide-y divide-border border border-border rounded-[6px] overflow-hidden">
+            {visiblePreviewRows.map((row) => {
+              const hasErr = row.errors.length > 0;
+              return (
+                <article
+                  key={row.rowNumber}
+                  className={`p-3 space-y-1.5 ${hasErr ? 'bg-status-cancel-bg/60' : 'bg-white'}`}
+                >
+                  <div className="flex items-start justify-between gap-2 min-w-0">
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-code text-ink-muted tabular-nums">
+                        Baris {row.rowNumber} · {row.payload.wo_number || '—'}
+                      </div>
+                      <div className="text-[13px] font-semibold text-ink truncate">
+                        {row.payload.customer_name || '—'}
+                      </div>
+                    </div>
+                    <span className={`shrink-0 text-[11px] font-semibold ${hasErr ? 'text-status-cancel' : 'text-status-done'}`}>
+                      {hasErr ? 'Error' : 'Valid'}
+                    </span>
+                  </div>
+                  {hasErr && (
+                    <div className="text-[12px] text-status-cancel break-words">{row.errors.join('; ')}</div>
+                  )}
+                  <div className="text-[12px] text-ink-secondary tabular-nums">
+                    {row.payload.appointment_date || '—'} · {row.payload.slot_time || '—'} · {row.payload.area || '—'}
+                  </div>
+                  <MobileCardDetails>
+                    <MobileDetailRow label="Customer ID" value={<span className="font-code">{row.payload.customer_id || '—'}</span>} />
+                    <MobileDetailRow label="Telepon" value={<span className="font-code">{row.payload.phone1 || '—'}</span>} />
+                    <MobileDetailRow label="Kontraktor" value={row.payload.contractor || '—'} />
+                    <MobileDetailRow label="Kategori" value={row.payload.category || '—'} />
+                  </MobileCardDetails>
+                </article>
+              );
+            })}
+          </div>
+          <div className="hidden md:block overflow-x-auto border border-border rounded-[6px]">
             <table className="w-full text-left text-[12px] border-collapse">
               <thead className="bg-secondary border-b border-border text-ink-secondary">
                 <tr>
@@ -717,9 +755,23 @@ export function ImportWoPage() {
             </button>
           </div>
 
-          <div className="overflow-x-auto border border-border rounded-[6px] max-h-[340px]">
+          <div className="md:hidden divide-y divide-border border border-border rounded-[6px] max-h-[340px] overflow-y-auto">
+            {failedRows.map((row, idx) => (
+              <article key={`${row.rowNumber}-${row.woNumber}-${idx}`} className="p-3 space-y-1 bg-white">
+                <div className="flex items-start justify-between gap-2 min-w-0">
+                  <div className="font-mono text-[12px] font-semibold text-ink truncate">
+                    {row.woNumber || '—'}
+                  </div>
+                  <span className="shrink-0 text-[11px] text-ink-muted tabular-nums">Baris {row.rowNumber}</span>
+                </div>
+                <div className="text-[12px] text-ink-secondary truncate">{row.customerName || '—'}</div>
+                <div className="text-[12px] text-status-cancel break-words">{row.reason}</div>
+              </article>
+            ))}
+          </div>
+          <div className="hidden md:block overflow-x-auto border border-border rounded-[6px] max-h-[340px]">
             <table className="w-full text-left text-[12px] border-collapse">
-              <thead className="bg-secondary border-b border-border text-ink-secondary sticky top-0">
+              <thead className="bg-secondary border-b border-border text-ink-secondary sticky top-0 z-sticky-header">
                 <tr>
                   <th className="py-2 px-3 font-medium">Baris</th>
                   <th className="py-2 px-3 font-medium">WO Number</th>

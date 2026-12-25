@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useInstallerRuntime } from '../../context/InstallerRuntimeContext';
+import { useToast } from '../../context/ToastContext';
 import { CHECKIN_KIND, CHECKIN_SLOT } from '../../lib/installerOps';
+import { useVirtualKeyboardOpen } from '../../lib/useVirtualKeyboard';
 import type { EvidenceSlot, WorkOrderRow } from '../../types/app';
 import { BarcodeScannerModal } from './BarcodeScannerModal';
 import { WatermarkCameraModal } from './WatermarkCameraModal';
@@ -37,11 +39,24 @@ function scrollToSection(id: string) {
 
 export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowProps) {
   const { user } = useAuth();
-  const { syncSnapshot, isOnline } = useInstallerRuntime();
+  const { syncSnapshot, isOnline, triggerSync } = useInstallerRuntime();
+  const { showToast } = useToast();
   const installerName = user?.fullName || user?.email || 'Installer';
   const installerEmail = user?.email || '';
 
   const state = useInstallerWoState({ order, installerName, syncSnapshot, onCompleted });
+  const lastFeedbackRef = useRef<{ type: 'ok' | 'error' | 'info'; text: string } | null>(null);
+  useEffect(() => {
+    const fb = state.feedback;
+    if (!fb || fb === lastFeedbackRef.current) return;
+    lastFeedbackRef.current = fb;
+    if (fb.text === 'Menyimpan foto...') return;
+    showToast({
+      type: fb.type === 'ok' ? 'success' : fb.type === 'error' ? 'error' : 'info',
+      title: fb.type === 'ok' ? 'Berhasil' : fb.type === 'error' ? 'Perlu perhatian' : 'Info',
+      description: fb.text,
+    });
+  }, [showToast, state.feedback]);
   const statusMeta = getWoStatusMeta(order);
   const { unreadCount, refreshUnread } = useWoUnreadCount({
     woId: order.id,
@@ -57,6 +72,37 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
   const [scannerOpen, setScannerOpen] = useState(false);
   const [activeModal, setActiveModal] = useState<'completed' | 'unsuccess' | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
+  const keyboardOpen = useVirtualKeyboardOpen();
+  const footerRef = useRef<HTMLElement | null>(null);
+  const [footerHeight, setFooterHeight] = useState(96);
+
+  useEffect(() => {
+    const el = footerRef.current;
+    if (!el) return;
+    const measure = () => {
+      const h = Math.ceil(el.getBoundingClientRect().height);
+      if (h > 0) setFooterHeight(h);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', measure);
+      return () => window.removeEventListener('resize', measure);
+    }
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener('resize', measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [state.hasCheckin, statusMeta.locked, state.queuedReportForThisWo]);
+
+  const hideFab =
+    Boolean(cameraTarget) ||
+    scannerOpen ||
+    Boolean(activeModal) ||
+    chatOpen ||
+    keyboardOpen;
 
   const fullAddress = [order.address, order.streetAlt, order.clusterName, order.area]
     .filter(Boolean)
@@ -122,7 +168,12 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
   };
 
   return (
-    <div className="space-y-3.5 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-[calc(6.5rem+env(safe-area-inset-bottom))] text-ink">
+    <div
+      style={{
+        paddingBottom: `${footerHeight + (hideFab ? 20 : 76)}px`,
+      }}
+      className="space-y-3.5 pt-[calc(0.5rem+env(safe-area-inset-top))] text-ink"
+    >
       <WoDetailHeader
         woNumber={order.ticketCode}
         checkinStartIso={state.checkinStartIso}
@@ -168,6 +219,9 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
           evidenceLoading={state.evidenceLoading}
           evidenceError={state.evidenceError}
           locked={statusMeta.locked}
+          isOnline={isOnline}
+          syncing={syncSnapshot.syncing}
+          onRetrySync={() => void triggerSync()}
           onOpenCheckinCamera={openCheckinCamera}
         />
       </div>
@@ -183,6 +237,9 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
             totalSlots={state.photoCounts.totalSlots}
             draft={state.draft}
             locked={statusMeta.locked}
+            isOnline={isOnline}
+            syncing={syncSnapshot.syncing}
+            onRetrySync={() => void triggerSync()}
             onUpdateDraft={state.updateDraft}
             onOpenCamera={(slot, title) => setCameraTarget({ kind: 'evidence', slot, title })}
             onScrollToCheckin={() => scrollToSection('section-checkin')}
@@ -221,9 +278,15 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
         defaultInstallerName={installerName}
       />
 
-      <WoLiveChatFab unreadCount={unreadCount} onClick={() => setChatOpen(true)} />
+      <WoLiveChatFab
+        unreadCount={unreadCount}
+        hidden={hideFab}
+        bottomOffsetPx={footerHeight}
+        onClick={() => setChatOpen(true)}
+      />
 
       <WoActionFooter
+        footerRef={footerRef}
         hasCheckin={state.hasCheckin}
         locked={statusMeta.locked}
         hasQueuedReport={hasQueuedReport}

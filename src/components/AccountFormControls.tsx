@@ -281,7 +281,7 @@ export function SearchableContractorSelect({
       </button>
 
       {open && (
-        <div className="absolute left-0 right-0 mt-1 z-40 bg-surface border border-border rounded-[10px] shadow-lg overflow-hidden">
+        <div className="absolute left-0 right-0 mt-1 z-chrome-popover bg-surface border border-border rounded-[10px] shadow-lg overflow-hidden">
           <div className="p-2 border-b border-border">
             <div className="relative">
               <Search
@@ -456,7 +456,7 @@ export function SearchableMultiAreaSelect({
         </button>
 
         {open && (
-          <div className="absolute left-0 right-0 mt-1 z-40 bg-surface border border-border rounded-[10px] shadow-lg overflow-hidden">
+          <div className="absolute left-0 right-0 mt-1 z-chrome-popover bg-surface border border-border rounded-[10px] shadow-lg overflow-hidden">
             <div className="p-2 border-b border-border">
               <div className="relative">
                 <Search

@@ -816,7 +816,7 @@ export function AllStaffAttendanceMonitoring({
           role="dialog"
           aria-modal="true"
           aria-label={`Riwayat Absensi ${historyStaff.fullName || historyStaff.email}`}
-          className="fixed inset-0 z-50 flex justify-end bg-deep/40"
+          className="fixed inset-0 z-drawer flex justify-end bg-deep/40"
           onClick={() => setHistoryStaff(null)}
         >
           <div

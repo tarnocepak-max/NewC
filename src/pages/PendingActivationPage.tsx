@@ -13,7 +13,7 @@ export function PendingActivationPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col justify-center items-center px-4 py-8">
+    <div className="min-h-[100dvh] bg-background flex flex-col justify-center items-center px-4 py-8">
       <div className="w-full max-w-[420px] bg-white border border-border rounded-[6px] p-6 space-y-4">
         <div>
           <p className="text-[12px] text-ink-muted">MoraJaws</p>

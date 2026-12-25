@@ -1,3 +1,34 @@
+import {
+  Activity,
+  AlarmClock,
+  Building2,
+  CalendarDays,
+  CalendarPlus,
+  CircleUser,
+  ClipboardCheck,
+  ClipboardList,
+  Database,
+  DatabaseBackup,
+  FileText,
+  Gauge,
+  HardHat,
+  LayoutDashboard,
+  LogIn,
+  Map,
+  MessageSquare,
+  Phone,
+  RefreshCw,
+  ScrollText,
+  Settings,
+  Ticket,
+  Timer,
+  Trash2,
+  Upload,
+  UserCog,
+  UserPlus,
+  Users,
+  Warehouse,
+} from 'lucide-react';
 import type { AppRole, MenuItem } from '../types/app';
 
 export const ROLE_LABELS: Record<AppRole, string> = {
@@ -13,6 +44,7 @@ const ALL_MENUS: Record<string, MenuItem> = {
     label: 'Dashboard',
     path: '/',
     description: 'Ringkasan angka operasional hari ini dan daftar tiket terbaru.',
+    icon: LayoutDashboard,
     implementedInStage1: true,
   },
   tiket_wo: {
@@ -20,6 +52,7 @@ const ALL_MENUS: Record<string, MenuItem> = {
     label: 'Tiket WO',
     path: '/tiket-wo',
     description: 'Daftar lengkap Work Order FTTH dengan filter, pilih kolom, paginasi, dan export Excel.',
+    icon: Ticket,
     implementedInStage1: true,
   },
   livechat: {
@@ -27,6 +60,7 @@ const ALL_MENUS: Record<string, MenuItem> = {
     label: 'LiveChat',
     path: '/livechat',
     description: 'Komunikasi operasional real-time melalui Supabase Realtime.',
+    icon: MessageSquare,
     implementedInStage1: true,
   },
   overdue: {
@@ -34,12 +68,14 @@ const ALL_MENUS: Record<string, MenuItem> = {
     label: 'Overdue',
     path: '/overdue',
     description: 'Antrian Work Order yang melewati batas waktu jadwal dan SLA.',
+    icon: AlarmClock,
   },
   verifikasi: {
     id: 'verifikasi',
     label: 'Verifikasi',
     path: '/verifikasi',
     description: 'Pemeriksaan hasil pekerjaan lapangan, lampiran foto, peta bukti, dan checklist QC.',
+    icon: ClipboardCheck,
     implementedInStage1: true,
   },
   assign: {
@@ -47,6 +83,7 @@ const ALL_MENUS: Record<string, MenuItem> = {
     label: 'Assign',
     path: '/assign',
     description: 'Penugasan Work Order baru kepada kontraktor dan installer.',
+    icon: UserPlus,
     implementedInStage1: true,
   },
   reassign: {
@@ -54,6 +91,7 @@ const ALL_MENUS: Record<string, MenuItem> = {
     label: 'Reassign',
     path: '/reassign',
     description: 'Pemindahan penugasan Work Order antar installer atau kontraktor.',
+    icon: UserCog,
     implementedInStage1: true,
   },
   import: {
@@ -61,6 +99,7 @@ const ALL_MENUS: Record<string, MenuItem> = {
     label: 'Import',
     path: '/import',
     description: 'Impor data Work Order dari berkas Excel atau tempel teks tabel ke database.',
+    icon: Upload,
     implementedInStage1: true,
   },
   kelola_staff: {
@@ -68,6 +107,7 @@ const ALL_MENUS: Record<string, MenuItem> = {
     label: 'Kelola Staff',
     path: '/kelola-staff',
     description: 'Buat akun, atur peran, kontraktor, kuota, status aktif, reset password, dan leader_scopes.',
+    icon: Users,
     implementedInStage1: true,
   },
   profil: {
@@ -75,6 +115,7 @@ const ALL_MENUS: Record<string, MenuItem> = {
     label: 'Profil Saya',
     path: '/profil',
     description: 'Informasi akun operasional dan ganti kata sandi.',
+    icon: CircleUser,
     implementedInStage1: true,
   },
   form_sameday: {
@@ -82,12 +123,14 @@ const ALL_MENUS: Record<string, MenuItem> = {
     label: 'Form Sameday',
     path: '/form-sameday',
     description: 'Input cepat tiket instalasi prioritas sameday.',
+    icon: CalendarPlus,
   },
   kontraktor_basecamp: {
     id: 'kontraktor_basecamp',
     label: 'Kontraktor & Basecamp',
     path: '/kontraktor-basecamp',
     description: 'Data mitra kontraktor dan lokasi basecamp operasional.',
+    icon: Building2,
     implementedInStage1: true,
   },
   basecamp: {
@@ -95,6 +138,7 @@ const ALL_MENUS: Record<string, MenuItem> = {
     label: 'Basecamp',
     path: '/basecamp',
     description: 'Daftar titik basecamp dan cakupan area.',
+    icon: Warehouse,
     implementedInStage1: true,
   },
   peta: {
@@ -102,6 +146,7 @@ const ALL_MENUS: Record<string, MenuItem> = {
     label: 'Peta',
     path: '/peta',
     description: 'Sebaran koordinat installer terakhir, lokasi foto bukti, dan basecamp menggunakan OpenStreetMap / Leaflet.',
+    icon: Map,
     implementedInStage1: true,
   },
   installer: {
@@ -109,6 +154,7 @@ const ALL_MENUS: Record<string, MenuItem> = {
     label: 'Management Installer',
     path: '/installer',
     description: 'Pendaftaran, pengelolaan akun (khusus leader), status aktif, absensi, dan kuota teknisi lapangan.',
+    icon: HardHat,
     implementedInStage1: true,
   },
   kuota: {
@@ -116,6 +162,7 @@ const ALL_MENUS: Record<string, MenuItem> = {
     label: 'Kuota',
     path: '/kuota',
     description: 'Pengaturan kapasitas harian per area, kontraktor, dan installer.',
+    icon: Gauge,
     implementedInStage1: true,
   },
   jadwal: {
@@ -123,6 +170,7 @@ const ALL_MENUS: Record<string, MenuItem> = {
     label: 'Jadwal',
     path: '/jadwal',
     description: 'Kalender roster, pengajuan cuti, approval leader/superadmin, dan pratinjau jadwal otomatis (settings.roster).',
+    icon: CalendarDays,
     implementedInStage1: true,
   },
   progress: {
@@ -130,6 +178,7 @@ const ALL_MENUS: Record<string, MenuItem> = {
     label: 'Monitoring & Rekap',
     path: '/progress',
     description: 'Monitoring progres harian, kehadiran, GPS online, dan rekap performa installer.',
+    icon: Activity,
     implementedInStage1: true,
   },
   laporan: {
@@ -137,6 +186,7 @@ const ALL_MENUS: Record<string, MenuItem> = {
     label: 'Laporan',
     path: '/laporan',
     description: 'Laporan WO, Dispatch, Rekap Kontraktor/Area, dan Riwayat Progress per WO dengan export Excel.',
+    icon: FileText,
     implementedInStage1: true,
   },
   sla: {
@@ -144,6 +194,7 @@ const ALL_MENUS: Record<string, MenuItem> = {
     label: 'SLA',
     path: '/sla',
     description: 'Umur Work Order terhadap settings.sla_hours dari pukul 00.00 WIB appointment_date per kontraktor.',
+    icon: Timer,
     implementedInStage1: true,
   },
   database: {
@@ -151,6 +202,7 @@ const ALL_MENUS: Record<string, MenuItem> = {
     label: 'Database',
     path: '/database',
     description: 'Ringkasan tabel, hapus/pulihkan WO (set_wo_deleted), cek kualitas data, dan backup export.',
+    icon: Database,
     implementedInStage1: true,
   },
   sinkronisasi: {
@@ -158,6 +210,7 @@ const ALL_MENUS: Record<string, MenuItem> = {
     label: 'Sinkronisasi',
     path: '/sinkronisasi',
     description: 'Status koneksi Supabase, Realtime, staff online, dan antrean sinkronisasi offline.',
+    icon: RefreshCw,
     implementedInStage1: true,
   },
   audit_data_backup: {
@@ -165,6 +218,7 @@ const ALL_MENUS: Record<string, MenuItem> = {
     label: 'Audit Data & Backup',
     path: '/audit-data-backup',
     description: 'Pemeriksaan kualitas data (duplikat, telepon tidak valid, kontraktor tanpa leader) dan backup JSON/Excel.',
+    icon: DatabaseBackup,
     implementedInStage1: true,
   },
   hapus_data: {
@@ -172,6 +226,7 @@ const ALL_MENUS: Record<string, MenuItem> = {
     label: 'Hapus Data',
     path: '/hapus-data',
     description: 'Hapus sementara dan pulihkan Work Order terkontrol via set_wo_deleted.',
+    icon: Trash2,
     implementedInStage1: true,
   },
   pengaturan: {
@@ -179,6 +234,7 @@ const ALL_MENUS: Record<string, MenuItem> = {
     label: 'Pengaturan',
     path: '/pengaturan',
     description: 'Droplist alasan/remarks, kuota, SLA, template WA, email Resend, menu/kolom per peran, suara, sesi, dan kesehatan sistem.',
+    icon: Settings,
     implementedInStage1: true,
   },
   audit_log: {
@@ -186,6 +242,7 @@ const ALL_MENUS: Record<string, MenuItem> = {
     label: 'Audit Log',
     path: '/audit-log',
     description: 'Riwayat perubahan data dan aksi penting pengguna.',
+    icon: ScrollText,
     implementedInStage1: true,
   },
   login_log: {
@@ -193,6 +250,7 @@ const ALL_MENUS: Record<string, MenuItem> = {
     label: 'Login Log',
     path: '/login-log',
     description: 'Riwayat aktivitas masuk, keluar, keluar semua perangkat, dan force logout.',
+    icon: LogIn,
     implementedInStage1: true,
   },
   tugas_saya: {
@@ -200,6 +258,7 @@ const ALL_MENUS: Record<string, MenuItem> = {
     label: 'Tugas Saya',
     path: '/tugas-saya',
     description: 'Daftar Work Order yang ditugaskan kepada Anda hari ini.',
+    icon: ClipboardList,
     implementedInStage1: true,
   },
   whatsapp: {
@@ -207,6 +266,7 @@ const ALL_MENUS: Record<string, MenuItem> = {
     label: 'WhatsApp',
     path: '/whatsapp',
     description: 'Template WhatsApp (settings.wa_templates), tautan wa.me, dan pencatatan audit_logs.',
+    icon: Phone,
     implementedInStage1: true,
   },
 };

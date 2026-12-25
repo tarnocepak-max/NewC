@@ -132,7 +132,7 @@ export function NotificationBell({ onNavigate, onOpenWoChat }: NotificationBellP
         <div
           role="dialog"
           aria-label="Daftar notifikasi"
-          className="tactile-menu absolute right-0 mt-2 w-[320px] max-w-[90vw] rounded-[14px] z-50 overflow-hidden"
+          className="tactile-menu fixed left-2 right-2 top-[calc(58px+env(safe-area-inset-top))] sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-[320px] max-w-[calc(100vw-1rem)] rounded-[14px] z-chrome-popover overflow-hidden"
         >
           <div className="px-3.5 py-2.5 border-b border-border flex items-center justify-between gap-2 bg-secondary">
             <span className="font-display text-[12px] font-semibold text-ink tabular-nums">

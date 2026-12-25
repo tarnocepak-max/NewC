@@ -195,7 +195,7 @@ export function DropupSelect({
               width: `${menuPos.width}px`,
               maxHeight: `${menuPos.maxHeight}px`,
               ...(menuPos.openDirection === 'up' ? { bottom: `${menuPos.bottom}px` } : { top: `${menuPos.top}px` }),
-              zIndex: 10050,
+              zIndex: 'var(--z-stacked-alert)',
             }}
             className="rounded-2xl border border-border bg-surface/98 backdrop-blur-xl shadow-[var(--shadow-tactile-menu)] overflow-y-auto overscroll-contain p-1.5 space-y-1"
           >

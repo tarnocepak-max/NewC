@@ -7,6 +7,7 @@ import {
   fetchAuditLogs,
 } from '../lib/auditOps';
 import type { AuditLogEntry } from '../types/app';
+import { MobileCardDetails } from '../components/ui';
 
 const ACTION_LABEL_MAP: Record<string, string> = {
   login: 'Masuk (Login)',
@@ -166,25 +167,17 @@ export function LoginLogPage() {
             Tidak ada aktivitas login/logout pada periode ini.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-border bg-background text-[12px] font-semibold text-ink-secondary">
-                  <th className="px-4 py-2">Waktu (WIB)</th>
-                  <th className="px-4 py-2">Aktivitas</th>
-                  <th className="px-4 py-2">Pengguna</th>
-                  <th className="px-4 py-2">Peran</th>
-                  <th className="px-4 py-2">Keterangan</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-secondary text-[13px]">
-                {entries.map((entry) => (
-                  <tr key={entry.id} className="hover:bg-hover">
-                    <td className="px-4 py-2 text-ink-secondary tabular-nums whitespace-nowrap text-[12px]">
-                      {formatDateTimeWIB(entry.createdAt)}
-                    </td>
-                    <td
-                      className={`px-4 py-2 font-medium whitespace-nowrap ${
+          <>
+            {/* Mobile Cards (<768px) */}
+            <div className="md:hidden p-2.5 space-y-2">
+              {entries.map((entry) => (
+                <article
+                  key={entry.id}
+                  className="rounded-[12px] border border-border bg-surface p-3 space-y-1.5 text-[12px]"
+                >
+                  <div className="flex items-start justify-between gap-2 min-w-0">
+                    <span
+                      className={`font-semibold ${
                         entry.action === 'force_logout' || entry.action === 'sign_out_all'
                           ? 'text-status-cancel'
                           : entry.action === 'login'
@@ -193,21 +186,70 @@ export function LoginLogPage() {
                       }`}
                     >
                       {ACTION_LABEL_MAP[entry.action] || entry.action}
-                    </td>
-                    <td className="px-4 py-2 text-ink whitespace-nowrap">
-                      {entry.userName}
-                    </td>
-                    <td className="px-4 py-2 text-ink-secondary whitespace-nowrap text-[12px]">
-                      {entry.userRole || '—'}
-                    </td>
-                    <td className="px-4 py-2 text-ink-secondary text-[12px] font-mono truncate max-w-[300px]">
-                      {entry.metadata ? JSON.stringify(entry.metadata) : '—'}
-                    </td>
+                    </span>
+                    <span className="text-[11px] text-ink-secondary tabular-nums shrink-0">
+                      {formatDateTimeWIB(entry.createdAt)}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+                    <span className="font-semibold text-ink truncate">{entry.userName}</span>
+                    <span className="text-border" aria-hidden="true">·</span>
+                    <span className="text-ink-secondary">{entry.userRole || '—'}</span>
+                  </div>
+                  {entry.metadata && (
+                    <MobileCardDetails label="Keterangan">
+                      <p className="font-mono text-[11px] text-ink-secondary break-all">
+                        {JSON.stringify(entry.metadata)}
+                      </p>
+                    </MobileCardDetails>
+                  )}
+                </article>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-border bg-background text-[12px] font-semibold text-ink-secondary">
+                    <th className="px-4 py-2">Waktu (WIB)</th>
+                    <th className="px-4 py-2">Aktivitas</th>
+                    <th className="px-4 py-2">Pengguna</th>
+                    <th className="px-4 py-2">Peran</th>
+                    <th className="px-4 py-2">Keterangan</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-secondary text-[13px]">
+                  {entries.map((entry) => (
+                    <tr key={entry.id} className="hover:bg-hover">
+                      <td className="px-4 py-2 text-ink-secondary tabular-nums whitespace-nowrap text-[12px]">
+                        {formatDateTimeWIB(entry.createdAt)}
+                      </td>
+                      <td
+                        className={`px-4 py-2 font-medium whitespace-nowrap ${
+                          entry.action === 'force_logout' || entry.action === 'sign_out_all'
+                            ? 'text-status-cancel'
+                            : entry.action === 'login'
+                              ? 'text-status-done'
+                              : 'text-ink-secondary'
+                        }`}
+                      >
+                        {ACTION_LABEL_MAP[entry.action] || entry.action}
+                      </td>
+                      <td className="px-4 py-2 text-ink whitespace-nowrap">
+                        {entry.userName}
+                      </td>
+                      <td className="px-4 py-2 text-ink-secondary whitespace-nowrap text-[12px]">
+                        {entry.userRole || '—'}
+                      </td>
+                      <td className="px-4 py-2 text-ink-secondary text-[12px] font-mono truncate max-w-[300px]">
+                        {entry.metadata ? JSON.stringify(entry.metadata) : '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </section>
     </div>

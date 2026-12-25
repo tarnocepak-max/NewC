@@ -1,6 +1,6 @@
 import { CheckCircle2, Clock, Lock, RotateCcw } from 'lucide-react';
 import type { QueuedReportItem } from '../../../types/app';
-import { Badge } from '../../ui';
+import { Badge, SuccessMark } from '../../ui';
 import { SyncStatusBanner } from '../SyncStatusBanner';
 
 interface WoStatusBannersProps {
@@ -64,19 +64,20 @@ export function WoStatusBanners({
 
       <SyncStatusBanner />
 
-      {feedback && (
-        <div
-          className={`rounded-[14px] border px-3.5 py-2.5 text-[12.5px] font-medium ${
-            feedback.type === 'ok'
-              ? 'bg-status-done-bg border-status-done-border text-status-done'
-              : feedback.type === 'error'
+      {feedback &&
+        (feedback.type === 'ok' ? (
+          <SuccessMark label={feedback.text} />
+        ) : (
+          <div
+            className={`rounded-[14px] border px-3.5 py-2.5 text-[12.5px] font-medium ${
+              feedback.type === 'error'
                 ? 'bg-status-cancel-bg border-status-cancel-border text-status-cancel'
                 : 'bg-primary-soft border-lilac-soft text-primary'
-          }`}
-        >
-          {feedback.text}
-        </div>
-      )}
+            }`}
+          >
+            {feedback.text}
+          </div>
+        ))}
     </div>
   );
 }

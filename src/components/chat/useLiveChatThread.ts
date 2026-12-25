@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { canUserUploadChatAttachment } from '../../lib/chatAttachments';
-import { isCameraOnlyChatAttachmentRole } from '../../lib/chatCameraPhoto';
 import { canRolePickChatCategory } from '../../lib/chatCategories';
 import { canUserSendChatMessage, type ChatRealtimeStatus } from '../../lib/chatOps';
 import { useAuth } from '../../context/AuthContext';
@@ -46,9 +45,8 @@ export function useLiveChatThread({
   const userRole = user?.role ?? null;
   const canSend = canUserSendChatMessage(user);
   const canAttach = canUserUploadChatAttachment(user);
-  const isCameraOnlyAttach = isCameraOnlyChatAttachmentRole(userRole);
   const canPickCategory = canRolePickChatCategory(userRole);
-  const composer = useChatComposerState(woId, userId, canAttach, isCameraOnlyAttach);
+  const composer = useChatComposerState(woId, userId, canAttach);
   const typing = useChatTyping({ woId, user });
 
   const stableGetIsNearBottom = useCallback(() => getIsNearBottomRef.current(), []);
@@ -135,9 +133,10 @@ export function useLiveChatThread({
   }, [activeWo, sync.messages, onlineUserIds, onlineUsers, userId, userRole]);
 
   return {
-    userId, canSend, canAttach, isCameraOnlyAttach, canPickCategory, activeWo, counterpart, cameraInstallerName,
+    userId, canSend, canAttach, canPickCategory, activeWo, counterpart, cameraInstallerName,
     draft: composer.draft, selectedCategory: composer.selectedCategory,
     draftAttachments: composer.draftAttachments, attachmentError: composer.attachmentError,
+    isPreparingAttachments: composer.isPreparingAttachments,
     dataState: sync.dataState, stateMessage: sync.stateMessage, readsTableMissing: sync.readsTableMissing,
     loading: sync.loading, loadingOlder: sync.loadingOlder, hasMoreOlder: sync.hasMoreOlder, olderError: sync.olderError,
     isSending, hasUnseenBelow: scroll.hasUnseenBelow, activeTypers: typing.activeTypers,

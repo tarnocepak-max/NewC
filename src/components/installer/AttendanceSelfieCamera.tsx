@@ -754,7 +754,7 @@ export function AttendanceSelfieCamera({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-[60] bg-[#FFFFFF] text-[#21152f] flex flex-col"
+      className="fixed inset-0 z-camera bg-[#FFFFFF] text-[#21152f] flex flex-col"
     >
       {/* Top Bar (selalu putih solid) */}
       <div className="h-14 px-4 bg-[#FFFFFF] border-b border-[#e7ddf2] flex items-center justify-between gap-3 shrink-0">
@@ -797,7 +797,7 @@ export function AttendanceSelfieCamera({
             {!cameraError && phase === 'live' && (
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
                 <div
-                  className={`w-[min(70vw,340px,42vh)] aspect-[3/4] rounded-[50%] border-[3px] transition-colors duration-150 ${ovalBorderClass}`}
+                  className={`w-[min(70vw,340px,42dvh)] aspect-[3/4] rounded-[50%] border-[3px] transition-colors duration-150 ${ovalBorderClass}`}
                 />
               </div>
             )}

@@ -20,6 +20,7 @@ import type { EvidenceSlot, InstallerWoDraft, SpeedtestMeta } from '../../../typ
 import { SignedEvidenceImage } from '../SignedEvidenceImage';
 import { Button } from '../../ui';
 import { EvidenceLightboxModal } from './EvidenceLightboxModal';
+import { PhotoUploadStatus, resolvePhotoUploadStatus } from './PhotoUploadStatus';
 import type { CheckinEntry } from './WoCheckinCard';
 
 interface WoEvidenceSectionProps {
@@ -31,6 +32,9 @@ interface WoEvidenceSectionProps {
   totalSlots: number;
   draft: InstallerWoDraft;
   locked: boolean;
+  isOnline?: boolean;
+  syncing?: boolean;
+  onRetrySync?: () => void;
   onUpdateDraft: (patch: Partial<InstallerWoDraft>) => void;
   onOpenCamera: (slot: EvidenceSlot, title: string) => void;
   onScrollToCheckin?: () => void;
@@ -80,6 +84,9 @@ export function WoEvidenceSection({
   totalSlots,
   draft,
   locked,
+  isOnline = true,
+  syncing = false,
+  onRetrySync,
   onUpdateDraft,
   onOpenCamera,
   onScrollToCheckin,
@@ -290,76 +297,96 @@ export function WoEvidenceSection({
           {/* Matrix Preview Area */}
           {primaryEntry ? (
             <div className="space-y-2">
-              <button
-                type="button"
-                onClick={() => setLightbox({ label: def.label, entries, index: 0 })}
-                className={`group block w-full text-left rounded-[10px] border overflow-hidden cursor-pointer transition-colors ${
-                  primaryEntry.source === 'queue'
-                    ? 'border-status-pending-border bg-status-pending-bg hover:border-status-pending'
-                    : 'border-border bg-surface hover:border-primary'
+              <div
+                className={`rounded-[10px] border overflow-hidden transition-colors ${
+                  primaryEntry.source === 'queue' && primaryEntry.item.status === 'error'
+                    ? 'border-status-cancel-border bg-status-cancel-bg/50'
+                    : primaryEntry.source === 'queue'
+                      ? 'border-status-pending-border bg-status-pending-bg/70'
+                      : 'border-border bg-surface'
                 }`}
               >
-                <div className="relative">
-                  {primaryEntry.source === 'queue' ? (
-                    <SignedEvidenceImage
-                      blob={primaryEntry.item.blob}
-                      alt={`Foto ${def.label} menunggu sinkron`}
-                      className={`w-full object-cover ${spanFull ? 'h-40 sm:h-44' : 'h-32 sm:h-36'}`}
-                    />
-                  ) : (
-                    <SignedEvidenceImage
-                      storagePath={primaryEntry.record.storagePath}
-                      alt={`Foto ${def.label}`}
-                      className={`w-full object-cover ${spanFull ? 'h-40 sm:h-44' : 'h-32 sm:h-36'}`}
-                    />
-                  )}
-                  <span
-                    aria-hidden="true"
-                    className="absolute bottom-2 right-2 w-7 h-7 rounded-[8px] bg-deep/75 text-white flex items-center justify-center opacity-90 group-hover:opacity-100 transition-opacity"
-                  >
-                    <ZoomIn className="w-3.5 h-3.5" strokeWidth={2} />
-                  </span>
-                </div>
-                <p
-                  className={`px-2.5 py-1.5 text-[11px] font-medium truncate tabular-nums ${
-                    primaryEntry.source === 'queue' ? 'text-status-pending' : 'text-ink-secondary'
-                  }`}
+                <button
+                  type="button"
+                  onClick={() => setLightbox({ label: def.label, entries, index: 0 })}
+                  className="group block w-full text-left cursor-pointer"
                 >
-                  {getEntryCaption(primaryEntry)}
-                </p>
-              </button>
+                  <div className="relative">
+                    {primaryEntry.source === 'queue' ? (
+                      <SignedEvidenceImage
+                        blob={primaryEntry.item.blob}
+                        alt={`Foto ${def.label} menunggu sinkron`}
+                        className={`w-full object-cover ${spanFull ? 'h-40 sm:h-44' : 'h-32 sm:h-36'}`}
+                      />
+                    ) : (
+                      <SignedEvidenceImage
+                        storagePath={primaryEntry.record.storagePath}
+                        alt={`Foto ${def.label}`}
+                        className={`w-full object-cover ${spanFull ? 'h-40 sm:h-44' : 'h-32 sm:h-36'}`}
+                      />
+                    )}
+                    <span
+                      aria-hidden="true"
+                      className="absolute bottom-2 right-2 w-7 h-7 rounded-[8px] bg-deep/75 text-white flex items-center justify-center opacity-90 group-hover:opacity-100 transition-opacity"
+                    >
+                      <ZoomIn className="w-3.5 h-3.5" strokeWidth={2} />
+                    </span>
+                  </div>
+                </button>
+                <PhotoUploadStatus
+                  entry={primaryEntry}
+                  caption={primaryEntry.source === 'remote' ? getEntryCaption(primaryEntry) : undefined}
+                  isOnline={isOnline}
+                  syncing={syncing}
+                  onRetry={onRetrySync}
+                />
+              </div>
 
               {extraEntries.length > 0 && (
                 <div className={`grid gap-1.5 ${spanFull ? 'grid-cols-3 sm:grid-cols-4' : 'grid-cols-3'}`}>
                   {extraEntries.map((entry, idx) => {
                     const realIndex = idx + 1;
                     const isQueue = entry.source === 'queue';
+                    const visualStatus = resolvePhotoUploadStatus(entry);
                     return (
-                      <button
+                      <div
                         key={isQueue ? entry.item.id : entry.record.id}
-                        type="button"
-                        onClick={() => setLightbox({ label: def.label, entries, index: realIndex })}
-                        aria-label={`Lihat foto ${def.label} ke-${realIndex + 1}`}
-                        className={`relative rounded-[8px] border overflow-hidden cursor-pointer transition-colors ${
-                          isQueue
-                            ? 'border-status-pending-border hover:border-status-pending'
-                            : 'border-border hover:border-primary'
+                        className={`rounded-[8px] border overflow-hidden transition-colors bg-surface ${
+                          visualStatus === 'error'
+                            ? 'border-status-cancel-border'
+                            : isQueue
+                              ? 'border-status-pending-border'
+                              : 'border-border'
                         }`}
                       >
-                        {isQueue ? (
-                          <SignedEvidenceImage
-                            blob={entry.item.blob}
-                            alt={`Foto ${def.label} ${realIndex + 1} antrean`}
-                            className="w-full h-14 object-cover"
-                          />
-                        ) : (
-                          <SignedEvidenceImage
-                            storagePath={entry.record.storagePath}
-                            alt={`Foto ${def.label} ${realIndex + 1}`}
-                            className="w-full h-14 object-cover"
-                          />
-                        )}
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => setLightbox({ label: def.label, entries, index: realIndex })}
+                          aria-label={`Lihat foto ${def.label} ke-${realIndex + 1}`}
+                          className="relative block w-full cursor-pointer"
+                        >
+                          {isQueue ? (
+                            <SignedEvidenceImage
+                              blob={entry.item.blob}
+                              alt={`Foto ${def.label} ${realIndex + 1} antrean`}
+                              className="w-full h-14 object-cover"
+                            />
+                          ) : (
+                            <SignedEvidenceImage
+                              storagePath={entry.record.storagePath}
+                              alt={`Foto ${def.label} ${realIndex + 1}`}
+                              className="w-full h-14 object-cover"
+                            />
+                          )}
+                        </button>
+                        <PhotoUploadStatus
+                          entry={entry}
+                          compact
+                          isOnline={isOnline}
+                          syncing={syncing}
+                          onRetry={onRetrySync}
+                        />
+                      </div>
                     );
                   })}
                 </div>

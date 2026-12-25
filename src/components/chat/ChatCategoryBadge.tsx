@@ -1,40 +1,29 @@
 import { CHAT_CATEGORY_META, normalizeChatCategory } from '../../lib/chatCategories';
-import { Badge, type NeonBadgeVariant } from '../ui';
 
 interface ChatCategoryBadgeProps {
   category: string | null | undefined;
   isSelf: boolean;
 }
 
-const CATEGORY_VARIANT: Record<string, NeonBadgeVariant> = {
-  PROGRESS: 'neon-progress',
-  KONFIRMASI: 'neon-success',
-  PROVISIONING: 'neon-info',
-  KENDALA: 'neon-danger',
-};
-
 /**
- * Badge kategori pesan. Sesuai konfirmasi Tahap 3, tampil untuk semua peran
- * (Superadmin, Dispatch, Leader, dan Teknisi) bila pesan memiliki kategori valid.
+ * Badge kategori pesan khusus bubble LiveChat.
+ * Menggunakan latar solid muda, teks gelap kontras tinggi (>= 7:1), titik warna
+ * konsisten dengan tombol Kategori, tanpa transparansi/glow/text-shadow.
  */
-export function ChatCategoryBadge({ category, isSelf }: ChatCategoryBadgeProps) {
+export function ChatCategoryBadge({ category }: ChatCategoryBadgeProps) {
   const normalized = normalizeChatCategory(category);
   if (!normalized) return null;
   const meta = CHAT_CATEGORY_META[normalized];
-  const variant = CATEGORY_VARIANT[normalized] ?? 'neon-neutral';
 
   return (
     <div className="mb-1.5">
-      <Badge
+      <span
         data-category={normalized}
-        variant={variant}
-        size="compact"
-        dot={normalized === 'PROGRESS'}
-        onDark
-        className={isSelf ? 'opacity-95' : ''}
+        className={`chat-cat-badge ${meta.badgeClassName}`}
       >
-        {meta.label}
-      </Badge>
+        <span className="chat-cat-badge-dot" aria-hidden="true" />
+        <span>{meta.label}</span>
+      </span>
     </div>
   );
 }

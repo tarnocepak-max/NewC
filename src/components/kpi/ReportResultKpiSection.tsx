@@ -16,8 +16,10 @@ import {
   type ReportPeriodRange,
   type ReportResultCounts,
 } from '../../lib/reportResultKpi';
+import { computeProgressState } from '../../lib/kpiMotion';
 import { formatDateWIB } from '../../lib/date';
 import { AnimatedCount } from './AnimatedCount';
+import { KpiProgressBar } from './KpiProgressBar';
 import type { ReportResultType } from '../../types/app';
 
 const RESULT_ICONS: Record<ReportResultType, LucideIcon> = {
@@ -52,6 +54,10 @@ export function ReportResultKpiSection({
     periodRange.from === periodRange.to
       ? formatDateWIB(periodRange.from)
       : `${formatDateWIB(periodRange.from)} – ${formatDateWIB(periodRange.to)}`;
+
+  const totalAllResults = counts
+    ? counts.done + counts.pending + counts.cancel + counts.reschedule
+    : 0;
 
   return (
     <section
@@ -122,6 +128,7 @@ export function ReportResultKpiSection({
           const rawValue = counts ? counts[result] : null;
           const showSkeleton = loading;
           const showErrorDash = !loading && Boolean(error);
+          const { percent } = computeProgressState(rawValue ?? 0, totalAllResults);
 
           return (
             <button
@@ -129,9 +136,11 @@ export function ReportResultKpiSection({
               type="button"
               onClick={() => onSelectResult(result)}
               aria-label={`Lihat Tiket WO hasil report ${label}, periode ${periodRange.label}${
-                showSkeleton || showErrorDash || rawValue === null ? '' : `, jumlah ${rawValue}`
+                showSkeleton || showErrorDash || rawValue === null
+                  ? ''
+                  : `, jumlah ${rawValue} (${percent}% dari total)`
               }`}
-              className={`${neonVariant} group relative text-left flex flex-col justify-between gap-3 p-3.5 sm:p-4 rounded-[14px] md:rounded-[18px] border border-[var(--nb-border)] bg-[var(--nb-bg)] text-[var(--nb-fg)] shadow-[inset_0_1px_0_0_var(--nb-inner),0_2px_10px_-3px_var(--nb-glow)] backdrop-blur-[6px] cursor-pointer overflow-hidden min-w-0 min-h-[112px] md:min-h-[124px] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[inset_0_1px_0_0_var(--nb-inner),0_8px_18px_-5px_var(--nb-glow)] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-primary`}
+              className={`${neonVariant} group relative text-left flex flex-col justify-between gap-2.5 p-3.5 sm:p-4 rounded-[14px] md:rounded-[18px] border border-[var(--nb-border)] bg-[var(--nb-bg)] text-[var(--nb-fg)] shadow-[inset_0_1px_0_0_var(--nb-inner),0_2px_10px_-3px_var(--nb-glow)] backdrop-blur-[6px] cursor-pointer overflow-hidden min-w-0 min-h-[124px] md:min-h-[138px] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[inset_0_1px_0_0_var(--nb-inner),0_8px_18px_-5px_var(--nb-glow)] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-primary`}
             >
               {/* Baris atas: Ikon + Label + Indikator klik */}
               <div className="flex items-center justify-between gap-2 min-w-0">
@@ -153,8 +162,8 @@ export function ReportResultKpiSection({
                 />
               </div>
 
-              {/* Baris bawah: Angka utama (angka 0 tetap tampil) */}
-              <div className="flex items-baseline justify-between gap-2 min-w-0">
+              {/* Baris tengah: Angka utama + persen porsi */}
+              <div className="flex items-baseline justify-between gap-2 min-w-0 min-h-[34px] md:min-h-[40px]">
                 {showSkeleton ? (
                   <div
                     aria-hidden="true"
@@ -171,10 +180,33 @@ export function ReportResultKpiSection({
                   />
                 )}
 
-                <span className="text-[11px] font-semibold opacity-75 truncate hidden sm:inline">
-                  {periodRange.label}
-                </span>
+                {showSkeleton ? (
+                  <span
+                    aria-hidden="true"
+                    className="h-3.5 w-10 rounded-md skeleton-shimmer hidden sm:inline-block"
+                  />
+                ) : showErrorDash || rawValue === null ? (
+                  <span className="text-[11px] font-code font-semibold opacity-60 hidden sm:inline">
+                    —
+                  </span>
+                ) : (
+                  <AnimatedCount
+                    value={percent}
+                    suffix="%"
+                    className="text-[11px] font-semibold opacity-80 hidden sm:inline"
+                  />
+                )}
               </div>
+
+              {/* Baris bawah: Progress bar porsi terhadap total keempat hasil report */}
+              <KpiProgressBar
+                value={rawValue ?? 0}
+                total={totalAllResults}
+                variant={neonVariant}
+                loading={showSkeleton}
+                error={showErrorDash || rawValue === null}
+                label={`Porsi hasil report ${label}: ${rawValue ?? 0} dari ${totalAllResults} report`}
+              />
             </button>
           );
         })}
