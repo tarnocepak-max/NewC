@@ -321,7 +321,7 @@ export function WorkOrderSidePanel({
       {/* Body Dapat Digulir */}
       <main
         ref={setScrollRoot}
-        className="flex-1 min-h-0 overflow-y-auto overscroll-contain pt-[calc(56px+env(safe-area-inset-top)+1rem)] pb-[calc(88px+env(safe-area-inset-bottom)+1.5rem)]"
+        className="flex-1 min-h-0 overflow-y-auto overscroll-contain pt-[calc(70px+env(safe-area-inset-top)+1rem)] pb-[calc(88px+env(safe-area-inset-bottom)+1.5rem)]"
       >
         <div className="max-w-[1240px] mx-auto px-3 sm:px-5 lg:px-6 space-y-4">
           <TicketOverdueBanner overdueDays={overdueDays} scheduledAt={displayOrder.scheduledAt} />
@@ -360,7 +360,7 @@ export function WorkOrderSidePanel({
           <div
             ref={chatSection.ref}
             id="section-chat"
-            className="scroll-mt-[calc(56px+env(safe-area-inset-top)+1rem)]"
+            className="scroll-mt-[calc(70px+env(safe-area-inset-top)+1rem)]"
           >
             <Card
               as="section"

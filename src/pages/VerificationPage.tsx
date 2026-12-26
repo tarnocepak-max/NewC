@@ -33,6 +33,8 @@ import { RescheduleModal } from '../components/RescheduleModal';
 import { MobileFilterSheet } from '../components/table/ColumnHeaderFilter';
 import { WorkOrderMobileCard } from '../components/table/WorkOrderMobileCard';
 import { PaginationBar } from '../components/PaginationBar';
+import { FloatingTopBar, TopBarButton } from '../components/FloatingTopBar';
+import { KpiLiftBox } from '../components/kpi/KpiLiftBox';
 import {
   CollapsibleCardSection,
   TicketDetailHeader,
@@ -1036,41 +1038,43 @@ export function VerificationPage({
             }
             extraActions={
               canRescheduleSelected ? (
-                <Button
-                  variant="secondary"
-                  size="sm"
+                <TopBarButton
+                  fitContent
                   onClick={() => setRescheduleTarget(selectedItem.order)}
-                  leftIcon={<CalendarClock className="w-3.5 h-3.5 text-primary shrink-0" strokeWidth={1.75} />}
+                  className="px-3 gap-1.5 text-[12px] font-semibold whitespace-nowrap"
                 >
+                  <CalendarClock className="w-4 h-4 text-primary shrink-0" strokeWidth={1.85} />
                   <span>Reschedule</span>
-                </Button>
+                </TopBarButton>
               ) : undefined
             }
           />
         ) : (
-          <header className="shrink-0 relative z-sticky-header bg-surface/95 backdrop-blur-sm border-b border-border pt-[env(safe-area-inset-top)] shadow-[0_2px_10px_-6px_rgba(22,13,41,0.12)]">
-            <div className="max-w-[1240px] mx-auto h-[56px] px-3 sm:px-5 lg:px-6 flex items-center justify-between gap-2.5">
-              <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                <Button
-                  variant="secondary"
-                  size="icon"
-                  disabled={submitting}
-                  onClick={requestClose}
-                  aria-label="Kembali ke antrean verifikasi"
-                >
-                  <ArrowLeft className="w-5 h-5" strokeWidth={1.75} />
-                </Button>
-                <div className="min-w-0 flex-1">
-                  <h1 className="font-display text-[14px] sm:text-[15px] font-semibold text-ink leading-tight truncate">
-                    Detail Verifikasi
-                  </h1>
-                  <p className="text-[11.5px] text-ink-secondary leading-tight truncate">
-                    Memuat data Work Order...
-                  </p>
-                </div>
+          <FloatingTopBar
+            position="sticky"
+            wrapperClassName="relative !z-sticky-header pb-2"
+            innerMaxWidthClassName="max-w-[1240px] mx-auto w-full"
+            innerClassName="gap-2.5"
+          >
+            <div className="flex items-center gap-2.5 min-w-0 flex-1 overflow-visible">
+              <TopBarButton
+                disabled={submitting}
+                onClick={requestClose}
+                aria-label="Kembali ke antrean verifikasi"
+                title="Kembali ke antrean verifikasi"
+              >
+                <ArrowLeft className="w-[19px] h-[19px]" strokeWidth={1.85} />
+              </TopBarButton>
+              <div className="min-w-0 flex-1">
+                <h1 className="font-display text-[14px] sm:text-[15px] font-semibold text-ink leading-tight truncate">
+                  Detail Verifikasi
+                </h1>
+                <p className="text-[11.5px] text-ink-secondary leading-tight truncate">
+                  Memuat data Work Order...
+                </p>
               </div>
             </div>
-          </header>
+          </FloatingTopBar>
         )}
 
         {/* Scrollable Body */}
@@ -1961,7 +1965,7 @@ export function VerificationPage({
         </div>
       )}
 
-      <section className="wo-table-shell grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y lg:divide-y-0 sm:divide-x divide-border overflow-hidden">
+      <section className="wo-table-shell kpi-lift-strip grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y lg:divide-y-0 sm:divide-x divide-border">
         {[
           { label: 'Menunggu Verifikasi', value: summaryCounts.total, tone: 'text-ink' },
           { label: 'Hasil Done', value: summaryCounts.done, tone: 'text-status-done' },
@@ -1973,14 +1977,33 @@ export function VerificationPage({
             value: summaryCounts.verifiedTodayApproved,
             tone: 'text-[#1D4ED8]',
           },
-        ].map((metric) => (
-          <div key={metric.label} className="px-3.5 py-2.5">
-            <p className="text-[11px] text-ink-muted">{metric.label}</p>
-            <p className={`text-[18px] font-semibold tabular-nums mt-0.5 ${metric.tone}`}>
-              {summaryState === 'ready' ? metric.value : '—'}
-            </p>
-          </div>
-        ))}
+        ].map((metric, idx) => {
+          const cornerClass =
+            idx === 0
+              ? 'rounded-tl-[15px] lg:rounded-l-[15px]'
+              : idx === 1
+                ? 'rounded-tr-[15px] sm:rounded-tr-none'
+                : idx === 2
+                  ? 'sm:rounded-tr-[15px] lg:rounded-tr-none'
+                  : idx === 3
+                    ? 'sm:rounded-bl-[15px] lg:rounded-bl-none'
+                    : idx === 4
+                      ? 'rounded-bl-[15px] sm:rounded-bl-none'
+                      : 'rounded-br-[15px] lg:rounded-r-[15px]';
+          return (
+            <KpiLiftBox
+              key={metric.label}
+              tone="surface"
+              stripCell
+              className={`bg-white px-3.5 py-2.5 ${cornerClass}`}
+            >
+              <p className="text-[11px] text-ink-muted">{metric.label}</p>
+              <p className={`text-[18px] font-semibold tabular-nums mt-0.5 ${metric.tone}`}>
+                {summaryState === 'ready' ? metric.value : '—'}
+              </p>
+            </KpiLiftBox>
+          );
+        })}
       </section>
 
       {summaryState !== 'ready' && summaryMessage && (

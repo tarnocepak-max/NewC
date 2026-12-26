@@ -20,6 +20,7 @@ import { computeProgressState } from '../../lib/kpiMotion';
 import { formatDateWIB } from '../../lib/date';
 import { AnimatedCount } from './AnimatedCount';
 import { KpiProgressBar } from './KpiProgressBar';
+import { KpiLiftBox } from './KpiLiftBox';
 import type { ReportResultType } from '../../types/app';
 
 const RESULT_ICONS: Record<ReportResultType, LucideIcon> = {
@@ -131,16 +132,16 @@ export function ReportResultKpiSection({
           const { percent } = computeProgressState(rawValue ?? 0, totalAllResults);
 
           return (
-            <button
+            <KpiLiftBox
               key={result}
-              type="button"
+              tone="tinted"
               onClick={() => onSelectResult(result)}
               aria-label={`Lihat Tiket WO hasil report ${label}, periode ${periodRange.label}${
                 showSkeleton || showErrorDash || rawValue === null
                   ? ''
                   : `, jumlah ${rawValue} (${percent}% dari total)`
               }`}
-              className={`${neonVariant} report-kpi-card group relative text-left flex flex-col justify-between gap-2.5 p-3.5 sm:p-4 rounded-[14px] md:rounded-[18px] cursor-pointer overflow-hidden min-w-0 min-h-[124px] md:min-h-[138px] focus-visible:outline-2 focus-visible:outline-primary`}
+              className={`${neonVariant} report-kpi-card group relative text-left flex flex-col justify-between gap-2.5 p-3.5 sm:p-4 rounded-[14px] md:rounded-[18px] cursor-pointer overflow-visible min-w-0 min-h-[124px] md:min-h-[138px] focus-visible:outline-2 focus-visible:outline-primary`}
             >
               {/* Baris atas: Ikon + Label + Indikator klik */}
               <div className="flex items-center justify-between gap-2 min-w-0">
@@ -207,7 +208,7 @@ export function ReportResultKpiSection({
                 error={showErrorDash || rawValue === null}
                 label={`Porsi hasil report ${label}: ${rawValue ?? 0} dari ${totalAllResults} report`}
               />
-            </button>
+            </KpiLiftBox>
           );
         })}
       </div>

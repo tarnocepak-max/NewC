@@ -10,6 +10,7 @@ import {
   useOfflineSyncFeedback,
 } from '../context/OfflineSyncFeedbackContext';
 import { Badge, Button } from '../components/ui';
+import { KpiLiftBox } from '../components/kpi/KpiLiftBox';
 import { StatusText } from '../components/StatusText';
 import type { SystemHealthSnapshot, TableSummaryItem } from '../types/app';
 
@@ -102,7 +103,7 @@ export function SyncStatusPage() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-white border border-border rounded-[6px] p-3.5 space-y-1.5">
+        <KpiLiftBox tone="surface" className="bg-white border border-border rounded-[6px] p-3.5 space-y-1.5">
           <p className="text-[12px] text-ink-secondary">Jaringan Browser</p>
           <div>
             <Badge variant={isOnline ? 'neon-success' : 'neon-danger'} dot={isOnline} size="default">
@@ -112,8 +113,8 @@ export function SyncStatusPage() {
           <p className="text-[12px] text-ink-secondary tabular-nums">
             Database: {health?.dbLatencyMs !== null && health?.dbLatencyMs !== undefined ? `${health.dbLatencyMs} ms` : '—'}
           </p>
-        </div>
-        <div className="bg-white border border-border rounded-[6px] p-3.5 space-y-1.5">
+        </KpiLiftBox>
+        <KpiLiftBox tone="surface" className="bg-white border border-border rounded-[6px] p-3.5 space-y-1.5">
           <p className="text-[12px] text-ink-secondary">Supabase Realtime</p>
           <div>
             <StatusText status={realtimeState} size="default" />
@@ -121,8 +122,8 @@ export function SyncStatusPage() {
           <p className="text-[12px] text-ink-secondary tabular-nums">
             Staff online: {onlineUsers.length}
           </p>
-        </div>
-        <div className="bg-white border border-border rounded-[6px] p-3.5">
+        </KpiLiftBox>
+        <KpiLiftBox tone="surface" className="bg-white border border-border rounded-[6px] p-3.5">
           <p className="text-[12px] text-ink-secondary">Antrean Offline Lokal</p>
           <p className="text-[18px] font-semibold text-ink tabular-nums mt-0.5">
             {pendingCount} item
@@ -130,8 +131,8 @@ export function SyncStatusPage() {
           <p className="text-[12px] text-ink-secondary tabular-nums">
             Upload {syncSnapshot.uploads.length} · Laporan {syncSnapshot.reports.length}
           </p>
-        </div>
-        <div className="bg-white border border-border rounded-[6px] p-3.5">
+        </KpiLiftBox>
+        <KpiLiftBox tone="surface" className="bg-white border border-border rounded-[6px] p-3.5">
           <p className="text-[12px] text-ink-secondary">Sinkronisasi Terakhir</p>
           <p className="text-[14px] font-semibold text-ink tabular-nums mt-1">
             {syncSnapshot.lastSyncAt ? formatDateTimeWIB(syncSnapshot.lastSyncAt) : 'Belum ada sesi sync'}
@@ -139,7 +140,7 @@ export function SyncStatusPage() {
           <p className="text-[12px] text-ink-secondary tabular-nums">
             API: {health?.apiOk ? `${health.apiLatencyMs ?? 0} ms` : 'Belum dicek'}
           </p>
-        </div>
+        </KpiLiftBox>
       </div>
 
       {syncSnapshot.lastError && (

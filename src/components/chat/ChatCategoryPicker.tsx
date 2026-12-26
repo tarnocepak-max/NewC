@@ -4,12 +4,14 @@ import {
   type ChatMessageCategory,
 } from '../../lib/chatCategories';
 import { DropupSelect, type DropupSelectOption } from './DropupSelect';
+import type { LiveChatTheme } from './LiveChatThemeContext';
 
 interface ChatCategoryPickerProps {
   woId: string;
   selected: ChatMessageCategory | '';
   disabled?: boolean;
   showHint?: boolean;
+  theme?: LiveChatTheme;
   onSelect: (category: ChatMessageCategory) => void;
 }
 
@@ -28,8 +30,11 @@ export function ChatCategoryPicker({
   selected,
   disabled = false,
   showHint = false,
+  theme = 'light',
   onSelect,
 }: ChatCategoryPickerProps) {
+  const isDark = theme === 'dark';
+
   return (
     <div className="flex items-center gap-2 min-w-0">
       <DropupSelect
@@ -41,10 +46,17 @@ export function ChatCategoryPicker({
         resetKey={woId}
         ariaLabel="Pilih Kategori Chat"
         testId="chat-category-dropup"
+        liveChatTheme={theme}
         onChange={(nextValue) => onSelect(nextValue as ChatMessageCategory)}
       />
       {showHint && !selected && (
-        <p className="text-[11px] font-medium text-amber-700 leading-tight truncate">
+        <p
+          className={`text-[11px] font-semibold leading-tight truncate px-2 py-0.5 rounded-full ${
+            isDark
+              ? 'bg-amber-950/85 text-amber-200'
+              : 'bg-amber-50/95 text-amber-900'
+          }`}
+        >
           Pilih kategori pesan sebelum mengirim.
         </p>
       )}

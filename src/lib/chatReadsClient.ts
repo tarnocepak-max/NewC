@@ -8,6 +8,21 @@ import {
 } from './messageReads';
 import { pickStr } from './chatScope';
 
+const chatUnreadListeners = new Set<() => void>();
+
+export function subscribeChatUnreadRefresh(listener: () => void): () => void {
+  chatUnreadListeners.add(listener);
+  return () => {
+    chatUnreadListeners.delete(listener);
+  };
+}
+
+export function notifyChatUnreadRefresh(): void {
+  chatUnreadListeners.forEach((listener) => {
+    listener();
+  });
+}
+
 export interface MessageReadsFetchResult {
   byWoId: Map<string, MessageReadRow[]>;
   tableMissing: boolean;
@@ -138,5 +153,6 @@ export async function markWoMessagesAsRead(
     return { ok: false, advanced: false, lastReadAt: baseline, error: errInfo };
   }
 
+  notifyChatUnreadRefresh();
   return { ok: true, advanced: true, lastReadAt: latestCreatedAt, error: null };
 }

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Building2, MapPin, MessageSquare, User } from 'lucide-react';
 import { formatWorkDuration } from '../../../lib/geo';
-import { Button, CounterBadge } from '../../ui';
+import { CounterBadge } from '../../ui';
+import { FloatingTopBar, TopBarButton } from '../../FloatingTopBar';
 import { getInitials } from './woDetailUtils';
 
 interface WoDetailHeaderProps {
@@ -63,84 +64,82 @@ export function WoDetailHeader({
     safeUnread > 0 ? `Chat WO (${safeUnread} pesan belum dibaca)` : 'Chat WO';
 
   return (
-    <header
-      className={
+    <FloatingTopBar
+      position="sticky"
+      wrapperClassName={
         mobileFullscreen
-          ? 'relative shrink-0 z-chrome-popover bg-surface/95 backdrop-blur-sm border-b border-border pt-[env(safe-area-inset-top)] shadow-[0_2px_10px_-6px_rgba(22,13,41,0.12)]'
-          : 'sticky top-[calc(56px+env(safe-area-inset-top))] z-chrome-popover bg-surface/95 backdrop-blur-sm border border-border rounded-[14px] shadow-[0_2px_10px_-6px_rgba(22,13,41,0.12)]'
+          ? ''
+          : '!top-[calc(78px+env(safe-area-inset-top))] !pt-0 !px-0'
       }
+      innerMaxWidthClassName="max-w-[720px] mx-auto w-full"
+      innerClassName="gap-2.5"
     >
-      <div className="max-w-[720px] mx-auto h-[56px] px-3 sm:px-4 flex items-center justify-between gap-2">
-        <Button
-          variant="secondary"
-          size="icon"
-          onClick={onBack}
-          aria-label="Kembali ke Tugas Saya"
-        >
-          <ArrowLeft className="w-5 h-5" strokeWidth={1.75} />
-        </Button>
+      <TopBarButton
+        onClick={onBack}
+        aria-label="Kembali ke Tugas Saya"
+        title="Kembali"
+      >
+        <ArrowLeft className="w-[19px] h-[19px]" strokeWidth={1.85} />
+      </TopBarButton>
 
-        <div className="min-w-0 flex-1">
-          <h1 className="font-display text-[14px] sm:text-[15px] font-semibold text-ink leading-tight truncate">
-            Detail Work Order
-          </h1>
-          <p className="text-[11.5px] text-ink-secondary leading-tight truncate tabular-nums">
-            <span className="font-code font-semibold text-primary">{woNumber}</span>
-            <span className="mx-1.5 text-border" aria-hidden="true">
-              ·
-            </span>
-            <span>{durationLabel}</span>
-          </p>
-        </div>
+      <div className="min-w-0 flex-1">
+        <h1 className="font-display text-[14px] sm:text-[15px] font-semibold text-ink leading-tight truncate">
+          Detail Work Order
+        </h1>
+        <p className="text-[11.5px] text-ink-secondary leading-tight truncate tabular-nums">
+          <span className="font-code font-semibold text-primary">{woNumber}</span>
+          <span className="mx-1.5 text-border" aria-hidden="true">
+            ·
+          </span>
+          <span>{durationLabel}</span>
+        </p>
+      </div>
 
-        <div className="flex items-center gap-0.5 shrink-0">
-          {onOpenChat && (
-            <button
-              type="button"
-              onClick={onOpenChat}
-              aria-label="Chat WO"
-              title={chatTitle}
-              className="relative md:hidden w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center cursor-pointer"
-            >
-              <span className="w-9 h-9 rounded-full bg-secondary border border-lilac-soft text-primary flex items-center justify-center shadow-[var(--shadow-tactile-control)] hover:bg-hover active:scale-95 transition-all">
-                <MessageSquare className="w-[18px] h-[18px]" strokeWidth={1.9} aria-hidden="true" />
-              </span>
-              {safeUnread > 0 && (
-                <CounterBadge
-                  count={safeUnread}
-                  variant="neon-danger"
-                  solidSurface
-                  aria-hidden="true"
-                  className="absolute top-0 right-0"
-                />
-              )}
-            </button>
-          )}
-
-          <div className="relative shrink-0" ref={popoverRef}>
-            <button
-              type="button"
-              onClick={() => setProfileOpen((prev) => !prev)}
-              aria-expanded={profileOpen}
-              aria-label="Info teknisi"
-              className="relative min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center cursor-pointer"
-            >
-              <span className="w-9 h-9 rounded-full bg-secondary border border-lilac-soft text-primary text-[12px] font-bold flex items-center justify-center shadow-[var(--shadow-tactile-control)]">
-                {initials}
-              </span>
-              <span
+      <div className="flex items-center gap-1.5 shrink-0 overflow-visible">
+        {onOpenChat && (
+          <TopBarButton
+            onClick={onOpenChat}
+            aria-label="Chat WO"
+            title={chatTitle}
+            className="md:hidden text-primary"
+          >
+            <MessageSquare className="w-[19px] h-[19px]" strokeWidth={1.9} aria-hidden="true" />
+            {safeUnread > 0 && (
+              <CounterBadge
+                count={safeUnread}
+                variant="neon-danger"
+                solidSurface
                 aria-hidden="true"
-                className={`absolute bottom-1 right-1 w-2.5 h-2.5 rounded-full border-2 border-surface ${
-                  isOnline ? 'bg-status-done' : 'bg-status-pending'
-                }`}
+                className="absolute -top-1.5 -right-1.5 pointer-events-none"
               />
-            </button>
+            )}
+          </TopBarButton>
+        )}
+
+        <div className="relative shrink-0 overflow-visible" ref={popoverRef}>
+          <TopBarButton
+            bare
+            active={profileOpen}
+            onClick={() => setProfileOpen((prev) => !prev)}
+            aria-expanded={profileOpen}
+            aria-label="Info teknisi"
+          >
+            <span className="w-9 h-9 rounded-[11px] bg-secondary border border-lilac-soft text-primary text-[12px] font-bold flex items-center justify-center shadow-[var(--shadow-tactile-control)]">
+              {initials}
+            </span>
+            <span
+              aria-hidden="true"
+              className={`absolute bottom-0.5 right-0.5 w-2.5 h-2.5 rounded-full border-2 border-surface ${
+                isOnline ? 'bg-status-done' : 'bg-status-pending'
+              }`}
+            />
+          </TopBarButton>
 
           {profileOpen && (
             <div
               role="dialog"
               aria-label="Informasi Teknisi"
-              className="tactile-menu absolute right-0 mt-1.5 w-64 rounded-[14px] p-3.5 space-y-2.5 text-[12px]"
+              className="tactile-menu absolute right-0 mt-3 w-64 rounded-[14px] p-3.5 space-y-2.5 text-[12px] z-20"
             >
               <div className="flex items-start gap-2.5 pb-2 border-b border-border">
                 <span className="w-8 h-8 rounded-[10px] bg-secondary border border-border text-primary flex items-center justify-center shrink-0">
@@ -171,9 +170,8 @@ export function WoDetailHeader({
               </div>
             </div>
           )}
-          </div>
         </div>
       </div>
-    </header>
+    </FloatingTopBar>
   );
 }

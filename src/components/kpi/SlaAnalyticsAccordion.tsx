@@ -9,6 +9,7 @@ import {
 import type { NeonBadgeVariant } from '../ui/Badge';
 import { AnimatedCount } from './AnimatedCount';
 import { KpiProgressBar } from './KpiProgressBar';
+import { KpiLiftBox } from './KpiLiftBox';
 import type { AppRole, WorkOrderRow } from '../../types/app';
 
 interface SlaAnalyticsAccordionProps {
@@ -38,12 +39,24 @@ export function SlaAnalyticsAccordion({
   onOpenSlaPage,
 }: SlaAnalyticsAccordionProps) {
   const [open, setOpen] = useState(false);
+  const [settledOpen, setSettledOpen] = useState(false);
   const [loadingReports, setLoadingReports] = useState(false);
   const [hasLoadedReportsOnce, setHasLoadedReportsOnce] = useState(false);
   const [reportError, setReportError] = useState<string | null>(null);
   const [doneReportsMap, setDoneReportsMap] = useState<Map<string, string>>(new Map());
   const [loadedSignature, setLoadedSignature] = useState<string>('');
   const reqSeqRef = useRef(0);
+
+  useEffect(() => {
+    if (!open) {
+      setSettledOpen(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setSettledOpen(true);
+    }, 240);
+    return () => window.clearTimeout(timer);
+  }, [open]);
 
   const allowed = ALLOWED_ROLES.has(role);
 
@@ -180,13 +193,21 @@ export function SlaAnalyticsAccordion({
     },
   ];
 
+  const allowOverflow = settledOpen;
+
   return (
-    <section className="tactile-card rounded-[14px] md:rounded-[18px] overflow-hidden">
+    <section
+      className={`tactile-card rounded-[14px] md:rounded-[18px] ${
+        allowOverflow ? 'overflow-visible' : 'overflow-hidden'
+      }`}
+    >
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
-        className="w-full px-4 md:px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-hover/70 transition-colors cursor-pointer"
+        className={`w-full px-4 md:px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-hover/70 transition-colors cursor-pointer ${
+          open ? 'rounded-t-[14px] md:rounded-t-[18px]' : 'rounded-[14px] md:rounded-[18px]'
+        }`}
       >
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-secondary border border-lilac-soft/70 text-primary">
@@ -216,8 +237,8 @@ export function SlaAnalyticsAccordion({
         aria-hidden={!open}
         className="accordion-panel"
       >
-        <div className="accordion-panel-inner">
-          <div className="border-t border-border px-4 md:px-5 py-4 space-y-3.5 bg-background/50">
+        <div className={`accordion-panel-inner ${allowOverflow ? 'accordion-panel-inner-visible' : ''}`}>
+          <div className="border-t border-border px-4 md:px-5 py-4 space-y-3.5 bg-background/50 rounded-b-[14px] md:rounded-b-[18px]">
           {reportError && (
             <div
               role="alert"
@@ -237,8 +258,9 @@ export function SlaAnalyticsAccordion({
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 md:gap-3">
             {statusItems.map((item) => (
-              <div
+              <KpiLiftBox
                 key={item.key}
+                tone="tinted"
                 className={`rounded-[12px] border px-3 py-2.5 flex flex-col gap-1.5 min-h-[82px] justify-between ${item.bg}`}
               >
                 <span className="block text-[11px] font-medium text-ink-secondary truncate">
@@ -269,7 +291,7 @@ export function SlaAnalyticsAccordion({
                   error={showErrorDash}
                   label={`Proporsi SLA ${item.label}: ${item.value} dari ${summary.total} WO`}
                 />
-              </div>
+              </KpiLiftBox>
             ))}
           </div>
 

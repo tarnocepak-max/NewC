@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Badge, GlowButton, type NeonBadgeVariant } from '../ui';
+import { KpiLiftBox } from '../kpi/KpiLiftBox';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { ExternalLink, Image as ImageIcon, MapPin, X } from 'lucide-react';
@@ -382,8 +383,8 @@ export function AttendanceDetailModal({
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-4 sm:px-5 py-4 space-y-4 bg-background">
           {/* Jam & Durasi */}
-          <div className="tactile-card rounded-[14px] grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border overflow-hidden">
-            <div className="px-4 py-3">
+          <div className="tactile-card kpi-lift-strip rounded-[14px] grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border">
+            <KpiLiftBox tone="surface" stripCell className="bg-card px-4 py-3 rounded-t-[13px] sm:rounded-tr-none sm:rounded-l-[13px]">
               <div className="text-[11.5px] text-ink-muted">Jam Masuk (WIB)</div>
               <div className="font-display text-[14px] font-semibold text-ink tabular-nums mt-0.5">
                 {attendance?.inAt ? formatDateTimeWIB(attendance.inAt) : '—'}
@@ -393,8 +394,8 @@ export function AttendanceDetailModal({
                   Akurasi: {formatAccuracy(attendance.accuracyM)}
                 </div>
               )}
-            </div>
-            <div className="px-4 py-3">
+            </KpiLiftBox>
+            <KpiLiftBox tone="surface" stripCell className="bg-card px-4 py-3">
               <div className="text-[11.5px] text-ink-muted">Jam Pulang (WIB)</div>
               <div className="font-display text-[14px] font-semibold text-ink tabular-nums mt-0.5">
                 {attendance?.outAt ? formatDateTimeWIB(attendance.outAt) : '—'}
@@ -404,8 +405,8 @@ export function AttendanceDetailModal({
                   Akurasi: {formatAccuracy(attendance.outAccuracyM)}
                 </div>
               )}
-            </div>
-            <div className="px-4 py-3">
+            </KpiLiftBox>
+            <KpiLiftBox tone="surface" stripCell className="bg-card px-4 py-3 rounded-b-[13px] sm:rounded-bl-none sm:rounded-r-[13px]">
               <div className="text-[11.5px] text-ink-muted">Durasi Kerja</div>
               <div className="font-display text-[14px] font-semibold text-primary tabular-nums mt-0.5">
                 {durationText}
@@ -413,7 +414,7 @@ export function AttendanceDetailModal({
               {attendance?.inAt && !attendance.outAt && workDate === todayIso && (
                 <div className="text-[11px] text-status-done mt-0.5">Sedang berjalan</div>
               )}
-            </div>
+            </KpiLiftBox>
           </div>
 
           {selfieError && (

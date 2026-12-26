@@ -13,7 +13,7 @@ export interface MenuBadgeProps {
 }
 
 /**
- * Badge angka neon kuning-oranye khusus menu navigasi (sidebar & navigasi bawah).
+ * Badge angka 3D biru neon khusus menu navigasi (sidebar & navigasi bawah).
  * Disembunyikan saat count <= 0 dan selalu menampilkan angka penuh tanpa batas "99+".
  */
 export function MenuBadge({
@@ -49,7 +49,7 @@ export interface MenuNeonDotProps {
 }
 
 /**
- * Dot neon kuning-oranye berdenyut di pojok kanan atas ikon menu (mis. Verifikasi).
+ * Dot 3D biru neon berdenyut di pojok kanan atas ikon menu (mis. Verifikasi, tombol menu saat ada pesan belum dibaca).
  * Hilang saat visible === false dan otomatis diam bila prefers-reduced-motion aktif.
  */
 export function MenuNeonDot({ visible, className = '' }: MenuNeonDotProps) {

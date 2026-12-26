@@ -3,6 +3,7 @@ import type { NeonBadgeVariant } from '../ui/Badge';
 import { AnimatedCount } from './AnimatedCount';
 import { KpiFreshnessBadge } from './KpiFreshnessBadge';
 import { KpiProgressBar } from './KpiProgressBar';
+import { KpiLiftBox } from './KpiLiftBox';
 import { getKpiIconConfig } from './kpiIconMap';
 
 export interface KpiComparison {
@@ -63,7 +64,7 @@ export function KpiCard({
 
   const showErrorDash = !loading && (error || value === null);
 
-  const cardClassName = `group relative text-left flex flex-col justify-between gap-2.5 p-3 sm:p-3.5 md:p-4 lg:p-5 rounded-[14px] md:rounded-[18px] overflow-hidden min-w-0 min-h-[144px] md:min-h-[164px] ${
+  const cardClassName = `group relative text-left flex flex-col justify-between gap-2.5 p-3 sm:p-3.5 md:p-4 lg:p-5 rounded-[14px] md:rounded-[18px] overflow-visible min-w-0 min-h-[144px] md:min-h-[164px] ${
     onClick ? 'cursor-pointer' : 'cursor-default'
   } ${active ? 'tactile-card-selected' : 'tactile-card-interactive'} ${className}`;
 
@@ -73,7 +74,7 @@ export function KpiCard({
       {active && (
         <span
           aria-hidden="true"
-          className="absolute inset-x-0 top-0 h-[3px] bg-primary"
+          className="absolute inset-x-0 top-0 h-[3px] rounded-t-[14px] md:rounded-t-[18px] bg-primary"
         />
       )}
 
@@ -195,12 +196,21 @@ export function KpiCard({
   );
 
   if (!onClick) {
-    return <div className={cardClassName}>{content}</div>;
+    return (
+      <KpiLiftBox tone="surface" className={cardClassName}>
+        {content}
+      </KpiLiftBox>
+    );
   }
 
   return (
-    <button type="button" onClick={onClick} aria-pressed={active} className={cardClassName}>
+    <KpiLiftBox
+      tone="surface"
+      onClick={onClick}
+      aria-pressed={active}
+      className={cardClassName}
+    >
       {content}
-    </button>
+    </KpiLiftBox>
   );
 }

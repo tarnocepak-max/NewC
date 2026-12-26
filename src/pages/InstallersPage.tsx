@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Badge } from '../components/ui';
+import { KpiLiftBox } from '../components/kpi/KpiLiftBox';
 import { MobileCardDetails, MobileDetailRow } from '../components/ui/ResponsiveTable';
 import { formatDateTimeWIB, getTodayIsoWIB } from '../lib/date';
 import {
@@ -750,12 +751,12 @@ export function InstallersPage() {
             tone: kpi.fullQuota > 0 ? 'text-status-cancel' : 'text-ink',
           },
         ].map((item) => (
-          <div key={item.label} className="tactile-card rounded-[14px] px-3.5 py-2.5">
+          <KpiLiftBox key={item.label} tone="surface" className="tactile-card rounded-[14px] px-3.5 py-2.5">
             <div className="text-[12px] text-ink-muted">{item.label}</div>
             <div className={`text-[20px] font-semibold tabular-nums mt-0.5 ${item.tone}`}>
               {item.value}
             </div>
-          </div>
+          </KpiLiftBox>
         ))}
       </div>
 

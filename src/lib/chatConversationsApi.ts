@@ -159,3 +159,23 @@ export async function fetchConversations(currentUser: UserProfile | null): Promi
 
   return { conversations, messagesTableMissing: false, error: relationError };
 }
+
+export function sumConversationUnread(conversations: ConversationSummary[]): number {
+  return conversations.reduce((acc, conv) => acc + conv.unreadCount, 0);
+}
+
+/**
+ * Single source of truth for total unread chat messages across ALL conversations
+ * (no today-only filter), respecting RLS and role scope and excluding own messages.
+ * Reuses `fetchConversations` so the sidebar/bottom-nav badge always matches the
+ * exact sum of unread counters displayed on the LiveChat page.
+ */
+export async function fetchUnreadChatTotal(currentUser: UserProfile | null): Promise<number> {
+  if (!currentUser) return 0;
+  const res = await fetchConversations(currentUser);
+  if (res.error && res.conversations.length === 0) {
+    return 0;
+  }
+  return sumConversationUnread(res.conversations);
+}
+

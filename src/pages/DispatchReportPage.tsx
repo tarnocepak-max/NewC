@@ -3,6 +3,7 @@ import { Download, ExternalLink, ImageOff, RefreshCw, Search, X } from 'lucide-r
 import { StatusText } from '../components/StatusText';
 import { EvidenceLeafletMap } from '../components/EvidenceLeafletMap';
 import { MobileCardDetails, MobileDetailRow } from '../components/ui/ResponsiveTable';
+import { KpiLiftBox } from '../components/kpi/KpiLiftBox';
 import { formatDateTimeWIB } from '../lib/date';
 import { formatAccuracy, formatCoords } from '../lib/geo';
 import {
@@ -177,20 +178,35 @@ export function DispatchReportPage() {
       </section>
 
       {/* Ringkasan Angka */}
-      <section className="grid grid-cols-2 sm:grid-cols-4 border border-border bg-white rounded-[6px] divide-y sm:divide-y-0 sm:divide-x divide-border">
+      <section className="kpi-lift-strip grid grid-cols-2 sm:grid-cols-4 border border-border bg-white rounded-[6px] divide-y sm:divide-y-0 sm:divide-x divide-border">
         {[
           { label: 'Total Verifikasi', value: metrics.total, tone: 'text-ink' },
           { label: 'Approve', value: metrics.approve, tone: 'text-status-done' },
           { label: 'Revisi', value: metrics.revision, tone: 'text-status-cancel' },
           { label: 'WO Unik', value: metrics.uniqueWo, tone: 'text-primary' },
-        ].map((item) => (
-          <div key={item.label} className="px-4 py-3">
-            <p className="text-[11px] text-ink-muted">{item.label}</p>
-            <p className={`text-[20px] font-semibold tabular-nums mt-0.5 ${item.tone}`}>
-              {item.value}
-            </p>
-          </div>
-        ))}
+        ].map((item, idx) => {
+          const cornerClass =
+            idx === 0
+              ? 'rounded-tl-[5px] sm:rounded-l-[5px]'
+              : idx === 1
+                ? 'rounded-tr-[5px] sm:rounded-tr-none'
+                : idx === 2
+                  ? 'rounded-bl-[5px] sm:rounded-bl-none'
+                  : 'rounded-br-[5px] sm:rounded-r-[5px]';
+          return (
+            <KpiLiftBox
+              key={item.label}
+              tone="surface"
+              stripCell
+              className={`bg-white px-4 py-3 ${cornerClass}`}
+            >
+              <p className="text-[11px] text-ink-muted">{item.label}</p>
+              <p className={`text-[20px] font-semibold tabular-nums mt-0.5 ${item.tone}`}>
+                {item.value}
+              </p>
+            </KpiLiftBox>
+          );
+        })}
       </section>
 
       {/* Toolbar Filter */}

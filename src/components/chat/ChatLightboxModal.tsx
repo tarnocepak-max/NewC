@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, ImageOff, X } from 'lucide-react';
 import { formatBytesCompact, getChatAttachmentSignedUrl } from '../../lib/chatAttachments';
 import type { ChatMessageAttachment } from '../../types/app';
+import type { LiveChatTheme } from './LiveChatThemeContext';
 
 export interface ChatLightboxState {
   attachments: ChatMessageAttachment[];
@@ -11,11 +12,13 @@ export interface ChatLightboxState {
 
 interface ChatLightboxModalProps {
   state: ChatLightboxState | null;
+  liveChatTheme?: LiveChatTheme;
   onClose: () => void;
   onChangeIndex: (nextIndex: number) => void;
 }
 
-export function ChatLightboxModal({ state, onClose, onChangeIndex }: ChatLightboxModalProps) {
+export function ChatLightboxModal({ state, liveChatTheme = 'dark', onClose, onChangeIndex }: ChatLightboxModalProps) {
+  const isDark = liveChatTheme === 'dark';
   const [url, setUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -75,21 +78,24 @@ export function ChatLightboxModal({ state, onClose, onChangeIndex }: ChatLightbo
       role="dialog"
       aria-modal="true"
       aria-label="Pratinjau foto LiveChat"
-      className="fixed inset-0 z-lightbox bg-slate-950/90 backdrop-blur-xs flex flex-col items-center justify-center p-4"
+      data-livechat-theme={liveChatTheme}
+      className={`fixed inset-0 z-lightbox backdrop-blur-xs flex flex-col items-center justify-center p-4 ${
+        isDark ? 'bg-[#0F0A1C]/92' : 'bg-[#2A1538]/82'
+      }`}
       onClick={onClose}
     >
       <div
         className="absolute top-3 right-3 left-3 flex items-center justify-between gap-3 pointer-events-none"
         onClick={(e) => e.stopPropagation()}
       >
-        <p className="text-[12px] text-slate-200 tabular-nums truncate pointer-events-auto">
+        <p className="text-[12px] text-white/90 tabular-nums truncate pointer-events-auto">
           {metaParts.join(' · ')}
         </p>
         <button
           type="button"
           onClick={onClose}
           aria-label="Tutup pratinjau foto"
-          className="pointer-events-auto w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white inline-flex items-center justify-center cursor-pointer transition-colors"
+          className="pointer-events-auto w-[44px] h-[44px] rounded-full bg-white/15 hover:bg-white/25 text-white inline-flex items-center justify-center cursor-pointer transition-colors"
         >
           <X className="w-5 h-5" strokeWidth={2} />
         </button>

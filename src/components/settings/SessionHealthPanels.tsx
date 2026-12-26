@@ -3,6 +3,7 @@ import { LogOut, RefreshCw, ShieldAlert } from 'lucide-react';
 import { ROLE_LABELS } from '../../config/navigation';
 import { formatDateTimeWIB } from '../../lib/date';
 import { runSystemHealthCheck } from '../../lib/settingsOps';
+import { KpiLiftBox } from '../kpi/KpiLiftBox';
 import type { StaffMember, SystemHealthSnapshot, UserProfile } from '../../types/app';
 
 interface SessionPanelProps {
@@ -381,7 +382,7 @@ export function SystemHealthPanel() {
       ) : (
         <>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="bg-white border border-border rounded-[6px] p-3.5 space-y-1">
+            <KpiLiftBox tone="surface" className="bg-white border border-border rounded-[6px] p-3.5 space-y-1">
               <p className="text-[12px] text-ink-secondary">Server API</p>
               <p className="text-[15px] font-semibold tabular-nums text-ink">
                 {snapshot.apiOk ? 'Terhubung' : 'Tidak merespons'}
@@ -389,8 +390,8 @@ export function SystemHealthPanel() {
               <p className="text-[12px] text-ink-secondary tabular-nums">
                 Latensi: {snapshot.apiLatencyMs !== null ? `${snapshot.apiLatencyMs} ms` : '—'}
               </p>
-            </div>
-            <div className="bg-white border border-border rounded-[6px] p-3.5 space-y-1">
+            </KpiLiftBox>
+            <KpiLiftBox tone="surface" className="bg-white border border-border rounded-[6px] p-3.5 space-y-1">
               <p className="text-[12px] text-ink-secondary">Database Supabase</p>
               <p className="text-[15px] font-semibold tabular-nums text-ink">
                 {snapshot.dbOk ? 'Terhubung' : 'Bermasalah'}
@@ -398,8 +399,8 @@ export function SystemHealthPanel() {
               <p className="text-[12px] text-ink-secondary tabular-nums">
                 Latensi: {snapshot.dbLatencyMs !== null ? `${snapshot.dbLatencyMs} ms` : '—'}
               </p>
-            </div>
-            <div className="bg-white border border-border rounded-[6px] p-3.5 space-y-1">
+            </KpiLiftBox>
+            <KpiLiftBox tone="surface" className="bg-white border border-border rounded-[6px] p-3.5 space-y-1">
               <p className="text-[12px] text-ink-secondary">Email Resend (/api/notify)</p>
               <p className="text-[15px] font-semibold text-ink">
                 {snapshot.resendConfigured ? 'Terkonfigurasi' : 'Belum diatur'}
@@ -407,8 +408,8 @@ export function SystemHealthPanel() {
               <p className="text-[12px] text-ink-secondary">
                 Pengirim: {snapshot.resendFromConfigured ? 'Kustom' : 'Default'}
               </p>
-            </div>
-            <div className="bg-white border border-border rounded-[6px] p-3.5 space-y-1">
+            </KpiLiftBox>
+            <KpiLiftBox tone="surface" className="bg-white border border-border rounded-[6px] p-3.5 space-y-1">
               <p className="text-[12px] text-ink-secondary">Koneksi Perangkat</p>
               <p className="text-[15px] font-semibold text-ink">
                 {snapshot.browserOnline ? 'Online' : 'Offline'}
@@ -417,7 +418,7 @@ export function SystemHealthPanel() {
                 Tabel siap: {snapshot.tables.filter((t) => t.status === 'ready').length}/
                 {snapshot.tables.length}
               </p>
-            </div>
+            </KpiLiftBox>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

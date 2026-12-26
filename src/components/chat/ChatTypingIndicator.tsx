@@ -12,13 +12,18 @@ export function ChatTypingIndicator({ typers }: ChatTypingIndicatorProps) {
     <div
       role="status"
       aria-live="polite"
-      className="px-3 sm:px-4 py-1.5 bg-slate-50 border-t border-slate-100 shrink-0"
+      style={{
+        backgroundColor: 'var(--lc-typing-bg)',
+        color: 'var(--lc-typing-fg)',
+        borderColor: 'var(--lc-header-divider)',
+      }}
+      className="relative z-20 px-3 sm:px-4 py-1.5 border-t backdrop-blur-xs shrink-0"
     >
-      <div className="w-full max-w-[768px] mx-auto flex items-center gap-2 text-[11.5px] text-slate-600">
+      <div className="w-full max-w-[768px] mx-auto flex items-center gap-2 text-[11.5px]">
         <span className="inline-flex items-center gap-0.5 shrink-0" aria-hidden="true">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB] live-pulse [animation-delay:0ms]" />
-          <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB] live-pulse [animation-delay:180ms]" />
-          <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB] live-pulse [animation-delay:360ms]" />
+          <span className="w-1.5 h-1.5 rounded-full bg-[#8A0CFF] live-pulse [animation-delay:0ms]" />
+          <span className="w-1.5 h-1.5 rounded-full bg-[#8A0CFF] live-pulse [animation-delay:180ms]" />
+          <span className="w-1.5 h-1.5 rounded-full bg-[#8A0CFF] live-pulse [animation-delay:360ms]" />
         </span>
         <span className="truncate font-medium">{label}</span>
       </div>

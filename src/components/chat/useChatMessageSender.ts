@@ -119,12 +119,6 @@ export function useChatMessageSender({
       if (pendingDrafts.length > 0) {
         setFailedDraftsByTempId((prev) => ({ ...prev, [tempId]: pendingDrafts }));
       }
-      if (!retryTempId) {
-        // Kategori terakhir dipertahankan selama di WO yang sama.
-        setDraftsByWoId((prev) => ({ ...prev, [targetWoId]: '' }));
-        setDraftAttachmentsByWoId((prev) => ({ ...prev, [targetWoId]: [] }));
-        setAttachmentErrorsByWoId((prev) => ({ ...prev, [targetWoId]: null }));
-      }
 
       setSendingWoIds((prev) => ({ ...prev, [targetWoId]: true }));
       const updatedDrafts = [...pendingDrafts];
@@ -171,6 +165,23 @@ export function useChatMessageSender({
           ),
         }));
         return;
+      }
+
+      if (!retryTempId) {
+        // Kosongkan teks & lampiran hanya setelah pengiriman berhasil.
+        // Kategori terakhir tetap dipertahankan selama di WO yang sama.
+        const sentIds = new Set(pendingDrafts.map((a) => a.id));
+        setDraftsByWoId((prev) => {
+          if ((prev[targetWoId] ?? '') !== text) return prev;
+          return { ...prev, [targetWoId]: '' };
+        });
+        if (sentIds.size > 0) {
+          setDraftAttachmentsByWoId((prev) => ({
+            ...prev,
+            [targetWoId]: (prev[targetWoId] ?? []).filter((a) => !sentIds.has(a.id)),
+          }));
+        }
+        setAttachmentErrorsByWoId((prev) => ({ ...prev, [targetWoId]: null }));
       }
 
       if (updatedDrafts.length > 0) {

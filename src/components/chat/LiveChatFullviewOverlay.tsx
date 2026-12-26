@@ -190,9 +190,9 @@ export function LiveChatFullviewOverlay({
             ? { top: `${viewportStyle.top}px`, height: `${viewportStyle.height}px` }
             : undefined
         }
-        className={`drawer-panel-right pointer-events-auto fixed inset-x-0 top-0 ${inlineViewportClass} w-full ${desktopPanelClass} rounded-none bg-white flex flex-col overflow-hidden`}
+        className={`drawer-panel-right pointer-events-auto fixed inset-x-0 top-0 ${inlineViewportClass} w-full ${desktopPanelClass} rounded-none bg-transparent flex flex-col overflow-hidden`}
       >
-        <div className="flex-1 min-h-0 flex flex-col bg-white">{children}</div>
+        <div className="flex-1 min-h-0 flex flex-col bg-transparent">{children}</div>
       </aside>
     </div>
   );

@@ -16,6 +16,7 @@ import {
 } from '../lib/databaseOps';
 import { PaginationBar } from '../components/PaginationBar';
 import { StatusText } from '../components/StatusText';
+import { KpiLiftBox } from '../components/kpi/KpiLiftBox';
 import {
   ActiveFilterChipsBar,
   ColumnSearchPopover,
@@ -345,19 +346,23 @@ export function DatabasePage({
       {tab === 'summary' && (
         <section className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="bg-white border border-border rounded-[6px] p-3.5">
+            <KpiLiftBox tone="surface" className="bg-white border border-border rounded-[6px] p-3.5">
               <p className="text-[12px] text-ink-secondary">Total Baris Terbaca</p>
               <p className="text-[20px] font-semibold text-ink tabular-nums mt-0.5">
                 {totalRowsCount.toLocaleString('id-ID')}
               </p>
-            </div>
-            <div className="bg-white border border-border rounded-[6px] p-3.5">
+            </KpiLiftBox>
+            <KpiLiftBox tone="surface" className="bg-white border border-border rounded-[6px] p-3.5">
               <p className="text-[12px] text-ink-secondary">Tabel Siap</p>
               <p className="text-[20px] font-semibold text-ink tabular-nums mt-0.5">
                 {summaries.filter((s) => s.status === 'ready').length} / {summaries.length}
               </p>
-            </div>
-            <div className="bg-white border border-border rounded-[6px] p-3.5 flex items-center justify-between gap-2">
+            </KpiLiftBox>
+            <KpiLiftBox
+              tone="surface"
+              ignoreNestedInteractive
+              className="bg-white border border-border rounded-[6px] p-3.5 flex items-center justify-between gap-2"
+            >
               <div>
                 <p className="text-[12px] text-ink-secondary">Belum Tersedia / Terbatas</p>
                 <p className="text-[20px] font-semibold text-ink tabular-nums mt-0.5">
@@ -373,7 +378,7 @@ export function DatabasePage({
                 <RefreshCw className={`w-3.5 h-3.5 ${loadingSummary ? 'animate-spin' : ''}`} strokeWidth={1.75} />
                 <span>Muat Ulang</span>
               </button>
-            </div>
+            </KpiLiftBox>
           </div>
 
           <div className="wo-table-shell">
@@ -846,8 +851,8 @@ export function DatabasePage({
           {qualityReport && (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <button
-                  type="button"
+                <KpiLiftBox
+                  tone="surface"
                   onClick={() => setQualitySubTab('duplicates')}
                   className={`text-left bg-white border rounded-[6px] p-3.5 cursor-pointer ${
                     qualitySubTab === 'duplicates' ? 'border-primary' : 'border-border'
@@ -857,9 +862,9 @@ export function DatabasePage({
                   <p className="text-[20px] font-semibold tabular-nums text-ink mt-0.5">
                     {qualityReport.duplicateCustomers.length}
                   </p>
-                </button>
-                <button
-                  type="button"
+                </KpiLiftBox>
+                <KpiLiftBox
+                  tone="surface"
                   onClick={() => setQualitySubTab('phones')}
                   className={`text-left bg-white border rounded-[6px] p-3.5 cursor-pointer ${
                     qualitySubTab === 'phones' ? 'border-primary' : 'border-border'
@@ -869,9 +874,9 @@ export function DatabasePage({
                   <p className="text-[20px] font-semibold tabular-nums text-ink mt-0.5">
                     {qualityReport.invalidPhones.length}
                   </p>
-                </button>
-                <button
-                  type="button"
+                </KpiLiftBox>
+                <KpiLiftBox
+                  tone="surface"
                   onClick={() => setQualitySubTab('leaders')}
                   className={`text-left bg-white border rounded-[6px] p-3.5 cursor-pointer ${
                     qualitySubTab === 'leaders' ? 'border-primary' : 'border-border'
@@ -881,7 +886,7 @@ export function DatabasePage({
                   <p className="text-[20px] font-semibold tabular-nums text-ink mt-0.5">
                     {qualityReport.contractorsWithoutLeader.length}
                   </p>
-                </button>
+                </KpiLiftBox>
               </div>
 
               <div className="wo-table-shell">

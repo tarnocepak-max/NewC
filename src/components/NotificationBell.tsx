@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell, CheckCheck } from 'lucide-react';
 import { CounterBadge } from './ui';
+import { TopBarButton } from './FloatingTopBar';
 import { usePresenceTransition } from '../hooks/usePresenceTransition';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
@@ -110,9 +111,9 @@ export function NotificationBell({ onNavigate, onOpenWoChat }: NotificationBellP
   };
 
   return (
-    <div ref={wrapperRef} className="relative shrink-0">
-      <button
-        type="button"
+    <div ref={wrapperRef} className="relative shrink-0 overflow-visible">
+      <TopBarButton
+        active={open}
         onClick={() => {
           setOpen((prev) => {
             const next = !prev;
@@ -121,21 +122,25 @@ export function NotificationBell({ onNavigate, onOpenWoChat }: NotificationBellP
           });
         }}
         aria-label={`Notifikasi (${unreadCount} belum dibaca)`}
+        aria-expanded={open}
         title="Notifikasi"
-        className="tactile-control min-w-[44px] min-h-[44px] md:min-w-[38px] md:min-h-[38px] px-2.5 rounded-[10px] text-ink-secondary hover:text-ink inline-flex items-center justify-center gap-1 text-[12px] font-semibold whitespace-nowrap cursor-pointer"
       >
-        <Bell className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+        <Bell className="w-[19px] h-[19px] shrink-0" strokeWidth={1.85} />
         {unreadCount > 0 && (
-          <CounterBadge count={unreadCount} variant="neon-reschedule" />
+          <CounterBadge
+            count={unreadCount}
+            variant="neon-reschedule"
+            className="absolute -top-1.5 -right-1.5 pointer-events-none"
+          />
         )}
-      </button>
+      </TopBarButton>
 
       {dropdown.shouldRender && (
         <div
           role="dialog"
           aria-label="Daftar notifikasi"
           data-state={dropdown.dataState}
-          className="dropdown-panel tactile-menu fixed left-2 right-2 top-[calc(58px+env(safe-area-inset-top))] sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-[320px] max-w-[calc(100vw-1rem)] rounded-[14px] z-chrome-popover overflow-hidden"
+          className="dropdown-panel tactile-menu fixed left-[10px] right-[10px] top-[calc(76px+env(safe-area-inset-top))] sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-3 sm:w-[320px] max-w-[calc(100vw-20px)] rounded-[14px] z-20 overflow-hidden"
         >
           <div className="px-3.5 py-2.5 border-b border-border flex items-center justify-between gap-2 bg-secondary">
             <span className="font-display text-[12px] font-semibold text-ink tabular-nums">

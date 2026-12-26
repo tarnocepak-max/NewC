@@ -23,8 +23,10 @@ import {
 import { useSettings } from '../context/SettingsContext';
 import { formatClockWIB } from '../lib/date';
 import { NotificationBell } from './NotificationBell';
+import { FloatingTopBar, TopBarButton } from './FloatingTopBar';
+import { SidebarNeonButton } from './SidebarNeonButton';
 import { MenuBadge, MenuNeonDot } from './MenuBadge';
-import { Button, Tooltip } from './ui';
+import { Tooltip } from './ui';
 import { usePresenceTransition } from '../hooks/usePresenceTransition';
 import { getBadgeCountForMenu, useBadgeCounts } from '../hooks/useBadgeCounts';
 import type { AppRole, MenuGroupId, MenuItem } from '../types/app';
@@ -132,6 +134,9 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
     setOpenGroups((prev) => ({ ...prev, [groupId]: !prev[groupId] }));
   };
 
+  const unreadChatCount = isInstaller ? badgeCounts.chat : badgeCounts.livechat;
+  const sidebarResetKey = `${sidebarOpen}-${mobileMenuOpen}`;
+
   const renderNavItem = (item: MenuItem, isMobile: boolean, isSubmenu = false) => {
     const active = activeMenu.path === item.path;
     const Icon = item.icon;
@@ -143,15 +148,16 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
         ? 'min-h-[36px] px-3 py-1.5'
         : 'min-h-[38px] px-3 py-2';
     return (
-      <li key={item.id}>
-        <button
-          type="button"
+      <li key={item.id} className="overflow-visible">
+        <SidebarNeonButton
+          active={active}
+          resetKey={sidebarResetKey}
           onClick={() => handleSelectMenu(item.path)}
           aria-current={active ? 'page' : undefined}
-          className={`w-full ${heightClass} text-left rounded-[10px] text-[13px] whitespace-nowrap flex items-center justify-between gap-2 cursor-pointer border transition-colors ${
+          className={`w-full ${heightClass} text-left rounded-[10px] text-[13px] whitespace-nowrap flex items-center justify-between gap-2 cursor-pointer border ${
             active
               ? 'bg-primary text-surface font-semibold border-primary shadow-[var(--shadow-tactile-primary)]'
-              : 'text-ink hover:bg-hover border-transparent font-medium'
+              : 'text-ink bg-transparent border-transparent font-medium'
           }`}
         >
           <span className="min-w-0 flex items-center gap-2.5">
@@ -165,13 +171,13 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
             count={badgeCount}
             suffix={user.role === 'leader' && item.id === 'assign' ? 'Unassign' : undefined}
           />
-        </button>
+        </SidebarNeonButton>
       </li>
     );
   };
 
   const renderSidebarEntries = (isMobile: boolean) => (
-    <ul className="space-y-1">
+    <ul className="space-y-1.5 overflow-visible">
       {sidebarEntries.map((entry) => {
         if (entry.kind === 'item') {
           return renderNavItem(entry.item, isMobile);
@@ -181,18 +187,18 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
         const containsActive = entry.items.some((item) => item.path === activeMenu.path);
         const panelId = `${isMobile ? 'mobile' : 'desktop'}-nav-group-${entry.id}`;
         return (
-          <li key={entry.id}>
-            <button
-              type="button"
+          <li key={entry.id} className="overflow-visible">
+            <SidebarNeonButton
+              resetKey={sidebarResetKey}
               onClick={() => toggleGroup(entry.id)}
               aria-expanded={isOpen}
               aria-controls={panelId}
               className={`w-full ${
                 isMobile ? 'min-h-[44px] px-3.5 py-2.5' : 'min-h-[38px] px-3 py-2'
-              } text-left rounded-[10px] text-[13px] whitespace-nowrap flex items-center justify-between gap-2 cursor-pointer border transition-colors ${
+              } text-left rounded-[10px] text-[13px] whitespace-nowrap flex items-center justify-between gap-2 cursor-pointer border ${
                 containsActive && !isOpen
-                  ? 'bg-primary-soft/65 text-primary font-semibold border-transparent'
-                  : 'text-ink hover:bg-hover border-transparent font-medium'
+                  ? 'bg-primary-soft/75 text-primary font-semibold border-lilac-soft/60'
+                  : 'text-ink bg-transparent border-transparent font-medium'
               }`}
             >
               <span className="min-w-0 flex items-center gap-2.5">
@@ -206,11 +212,11 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
                 strokeWidth={1.75}
                 aria-hidden="true"
               />
-            </button>
+            </SidebarNeonButton>
             {isOpen && (
               <ul
                 id={panelId}
-                className="mt-1 ml-4 pl-3 border-l border-border space-y-1"
+                className="mt-1.5 ml-3.5 pl-3 pr-0.5 py-1 border-l border-[#7135b5]/18 space-y-1.5 overflow-visible"
               >
                 {entry.items.map((subItem) => renderNavItem(subItem, isMobile, true))}
               </ul>
@@ -226,64 +232,58 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
     return (
       <div className="min-h-[100dvh] bg-background flex flex-col">
         {!isMobileFullscreen && (
-          <header className="sticky top-0 z-chrome-popover bg-surface/95 backdrop-blur-sm border-b border-border pt-[env(safe-area-inset-top)] shadow-[0_2px_10px_-6px_rgba(22,13,41,0.12)]">
-            <div className="h-[56px] px-3 sm:px-4 flex items-center justify-between gap-2">
-              <div className="min-w-0 flex items-center gap-2 flex-1">
-                <span className="hidden sm:inline font-display text-[14px] font-semibold text-primary whitespace-nowrap shrink-0">
-                  MoraJaws
-                </span>
-                <span className="hidden sm:inline text-border" aria-hidden="true">
-                  /
-                </span>
-                <h1 className="font-display text-[15px] font-semibold text-ink truncate">
-                  {activeMenu.label}
-                </h1>
-              </div>
+          <FloatingTopBar innerClassName="px-1 sm:px-2">
+            <div className="min-w-0 flex items-center gap-2 flex-1 pl-1 sm:pl-1.5">
+              <span className="hidden sm:inline font-display text-[14px] font-semibold text-primary whitespace-nowrap shrink-0">
+                MoraJaws
+              </span>
+              <span className="hidden sm:inline text-border" aria-hidden="true">
+                /
+              </span>
+              <h1 className="font-display text-[15px] font-semibold text-ink truncate">
+                {activeMenu.label}
+              </h1>
+            </div>
 
-              <div className="flex items-center gap-1.5 shrink-0">
-                {isPreviewMode && (
-                  <select
-                    aria-label="Ganti peran pratinjau"
-                    value={user.role}
-                    onChange={(e) => {
-                      switchPreviewRole(e.target.value as AppRole);
-                      onNavigate('/');
-                    }}
-                    className="min-h-[44px] sm:min-h-[38px] px-2 text-[12px] bg-surface border border-border rounded-[10px] text-ink max-w-[92px] sm:max-w-none"
-                  >
-                    {ALL_ROLES.map((r) => (
-                      <option key={r} value={r}>
-                        {ROLE_LABELS[r]}
-                      </option>
-                    ))}
-                  </select>
-                )}
-                <NotificationBell onNavigate={onNavigate} onOpenWoChat={onOpenWoChat} />
-                <Button
-                  variant="secondary"
-                  size="icon"
+            <div className="flex items-center gap-1.5 shrink-0 overflow-visible">
+              {isPreviewMode && (
+                <select
+                  aria-label="Ganti peran pratinjau"
+                  value={user.role}
+                  onChange={(e) => {
+                    switchPreviewRole(e.target.value as AppRole);
+                    onNavigate('/');
+                  }}
+                  className="min-h-[44px] px-2 text-[12px] bg-white/90 border border-[#e6def7] rounded-[14px] text-ink max-w-[82px] sm:max-w-none"
+                >
+                  {ALL_ROLES.map((r) => (
+                    <option key={r} value={r}>
+                      {ROLE_LABELS[r]}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <NotificationBell onNavigate={onNavigate} onOpenWoChat={onOpenWoChat} />
+              <Tooltip label="Profil Saya" placement="bottom" align="end">
+                <TopBarButton
                   onClick={() => onNavigate('/profil')}
                   aria-label="Profil Saya"
                   title="Profil Saya"
-                  className="sm:w-auto sm:px-3 sm:gap-1.5"
                 >
-                  <User className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                  <span className="hidden sm:inline text-[12px]">Profil</span>
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="icon"
+                  <User className="w-[19px] h-[19px] shrink-0" strokeWidth={1.85} />
+                </TopBarButton>
+              </Tooltip>
+              <Tooltip label="Keluar" placement="bottom" align="end">
+                <TopBarButton
                   onClick={() => void signOut()}
                   aria-label="Keluar"
                   title="Keluar"
-                  className="sm:w-auto sm:px-3 sm:gap-1.5"
                 >
-                  <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                  <span className="hidden sm:inline text-[12px]">Keluar</span>
-                </Button>
-              </div>
+                  <LogOut className="w-[19px] h-[19px] shrink-0" strokeWidth={1.85} />
+                </TopBarButton>
+              </Tooltip>
             </div>
-          </header>
+          </FloatingTopBar>
         )}
 
         <main
@@ -340,26 +340,28 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
 
   return (
     <div className="min-h-[100dvh] bg-background flex">
-      {/* Desktop collapsible sidebar (sticky full viewport height so header & WIB clock stay fixed) */}
+      {/* Desktop collapsible sidebar (sticky full viewport height, iOS glassmorphism, right radius 24px) */}
       <aside
-        className={`hidden lg:flex flex-col shrink-0 sticky top-0 h-[100dvh] bg-surface border-r border-border transition-[width] duration-150 ${
-          sidebarOpen ? 'w-[232px]' : 'w-0 overflow-hidden border-r-0'
+        className={`hidden lg:flex flex-col shrink-0 sticky top-0 h-[100dvh] rounded-r-[24px] transition-[width] duration-150 z-sticky-cell ${
+          sidebarOpen
+            ? 'ios-glass-surface w-[232px] border-l-0 overflow-visible'
+            : 'w-0 overflow-hidden border-0 shadow-none bg-transparent'
         }`}
       >
-        <div className="h-[56px] px-4 border-b border-border flex items-center justify-between gap-2 shrink-0">
+        <div className="h-[68px] px-4 border-b border-[#7135b5]/12 flex items-center justify-between gap-2 shrink-0 bg-transparent">
           <span className="font-display text-[15px] font-semibold text-primary whitespace-nowrap">
             MoraJaws
           </span>
-          <span className="text-[12px] text-ink-secondary whitespace-nowrap truncate">
+          <span className="text-[12px] font-medium text-ink-secondary whitespace-nowrap truncate">
             {ROLE_LABELS[user.role]}
           </span>
         </div>
 
-        <nav aria-label="Menu utama" className="flex-1 min-h-0 overflow-y-auto py-3 px-2.5">
+        <nav aria-label="Menu utama" className="flex-1 min-h-0 overflow-y-auto py-5 px-4 bg-transparent">
           {renderSidebarEntries(false)}
         </nav>
 
-        <div className="px-4 py-3 border-t border-border text-[12px] text-ink-secondary tabular-nums shrink-0">
+        <div className="px-4 py-3.5 border-t border-[#7135b5]/12 text-[12px] font-medium text-ink-secondary tabular-nums shrink-0 bg-transparent">
           {clockText}
         </div>
       </aside>
@@ -369,31 +371,32 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
         <div className={`lg:hidden fixed inset-0 z-drawer flex ${mobileDrawer.isExiting ? 'pointer-events-none' : ''}`}>
           <div
             data-state={mobileDrawer.dataState}
-            className="overlay-backdrop fixed inset-0 bg-deep/50"
+            className="overlay-backdrop fixed inset-0 bg-[rgba(30,16,60,0.25)]"
             onClick={() => setMobileMenuOpen(false)}
             aria-hidden="true"
           />
           <aside
             data-state={mobileDrawer.dataState}
-            className="drawer-panel-left relative z-10 w-[264px] max-w-[82vw] bg-surface border-r border-border flex flex-col h-full shadow-[var(--shadow-tactile-menu)] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+            className="drawer-panel-left ios-glass-surface relative z-10 w-[272px] max-w-[85vw] border-l-0 rounded-r-[24px] flex flex-col h-full pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] overflow-visible"
           >
-            <div className="h-[56px] px-4 border-b border-border flex items-center justify-between gap-2 shrink-0">
+            <div className="h-[62px] px-4 border-b border-[#7135b5]/12 flex items-center justify-between gap-2 shrink-0 bg-transparent overflow-visible">
               <span className="font-display text-[14px] font-semibold text-primary truncate">
                 MoraJaws · {ROLE_LABELS[user.role]}
               </span>
-              <Button
-                variant="secondary"
-                size="icon"
+              <SidebarNeonButton
+                resetKey={sidebarResetKey}
                 aria-label="Tutup menu"
+                title="Tutup menu"
                 onClick={() => setMobileMenuOpen(false)}
+                className="w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-[14px] bg-white/75 border border-white/80 text-ink inline-flex items-center justify-center shrink-0 cursor-pointer"
               >
-                <X className="w-4 h-4" strokeWidth={1.75} />
-              </Button>
+                <X className="w-[19px] h-[19px]" strokeWidth={1.85} />
+              </SidebarNeonButton>
             </div>
-            <nav aria-label="Menu mobile" className="flex-1 min-h-0 overflow-y-auto py-3 px-2.5">
+            <nav aria-label="Menu mobile" className="flex-1 min-h-0 overflow-y-auto py-5 px-4 bg-transparent">
               {renderSidebarEntries(true)}
             </nav>
-            <div className="px-4 py-3 border-t border-border text-[12px] text-ink-secondary tabular-nums shrink-0">
+            <div className="px-4 py-3.5 border-t border-[#7135b5]/12 text-[12px] font-medium text-ink-secondary tabular-nums shrink-0 bg-transparent">
               {clockText}
             </div>
           </aside>
@@ -402,108 +405,109 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
 
       {/* Main area */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-chrome-popover bg-surface/95 backdrop-blur-sm border-b border-border pt-[env(safe-area-inset-top)] shadow-[0_2px_10px_-6px_rgba(22,13,41,0.12)] shrink-0">
-          <div className="h-[56px] px-3 sm:px-4 flex items-center justify-between gap-2 sm:gap-4">
-            <div className="flex items-center gap-2 min-w-0 flex-1">
-              <div className="hidden lg:block">
-                <Tooltip
-                  label={sidebarOpen ? 'Ciutkan sidebar' : 'Buka sidebar'}
-                  placement="bottom"
-                  align="start"
+        <FloatingTopBar innerClassName="gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 min-w-0 flex-1 overflow-visible">
+            <div className="hidden lg:block overflow-visible">
+              <Tooltip
+                label={sidebarOpen ? 'Ciutkan sidebar' : 'Buka sidebar'}
+                placement="bottom"
+                align="start"
+              >
+                <TopBarButton
+                  onClick={() => setSidebarOpen((prev) => !prev)}
+                  aria-label={sidebarOpen ? 'Ciutkan sidebar' : 'Buka sidebar'}
+                  title={sidebarOpen ? 'Ciutkan sidebar' : 'Buka sidebar'}
                 >
-                  <Button
-                    variant="secondary"
-                    size="icon"
-                    onClick={() => setSidebarOpen((prev) => !prev)}
-                    aria-label={sidebarOpen ? 'Ciutkan sidebar' : 'Buka sidebar'}
-                    className="lg:min-w-[38px] lg:min-h-[38px]"
-                  >
-                    {sidebarOpen ? (
-                      <PanelLeftClose className="w-4 h-4" strokeWidth={1.75} />
-                    ) : (
-                      <PanelLeftOpen className="w-4 h-4" strokeWidth={1.75} />
-                    )}
-                  </Button>
-                </Tooltip>
-              </div>
-
-              <div className="lg:hidden">
-                <Button
-                  variant="secondary"
-                  size="icon"
-                  onClick={() => setMobileMenuOpen(true)}
-                  aria-label="Buka menu"
-                >
-                  <Menu className="w-4 h-4" strokeWidth={1.75} />
-                </Button>
-              </div>
-
-              <h1 className="font-display text-[15px] font-semibold text-ink truncate">
-                {activeMenu.label}
-              </h1>
+                  {sidebarOpen ? (
+                    <PanelLeftClose className="w-[19px] h-[19px]" strokeWidth={1.85} />
+                  ) : (
+                    <>
+                      <PanelLeftOpen className="w-[19px] h-[19px]" strokeWidth={1.85} />
+                      <MenuNeonDot
+                        visible={unreadChatCount > 0}
+                        className="!top-1.5 !right-1.5"
+                      />
+                    </>
+                  )}
+                </TopBarButton>
+              </Tooltip>
             </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              {isPreviewMode ? (
-                <select
-                  aria-label="Ganti peran pratinjau"
-                  value={user.role}
-                  onChange={(e) => {
-                    switchPreviewRole(e.target.value as AppRole);
-                    onNavigate('/');
-                  }}
-                  className="min-h-[44px] sm:min-h-[38px] px-2.5 text-[12px] bg-surface border border-border rounded-[10px] text-ink max-w-[100px] sm:max-w-none"
-                >
-                  {ALL_ROLES.map((r) => (
-                    <option key={r} value={r}>
-                      {ROLE_LABELS[r]}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => onNavigate('/profil')}
-                  className="hidden md:inline-flex items-center gap-2 text-[12.5px] text-ink-secondary hover:text-ink cursor-pointer min-h-[38px] px-2 rounded-[10px] hover:bg-hover transition-colors"
-                >
-                  <span className="truncate max-w-[180px]">{user.email}</span>
-                  <span className="text-border" aria-hidden="true">
-                    ·
-                  </span>
-                  <span className="text-ink font-semibold whitespace-nowrap">
-                    {ROLE_LABELS[user.role]}
-                  </span>
-                </button>
-              )}
+            <div className="lg:hidden overflow-visible">
+              <TopBarButton
+                onClick={() => setMobileMenuOpen(true)}
+                aria-label={unreadChatCount > 0 ? `Buka menu (${unreadChatCount} pesan belum dibaca)` : 'Buka menu'}
+                title="Buka menu"
+              >
+                <Menu className="w-[19px] h-[19px]" strokeWidth={1.85} />
+                <MenuNeonDot
+                  visible={!mobileMenuOpen && unreadChatCount > 0}
+                  className="!top-1.5 !right-1.5"
+                />
+              </TopBarButton>
+            </div>
 
-              <NotificationBell onNavigate={onNavigate} onOpenWoChat={onOpenWoChat} />
+            <h1 className="font-display text-[15px] font-semibold text-ink truncate pl-0.5">
+              {activeMenu.label}
+            </h1>
+          </div>
 
-              <Button
-                variant="secondary"
-                size="icon"
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 overflow-visible">
+            {isPreviewMode ? (
+              <select
+                aria-label="Ganti peran pratinjau"
+                value={user.role}
+                onChange={(e) => {
+                  switchPreviewRole(e.target.value as AppRole);
+                  onNavigate('/');
+                }}
+                className="min-h-[44px] px-2.5 text-[12px] bg-white/90 border border-[#e6def7] rounded-[14px] text-ink max-w-[82px] sm:max-w-none"
+              >
+                {ALL_ROLES.map((r) => (
+                  <option key={r} value={r}>
+                    {ROLE_LABELS[r]}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onNavigate('/profil')}
+                className="hidden md:inline-flex items-center gap-2 text-[12.5px] text-ink-secondary hover:text-ink cursor-pointer h-[44px] px-2.5 rounded-[14px] hover:bg-hover/70 transition-colors"
+              >
+                <span className="truncate max-w-[180px]">{user.email}</span>
+                <span className="text-border" aria-hidden="true">
+                  ·
+                </span>
+                <span className="text-ink font-semibold whitespace-nowrap">
+                  {ROLE_LABELS[user.role]}
+                </span>
+              </button>
+            )}
+
+            <NotificationBell onNavigate={onNavigate} onOpenWoChat={onOpenWoChat} />
+
+            <Tooltip label="Profil Saya" placement="bottom" align="end">
+              <TopBarButton
                 onClick={() => onNavigate('/profil')}
                 aria-label="Profil Saya"
                 title="Profil Saya"
-                className="md:w-auto md:px-3 md:gap-1.5 md:min-h-[38px]"
               >
-                <User className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                <span className="hidden md:inline text-[12.5px]">Profil Saya</span>
-              </Button>
+                <User className="w-[19px] h-[19px] shrink-0" strokeWidth={1.85} />
+              </TopBarButton>
+            </Tooltip>
 
-              <Button
-                variant="secondary"
-                size="icon"
+            <Tooltip label="Keluar" placement="bottom" align="end">
+              <TopBarButton
                 onClick={() => void signOut()}
                 aria-label="Keluar"
                 title="Keluar"
-                className="sm:w-auto sm:px-3 sm:gap-1.5 md:min-h-[38px]"
               >
-                <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                <span className="hidden sm:inline text-[12.5px]">Keluar</span>
-              </Button>
-            </div>
+                <LogOut className="w-[19px] h-[19px] shrink-0" strokeWidth={1.85} />
+              </TopBarButton>
+            </Tooltip>
           </div>
-        </header>
+        </FloatingTopBar>
 
         <main className="flex-1 min-w-0 p-3 sm:p-4">{children}</main>
       </div>

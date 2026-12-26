@@ -184,7 +184,9 @@ export function useChatComposerState(
   const dismissFailed = (tempId: string) => {
     const drafts = failedDraftsByTempId[tempId];
     if (drafts) {
-      revokeDraftAttachmentUrls(drafts);
+      const activeIds = new Set((draftAttachmentsByWoId[woId] ?? []).map((a) => a.id));
+      const removable = drafts.filter((a) => !activeIds.has(a.id));
+      if (removable.length > 0) revokeDraftAttachmentUrls(removable);
       setFailedDraftsByTempId((prev) => {
         const next = { ...prev };
         delete next[tempId];

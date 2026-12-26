@@ -2,6 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MessageSquare, Plus, RefreshCw, Search, X } from 'lucide-react';
 import { LiveChatThread } from '../components/LiveChatThread';
 import { LiveChatFullviewOverlay } from '../components/chat/LiveChatFullviewOverlay';
+import {
+  LiveChatThemeProvider,
+  useLiveChatTheme,
+} from '../components/chat/LiveChatThemeContext';
 import { getWoStatusMeta } from '../components/installer/detail/woDetailUtils';
 import { StatusText } from '../components/StatusText';
 import { WoInfoModal } from '../components/WoInfoModal';
@@ -12,6 +16,7 @@ import {
   fetchConversations,
   isWorkOrderInChatScope,
   subscribeWoChatRealtime,
+  sumConversationUnread,
 } from '../lib/chatOps';
 import { fetchWorkOrders } from '../lib/workOrders';
 import type { ConversationSummary, WorkOrderRow } from '../types/app';
@@ -31,8 +36,17 @@ function getInitials(label: string): string {
   return cleaned.slice(0, 2).toUpperCase();
 }
 
-export function LiveChatPage({ initialWoId }: LiveChatPageProps) {
+export function LiveChatPage(props: LiveChatPageProps) {
+  return (
+    <LiveChatThemeProvider>
+      <LiveChatPageInner {...props} />
+    </LiveChatThemeProvider>
+  );
+}
+
+function LiveChatPageInner({ initialWoId }: LiveChatPageProps) {
   const { user } = useAuth();
+  const { theme, isDark } = useLiveChatTheme();
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [tableMissing, setTableMissing] = useState(false);
@@ -156,7 +170,7 @@ export function LiveChatPage({ initialWoId }: LiveChatPageProps) {
   }, [newChatOpen]);
 
   const totalUnread = useMemo(
-    () => conversations.reduce((acc, c) => acc + c.unreadCount, 0),
+    () => sumConversationUnread(conversations),
     [conversations],
   );
 
@@ -220,29 +234,48 @@ export function LiveChatPage({ initialWoId }: LiveChatPageProps) {
 
   const containerHeightClass =
     user?.role === 'installer'
-      ? 'h-[calc(100dvh-56px-56px-32px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[380px]'
-      : 'h-[calc(100dvh-56px-32px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[420px]';
+      ? 'h-[calc(100dvh-70px-56px-32px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[380px]'
+      : 'h-[calc(100dvh-70px-32px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[420px]';
 
   return (
-    <div className="w-full">
+    <div className="w-full" data-livechat-theme={theme}>
       <div
-        className={`grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[348px_minmax(0,1fr)] border border-border bg-white rounded-[12px] overflow-hidden shadow-[0_2px_10px_-4px_rgba(22,13,41,0.08)] ${containerHeightClass}`}
+        style={{
+          backgroundColor: 'var(--lc-panel-bg)',
+          borderColor: 'var(--lc-panel-border)',
+          color: 'var(--lc-panel-ink)',
+        }}
+        className={`grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[348px_minmax(0,1fr)] border rounded-[16px] overflow-hidden shadow-[0_6px_24px_-10px_rgba(31,16,43,0.18)] transition-colors duration-200 ${containerHeightClass}`}
       >
-        {/* Panel Kiri: Daftar Percakapan */}
+        {/* Panel Kiri: Daftar Percakapan (latar polos senada, tanpa lengkungan pelangi) */}
         <aside
           aria-label="Daftar percakapan"
-          className={`border-b lg:border-b-0 lg:border-r border-border flex flex-col min-h-0 bg-white ${
+          style={{
+            backgroundColor: 'var(--lc-panel-bg)',
+            borderColor: 'var(--lc-panel-border)',
+          }}
+          className={`border-b lg:border-b-0 lg:border-r flex flex-col min-h-0 transition-colors duration-200 ${
             mobileShowThread ? 'hidden lg:flex' : 'flex'
           }`}
         >
-          <div className="px-3.5 py-3 border-b border-border space-y-2.5 shrink-0">
+          <div
+            style={{ borderColor: 'var(--lc-panel-border)' }}
+            className="px-3.5 py-3 border-b space-y-2.5 shrink-0"
+          >
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0 flex items-center gap-2">
-                <h2 className="text-[14px] font-semibold font-display text-ink truncate">
+                <h2
+                  style={{ color: 'var(--lc-panel-ink)' }}
+                  className="text-[15px] font-semibold font-display truncate"
+                >
                   Percakapan
                 </h2>
                 {totalUnread > 0 && (
-                  <span className="text-[11px] font-semibold text-primary tabular-nums">
+                  <span
+                    className={`text-[11px] font-semibold tabular-nums whitespace-nowrap ${
+                      isDark ? 'text-[#D8ADFF]' : 'text-[#8A0CFF]'
+                    }`}
+                  >
                     {totalUnread} belum dibaca
                   </span>
                 )}
@@ -252,26 +285,36 @@ export function LiveChatPage({ initialWoId }: LiveChatPageProps) {
                   type="button"
                   onClick={() => setNewChatOpen(true)}
                   aria-label="Mulai chat Work Order baru"
-                  className="h-8 px-2.5 bg-primary hover:bg-primary-hover text-white rounded-[8px] text-[12px] font-medium inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
+                  style={{
+                    backgroundColor: 'var(--lc-accent-bg)',
+                    color: 'var(--lc-accent-fg)',
+                  }}
+                  className="h-9 px-3 hover:opacity-90 rounded-full text-[12px] font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-opacity"
                 >
-                  <Plus className="w-3.5 h-3.5" strokeWidth={2} />
+                  <Plus className="w-3.5 h-3.5" strokeWidth={2.2} />
                   <span>WO Baru</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => void loadConversations(false)}
                   aria-label="Muat ulang daftar percakapan"
-                  className="w-8 h-8 border border-border bg-white hover:bg-hover rounded-[8px] text-ink-secondary inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                  style={{
+                    backgroundColor: 'var(--lc-panel-surface)',
+                    borderColor: 'var(--lc-panel-border)',
+                    color: 'var(--lc-panel-ink-secondary)',
+                  }}
+                  className="w-9 h-9 border hover:opacity-85 rounded-full inline-flex items-center justify-center shrink-0 cursor-pointer transition-opacity"
                 >
-                  <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.9} />
                 </button>
               </div>
             </div>
 
             <div className="relative">
               <Search
-                className="w-3.5 h-3.5 text-ink-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                strokeWidth={1.75}
+                style={{ color: 'var(--lc-panel-ink-muted)' }}
+                className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                strokeWidth={1.9}
               />
               <input
                 type="text"
@@ -279,16 +322,24 @@ export function LiveChatPage({ initialWoId }: LiveChatPageProps) {
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Cari WO, pelanggan, atau pesan..."
                 aria-label="Cari percakapan"
-                className="w-full h-9 pl-8 pr-8 text-[12px] bg-canvas border border-border rounded-[8px] text-ink placeholder:text-ink-muted focus:bg-white focus:border-primary transition-colors"
+                style={{
+                  backgroundColor: 'var(--lc-input-bg)',
+                  borderColor: 'var(--lc-panel-border)',
+                  color: 'var(--lc-panel-ink)',
+                }}
+                className={`w-full h-9 pl-9 pr-9 text-[12.5px] border rounded-full focus:outline-none focus:ring-2 focus:ring-[#8A0CFF]/35 transition-colors ${
+                  isDark ? 'placeholder:text-[#ABA0C7]' : 'placeholder:text-[#7D668A]'
+                }`}
               />
               {search && (
                 <button
                   type="button"
                   onClick={() => setSearch('')}
                   aria-label="Bersihkan pencarian"
-                  className="w-6 h-6 rounded-full text-ink-muted hover:text-ink hover:bg-hover inline-flex items-center justify-center absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer"
+                  style={{ color: 'var(--lc-panel-ink-muted)' }}
+                  className="w-7 h-7 rounded-full hover:bg-black/10 inline-flex items-center justify-center absolute right-1 top-1/2 -translate-y-1/2 cursor-pointer"
                 >
-                  <X className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  <X className="w-3.5 h-3.5" strokeWidth={2} />
                 </button>
               )}
             </div>
@@ -296,17 +347,24 @@ export function LiveChatPage({ initialWoId }: LiveChatPageProps) {
             <div
               role="tablist"
               aria-label="Filter percakapan"
-              className="flex items-center gap-1 p-1 bg-primary-soft/70 rounded-[8px]"
+              style={{ backgroundColor: 'var(--lc-tab-track)' }}
+              className="flex items-center gap-1 p-1 rounded-full"
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={!unreadOnly}
                 onClick={() => setUnreadOnly(false)}
-                className={`flex-1 h-7 text-[12px] font-medium rounded-[6px] cursor-pointer tabular-nums transition-colors ${
+                style={
                   !unreadOnly
-                    ? 'bg-white text-primary font-semibold shadow-[0_1px_2px_rgba(22,13,41,0.08)]'
-                    : 'text-ink-secondary hover:text-ink'
+                    ? {
+                        backgroundColor: 'var(--lc-tab-active-bg)',
+                        color: 'var(--lc-tab-active-fg)',
+                      }
+                    : { color: 'var(--lc-panel-ink-secondary)' }
+                }
+                className={`flex-1 h-8 text-[12px] rounded-full cursor-pointer tabular-nums transition-colors whitespace-nowrap ${
+                  !unreadOnly ? 'font-semibold shadow-2xs' : 'font-medium hover:opacity-85'
                 }`}
               >
                 Semua ({conversations.length})
@@ -316,10 +374,16 @@ export function LiveChatPage({ initialWoId }: LiveChatPageProps) {
                 role="tab"
                 aria-selected={unreadOnly}
                 onClick={() => setUnreadOnly(true)}
-                className={`flex-1 h-7 text-[12px] font-medium rounded-[6px] cursor-pointer tabular-nums transition-colors ${
+                style={
                   unreadOnly
-                    ? 'bg-white text-primary font-semibold shadow-[0_1px_2px_rgba(22,13,41,0.08)]'
-                    : 'text-ink-secondary hover:text-ink'
+                    ? {
+                        backgroundColor: 'var(--lc-tab-active-bg)',
+                        color: 'var(--lc-tab-active-fg)',
+                      }
+                    : { color: 'var(--lc-panel-ink-secondary)' }
+                }
+                className={`flex-1 h-8 text-[12px] rounded-full cursor-pointer tabular-nums transition-colors whitespace-nowrap ${
+                  unreadOnly ? 'font-semibold shadow-2xs' : 'font-medium hover:opacity-85'
                 }`}
               >
                 Belum Dibaca ({totalUnread})
@@ -327,31 +391,55 @@ export function LiveChatPage({ initialWoId }: LiveChatPageProps) {
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto divide-y divide-border/70">
+          <div
+            style={{ borderColor: 'var(--lc-panel-border)' }}
+            className="flex-1 overflow-y-auto lc-scroll-area divide-y"
+          >
             {loading ? (
               <div className="p-3 space-y-2">
                 {[1, 2, 3, 4, 5].map((n) => (
-                  <div key={n} className="h-16 rounded-[10px] skeleton-shimmer" />
+                  <div
+                    key={n}
+                    className={`h-16 rounded-[14px] ${
+                      isDark ? 'skeleton-shimmer-dark' : 'skeleton-shimmer'
+                    }`}
+                  />
                 ))}
               </div>
             ) : errorMessage ? (
-              <div className="p-4 text-[12px] text-status-cancel leading-relaxed">
+              <div
+                className={`p-4 text-[12px] leading-relaxed ${
+                  isDark ? 'text-rose-300' : 'text-status-cancel'
+                }`}
+              >
                 {tableMissing
                   ? errorMessage
                   : `Gagal memuat daftar percakapan: ${errorMessage}`}
               </div>
             ) : filteredConversations.length === 0 ? (
-              <div className="p-6 text-center text-[12px] text-ink-muted space-y-2">
-                <div className="w-10 h-10 rounded-full bg-primary-soft text-primary inline-flex items-center justify-center mx-auto">
-                  <MessageSquare className="w-5 h-5" strokeWidth={1.6} />
+              <div
+                style={{ color: 'var(--lc-panel-ink-muted)' }}
+                className="p-6 text-center text-[12px] space-y-2"
+              >
+                <div
+                  style={{
+                    backgroundColor: 'var(--lc-panel-selected)',
+                    color: isDark ? '#E9D8FD' : '#8A0CFF',
+                  }}
+                  className="w-11 h-11 rounded-full inline-flex items-center justify-center mx-auto"
+                >
+                  <MessageSquare className="w-5 h-5" strokeWidth={1.7} />
                 </div>
-                <p className="font-medium text-ink-secondary">
+                <p
+                  style={{ color: 'var(--lc-panel-ink-secondary)' }}
+                  className="font-medium"
+                >
                   {unreadOnly
                     ? 'Semua percakapan sudah dibaca'
                     : 'Belum ada percakapan aktif'}
                 </p>
                 {user?.role === 'leader' && !unreadOnly && (
-                  <p className="text-[11px] text-ink-muted leading-relaxed">
+                  <p className="text-[11px] leading-relaxed">
                     Hanya menampilkan percakapan Work Order dalam cakupan kontraktor dan area Anda.
                   </p>
                 )}
@@ -370,19 +458,27 @@ export function LiveChatPage({ initialWoId }: LiveChatPageProps) {
                     type="button"
                     onClick={() => handleSelectConversation(conv.woId)}
                     aria-current={active ? 'true' : undefined}
+                    style={{
+                      backgroundColor: active
+                        ? 'var(--lc-panel-selected)'
+                        : 'var(--lc-panel-surface)',
+                      borderColor: 'var(--lc-panel-border)',
+                    }}
                     className={`w-full text-left px-3.5 py-3 flex items-start gap-2.5 transition-colors cursor-pointer ${
-                      active
-                        ? 'bg-selected'
-                        : 'bg-white hover:bg-hover/65'
+                      isDark ? 'hover:bg-[#2A2140]' : 'hover:bg-[#FFEAF0]'
                     }`}
                   >
                     <div
                       aria-hidden="true"
-                      className={`w-9 h-9 rounded-full shrink-0 inline-flex items-center justify-center text-[12px] font-semibold font-display ${
+                      style={
                         active
-                          ? 'bg-primary text-white'
-                          : 'bg-primary-soft text-primary'
-                      }`}
+                          ? { backgroundColor: '#8A0CFF', color: '#FFFFFF' }
+                          : {
+                              backgroundColor: isDark ? '#2A2140' : '#FFEAF0',
+                              color: isDark ? '#E9D8FD' : '#6E11C4',
+                            }
+                      }
+                      className="w-10 h-10 rounded-full shrink-0 inline-flex items-center justify-center text-[12px] font-semibold font-display"
                     >
                       {initials}
                     </div>
@@ -390,28 +486,37 @@ export function LiveChatPage({ initialWoId }: LiveChatPageProps) {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
                         <span
-                          className={`text-[13px] truncate tabular-nums ${
-                            active || conv.unreadCount > 0
-                              ? 'font-semibold text-deep'
-                              : 'font-semibold text-ink'
-                          }`}
+                          style={{ color: 'var(--lc-panel-ink)' }}
+                          className="text-[13px] font-semibold truncate tabular-nums"
                         >
                           {conv.woNumber}
                         </span>
-                        <span className="text-[11px] text-ink-muted tabular-nums shrink-0">
+                        <span
+                          style={{ color: 'var(--lc-panel-ink-muted)' }}
+                          className="text-[10.5px] tabular-nums shrink-0"
+                        >
                           {formatDateTimeWIB(conv.lastMessageAt)}
                         </span>
                       </div>
 
-                      <p className="text-[12px] text-ink-secondary truncate mt-0.5">
+                      <p
+                        style={{ color: 'var(--lc-panel-ink-secondary)' }}
+                        className="text-[12px] truncate mt-0.5"
+                      >
                         {[conv.customerName, conv.installerName]
                           .filter((v) => v && v !== '—')
                           .join(' · ') || '—'}
                       </p>
 
                       <div className="flex items-center justify-between gap-2 mt-0.5">
-                        <p className="text-[12px] text-ink-muted truncate min-w-0">
-                          <span className="font-medium text-ink-secondary">
+                        <p
+                          style={{ color: 'var(--lc-panel-ink-muted)' }}
+                          className="text-[12px] truncate min-w-0"
+                        >
+                          <span
+                            style={{ color: 'var(--lc-panel-ink-secondary)' }}
+                            className="font-medium"
+                          >
                             {conv.lastSenderName}:
                           </span>{' '}
                           {conv.lastMessageBody}
@@ -431,23 +536,40 @@ export function LiveChatPage({ initialWoId }: LiveChatPageProps) {
           </div>
         </aside>
 
-        {/* Panel Kanan: Percakapan Aktif (inline pada >=768px; di <768px dirender lewat portal fullview di bawah agar tidak double-mount) */}
+        {/* Panel Kanan: Percakapan Aktif */}
         <section
           aria-label="Ruang percakapan aktif"
-          className={`flex flex-col min-h-0 bg-white ${
+          style={{ backgroundColor: 'var(--lc-panel-bg)' }}
+          className={`flex flex-col min-h-0 ${
             !mobileShowThread || mobileFullviewOpen ? 'hidden lg:flex' : 'flex'
           }`}
         >
           {!selectedWoId ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-center p-8 bg-[#fcfbff] [background-image:radial-gradient(#e4d8f5_1px,transparent_1px)] [background-size:18px_18px]">
-              <div className="w-12 h-12 rounded-2xl bg-primary-soft text-primary inline-flex items-center justify-center mb-3 border border-lilac-soft/60">
-                <MessageSquare className="w-6 h-6" strokeWidth={1.6} />
+            <div
+              style={{
+                backgroundColor: 'var(--lc-panel-bg)',
+                color: 'var(--lc-panel-ink)',
+              }}
+              className="flex-1 flex flex-col items-center justify-center text-center p-8"
+            >
+              <div
+                style={{
+                  backgroundColor: isDark ? '#2A2140' : '#FFEAF0',
+                  color: isDark ? '#D8ADFF' : '#8A0CFF',
+                  borderColor: 'var(--lc-panel-border)',
+                }}
+                className="w-14 h-14 rounded-full border inline-flex items-center justify-center mb-3"
+              >
+                <MessageSquare className="w-6 h-6" strokeWidth={1.8} />
               </div>
-              <p className="text-[14px] font-semibold font-display text-ink">
+              <p className="text-[15px] font-semibold font-display">
                 Pilih percakapan Work Order
               </p>
-              <p className="text-[12px] text-ink-muted mt-1 max-w-xs leading-relaxed">
-                Pilih thread di daftar sebelah kiri atau tekan WO Baru untuk membuka percakapan Work Order.
+              <p
+                style={{ color: 'var(--lc-panel-ink-muted)' }}
+                className="text-[12.5px] mt-1 max-w-xs leading-relaxed"
+              >
+                Pilih percakapan di daftar sebelah kiri atau tekan WO Baru untuk memulai obrolan.
               </p>
             </div>
           ) : !mobileFullviewOpen ? (
@@ -467,7 +589,7 @@ export function LiveChatPage({ initialWoId }: LiveChatPageProps) {
         </section>
       </div>
 
-      {/* Overlay Fullview Layar Penuh di HP (<768px) memakai komponen bersama dengan Detail WO */}
+      {/* Overlay Fullview Layar Penuh di HP (<768px) */}
       {mobileFullviewOpen && selectedWoId && (
         <LiveChatFullviewOverlay
           open={mobileFullviewOpen}
@@ -492,41 +614,64 @@ export function LiveChatPage({ initialWoId }: LiveChatPageProps) {
         </LiveChatFullviewOverlay>
       )}
 
-      {/* Modal Informasi WO (Baca Saja) */}
+      {/* Modal Informasi WO (Baca Saja) — mengikuti tema LiveChat */}
       <WoInfoModal
         order={activeWorkOrder}
         open={woInfoOpen}
         onClose={() => setWoInfoOpen(false)}
         stacked={mobileFullviewOpen}
+        liveChatTheme={theme}
       />
 
-      {/* Modal Mulai Chat WO Baru */}
+      {/* Modal Mulai Chat WO Baru — mengikuti tema LiveChat */}
       {newChatOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Mulai chat Work Order baru"
-          className="fixed inset-0 z-modal bg-deep/35 flex items-center justify-center p-4"
+          data-livechat-theme={theme}
+          className={`fixed inset-0 z-modal flex items-center justify-center p-4 ${
+            isDark ? 'bg-black/65' : 'bg-deep/35'
+          }`}
           onClick={() => setNewChatOpen(false)}
         >
           <div
-            className="w-full max-w-lg bg-white border border-border rounded-[12px] overflow-hidden shadow-lg"
+            style={{
+              backgroundColor: 'var(--lc-modal-bg)',
+              borderColor: 'var(--lc-modal-border)',
+              color: 'var(--lc-modal-ink)',
+            }}
+            className="w-full max-w-lg border rounded-[18px] overflow-hidden shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-4 py-3 border-b border-border bg-primary-soft/50 flex items-center justify-between gap-2">
-              <h3 className="text-[14px] font-semibold font-display text-ink">
+            <div
+              style={{
+                backgroundColor: 'var(--lc-modal-header)',
+                borderColor: 'var(--lc-modal-border)',
+              }}
+              className="px-4 py-3 border-b flex items-center justify-between gap-2"
+            >
+              <h3 className="text-[14px] font-semibold font-display">
                 Pilih Work Order
               </h3>
               <button
                 type="button"
                 onClick={() => setNewChatOpen(false)}
                 aria-label="Tutup dialog"
-                className="w-8 h-8 inline-flex items-center justify-center border border-border bg-white hover:bg-hover rounded-[8px] text-ink-secondary cursor-pointer transition-colors"
+                style={{
+                  backgroundColor: 'var(--lc-panel-surface)',
+                  borderColor: 'var(--lc-modal-border)',
+                  color: 'var(--lc-modal-ink)',
+                }}
+                className="w-[40px] h-[40px] inline-flex items-center justify-center border rounded-full cursor-pointer transition-opacity hover:opacity-85"
               >
-                <X className="w-4 h-4" strokeWidth={1.75} />
+                <X className="w-4 h-4" strokeWidth={2} />
               </button>
             </div>
-            <div className="p-3 border-b border-border">
+            <div
+              style={{ borderColor: 'var(--lc-modal-border)' }}
+              className="p-3 border-b"
+            >
               <input
                 type="text"
                 autoFocus
@@ -534,16 +679,32 @@ export function LiveChatPage({ initialWoId }: LiveChatPageProps) {
                 onChange={(e) => setWoSearch(e.target.value)}
                 placeholder="Cari nomor WO atau nama pelanggan..."
                 aria-label="Cari Work Order"
-                className="w-full h-9 px-3 text-[12px] bg-canvas border border-border rounded-[8px] text-ink focus:bg-white focus:border-primary"
+                style={{
+                  backgroundColor: 'var(--lc-input-bg)',
+                  borderColor: 'var(--lc-modal-border)',
+                  color: 'var(--lc-modal-ink)',
+                }}
+                className={`w-full h-10 px-3.5 text-[12.5px] border rounded-full focus:outline-none focus:ring-2 focus:ring-[#8A0CFF]/35 ${
+                  isDark ? 'placeholder:text-[#ABA0C7]' : 'placeholder:text-[#7D668A]'
+                }`}
               />
             </div>
-            <div className="max-h-[340px] overflow-y-auto divide-y divide-border/70">
+            <div
+              style={{ borderColor: 'var(--lc-modal-border)' }}
+              className="max-h-[340px] overflow-y-auto lc-scroll-area divide-y"
+            >
               {loadingWoCandidates ? (
-                <div className="p-6 text-center text-[12px] text-ink-muted">
+                <div
+                  style={{ color: 'var(--lc-modal-muted)' }}
+                  className="p-6 text-center text-[12px]"
+                >
                   Mencari Work Order...
                 </div>
               ) : woCandidates.length === 0 ? (
-                <div className="p-6 text-center text-[12px] text-ink-muted">
+                <div
+                  style={{ color: 'var(--lc-modal-muted)' }}
+                  className="p-6 text-center text-[12px]"
+                >
                   Tidak ada Work Order dalam cakupan akses Anda.
                 </div>
               ) : (
@@ -552,15 +713,30 @@ export function LiveChatPage({ initialWoId }: LiveChatPageProps) {
                     key={wo.id}
                     type="button"
                     onClick={() => handleStartNewChat(wo)}
-                    className="w-full text-left px-4 py-2.5 hover:bg-hover cursor-pointer transition-colors"
+                    style={{ borderColor: 'var(--lc-modal-border)' }}
+                    className={`w-full text-left px-4 py-3 cursor-pointer transition-colors ${
+                      isDark ? 'hover:bg-[#2A2140]' : 'hover:bg-[#FFEAF0]'
+                    }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[13px] font-semibold text-ink tabular-nums">
+                      <span
+                        style={{ color: 'var(--lc-modal-ink)' }}
+                        className="text-[13px] font-semibold font-mono tabular-nums"
+                      >
                         {wo.ticketCode}
                       </span>
-                      <StatusText status={wo.status} />
+                      {isDark ? (
+                        <span className="text-[11.5px] font-medium text-[#D8ADFF]">
+                          {wo.status}
+                        </span>
+                      ) : (
+                        <StatusText status={wo.status} />
+                      )}
                     </div>
-                    <p className="text-[12px] text-ink-secondary truncate mt-0.5">
+                    <p
+                      style={{ color: 'var(--lc-modal-muted)' }}
+                      className="text-[12px] truncate mt-0.5"
+                    >
                       {[wo.customerName, wo.area, wo.installer || 'Tanpa installer']
                         .filter(Boolean)
                         .join(' · ')}

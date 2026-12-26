@@ -677,7 +677,7 @@
     -webkit-backdrop-filter: blur(8px);
   }
 
-  /* Navigation Menu Indicator: 3D Neon Yellow-Orange (scoped strictly to sidebar & bottom nav) */
+  /* Navigation Menu Indicator: 3D Neon Blue (scoped strictly to sidebar, bottom nav & menu button dot) */
   .menu-neon-badge {
     display: inline-flex;
     align-items: center;
@@ -688,8 +688,8 @@
     height: 20px;
     padding: 0 7px;
     border-radius: 9999px;
-    background: linear-gradient(180deg, #FFF06A 0%, #FFC400 45%, #FF7A00 100%);
-    color: #1F1300;
+    background: linear-gradient(180deg, #60A5FA 0%, #2563EB 50%, #1D4ED8 100%);
+    color: #FFFFFF;
     font-family: var(--font-display);
     font-size: 10.5px;
     font-weight: 800;
@@ -697,10 +697,10 @@
     letter-spacing: 0.02em;
     font-variant-numeric: tabular-nums;
     box-shadow:
-      inset 0 1px 1px rgba(255, 255, 255, 0.85),
-      inset 0 -2px 3px rgba(140, 55, 0, 0.35),
-      0 3px 0 #B35400,
-      0 0 10px #FFB000;
+      inset 0 1px 1px rgba(255, 255, 255, 0.55),
+      inset 0 -2px 3px rgba(15, 23, 42, 0.25),
+      0 3px 0 #1E3A8A,
+      0 0 10px rgba(59, 130, 246, 0.75);
     white-space: nowrap;
     flex-shrink: 0;
   }
@@ -731,12 +731,12 @@
     width: 8px;
     height: 8px;
     border-radius: 9999px;
-    background: radial-gradient(circle at 35% 30%, #FFF9C4 0%, #FFC400 45%, #FF6D00 100%);
+    background: radial-gradient(circle at 35% 30%, #60A5FA 0%, #2563EB 55%, #1D4ED8 100%);
     box-shadow:
-      inset 0 1px 1px rgba(255, 255, 255, 0.85),
-      inset 0 -1px 2px rgba(140, 55, 0, 0.4),
-      0 1.5px 0 #B35400,
-      0 0 10px #FFB000;
+      inset 0 1px 1px rgba(255, 255, 255, 0.72),
+      inset 0 -1px 2px rgba(15, 23, 42, 0.3),
+      0 1.5px 0 #1E3A8A,
+      0 0 10px rgba(59, 130, 246, 0.75);
     animation: menu-neon-pulse 1.3s ease-in-out infinite;
     flex-shrink: 0;
   }
@@ -889,6 +889,102 @@
 
 .report-kpi-card:active {
   transform: scale(0.985);
+}
+
+/* Shared KPI Lift Interaction (Dashboard, Verifikasi, Monitoring, dll.) */
+.kpi-lift-strip {
+  overflow: visible;
+}
+
+.kpi-lift {
+  position: relative;
+  z-index: 1;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 160ms var(--ease-out-soft),
+    box-shadow 160ms var(--ease-out-soft),
+    background-color 160ms var(--ease-out-soft),
+    background 160ms var(--ease-out-soft),
+    border-radius 160ms var(--ease-out-soft),
+    border-color 160ms var(--ease-out-soft);
+}
+
+.tactile-card-interactive.kpi-lift:active,
+.report-kpi-card.kpi-lift:active {
+  transform: none;
+  box-shadow: var(--shadow-tactile-card);
+}
+
+.report-kpi-card.kpi-lift:active {
+  box-shadow: inset 0 1px 0 0 var(--nb-inner);
+}
+
+.tactile-card-interactive.kpi-lift:hover,
+.report-kpi-card.kpi-lift:hover {
+  transform: none;
+}
+
+.tactile-card-interactive.kpi-lift:hover {
+  box-shadow: var(--shadow-tactile-card);
+  border-color: var(--color-border);
+  background: linear-gradient(180deg, #ffffff 0%, #fcfaff 100%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kpi-lift[data-kpi-state='lifted'],
+  .tactile-card-interactive.kpi-lift[data-kpi-state='lifted'],
+  .tactile-card-selected.kpi-lift[data-kpi-state='lifted'],
+  .report-kpi-card.kpi-lift[data-kpi-state='lifted'] {
+    z-index: 20;
+    transform: translateY(-4px) scale(1.03);
+    border-radius: 16px;
+    box-shadow:
+      0 12px 24px rgba(76, 29, 149, 0.22),
+      0 0 18px 3px rgba(168, 85, 247, 0.55);
+  }
+
+  .kpi-lift-surface[data-kpi-state='lifted'],
+  .tactile-card-interactive.kpi-lift-surface[data-kpi-state='lifted'],
+  .tactile-card-selected.kpi-lift-surface[data-kpi-state='lifted'] {
+    background: #ffffff;
+    background-color: #ffffff;
+  }
+
+  .report-kpi-card.kpi-lift[data-kpi-state='lifted'] .report-kpi-arrow {
+    opacity: 1;
+    transform: translate(2px, -2px);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .kpi-lift[data-kpi-hovered='true']:not([data-kpi-state='lifted']),
+    .tactile-card-interactive.kpi-lift[data-kpi-hovered='true']:not([data-kpi-state='lifted']),
+    .tactile-card-selected.kpi-lift[data-kpi-hovered='true']:not([data-kpi-state='lifted']),
+    .report-kpi-card.kpi-lift[data-kpi-hovered='true']:not([data-kpi-state='lifted']) {
+      z-index: 15;
+      transform: translateY(-4px) scale(1.03);
+      border-radius: 16px;
+      box-shadow:
+        0 12px 24px rgba(76, 29, 149, 0.22),
+        0 0 18px 3px rgba(168, 85, 247, 0.55);
+    }
+
+    .kpi-lift-surface[data-kpi-hovered='true']:not([data-kpi-state='lifted']),
+    .tactile-card-interactive.kpi-lift-surface[data-kpi-hovered='true']:not([data-kpi-state='lifted']),
+    .tactile-card-selected.kpi-lift-surface[data-kpi-hovered='true']:not([data-kpi-state='lifted']) {
+      background: #ffffff;
+      background-color: #ffffff;
+    }
+
+    .report-kpi-card.kpi-lift[data-kpi-hovered='true']:not([data-kpi-state='lifted']) .report-kpi-arrow {
+      opacity: 1;
+      transform: translate(2px, -2px);
+    }
+  }
+}
+
+.kpi-lift-cell {
+  border-color: var(--color-border);
 }
 
 /* Accordion Smooth Expand */
@@ -1367,6 +1463,10 @@
   min-height: 0;
 }
 
+.accordion-panel-inner-visible {
+  overflow: visible;
+}
+
 .accordion-chevron {
   transition: transform var(--motion-base) var(--ease-out-soft);
 }
@@ -1572,15 +1672,230 @@
     var(--shadow-tactile-card);
 }
 
+/* =========================================================
+   Shared iOS Frosted Glass Surface (Top Bar & Sidebar)
+   Fallback rgba(255,255,255,0.94) when backdrop-filter is unsupported.
+   ========================================================= */
+.ios-glass-surface {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow:
+    0 10px 30px rgba(76, 29, 149, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .ios-glass-surface {
+    background: rgba(255, 255, 255, 0.62);
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+  }
+}
+
+/* =========================================================
+   Shared Floating Top Bar & Tactile Icon Buttons (44x44, r14)
+   Dedicated neon purple lift-on-touch + inward-press feedback.
+   Never stacked with .glow-btn / GlowButton.
+   ========================================================= */
+.floating-topbar {
+  border-radius: 22px;
+  padding: 8px;
+  overflow: visible;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow:
+    0 10px 30px rgba(76, 29, 149, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .floating-topbar {
+    background: rgba(255, 255, 255, 0.62);
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+  }
+}
+
+.topbar-btn {
+  position: relative;
+  z-index: 1;
+  overflow: visible;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+  background-color: rgba(255, 255, 255, 0.86);
+  border: 1px solid #e6def7;
+  color: var(--color-ink);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
+    0 2px 6px rgba(76, 29, 149, 0.08);
+  will-change: transform;
+  transition:
+    transform 140ms var(--ease-out-soft),
+    box-shadow 140ms var(--ease-out-soft),
+    background-color 140ms var(--ease-out-soft),
+    border-color 140ms var(--ease-out-soft),
+    color 140ms var(--ease-out-soft);
+}
+
+.topbar-btn-bare {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.topbar-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0;
+  box-shadow:
+    0 0 0 1px #a855f7,
+    0 0 18px 4px rgba(168, 85, 247, 0.75),
+    0 0 36px 10px rgba(124, 58, 237, 0.45);
+  transition: opacity 140ms var(--ease-out-soft);
+}
+
+.topbar-btn-active {
+  background-color: var(--color-selected);
+  border-color: var(--color-lilac);
+  color: var(--color-primary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .topbar-btn:not(:disabled):not([data-state='lifted']):not([data-state='pressing']):hover {
+    z-index: 5;
+    transform: translateY(-2px) scale(1.03);
+    background-color: #ffffff;
+    border-color: #c4b5fd;
+    color: var(--color-primary);
+  }
+
+  .topbar-btn-bare:not(:disabled):not([data-state='lifted']):not([data-state='pressing']):hover {
+    background-color: rgba(245, 238, 255, 0.65);
+    border-color: #e6def7;
+  }
+
+  .topbar-btn:not(:disabled):not([data-state='lifted']):not([data-state='pressing']):hover::before {
+    opacity: 0.42;
+  }
+}
+
+.topbar-btn[data-state='lifted']:not(:disabled) {
+  z-index: 10;
+  transform: translateY(-4px) scale(1.06);
+  background-color: #ffffff;
+  border-color: #a855f7;
+  color: var(--color-primary);
+  transition-duration: 140ms;
+}
+
+.topbar-btn[data-state='lifted']:not(:disabled)::before {
+  opacity: 1;
+  transition-duration: 140ms;
+}
+
+.topbar-btn[data-state='pressing']:not(:disabled) {
+  z-index: 6;
+  transform: translateY(2px) scale(0.93);
+  background-color: #f5eeff;
+  border-color: #c4b5fd;
+  color: var(--color-primary);
+  box-shadow: inset 0 4px 10px rgba(76, 29, 149, 0.35);
+  transition-duration: 130ms;
+}
+
+.topbar-btn[data-state='pressing']:not(:disabled)::before {
+  opacity: 0;
+  transition-duration: 130ms;
+}
+
+/* =========================================================
+   Sidebar Neon Tactile Buttons (menu, accordion, submenu, X)
+   Lifts translateY(-3px) scale(1.03) with neon purple glow (140ms).
+   Mouse-only hover, holds lifted 160ms on click via SidebarNeonButton.
+   ========================================================= */
+.sidebar-neon-btn {
+  position: relative;
+  z-index: 1;
+  overflow: visible;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+  will-change: transform;
+  transition:
+    transform 140ms var(--ease-out-soft),
+    box-shadow 140ms var(--ease-out-soft),
+    background-color 140ms var(--ease-out-soft),
+    border-color 140ms var(--ease-out-soft),
+    color 140ms var(--ease-out-soft);
+}
+
+.sidebar-neon-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0;
+  box-shadow:
+    0 0 0 1px #a855f7,
+    0 0 16px 3px rgba(168, 85, 247, 0.7),
+    0 0 32px 8px rgba(124, 58, 237, 0.4);
+  transition: opacity 140ms var(--ease-out-soft);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sidebar-neon-btn:not(:disabled):not([data-state='lifted'])[data-hovered='true'] {
+    z-index: 5;
+    transform: translateY(-3px) scale(1.03);
+    background-color: rgba(255, 255, 255, 0.85);
+    border-color: rgba(168, 85, 247, 0.45);
+  }
+
+  .sidebar-neon-btn-active:not(:disabled):not([data-state='lifted'])[data-hovered='true'] {
+    background-color: var(--color-primary);
+    border-color: var(--color-primary);
+  }
+
+  .sidebar-neon-btn:not(:disabled):not([data-state='lifted'])[data-hovered='true']::before {
+    opacity: 0.65;
+  }
+}
+
+.sidebar-neon-btn[data-state='lifted']:not(:disabled) {
+  z-index: 10;
+  transform: translateY(-3px) scale(1.03);
+  transition-duration: 140ms;
+}
+
+.sidebar-neon-btn:not(.sidebar-neon-btn-active)[data-state='lifted']:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.9);
+  border-color: rgba(168, 85, 247, 0.65);
+  color: var(--color-ink);
+}
+
+.sidebar-neon-btn[data-state='lifted']:not(:disabled)::before {
+  opacity: 1;
+  transition-duration: 140ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tactile-card,
   .tactile-card-interactive,
   .tactile-control,
+  .topbar-btn,
+  .topbar-btn::before,
+  .sidebar-neon-btn,
+  .sidebar-neon-btn::before,
   .btn-press,
   .glow-btn,
   .ver-action-btn,
   .report-kpi-card,
   .report-kpi-arrow,
+  .kpi-lift,
   .wo-table-row,
   .wo-mobile-card,
   .neon-badge,
@@ -1591,13 +1906,26 @@
   .tactile-card-interactive:hover,
   .tactile-card-interactive:active,
   .tactile-control:active:not(:disabled),
+  .topbar-btn:hover,
+  .topbar-btn[data-state='lifted'],
+  .topbar-btn[data-state='pressing'],
+  .sidebar-neon-btn:hover,
+  .sidebar-neon-btn[data-hovered='true'],
+  .sidebar-neon-btn[data-state='lifted'],
   .btn-press:active:not(:disabled),
   .glow-btn:active:not(:disabled),
   .ver-action-btn:active:not(:disabled),
   .report-kpi-card:hover,
   .report-kpi-card:active,
-  .report-kpi-card:hover .report-kpi-arrow {
+  .report-kpi-card:hover .report-kpi-arrow,
+  .kpi-lift[data-kpi-state='lifted'],
+  .kpi-lift[data-kpi-hovered='true'] {
     transform: none;
+  }
+
+  .topbar-btn::before,
+  .sidebar-neon-btn::before {
+    display: none;
   }
 
   .glow-btn-outer,
@@ -2064,3 +2392,219 @@
   background: rgba(148, 163, 184, 0.42);
 }
 
+/* ============================================================================
+   LiveChat Scoped Theme System (Light default / Dark)
+   Isolated strictly to [data-livechat-theme] subtrees — never touches global
+   app chrome, sidebar, top bar, bottom nav, or other pages.
+   ============================================================================ */
+
+[data-livechat-theme="light"] {
+  --lc-header-bg: #FFA3A3;
+  --lc-header-fg: #1F102B;
+  --lc-header-muted: #4A2338;
+  --lc-header-btn-bg: rgba(255, 255, 255, 0.44);
+  --lc-header-btn-hover: rgba(255, 255, 255, 0.72);
+  --lc-header-btn-border: rgba(74, 35, 56, 0.14);
+  --lc-header-divider: rgba(74, 35, 56, 0.08);
+  --lc-avatar-bg: #8A0CFF;
+  --lc-avatar-fg: #FFFFFF;
+
+  --lc-panel-bg: #FFF5F2;
+  --lc-panel-surface: #FFFFFF;
+  --lc-panel-hover: #FFEAF0;
+  --lc-panel-selected: #F3E5FF;
+  --lc-panel-border: #F0D9DF;
+  --lc-panel-ink: #1F102B;
+  --lc-panel-ink-secondary: #533D61;
+  --lc-panel-ink-muted: #6E587A;
+  --lc-input-bg: #FFFFFF;
+  --lc-tab-track: #FCE4EC;
+  --lc-tab-active-bg: #FFFFFF;
+  --lc-tab-active-fg: #8A0CFF;
+  --lc-accent-bg: #8A0CFF;
+  --lc-accent-hover: #7307DB;
+  --lc-accent-fg: #FFFFFF;
+
+  --lc-canvas-bg: linear-gradient(178deg, #FFA3A3 0%, #FFB78F 30%, #F5B5D6 64%, #CFA9F2 100%);
+  --lc-canvas-scrim: rgba(255, 245, 248, 0.08);
+  --lc-arch-opacity: 0.48;
+
+  --lc-bubble-in-bg: #FFEAF0;
+  --lc-bubble-in-fg: #111111;
+  --lc-bubble-in-meta: #4E3449;
+  --lc-bubble-in-sender: #6E11C4;
+  --lc-bubble-in-border: rgba(255, 255, 255, 0.72);
+  --lc-bubble-out-bg: #8A0CFF;
+  --lc-bubble-out-fg: #FFFFFF;
+  --lc-bubble-out-meta: rgba(255, 255, 255, 0.9);
+  --lc-bubble-out-read: #F3E8FF;
+
+  --lc-bubble-avatar-bg: #FFEAF0;
+  --lc-bubble-avatar-fg: #5F12A6;
+  --lc-bubble-avatar-border: rgba(255, 255, 255, 0.9);
+
+  --lc-divider-bg: rgba(255, 255, 255, 0.82);
+  --lc-divider-fg: #3B204A;
+  --lc-divider-border: rgba(138, 12, 255, 0.12);
+
+  --lc-composer-bg: #B576E0;
+  --lc-composer-fg: #1A0A26;
+  --lc-composer-placeholder: rgba(26, 10, 38, 0.72);
+  --lc-composer-action-fg: #1A0A26;
+  --lc-composer-action-hover: rgba(255, 255, 255, 0.34);
+  --lc-composer-shadow: 0 10px 28px -8px rgba(74, 24, 120, 0.35), 0 1px 0 0 rgba(255, 255, 255, 0.35) inset;
+
+  --lc-typing-bg: rgba(255, 255, 255, 0.8);
+  --lc-typing-fg: #3B204A;
+
+  --lc-state-bg: rgba(255, 255, 255, 0.88);
+  --lc-state-border: rgba(138, 12, 255, 0.16);
+  --lc-state-fg: #1F102B;
+  --lc-state-muted: #584166;
+
+  --lc-modal-bg: #FFFFFF;
+  --lc-modal-header: #FFF2EF;
+  --lc-modal-footer: #FFF8F6;
+  --lc-modal-border: #F0D9DF;
+  --lc-modal-ink: #1F102B;
+  --lc-modal-muted: #665070;
+
+  --lc-scrollbar-thumb: rgba(102, 34, 146, 0.28);
+  --lc-scrollbar-hover: rgba(102, 34, 146, 0.48);
+}
+
+[data-livechat-theme="dark"] {
+  --lc-header-bg: #1D1533;
+  --lc-header-fg: #FFFFFF;
+  --lc-header-muted: #C9BFE0;
+  --lc-header-btn-bg: rgba(255, 255, 255, 0.08);
+  --lc-header-btn-hover: rgba(255, 255, 255, 0.18);
+  --lc-header-btn-border: rgba(255, 255, 255, 0.14);
+  --lc-header-divider: rgba(255, 255, 255, 0.08);
+  --lc-avatar-bg: #8A0CFF;
+  --lc-avatar-fg: #FFFFFF;
+
+  --lc-panel-bg: #150F26;
+  --lc-panel-surface: #1D1533;
+  --lc-panel-hover: #2A2140;
+  --lc-panel-selected: #34235E;
+  --lc-panel-border: rgba(203, 186, 240, 0.16);
+  --lc-panel-ink: #F8F6FC;
+  --lc-panel-ink-secondary: #D4CAE8;
+  --lc-panel-ink-muted: #ABA0C7;
+  --lc-input-bg: #241B3B;
+  --lc-tab-track: #241B3B;
+  --lc-tab-active-bg: #3A2B60;
+  --lc-tab-active-fg: #FFFFFF;
+  --lc-accent-bg: #8A0CFF;
+  --lc-accent-hover: #9B30FF;
+  --lc-accent-fg: #FFFFFF;
+
+  --lc-canvas-bg: linear-gradient(180deg, #1D1533 0%, #150F26 24%, #150F26 100%);
+  --lc-canvas-scrim: rgba(16, 10, 30, 0.24);
+  --lc-arch-opacity: 0.16;
+
+  --lc-bubble-in-bg: #2A2140;
+  --lc-bubble-in-fg: #FFFFFF;
+  --lc-bubble-in-meta: #D0C6E6;
+  --lc-bubble-in-sender: #D8ADFF;
+  --lc-bubble-in-border: rgba(255, 255, 255, 0.08);
+  --lc-bubble-out-bg: #8A0CFF;
+  --lc-bubble-out-fg: #FFFFFF;
+  --lc-bubble-out-meta: rgba(255, 255, 255, 0.9);
+  --lc-bubble-out-read: #F3E8FF;
+
+  --lc-bubble-avatar-bg: #2A2140;
+  --lc-bubble-avatar-fg: #E9D8FD;
+  --lc-bubble-avatar-border: rgba(255, 255, 255, 0.16);
+
+  --lc-divider-bg: rgba(42, 33, 64, 0.92);
+  --lc-divider-fg: #EAE1FA;
+  --lc-divider-border: rgba(255, 255, 255, 0.1);
+
+  --lc-composer-bg: #4F2C73;
+  --lc-composer-fg: #FFFFFF;
+  --lc-composer-placeholder: rgba(242, 232, 255, 0.78);
+  --lc-composer-action-fg: #FFFFFF;
+  --lc-composer-action-hover: rgba(255, 255, 255, 0.16);
+  --lc-composer-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.55), 0 1px 0 0 rgba(255, 255, 255, 0.14) inset;
+
+  --lc-typing-bg: rgba(29, 21, 51, 0.88);
+  --lc-typing-fg: #E6DCF9;
+
+  --lc-state-bg: rgba(42, 33, 64, 0.92);
+  --lc-state-border: rgba(255, 255, 255, 0.12);
+  --lc-state-fg: #F8F6FC;
+  --lc-state-muted: #CBC0E3;
+
+  --lc-modal-bg: #1D1533;
+  --lc-modal-header: #261C42;
+  --lc-modal-footer: #18112B;
+  --lc-modal-border: rgba(203, 186, 240, 0.18);
+  --lc-modal-ink: #F8F6FC;
+  --lc-modal-muted: #B6A9D2;
+
+  --lc-scrollbar-thumb: rgba(203, 186, 240, 0.25);
+  --lc-scrollbar-hover: rgba(203, 186, 240, 0.44);
+}
+
+.lc-chat-canvas-bg {
+  background: var(--lc-canvas-bg);
+}
+
+.lc-chat-canvas-scrim {
+  background: var(--lc-canvas-scrim);
+}
+
+.lc-retro-arches {
+  opacity: var(--lc-arch-opacity);
+  transition: opacity 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lc-scroll-area {
+  scrollbar-color: var(--lc-scrollbar-thumb) transparent;
+}
+
+.lc-scroll-area::-webkit-scrollbar {
+  width: 6px;
+}
+
+.lc-scroll-area::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.lc-scroll-area::-webkit-scrollbar-thumb {
+  background: var(--lc-scrollbar-thumb);
+  border-radius: 9999px;
+}
+
+.lc-scroll-area::-webkit-scrollbar-thumb:hover {
+  background: var(--lc-scrollbar-hover);
+}
+
+.lc-theme-icon {
+  transition:
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lc-skeleton-light {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.42) 25%,
+    rgba(255, 255, 255, 0.72) 50%,
+    rgba(255, 255, 255, 0.42) 75%
+  );
+  background-size: 200% 100%;
+  animation: mora-skeleton-shimmer 1.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lc-theme-icon,
+  .lc-retro-arches {
+    transition: none;
+  }
+  .lc-skeleton-light {
+    animation: none;
+  }
+}

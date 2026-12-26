@@ -8,6 +8,7 @@ import {
 } from '../lib/auditOps';
 import type { AuditLogEntry } from '../types/app';
 import { MobileCardDetails } from '../components/ui';
+import { KpiLiftBox } from '../components/kpi/KpiLiftBox';
 
 const ACTION_LABEL_MAP: Record<string, string> = {
   login: 'Masuk (Login)',
@@ -96,24 +97,24 @@ export function LoginLogPage() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="bg-white border border-border rounded-[6px] p-3.5">
+        <KpiLiftBox tone="surface" className="bg-white border border-border rounded-[6px] p-3.5">
           <p className="text-[12px] text-ink-secondary">Total Login Periode</p>
           <p className="text-[20px] font-semibold text-ink tabular-nums mt-0.5">
             {stats.totalLogins}
           </p>
-        </div>
-        <div className="bg-white border border-border rounded-[6px] p-3.5">
+        </KpiLiftBox>
+        <KpiLiftBox tone="surface" className="bg-white border border-border rounded-[6px] p-3.5">
           <p className="text-[12px] text-ink-secondary">Pengguna Unik Masuk</p>
           <p className="text-[20px] font-semibold text-ink tabular-nums mt-0.5">
             {stats.uniqueUsers}
           </p>
-        </div>
-        <div className="bg-white border border-border rounded-[6px] p-3.5">
+        </KpiLiftBox>
+        <KpiLiftBox tone="surface" className="bg-white border border-border rounded-[6px] p-3.5">
           <p className="text-[12px] text-ink-secondary">Cabut Sesi / Force Logout</p>
           <p className="text-[20px] font-semibold text-ink tabular-nums mt-0.5">
             {stats.forceLogoutCount}
           </p>
-        </div>
+        </KpiLiftBox>
       </div>
 
       <section className="bg-white border border-border rounded-[6px] p-3 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">

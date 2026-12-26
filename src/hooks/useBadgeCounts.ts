@@ -12,6 +12,10 @@ import {
   fetchVerificationSummary,
   subscribeVerificationRefresh,
 } from '../lib/verificationOps';
+import {
+  fetchUnreadChatTotal,
+  subscribeChatUnreadRefresh,
+} from '../lib/chatOps';
 import type { AppRole } from '../types/app';
 
 export interface BadgeCounts {
@@ -42,10 +46,12 @@ export function getBadgeCountForMenu(
   }
   if (role === 'dispatch') {
     if (menuId === 'verifikasi') return counts.verifikasi;
+    if (menuId === 'livechat') return counts.livechat;
     return 0;
   }
   if (role === 'leader') {
     if (menuId === 'assign') return counts.assign;
+    if (menuId === 'livechat') return counts.livechat;
     return 0;
   }
   if (role === 'installer') {
@@ -78,10 +84,16 @@ function getRealtimeTablesForRole(role: AppRole | null): string[] {
       SCHEMA_MAPPING.workOrdersTable,
       SCHEMA_MAPPING.reportsTable,
       SCHEMA_MAPPING.verificationsTable,
+      SCHEMA_MAPPING.detailTables.messages,
+      SCHEMA_MAPPING.messageReadsTable,
     ];
   }
   if (role === 'leader') {
-    return [SCHEMA_MAPPING.workOrdersTable];
+    return [
+      SCHEMA_MAPPING.workOrdersTable,
+      SCHEMA_MAPPING.detailTables.messages,
+      SCHEMA_MAPPING.messageReadsTable,
+    ];
   }
   return [];
 }
@@ -99,22 +111,8 @@ function toSafeCount(value: unknown): number {
   return 0;
 }
 
-async function fetchUnreadMessageCount(
-  warnedMissingRpcRef: { current: boolean },
-): Promise<number> {
-  const supabase = getSupabaseClient();
-  if (!supabase) return 0;
-
-  const { data, error } = await supabase.rpc(SCHEMA_MAPPING.rpcs.unreadCount);
-  if (error) {
-    if (!warnedMissingRpcRef.current) {
-      warnedMissingRpcRef.current = true;
-      console.warn('[useBadgeCounts] RPC get_unread_count belum tersedia atau gagal:', error.message);
-    }
-    return 0;
-  }
-  return toSafeCount(data);
-}
+// Unread count now reuses fetchUnreadChatTotal(user) directly as the single
+// source of truth so ALL unread messages (no today-only filter) match LiveChatPage.
 
 async function fetchWaitingVerificationCount(
   warnedMissingRpcRef: { current: boolean },
@@ -227,7 +225,8 @@ async function fetchInstallerTugasCount(installerId: string): Promise<number> {
  * Mengambil dan memperbarui badge angka menu secara realtime.
  * - Verifikasi: sumber data tunggal RPC get_verification_summary() (waiting),
  *   sama persis dengan dot neon, KPI "Menunggu Verifikasi", dan antrean default halaman Verifikasi.
- * - LiveChat/Chat: RPC get_unread_count() (pesan masuk hari ini WIB belum dibaca).
+ * - LiveChat/Chat: satu sumber data `fetchUnreadChatTotal(user)` (SEMUA pesan belum dibaca
+ *   lintas tanggal, tanpa filter hari ini, mengikuti RLS & scope role, tanpa pesan sendiri).
  * - Assign: count exact WO unassigned terjadwal hari ini WIB (tunduk RLS leader).
  * - Tugas: count exact WO installer hari ini WIB belum selesai + revisi lintas tanggal.
  * - Reset otomatis tepat pukul 00:00 WIB & saat aplikasi kembali aktif (visibilitychange/focus).
@@ -236,7 +235,6 @@ export function useBadgeCounts(role: AppRole | null | undefined): BadgeCounts {
   const { user, isPreviewMode, isConfigured } = useAuth();
   const [counts, setCounts] = useState<BadgeCounts>(EMPTY_BADGE_COUNTS);
   const requestIdRef = useRef(0);
-  const warnedUnreadRpcRef = useRef(false);
   const warnedVerifyRpcRef = useRef(false);
 
   const userId = user?.id ?? null;
@@ -246,6 +244,7 @@ export function useBadgeCounts(role: AppRole | null | undefined): BadgeCounts {
       isSupabaseConfigured &&
       !isPreviewMode &&
       userId &&
+      user &&
       (activeRole === 'superadmin' ||
         activeRole === 'dispatch' ||
         activeRole === 'leader' ||
@@ -253,41 +252,37 @@ export function useBadgeCounts(role: AppRole | null | undefined): BadgeCounts {
   );
 
   const refresh = useCallback(async () => {
-    if (!canQuery || !userId || !activeRole) {
+    if (!canQuery || !userId || !activeRole || !user) {
       setCounts(EMPTY_BADGE_COUNTS);
       return;
     }
 
     const reqId = ++requestIdRef.current;
 
-    if (activeRole === 'superadmin') {
+    if (activeRole === 'superadmin' || activeRole === 'dispatch') {
       const [verifikasi, livechat] = await Promise.all([
         fetchWaitingVerificationCount(warnedVerifyRpcRef),
-        fetchUnreadMessageCount(warnedUnreadRpcRef),
+        fetchUnreadChatTotal(user),
       ]);
       if (requestIdRef.current !== reqId) return;
       setCounts({ ...EMPTY_BADGE_COUNTS, verifikasi, livechat });
       return;
     }
 
-    if (activeRole === 'dispatch') {
-      const verifikasi = await fetchWaitingVerificationCount(warnedVerifyRpcRef);
-      if (requestIdRef.current !== reqId) return;
-      setCounts({ ...EMPTY_BADGE_COUNTS, verifikasi });
-      return;
-    }
-
     if (activeRole === 'leader') {
-      const assign = await fetchLeaderAssignTodayCount();
+      const [assign, livechat] = await Promise.all([
+        fetchLeaderAssignTodayCount(),
+        fetchUnreadChatTotal(user),
+      ]);
       if (requestIdRef.current !== reqId) return;
-      setCounts({ ...EMPTY_BADGE_COUNTS, assign });
+      setCounts({ ...EMPTY_BADGE_COUNTS, assign, livechat });
       return;
     }
 
     if (activeRole === 'installer') {
       const [tugas, chat] = await Promise.all([
         fetchInstallerTugasCount(userId),
-        fetchUnreadMessageCount(warnedUnreadRpcRef),
+        fetchUnreadChatTotal(user),
       ]);
       if (requestIdRef.current !== reqId) return;
       setCounts({ ...EMPTY_BADGE_COUNTS, tugas, chat });
@@ -296,7 +291,7 @@ export function useBadgeCounts(role: AppRole | null | undefined): BadgeCounts {
 
     if (requestIdRef.current !== reqId) return;
     setCounts(EMPTY_BADGE_COUNTS);
-  }, [activeRole, canQuery, userId]);
+  }, [activeRole, canQuery, user, userId]);
 
   useEffect(() => {
     void refresh();
@@ -350,6 +345,14 @@ export function useBadgeCounts(role: AppRole | null | undefined): BadgeCounts {
       void refresh();
     });
   }, [activeRole, canQuery, refresh]);
+
+  // Sinkronisasi langsung ketika percakapan LiveChat ditandai sudah dibaca
+  useEffect(() => {
+    if (!canQuery) return;
+    return subscribeChatUnreadRefresh(() => {
+      void refresh();
+    });
+  }, [canQuery, refresh]);
 
   // Langganan Supabase Realtime dengan debounce & unsubscribe bersih
   useEffect(() => {

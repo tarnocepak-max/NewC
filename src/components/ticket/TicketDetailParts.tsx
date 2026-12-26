@@ -44,6 +44,7 @@ import type {
 } from '../../types/app';
 import { StatusText } from '../StatusText';
 import { Badge, Button, Card, EmptyState, LoadingSkeleton, Modal } from '../ui';
+import { FloatingTopBar, TopBarButton } from '../FloatingTopBar';
 import { getWoStatusMeta } from '../installer/detail/woDetailUtils';
 import { useLazyWoSection } from './useLazyWoSection';
 
@@ -119,73 +120,67 @@ export function TicketDetailHeader({
   compactCopyOnMobile = false,
   stickyMode = 'fixed',
 }: TicketDetailHeaderProps) {
-  const positionClass =
-    stickyMode === 'inline' ? 'shrink-0 relative z-sticky-header' : 'fixed top-0 left-0 right-0 z-app-chrome';
-
   return (
-    <header
-      className={`${positionClass} bg-surface/95 backdrop-blur-sm border-b border-border pt-[env(safe-area-inset-top)] shadow-[0_2px_10px_-6px_rgba(22,13,41,0.12)]`}
+    <FloatingTopBar
+      position={stickyMode === 'inline' ? 'sticky' : 'fixed'}
+      wrapperClassName={stickyMode === 'inline' ? 'relative !z-sticky-header pb-2' : ''}
+      innerMaxWidthClassName="max-w-[1240px] mx-auto w-full"
+      innerClassName="gap-2.5"
     >
-      <div className="max-w-[1240px] mx-auto h-[56px] px-3 sm:px-5 lg:px-6 flex items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <Button
-            variant="secondary"
-            size="icon"
-            onClick={onBack}
-            aria-label={backAriaLabel}
-          >
-            <ArrowLeft className="w-5 h-5" strokeWidth={1.75} />
-          </Button>
+      <div className="flex items-center gap-2.5 min-w-0 flex-1 overflow-visible">
+        <TopBarButton
+          onClick={onBack}
+          aria-label={backAriaLabel}
+          title={backAriaLabel}
+        >
+          <ArrowLeft className="w-[19px] h-[19px]" strokeWidth={1.85} />
+        </TopBarButton>
 
-          <div className="min-w-0 flex-1">
-            <h1 className="font-display text-[14px] sm:text-[15px] font-semibold text-ink leading-tight truncate">
-              {title}
-            </h1>
-            {subtitle ?? (
-              <p className="text-[11.5px] text-ink-secondary leading-tight truncate tabular-nums">
-                <span className="font-code font-semibold text-primary">
-                  {order.ticketCode || '—'}
-                </span>
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {extraActions}
-          <Button
-            variant={copied ? 'soft' : 'secondary'}
-            size="sm"
-            onClick={onCopySummary}
-            aria-label={copied ? 'Ringkasan tersalin' : 'Salin ringkasan tiket'}
-            title={copied ? 'Ringkasan tersalin' : 'Salin ringkasan'}
-            leftIcon={
-              copied ? (
-                <Check className="w-3.5 h-3.5 text-status-done shrink-0" strokeWidth={2} />
-              ) : (
-                <Copy className="w-3.5 h-3.5 text-primary shrink-0" strokeWidth={1.75} />
-              )
-            }
-            className={`${compactCopyOnMobile ? 'px-2.5 sm:px-3 min-w-[44px] sm:min-w-0' : ''} ${
-              copied
-                ? '!bg-status-done-bg !border-status-done-border !text-status-done'
-                : copyError
-                  ? '!bg-status-cancel-bg !border-status-cancel-border !text-status-cancel'
-                  : ''
-            }`}
-          >
-            <span className="hidden sm:inline">
-              {copied ? 'Tersalin' : copyError ? 'Gagal Salin' : 'Salin Ringkasan'}
-            </span>
-            {compactCopyOnMobile ? (
-              <span className="sr-only sm:hidden">{copied ? 'Tersalin' : 'Salin'}</span>
-            ) : (
-              <span className="sm:hidden">{copied ? 'Tersalin' : 'Salin'}</span>
-            )}
-          </Button>
+        <div className="min-w-0 flex-1">
+          <h1 className="font-display text-[14px] sm:text-[15px] font-semibold text-ink leading-tight truncate">
+            {title}
+          </h1>
+          {subtitle ?? (
+            <p className="text-[11.5px] text-ink-secondary leading-tight truncate tabular-nums">
+              <span className="font-code font-semibold text-primary">
+                {order.ticketCode || '—'}
+              </span>
+            </p>
+          )}
         </div>
       </div>
-    </header>
+
+      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 overflow-visible">
+        {extraActions}
+        <TopBarButton
+          fitContent
+          onClick={onCopySummary}
+          aria-label={copied ? 'Ringkasan tersalin' : 'Salin ringkasan tiket'}
+          title={copied ? 'Ringkasan tersalin' : 'Salin ringkasan'}
+          className={`${compactCopyOnMobile ? 'px-0 sm:px-3 sm:gap-1.5' : 'px-3 gap-1.5'} text-[12px] font-semibold whitespace-nowrap ${
+            copied
+              ? '!bg-status-done-bg !border-status-done-border !text-status-done'
+              : copyError
+                ? '!bg-status-cancel-bg !border-status-cancel-border !text-status-cancel'
+                : ''
+          }`}
+        >
+          {copied ? (
+            <Check className="w-4 h-4 text-status-done shrink-0" strokeWidth={2} />
+          ) : (
+            <Copy className="w-4 h-4 text-primary shrink-0" strokeWidth={1.85} />
+          )}
+          <span className="hidden sm:inline">
+            {copied ? 'Tersalin' : copyError ? 'Gagal Salin' : 'Salin Ringkasan'}
+          </span>
+          {compactCopyOnMobile ? (
+            <span className="sr-only sm:hidden">{copied ? 'Tersalin' : 'Salin'}</span>
+          ) : (
+            <span className="sm:hidden">{copied ? 'Tersalin' : 'Salin'}</span>
+          )}
+        </TopBarButton>
+      </div>
+    </FloatingTopBar>
   );
 }
 
@@ -376,7 +371,7 @@ export function CollapsibleCardSection({
           onToggle(nextOpen);
         }
       }}
-      className={`group tactile-card rounded-[18px] scroll-mt-[calc(56px+env(safe-area-inset-top)+1rem)] ${className}`}
+      className={`group tactile-card rounded-[18px] scroll-mt-[calc(70px+env(safe-area-inset-top)+1rem)] ${className}`}
     >
       <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer select-none flex items-start justify-between gap-3 p-4 rounded-[18px] group-open:rounded-b-none hover:bg-secondary/60 transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]">
         <div className="flex items-start gap-2.5 min-w-0">

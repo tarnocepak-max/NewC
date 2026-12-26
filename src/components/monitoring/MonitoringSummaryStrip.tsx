@@ -1,4 +1,5 @@
 import type { MonitoringStatusFilter, MonitoringSummary, MonitoringTabId } from '../../lib/installerMonitoring';
+import { KpiLiftBox } from '../kpi/KpiLiftBox';
 
 interface MonitoringSummaryStripProps {
   summary: MonitoringSummary;
@@ -92,22 +93,37 @@ export function MonitoringSummaryStrip({
   return (
     <section
       aria-label="Ringkasan Monitoring Installer"
-      className="tactile-card rounded-[16px] grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 divide-y sm:divide-y-0 divide-x divide-border overflow-hidden"
+      className="tactile-card kpi-lift-strip rounded-[16px] grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 divide-y sm:divide-y-0 divide-x divide-border"
     >
-      {cells.map((cell) => {
+      {cells.map((cell, idx) => {
         const isActive =
           cell.statusTarget !== 'all' && activeStatus === cell.statusTarget;
+        const cornerClass =
+          idx === 0
+            ? 'rounded-tl-[15px] lg:rounded-l-[15px]'
+            : idx === 1
+              ? 'rounded-tr-[15px] sm:rounded-tr-none'
+              : idx === 3
+                ? 'sm:rounded-tr-[15px] lg:rounded-tr-none'
+                : idx === 4
+                  ? 'sm:rounded-bl-[15px] lg:rounded-bl-none'
+                  : idx === 6
+                    ? 'rounded-bl-[15px] sm:rounded-bl-none'
+                    : idx === 7
+                      ? 'rounded-br-[15px] lg:rounded-r-[15px]'
+                      : '';
         return (
-          <button
+          <KpiLiftBox
             key={cell.id}
-            type="button"
+            tone="surface"
+            stripCell
             onClick={() =>
               onSelectStatus(
                 isActive ? 'all' : cell.statusTarget,
                 cell.tabTarget,
               )
             }
-            className={`text-left px-3.5 py-3 transition-colors cursor-pointer min-h-[68px] flex flex-col justify-between ${
+            className={`text-left px-3.5 py-3 transition-colors cursor-pointer min-h-[68px] flex flex-col justify-between ${cornerClass} ${
               isActive ? 'bg-selected' : 'bg-surface hover:bg-hover'
             }`}
           >
@@ -124,7 +140,7 @@ export function MonitoringSummaryStrip({
                 {cell.helper}
               </span>
             )}
-          </button>
+          </KpiLiftBox>
         );
       })}
     </section>

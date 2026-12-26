@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Badge, GlowButton, type NeonBadgeVariant } from '../ui';
+import { KpiLiftBox } from '../kpi/KpiLiftBox';
 import {
   Download,
   ExternalLink,
@@ -326,37 +327,37 @@ export function AllStaffAttendanceMonitoring({
       )}
 
       {/* Ringkasan metrik harian / rentang */}
-      <section className="grid grid-cols-2 md:grid-cols-5 tactile-card rounded-[18px] divide-y md:divide-y-0 md:divide-x divide-border overflow-hidden">
-        <div className="px-4 py-3.5">
+      <section className="grid grid-cols-2 md:grid-cols-5 tactile-card kpi-lift-strip rounded-[18px] divide-y md:divide-y-0 md:divide-x divide-border">
+        <KpiLiftBox tone="surface" stripCell className="bg-card px-4 py-3.5 rounded-tl-[17px] md:rounded-l-[17px]">
           <div className="text-[12px] text-ink-muted">Total Staf</div>
           <div className="font-display text-[20px] font-semibold text-ink tabular-nums mt-0.5">
             {summary.total}
           </div>
-        </div>
-        <div className="px-4 py-3.5">
+        </KpiLiftBox>
+        <KpiLiftBox tone="surface" stripCell className="bg-card px-4 py-3.5 rounded-tr-[17px] md:rounded-tr-none">
           <div className="text-[12px] text-ink-muted">Online Sekarang</div>
           <div className="font-display text-[20px] font-semibold text-status-done tabular-nums mt-0.5">
             {summary.onlineCount}
           </div>
-        </div>
-        <div className="px-4 py-3.5">
+        </KpiLiftBox>
+        <KpiLiftBox tone="surface" stripCell className="bg-card px-4 py-3.5">
           <div className="text-[12px] text-ink-muted">Sudah Absen Masuk</div>
           <div className="font-display text-[20px] font-semibold text-primary tabular-nums mt-0.5">
             {summary.presentCount}
           </div>
-        </div>
-        <div className="px-4 py-3.5">
+        </KpiLiftBox>
+        <KpiLiftBox tone="surface" stripCell className="bg-card px-4 py-3.5">
           <div className="text-[12px] text-ink-muted">Belum Absen</div>
           <div className="font-display text-[20px] font-semibold text-status-pending tabular-nums mt-0.5">
             {summary.absentCount}
           </div>
-        </div>
-        <div className="px-4 py-3.5 col-span-2 md:col-span-1">
+        </KpiLiftBox>
+        <KpiLiftBox tone="surface" stripCell className="bg-card px-4 py-3.5 col-span-2 md:col-span-1 rounded-b-[17px] md:rounded-bl-none md:rounded-r-[17px]">
           <div className="text-[12px] text-ink-muted">Cuti Disetujui</div>
           <div className="font-display text-[20px] font-semibold text-status-info tabular-nums mt-0.5">
             {summary.leaveCount}
           </div>
-        </div>
+        </KpiLiftBox>
       </section>
 
       {/* Daftar Staff Online (Realtime Presence + heartbeat GPS 5 mnt) */}

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Check, ChevronUp, Tag } from 'lucide-react';
 import { computeDropupPosition, type FloatingMenuPosition } from './dropupPosition';
 import { usePresenceTransition } from '../../hooks/usePresenceTransition';
+import type { LiveChatTheme } from './LiveChatThemeContext';
 
 export interface DropupSelectOption {
   value: string;
@@ -22,6 +23,7 @@ interface DropupSelectProps {
   className?: string;
   triggerClassName?: string;
   testId?: string;
+  liveChatTheme?: LiveChatTheme;
 }
 
 export function DropupSelect({
@@ -36,6 +38,7 @@ export function DropupSelect({
   className = '',
   triggerClassName = '',
   testId = 'dropup-select',
+  liveChatTheme,
 }: DropupSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const menuTransition = usePresenceTransition(isOpen, 160);
@@ -139,13 +142,22 @@ export function DropupSelect({
     setIsOpen(false);
   };
 
+  const isDarkTheme = liveChatTheme === 'dark';
   const triggerToneClass = !selectedOption
-    ? isOpen
-      ? 'border-amber-400 ring-2 ring-amber-400/25 bg-amber-50 text-amber-900'
-      : 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 hover:border-amber-400'
-    : isOpen
-      ? 'border-primary ring-2 ring-primary/25 bg-surface text-ink'
-      : 'border-border bg-surface text-ink hover:border-lilac';
+    ? isDarkTheme
+      ? isOpen
+        ? 'border-amber-400/70 ring-2 ring-amber-400/25 bg-amber-950/90 text-amber-100'
+        : 'border-amber-400/50 bg-amber-950/80 text-amber-100 hover:bg-amber-900/80'
+      : isOpen
+        ? 'border-amber-400 ring-2 ring-amber-400/25 bg-amber-50 text-amber-900'
+        : 'border-amber-300 bg-amber-50/95 text-amber-900 hover:bg-amber-100 hover:border-amber-400'
+    : isDarkTheme
+      ? isOpen
+        ? 'border-[#B576E0] ring-2 ring-[#8A0CFF]/30 bg-[#2A2140] text-white'
+        : 'border-white/20 bg-[#2A2140]/95 text-white hover:border-[#B576E0]'
+      : isOpen
+        ? 'border-primary ring-2 ring-primary/25 bg-surface text-ink'
+        : 'border-white/70 bg-white/95 text-ink hover:border-lilac';
 
   return (
     <div className={`relative ${className}`} data-testid={testId}>
@@ -190,6 +202,7 @@ export function DropupSelect({
             data-testid={`${testId}-menu`}
             data-dropup-portal="true"
             data-dropup-direction={menuPos.openDirection}
+            data-livechat-theme={liveChatTheme}
             aria-label={ariaLabel}
             onClick={(e) => e.stopPropagation()}
             style={{
@@ -199,17 +212,52 @@ export function DropupSelect({
               maxHeight: `${menuPos.maxHeight}px`,
               ...(menuPos.openDirection === 'up' ? { bottom: `${menuPos.bottom}px` } : { top: `${menuPos.top}px` }),
               zIndex: 'var(--z-stacked-alert)',
+              ...(liveChatTheme
+                ? {
+                    backgroundColor: 'var(--lc-modal-bg)',
+                    borderColor: 'var(--lc-modal-border)',
+                    color: 'var(--lc-modal-ink)',
+                  }
+                : {}),
             }}
-            className="dropdown-panel rounded-2xl border border-border bg-surface/98 shadow-[var(--shadow-tactile-menu)] overflow-y-auto overscroll-contain p-1.5 space-y-1"
+            className={`dropdown-panel rounded-2xl border shadow-[var(--shadow-tactile-menu)] overflow-y-auto overscroll-contain p-1.5 space-y-1 ${
+              liveChatTheme ? '' : 'border-border bg-surface/98'
+            }`}
           >
             {menuTitle && (
-              <div className="px-2.5 py-1.5 border-b border-secondary flex items-center justify-between gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-ink-secondary">{menuTitle}</span>
-                <span className="text-[10px] font-code text-ink-muted tabular-nums">{options.length} opsi</span>
+              <div
+                style={liveChatTheme ? { borderColor: 'var(--lc-modal-border)' } : undefined}
+                className={`px-2.5 py-1.5 border-b flex items-center justify-between gap-2 ${
+                  liveChatTheme ? '' : 'border-secondary'
+                }`}
+              >
+                <span
+                  style={liveChatTheme ? { color: 'var(--lc-modal-muted)' } : undefined}
+                  className={`text-[10px] font-bold uppercase tracking-wider ${
+                    liveChatTheme ? '' : 'text-ink-secondary'
+                  }`}
+                >
+                  {menuTitle}
+                </span>
+                <span
+                  style={liveChatTheme ? { color: 'var(--lc-modal-muted)' } : undefined}
+                  className={`text-[10px] font-code tabular-nums ${
+                    liveChatTheme ? '' : 'text-ink-muted'
+                  }`}
+                >
+                  {options.length} opsi
+                </span>
               </div>
             )}
             {options.length === 0 ? (
-              <div className="px-3 py-3 text-center text-[11px] text-ink-muted">Tidak ada kategori aktif.</div>
+              <div
+                style={liveChatTheme ? { color: 'var(--lc-modal-muted)' } : undefined}
+                className={`px-3 py-3 text-center text-[11px] ${
+                  liveChatTheme ? '' : 'text-ink-muted'
+                }`}
+              >
+                Tidak ada kategori aktif.
+              </div>
             ) : (
               options.map((opt) => {
                 const isSelected = opt.value === value || opt.value.toUpperCase() === normalizedValue;
@@ -220,10 +268,27 @@ export function DropupSelect({
                     role="option"
                     aria-selected={isSelected}
                     onClick={() => handleSelect(opt.value)}
+                    style={
+                      liveChatTheme
+                        ? isSelected
+                          ? {
+                              backgroundColor: 'var(--lc-panel-selected)',
+                              color: isDarkTheme ? '#FFFFFF' : '#6E11C4',
+                              borderColor: isDarkTheme ? '#8A0CFF' : '#C084FC',
+                            }
+                          : { color: 'var(--lc-modal-ink)' }
+                        : undefined
+                    }
                     className={`w-full min-h-[40px] px-3 py-2 rounded-xl text-left flex items-center justify-between gap-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
-                      isSelected
-                        ? 'bg-selected text-primary border border-lilac font-bold'
-                        : 'text-ink hover:bg-hover border border-transparent font-medium'
+                      liveChatTheme
+                        ? isSelected
+                          ? 'border font-bold'
+                          : isDarkTheme
+                            ? 'border border-transparent hover:bg-white/10 font-medium'
+                            : 'border border-transparent hover:bg-[#FFEAF0] font-medium'
+                        : isSelected
+                          ? 'bg-selected text-primary border border-lilac font-bold'
+                          : 'text-ink hover:bg-hover border border-transparent font-medium'
                     }`}
                   >
                     <span className="flex items-center gap-2 min-w-0 flex-1">
@@ -232,7 +297,13 @@ export function DropupSelect({
                       )}
                       <span className="text-xs truncate">{opt.label}</span>
                     </span>
-                    {isSelected && <Check className="w-4 h-4 text-primary shrink-0" />}
+                    {isSelected && (
+                      <Check
+                        className={`w-4 h-4 shrink-0 ${
+                          isDarkTheme ? 'text-[#D8ADFF]' : liveChatTheme ? 'text-[#8A0CFF]' : 'text-primary'
+                        }`}
+                      />
+                    )}
                   </button>
                 );
               })

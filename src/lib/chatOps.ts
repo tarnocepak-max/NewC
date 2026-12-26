@@ -11,11 +11,17 @@ export {
 export {
   fetchMessageReadsByWoIds,
   markWoMessagesAsRead,
+  subscribeChatUnreadRefresh,
+  notifyChatUnreadRefresh,
   type MessageReadsFetchResult,
   type MarkWoReadResult,
 } from './chatReadsClient';
 
-export { fetchConversations } from './chatConversationsApi';
+export {
+  fetchConversations,
+  fetchUnreadChatTotal,
+  sumConversationUnread,
+} from './chatConversationsApi';
 
 export {
   fetchWoChatMessages,

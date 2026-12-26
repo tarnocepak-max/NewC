@@ -73,7 +73,7 @@ function AttachmentTile({ attachment, isSingle, onOpen }: AttachmentTileProps) {
   if (loading) {
     return (
       <div
-        className={`${sizeClass} rounded-xl skeleton-shimmer-dark`}
+        className={`${sizeClass} rounded-2xl lc-skeleton-light border border-black/10`}
         aria-label="Memuat foto lampiran"
       />
     );
@@ -82,14 +82,14 @@ function AttachmentTile({ attachment, isSingle, onOpen }: AttachmentTileProps) {
   if (failed || !url) {
     return (
       <div
-        className={`${sizeClass} rounded-xl border border-white/15 bg-slate-900/50 flex flex-col items-center justify-center gap-1.5 p-2 text-center text-slate-200`}
+        className={`${sizeClass} rounded-2xl border border-current/20 bg-black/15 flex flex-col items-center justify-center gap-1.5 p-2 text-center`}
       >
-        <ImageOff className="w-4 h-4 text-slate-300" strokeWidth={1.8} />
+        <ImageOff className="w-4 h-4 opacity-80" strokeWidth={1.8} />
         <span className="text-[10.5px] leading-tight">Foto gagal dimuat</span>
         <button
           type="button"
           onClick={() => void loadUrl(true)}
-          className="inline-flex items-center gap-1 text-[10.5px] font-medium text-sky-300 hover:underline cursor-pointer"
+          className="inline-flex items-center gap-1 text-[10.5px] font-semibold underline hover:opacity-80 cursor-pointer"
         >
           <RefreshCw className="w-3 h-3" strokeWidth={2} />
           <span>Muat ulang</span>
