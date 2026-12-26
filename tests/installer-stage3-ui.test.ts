@@ -735,7 +735,7 @@ async function main(): Promise<void> {
         const fabCap = renderToStaticMarkup(
           React.createElement(WoLiveChatFab, { unreadCount: 120, onClick: () => {} }),
         );
-        assert.equal(fabCap.includes('>99+<'), true);
+        assert.equal(fabCap.includes('>120<'), true);
 
         const modalClosed = renderToStaticMarkup(
           React.createElement(WoLiveChatModal, {

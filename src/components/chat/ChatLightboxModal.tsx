@@ -118,7 +118,7 @@ export function ChatLightboxModal({ state, onClose, onChangeIndex }: ChatLightbo
             className="max-w-[90vw] sm:max-w-[78vw] max-h-[80dvh] rounded-lg object-contain shadow-2xl"
           />
         ) : loading ? (
-          <div className="w-64 h-48 rounded-lg bg-white/10 animate-pulse" />
+          <div className="w-64 h-48 rounded-lg skeleton-shimmer-dark" />
         ) : (
           <div className="w-64 h-48 rounded-lg bg-slate-900 border border-white/15 flex flex-col items-center justify-center gap-2 text-slate-300 text-[12px]">
             <ImageOff className="w-6 h-6" strokeWidth={1.8} />

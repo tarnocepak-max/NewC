@@ -3,6 +3,7 @@ import { RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePresence } from '../context/PresenceContext';
 import { MobileCardDetails, MobileDetailRow } from '../components/ui/ResponsiveTable';
+import { GlowButton } from '../components/ui';
 import { ROLE_LABELS } from '../config/navigation';
 import { addDaysIsoWIB, formatDateTimeWIB, formatDateWIB, getTodayIsoWIB } from '../lib/date';
 import {
@@ -464,6 +465,18 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
     const nonCancelled = todayWos.filter((w) => !isWoCancelled(w.status));
     const cancelledCount = todayWos.length - nonCancelled.length;
     const totalToday = nonCancelled.length;
+    const reportedToday = nonCancelled.filter(
+      (w) =>
+        isWoWaitingVerification(w.status) ||
+        isWoCompleted(w.status) ||
+        isRevisionStatus(w.status),
+    ).length;
+    const totalReportedProgress: KpiCardProgress = {
+      value: reportedToday,
+      total: totalToday,
+      variant: 'neon-info',
+      label: `WO dilaporkan: ${reportedToday} dari ${totalToday} WO hari ini`,
+    };
 
     const pctLabel = (count: number) => {
       if (totalToday <= 0) return '0% dari total hari ini';
@@ -506,7 +519,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
           value: showMainSkeleton || mainShowErrorDash ? null : totalToday,
           comparison: buildTotalComparison(),
           helperText: totalHelperFallback,
-          progress: null,
+          progress: totalReportedProgress,
           showDonut: true,
           onClick: () => onNavigate(`/tiket-wo?date=${todayIso}`),
         },
@@ -589,7 +602,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
           value: showMainSkeleton || mainShowErrorDash ? null : totalToday,
           comparison: buildTotalComparison(),
           helperText: totalHelperFallback,
-          progress: null,
+          progress: totalReportedProgress,
           showDonut: true,
           onClick: () => onNavigate(`/tiket-wo?date=${todayIso}`),
         },
@@ -658,7 +671,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
           label: 'Total WO',
           value: showMainSkeleton || mainShowErrorDash ? null : totalToday,
           helperText: totalHelperFallback,
-          progress: null,
+          progress: totalReportedProgress,
           showDonut: true,
           onClick: () => onNavigate('/progress'),
         },
@@ -787,7 +800,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
           <button
             type="button"
             onClick={handleRetryMain}
-            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-[10px] border border-status-cancel-border bg-surface text-status-cancel text-[12px] font-semibold cursor-pointer hover:bg-hover shrink-0"
+            className="btn-press inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-[10px] border border-status-cancel-border bg-surface text-status-cancel text-[12px] font-semibold cursor-pointer hover:bg-hover shrink-0"
           >
             <RefreshCw className="w-3.5 h-3.5" strokeWidth={2} />
             <span>Coba Lagi</span>
@@ -1408,16 +1421,17 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
                       { label: 'Hasil Lapor', value: item.reportResult },
                     ]}
                     actions={
-                      <button
+                      <GlowButton
                         type="button"
+                        outerGlowColor="#7135B5"
                         onClick={() => {
                           if (onOpenVerification) onOpenVerification(item.order.id);
                           else onNavigate(`/verifikasi?wo=${encodeURIComponent(item.order.id)}`);
                         }}
-                        className="min-h-[44px] w-full px-4 rounded-[10px] bg-primary hover:bg-primary-hover text-[13px] font-semibold text-surface cursor-pointer"
+                        className="min-h-[44px] w-full px-4 rounded-[10px] bg-primary hover:bg-primary-hover text-[13px] font-semibold text-surface inline-flex items-center justify-center cursor-pointer"
                       >
                         Buka Verifikasi
-                      </button>
+                      </GlowButton>
                     }
                   />
                 ))
@@ -1447,13 +1461,14 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
                   installer={wo.installer}
                   phone={wo.phone1}
                   actions={
-                    <button
+                    <GlowButton
                       type="button"
+                      outerGlowColor="#7135B5"
                       onClick={() => onNavigate(`/tugas-saya?wo=${encodeURIComponent(wo.id)}`)}
-                      className="min-h-[44px] w-full px-4 rounded-[10px] bg-primary hover:bg-primary-hover text-[13px] font-semibold text-surface cursor-pointer"
+                      className="min-h-[44px] w-full px-4 rounded-[10px] bg-primary hover:bg-primary-hover text-[13px] font-semibold text-surface inline-flex items-center justify-center cursor-pointer"
                     >
                       Buka Tugas
-                    </button>
+                    </GlowButton>
                   }
                 />
               ))

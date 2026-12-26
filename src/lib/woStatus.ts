@@ -17,6 +17,22 @@ export const ACTIVE_REVISION_STATUSES: readonly WoStatus[] = ['revision'];
 export const WAITING_VERIFICATION_STATUSES: readonly WoStatus[] = ['waiting_verification'];
 export const NON_OVERDUE_STATUSES: readonly WoStatus[] = ['approved', 'cancelled'];
 export const UNASSIGNED_EXCLUDED_STATUSES: readonly WoStatus[] = ['cancelled'];
+export const ASSIGN_EXCLUDED_STATUSES: readonly WoStatus[] = [
+  'approved',
+  'cancelled',
+  'waiting_verification',
+];
+export const INSTALLER_FINISHED_STATUSES: readonly WoStatus[] = [
+  'waiting_verification',
+  'approved',
+  'cancelled',
+];
+export const INSTALLER_TODAY_EXCLUDED_STATUSES: readonly WoStatus[] = [
+  'waiting_verification',
+  'approved',
+  'cancelled',
+  'revision',
+];
 
 export const METRIC_WAITING_STATUSES: readonly WoStatus[] = [
   'unassigned',

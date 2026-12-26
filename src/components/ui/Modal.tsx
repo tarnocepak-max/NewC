@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import { createPortal } from 'react-dom';
 import { AlertCircle, X } from 'lucide-react';
 import { Button } from './Button';
+import { usePresenceTransition } from '../../hooks/usePresenceTransition';
 
 export type ModalSize = 'sm' | 'md' | 'lg' | 'xl';
 
@@ -102,6 +103,7 @@ export function Modal({
   const resolvedTitleId = titleId || autoTitleId;
 
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
+  const { shouldRender, dataState, isExiting } = usePresenceTransition(open, 200);
 
   const onCloseRef = useRef(onClose);
   const isDirtyRef = useRef(isDirty);
@@ -223,12 +225,14 @@ export function Modal({
     };
   }, [disableHistoryBack, open]);
 
-  if (!open) return null;
+  if (!shouldRender) return null;
 
   const modalContent = (
     <div
-      className={`fixed inset-0 ${zIndexClass} flex items-end sm:items-center justify-center p-0 sm:p-5 bg-deep/50 backdrop-blur-[3px]`}
+      data-state={dataState}
+      className={`overlay-backdrop fixed inset-0 ${zIndexClass} flex items-end sm:items-center justify-center p-0 sm:p-5 bg-deep/50`}
       onClick={(e) => {
+        if (isExiting) return;
         if (e.target === e.currentTarget) {
           requestClose('backdrop');
         }
@@ -239,8 +243,9 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={title && !hideHeader ? resolvedTitleId : undefined}
         aria-label={ariaLabel || (hideHeader ? title : undefined)}
+        data-state={dataState}
         onClick={(e) => e.stopPropagation()}
-        className={`relative w-full ${SIZE_CLASSES[size]} ${
+        className={`modal-panel relative w-full ${SIZE_CLASSES[size]} ${
           tall ? 'h-[88dvh] sm:h-[640px]' : ''
         } max-h-[90dvh] rounded-t-[20px] sm:rounded-[18px] bg-surface border border-border text-ink shadow-[0_24px_56px_-12px_rgba(22,13,41,0.28)] flex flex-col overflow-hidden`}
       >

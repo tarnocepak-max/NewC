@@ -7,6 +7,7 @@ import {
   RotateCcw,
   X,
 } from 'lucide-react';
+import { GlowButton } from '../ui';
 import {
   captureVideoFrameCanvas,
   computeFrameLuminance,
@@ -810,14 +811,15 @@ export function AttendanceSelfieCamera({
                 <p className="text-[12px] text-[#655b72] max-w-xs">
                   Absensi wajib memakai kamera depan langsung (tanpa unggah dari galeri).
                 </p>
-                <button
+                <GlowButton
                   type="button"
+                  outerGlowColor="#7135B5"
                   onClick={handleRetake}
-                  className="min-h-[44px] px-4 rounded-[10px] bg-primary hover:bg-primary-hover text-[13px] font-semibold text-[#FFFFFF] inline-flex items-center gap-2 cursor-pointer shadow-[var(--shadow-tactile-primary)]"
+                  className="min-h-[44px] px-4 rounded-[10px] bg-primary hover:bg-primary-hover text-[13px] font-semibold text-[#FFFFFF] inline-flex items-center justify-center cursor-pointer shadow-[var(--shadow-tactile-primary)]"
                 >
                   <RefreshCw className="w-4 h-4" strokeWidth={1.75} />
                   <span>Coba Buka Kamera Lagi</span>
-                </button>
+                </GlowButton>
               </div>
             )}
 
@@ -826,14 +828,15 @@ export function AttendanceSelfieCamera({
               <div className="absolute inset-0 bg-[#FFFFFF] flex flex-col items-center justify-center p-6 text-center gap-3">
                 <AlertTriangle className="w-8 h-8 text-status-cancel" strokeWidth={1.75} />
                 <p className="text-[13px] font-semibold text-[#21152f] max-w-sm">{detectorError}</p>
-                <button
+                <GlowButton
                   type="button"
+                  outerGlowColor="#7135B5"
                   onClick={handleRetryDetector}
-                  className="min-h-[44px] px-4 rounded-[10px] bg-primary hover:bg-primary-hover text-[13px] font-semibold text-[#FFFFFF] inline-flex items-center gap-2 cursor-pointer shadow-[var(--shadow-tactile-primary)]"
+                  className="min-h-[44px] px-4 rounded-[10px] bg-primary hover:bg-primary-hover text-[13px] font-semibold text-[#FFFFFF] inline-flex items-center justify-center cursor-pointer shadow-[var(--shadow-tactile-primary)]"
                 >
                   <RefreshCw className="w-4 h-4" strokeWidth={1.75} />
                   <span>Muat Ulang Deteksi Wajah</span>
-                </button>
+                </GlowButton>
               </div>
             )}
           </>
@@ -911,15 +914,17 @@ export function AttendanceSelfieCamera({
                 )}
               </div>
             </div>
-            <button
+            <GlowButton
               type="button"
+              isLightSurface
+              outerGlowColor="#9D5CFF"
               onClick={startGpsWatch}
               disabled={phase === 'submitting' || resolvingAddress}
-              className="min-h-[44px] px-3 rounded-[10px] border border-[#d4c2f8] bg-[#FFFFFF] hover:bg-[#f0e7ff] disabled:opacity-40 text-[12px] font-semibold text-primary inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:cursor-not-allowed shrink-0"
+              className="min-h-[44px] px-3 rounded-[10px] border border-[#d4c2f8] bg-[#FFFFFF] hover:bg-[#f0e7ff] disabled:opacity-40 text-[12px] font-semibold text-primary inline-flex items-center justify-center whitespace-nowrap cursor-pointer disabled:cursor-not-allowed shrink-0"
             >
               <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} />
               <span>Ulangi GPS</span>
-            </button>
+            </GlowButton>
           </div>
 
           {/* Info menunggu GPS */}
@@ -939,32 +944,37 @@ export function AttendanceSelfieCamera({
           {/* Tombol aksi bawah */}
           {phase === 'submit_error' ? (
             <div className="grid grid-cols-2 gap-2.5">
-              <button
+              <GlowButton
                 type="button"
+                isLightSurface
+                outerGlowColor="#9D5CFF"
                 onClick={handleRetake}
-                className="min-h-[44px] px-3 rounded-[10px] border border-[#d4c2f8] bg-[#FFFFFF] hover:bg-[#f0e7ff] text-[13px] font-semibold text-[#21152f] inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="min-h-[44px] px-3 rounded-[10px] border border-[#d4c2f8] bg-[#FFFFFF] hover:bg-[#f0e7ff] text-[13px] font-semibold text-[#21152f] inline-flex items-center justify-center cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" strokeWidth={1.75} />
                 <span>Ambil Ulang Foto</span>
-              </button>
-              <button
+              </GlowButton>
+              <GlowButton
                 type="button"
+                outerGlowColor="#7135B5"
                 onClick={handleRetrySubmit}
-                className="min-h-[44px] px-3 rounded-[10px] bg-primary hover:bg-primary-hover text-[13px] font-semibold text-[#FFFFFF] inline-flex items-center justify-center gap-2 cursor-pointer shadow-[var(--shadow-tactile-primary)]"
+                className="min-h-[44px] px-3 rounded-[10px] bg-primary hover:bg-primary-hover text-[13px] font-semibold text-[#FFFFFF] inline-flex items-center justify-center cursor-pointer shadow-[var(--shadow-tactile-primary)]"
               >
                 <RefreshCw className="w-4 h-4" strokeWidth={1.75} />
                 <span>Kirim Ulang</span>
-              </button>
+              </GlowButton>
             </div>
           ) : phase === 'waiting_gps' ? (
-            <button
+            <GlowButton
               type="button"
+              isLightSurface
+              outerGlowColor="#9D5CFF"
               onClick={handleRetake}
-              className="w-full min-h-[44px] px-4 rounded-[10px] border border-[#d4c2f8] bg-[#FFFFFF] hover:bg-[#f0e7ff] text-[13px] font-semibold text-[#21152f] inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full min-h-[44px] px-4 rounded-[10px] border border-[#d4c2f8] bg-[#FFFFFF] hover:bg-[#f0e7ff] text-[13px] font-semibold text-[#21152f] inline-flex items-center justify-center cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" strokeWidth={1.75} />
               <span>Ambil Ulang Foto</span>
-            </button>
+            </GlowButton>
           ) : (
             <div className="flex items-center justify-between gap-3 text-[12px] text-[#655b72]">
               <span>
@@ -974,15 +984,17 @@ export function AttendanceSelfieCamera({
                     ? 'Memuat model BlazeFace...'
                     : 'Foto otomatis saat wajah stabil 1 detik'}
               </span>
-              <button
+              <GlowButton
                 type="button"
+                isLightSurface
+                outerGlowColor="#9D5CFF"
                 onClick={handleRetake}
                 disabled={phase === 'submitting' || resolvingAddress || !cameraReady}
-                className="min-h-[44px] px-3 rounded-[10px] border border-[#d4c2f8] bg-[#FFFFFF] hover:bg-[#f0e7ff] disabled:opacity-40 text-[12px] font-semibold text-[#21152f] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:cursor-not-allowed shrink-0"
+                className="min-h-[44px] px-3 rounded-[10px] border border-[#d4c2f8] bg-[#FFFFFF] hover:bg-[#f0e7ff] disabled:opacity-40 text-[12px] font-semibold text-[#21152f] inline-flex items-center justify-center whitespace-nowrap cursor-pointer disabled:cursor-not-allowed shrink-0"
               >
                 <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
                 <span>Ambil Ulang Foto</span>
-              </button>
+              </GlowButton>
             </div>
           )}
         </div>

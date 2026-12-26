@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowLeft, CheckCircle2, KeyRound } from 'lucide-react';
+import { GlowButton } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { getSupabaseClient, isSupabaseConfigured } from '../lib/supabase';
 import {
@@ -251,14 +252,17 @@ export function SetPasswordPage({ onBackToLogin }: SetPasswordPageProps) {
               </div>
             )}
 
-            <button
+            <GlowButton
               type="submit"
               disabled={verifyingToken || !isSupabaseConfigured}
-              className="w-full h-10 bg-primary hover:bg-primary-hover disabled:bg-lilac text-white text-[13px] font-medium rounded-[10px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              loading={verifyingToken}
+              loadingText="Memverifikasi..."
+              outerGlowColor="#7135B5"
+              className="w-full h-10 bg-primary hover:bg-primary-hover disabled:bg-lilac text-white text-[13px] font-medium rounded-[10px] inline-flex items-center justify-center cursor-pointer"
             >
               <KeyRound className="w-4 h-4" strokeWidth={1.75} />
-              <span>{verifyingToken ? 'Memverifikasi...' : 'Verifikasi Token'}</span>
-            </button>
+              <span>Verifikasi Token</span>
+            </GlowButton>
           </form>
         )}
 
@@ -289,13 +293,16 @@ export function SetPasswordPage({ onBackToLogin }: SetPasswordPageProps) {
               </div>
             )}
 
-            <button
+            <GlowButton
               type="submit"
               disabled={submitting || !isPasswordPairValid(newPassword, confirmPassword)}
-              className="w-full h-10 bg-primary hover:bg-primary-hover disabled:bg-lilac disabled:cursor-not-allowed text-white text-[13px] font-medium rounded-[10px] cursor-pointer"
+              loading={submitting}
+              loadingText="Menyimpan..."
+              outerGlowColor="#7135B5"
+              className="w-full h-10 bg-primary hover:bg-primary-hover disabled:bg-lilac disabled:cursor-not-allowed text-white text-[13px] font-medium rounded-[10px] inline-flex items-center justify-center cursor-pointer"
             >
-              {submitting ? 'Menyimpan...' : 'Simpan Kata Sandi Baru'}
-            </button>
+              Simpan Kata Sandi Baru
+            </GlowButton>
           </form>
         )}
 
@@ -307,13 +314,14 @@ export function SetPasswordPage({ onBackToLogin }: SetPasswordPageProps) {
                 Kata sandi berhasil diperbarui. Anda dapat masuk atau melanjutkan ke aplikasi.
               </span>
             </div>
-            <button
+            <GlowButton
               type="button"
               onClick={onBackToLogin}
-              className="w-full h-10 bg-primary hover:bg-primary-hover text-white text-[13px] font-medium rounded-[10px] cursor-pointer"
+              outerGlowColor="#7135B5"
+              className="w-full h-10 bg-primary hover:bg-primary-hover text-white text-[13px] font-medium rounded-[10px] inline-flex items-center justify-center cursor-pointer"
             >
               Buka MoraJaws
-            </button>
+            </GlowButton>
           </div>
         )}
 

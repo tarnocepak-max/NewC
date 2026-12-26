@@ -203,15 +203,21 @@ export function SlaAnalyticsAccordion({
         </div>
 
         <ChevronDown
-          className={`h-4 w-4 shrink-0 text-ink-secondary transition-transform duration-200 ${
-            open ? 'rotate-180 text-primary' : ''
+          data-open={open ? 'true' : 'false'}
+          className={`accordion-chevron h-4 w-4 shrink-0 ${
+            open ? 'text-primary' : 'text-ink-secondary'
           }`}
           strokeWidth={2}
         />
       </button>
 
-      {open && (
-        <div className="animate-panel-in border-t border-border px-4 md:px-5 py-4 space-y-3.5 bg-background/50">
+      <div
+        data-open={open ? 'true' : 'false'}
+        aria-hidden={!open}
+        className="accordion-panel"
+      >
+        <div className="accordion-panel-inner">
+          <div className="border-t border-border px-4 md:px-5 py-4 space-y-3.5 bg-background/50">
           {reportError && (
             <div
               role="alert"
@@ -221,7 +227,7 @@ export function SlaAnalyticsAccordion({
               <button
                 type="button"
                 onClick={() => void loadReportsIfNeeded()}
-                className="inline-flex items-center gap-1.5 min-h-[32px] px-2.5 rounded-[8px] border border-status-cancel-border bg-surface text-status-cancel text-[11.5px] font-semibold cursor-pointer hover:bg-hover shrink-0"
+                className="btn-press inline-flex items-center gap-1.5 min-h-[32px] px-2.5 rounded-[8px] border border-status-cancel-border bg-surface text-status-cancel text-[11.5px] font-semibold cursor-pointer hover:bg-hover shrink-0"
               >
                 <RefreshCw className="w-3 h-3" strokeWidth={2} />
                 <span>Coba Lagi</span>
@@ -278,7 +284,7 @@ export function SlaAnalyticsAccordion({
                     aria-hidden="true"
                     className="inline-block h-3.5 w-10 rounded-md skeleton-shimmer"
                   />
-                ) : showErrorDash ? (
+                ) : showErrorDash || summary.measurable <= 0 ? (
                   <span className="font-code font-semibold text-ink-muted tabular-nums">—</span>
                 ) : (
                   <AnimatedCount
@@ -289,12 +295,16 @@ export function SlaAnalyticsAccordion({
                 )}
               </div>
               <KpiProgressBar
-                value={summary.compliancePct}
-                total={100}
+                value={summary.measurable > 0 ? summary.compliancePct : 0}
+                total={summary.measurable > 0 ? 100 : 0}
                 variant={complianceVariant}
                 loading={isBusy}
                 error={showErrorDash}
-                label={`Kepatuhan SLA: ${summary.compliancePct}%`}
+                label={
+                  summary.measurable > 0
+                    ? `Kepatuhan SLA: ${summary.compliancePct}%`
+                    : 'Kepatuhan SLA: belum ada WO yang dapat diukur'
+                }
                 className="h-2"
               />
             </div>
@@ -308,8 +318,9 @@ export function SlaAnalyticsAccordion({
               <ExternalLink className="h-3.5 w-3.5" strokeWidth={2} />
             </button>
           </div>
+          </div>
         </div>
-      )}
+      </div>
     </section>
   );
 }

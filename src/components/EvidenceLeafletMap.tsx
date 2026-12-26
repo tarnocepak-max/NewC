@@ -269,7 +269,7 @@ export function EvidenceLeafletMap({ points, onSelectPointPhoto }: EvidenceLeafl
               {points.map((pt) => {
                 const palette = MARKER_COLORS[pt.label];
                 return (
-                  <tr key={pt.evidenceId} className="hover:bg-hover transition-colors">
+                  <tr key={pt.evidenceId} className="table-row-hover">
                     <td className="px-3.5 py-2.5 whitespace-nowrap font-medium text-ink">
                       <button
                         type="button"

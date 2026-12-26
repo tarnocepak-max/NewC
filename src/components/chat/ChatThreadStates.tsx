@@ -23,15 +23,15 @@ export function ChatThreadStates({
     return (
       <div className="space-y-3 py-2" aria-label="Memuat pesan">
         <div className="flex items-start gap-2">
-          <div className="w-7 h-7 rounded-full bg-white/10 animate-pulse shrink-0" />
-          <div className="w-2/3 max-w-[260px] h-14 rounded-2xl rounded-tl-[4px] bg-[#15233E] border border-[#26395E] animate-pulse" />
+          <div className="w-7 h-7 rounded-full skeleton-shimmer-dark shrink-0" />
+          <div className="w-2/3 max-w-[260px] h-14 rounded-2xl rounded-tl-[4px] border border-[#26395E] skeleton-shimmer-dark" />
         </div>
         <div className="flex justify-end">
-          <div className="w-1/2 max-w-[220px] h-12 rounded-2xl rounded-tr-[4px] bg-[#2563EB]/35 animate-pulse" />
+          <div className="w-1/2 max-w-[220px] h-12 rounded-2xl rounded-tr-[4px] skeleton-shimmer-dark" />
         </div>
         <div className="flex items-start gap-2">
-          <div className="w-7 h-7 rounded-full bg-white/10 animate-pulse shrink-0" />
-          <div className="w-3/5 max-w-[240px] h-16 rounded-2xl rounded-tl-[4px] bg-[#15233E] border border-[#26395E] animate-pulse" />
+          <div className="w-7 h-7 rounded-full skeleton-shimmer-dark shrink-0" />
+          <div className="w-3/5 max-w-[240px] h-16 rounded-2xl rounded-tl-[4px] border border-[#26395E] skeleton-shimmer-dark" />
         </div>
       </div>
     );

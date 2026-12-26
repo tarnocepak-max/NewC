@@ -73,7 +73,7 @@ function AttachmentTile({ attachment, isSingle, onOpen }: AttachmentTileProps) {
   if (loading) {
     return (
       <div
-        className={`${sizeClass} rounded-xl bg-white/10 animate-pulse`}
+        className={`${sizeClass} rounded-xl skeleton-shimmer-dark`}
         aria-label="Memuat foto lampiran"
       />
     );

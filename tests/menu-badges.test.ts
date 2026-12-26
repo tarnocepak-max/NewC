@@ -1,0 +1,104 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { formatBadgeCount } from '../src/components/MenuBadge.js';
+import {
+  ASSIGN_EXCLUDED_STATUSES,
+  INSTALLER_FINISHED_STATUSES,
+  INSTALLER_TODAY_EXCLUDED_STATUSES,
+  WO_STATUS_SET,
+} from '../src/lib/woStatus.js';
+
+async function runTests(): Promise<void> {
+  // 1. Format angka badge: angka asli penuh tanpa batas "99+"
+  assert.equal(formatBadgeCount(0), '0');
+  assert.equal(formatBadgeCount(-5), '0');
+  assert.equal(formatBadgeCount(Number.NaN), '0');
+  assert.equal(formatBadgeCount(1), '1');
+  assert.equal(formatBadgeCount(42.9), '42');
+  assert.equal(formatBadgeCount(99), '99');
+  assert.equal(formatBadgeCount(100), '100');
+  assert.equal(formatBadgeCount(128), '128');
+  assert.equal(formatBadgeCount(1250), '1250');
+
+  // 2. Pastikan CounterBadge tidak lagi memiliki batas default max = 99
+  const badgeSrc = await fs.readFile(path.resolve('src/components/ui/Badge.tsx'), 'utf8');
+  assert.doesNotMatch(badgeSrc, /max\s*=\s*99/);
+
+  // 3. Konstanta status enum harus selalu valid terhadap wo_status PostgreSQL
+  for (const s of [
+    ...ASSIGN_EXCLUDED_STATUSES,
+    ...INSTALLER_FINISHED_STATUSES,
+    ...INSTALLER_TODAY_EXCLUDED_STATUSES,
+  ]) {
+    assert.ok(WO_STATUS_SET.has(s), `Invalid wo_status enum: ${s}`);
+  }
+
+  assert.deepEqual([...ASSIGN_EXCLUDED_STATUSES], ['approved', 'cancelled', 'waiting_verification']);
+  assert.deepEqual([...INSTALLER_FINISHED_STATUSES], ['waiting_verification', 'approved', 'cancelled']);
+  assert.ok(INSTALLER_TODAY_EXCLUDED_STATUSES.includes('revision'));
+
+  // 4. Verifikasi SQL migrasi get_unread_count() & get_today_waiting_verification_count()
+  const sql = await fs.readFile(
+    path.resolve('supabase/migrations/20261226_menu_badge_unread_count_rpc.sql'),
+    'utf8',
+  );
+  assert.match(sql, /CREATE OR REPLACE FUNCTION public\.get_unread_count\(\)/i);
+  assert.match(sql, /CREATE OR REPLACE FUNCTION public\.get_today_waiting_verification_count\(\)/i);
+  assert.match(sql, /CREATE INDEX IF NOT EXISTS idx_messages_created_at/i);
+  assert.match(sql, /RETURNS integer/i);
+  assert.match(sql, /SECURITY INVOKER/i);
+  assert.doesNotMatch(sql, /SECURITY DEFINER/i);
+  assert.match(sql, /auth\.uid\(\)/i);
+  assert.match(sql, /Asia\/Jakarta/i);
+  assert.match(sql, /m\.created_at >= b\.start_at/i);
+  assert.match(sql, /m\.created_at < b\.end_at/i);
+  assert.match(sql, /lr\.report_created_at >= b\.start_at/i);
+  assert.match(sql, /lr\.report_created_at < b\.end_at/i);
+  assert.match(sql, /public\.v_wo_latest_report/i);
+  assert.match(sql, /'waiting_verification'::public\.wo_status/i);
+  assert.match(sql, /NOT EXISTS/i);
+  assert.match(sql, /public\.message_reads/i);
+  assert.match(sql, /wo\.deleted_at IS NULL/i);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.get_unread_count\(\) FROM PUBLIC, anon;/i);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.get_unread_count\(\) TO authenticated;/i);
+  assert.match(
+    sql,
+    /REVOKE ALL ON FUNCTION public\.get_today_waiting_verification_count\(\) FROM PUBLIC, anon;/i,
+  );
+  assert.match(
+    sql,
+    /GRANT EXECUTE ON FUNCTION public\.get_today_waiting_verification_count\(\) TO authenticated;/i,
+  );
+
+  // 5. Verifikasi CSS 3D neon kuning-oranye, dot bola 3D radial, lebar dinamis nowrap, & prefers-reduced-motion
+  const css = await fs.readFile(path.resolve('src/index.css'), 'utf8');
+  assert.match(
+    css,
+    /\.menu-neon-badge\s*\{[\s\S]*?linear-gradient\(180deg,\s*#FFF06A 0%,\s*#FFC400 45%,\s*#FF7A00 100%\)[\s\S]*?color:\s*#1F1300[\s\S]*?font-weight:\s*800[\s\S]*?0 3px 0 #B35400[\s\S]*?0 0 10px #FFB000/i,
+  );
+  assert.match(css, /\.menu-neon-badge\s*\{[\s\S]*?border-radius:\s*9999px/i);
+  assert.match(css, /\.menu-neon-badge\s*\{[\s\S]*?width:\s*auto[\s\S]*?max-width:\s*none[\s\S]*?min-width:\s*20px[\s\S]*?white-space:\s*nowrap/i);
+  assert.match(
+    css,
+    /\.menu-neon-dot\s*\{[\s\S]*?radial-gradient\(circle at 35% 30%,\s*#FFF9C4 0%,\s*#FFC400 45%,\s*#FF6D00 100%\)[\s\S]*?0 1\.5px 0 #B35400[\s\S]*?0 0 10px #FFB000[\s\S]*?menu-neon-pulse/i,
+  );
+  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.menu-neon-dot[\s\S]*?animation:\s*none/i);
+
+  // 6. Verifikasi badge Assign khusus Leader memakai format "Unassign"
+  const appShell = await fs.readFile(path.resolve('src/components/AppShell.tsx'), 'utf8');
+  assert.match(
+    appShell,
+    /user\.role === 'leader' && item\.id === 'assign' \? 'Unassign' : undefined/,
+  );
+
+  // 7. Verifikasi badge Verifikasi menyamakan query dengan halaman Verifikasi (tanpa filter tanggal / RPC)
+  const hookSrc = await fs.readFile(path.resolve('src/hooks/useBadgeCounts.ts'), 'utf8');
+  assert.match(hookSrc, /\.in\(cols\.status,\s*WAITING_VERIFICATION_STATUSES\)/);
+  assert.doesNotMatch(hookSrc, /todayWaitingVerificationCount/);
+  assert.match(hookSrc, /if \(role === 'dispatch'\)[\s\S]*?if \(menuId === 'verifikasi'\) return counts\.verifikasi;/);
+
+  console.log('menu-badges.test.ts: PASS');
+}
+
+await runTests();

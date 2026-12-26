@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { formatDateTimeWIB, formatDateWIB, getTodayIsoWIB } from '../lib/date';
 import { formatAccuracy, formatCoords } from '../lib/geo';
 import { MobileCardDetails, MobileDetailRow } from '../components/ui/ResponsiveTable';
+import { GlowButton } from '../components/ui';
 import { fetchWoEvents } from '../lib/workOrderDetails';
 import {
   QC_CHECKLIST_ITEMS,
@@ -858,13 +859,14 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                       },
                     ]}
                     actions={
-                      <button
+                      <GlowButton
                         type="button"
+                        outerGlowColor="#7135B5"
                         onClick={() => setSelectedWo(row)}
-                        className="min-h-[44px] flex-1 px-4 rounded-[10px] bg-primary hover:bg-primary-hover text-surface text-[13px] font-semibold cursor-pointer"
+                        className="min-h-[44px] flex-1 px-4 rounded-[10px] bg-primary hover:bg-primary-hover text-surface text-[13px] font-semibold inline-flex items-center justify-center cursor-pointer"
                       >
                         Lihat Detail
-                      </button>
+                      </GlowButton>
                     }
                   />
                 ))
@@ -1670,18 +1672,20 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
               />
 
               {!isLeader && (
-                <button
+                <GlowButton
                   type="button"
+                  isLightSurface
+                  outerGlowColor="#9D5CFF"
                   onClick={() => {
                     const target = selectedWo;
                     setSelectedWo(null);
                     setHistSelectedWo(target);
                     switchTab('riwayat');
                   }}
-                  className="w-full h-9 border border-primary bg-white hover:bg-selected text-primary rounded-[6px] text-[13px] font-bold cursor-pointer"
+                  className="w-full h-9 border border-primary bg-white hover:bg-selected text-primary rounded-[6px] text-[13px] font-bold inline-flex items-center justify-center cursor-pointer"
                 >
                   Lihat Riwayat Progress (wo_events)
-                </button>
+                </GlowButton>
               )}
             </div>
           </aside>
@@ -1885,17 +1889,19 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
               )}
               {!isLeader && onNavigate && (
                 <div className="p-4">
-                  <button
+                  <GlowButton
                     type="button"
+                    isLightSurface
+                    outerGlowColor="#9D5CFF"
                     onClick={() => {
                       const path = `/tiket-wo?date=${encodeURIComponent(recapDateFrom)}&contractor=${encodeURIComponent(selectedRecap.contractor)}`;
                       setSelectedRecap(null);
                       onNavigate(path);
                     }}
-                    className="w-full h-9 border border-primary bg-white hover:bg-selected text-primary rounded-[6px] text-[13px] font-bold cursor-pointer"
+                    className="w-full h-9 border border-primary bg-white hover:bg-selected text-primary rounded-[6px] text-[13px] font-bold inline-flex items-center justify-center cursor-pointer"
                   >
                     Buka Daftar Tiket WO
-                  </button>
+                  </GlowButton>
                 </div>
               )}
             </div>

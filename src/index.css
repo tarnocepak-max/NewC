@@ -159,12 +159,28 @@
 
   button:focus-visible,
   a:focus-visible,
-  input:focus-visible,
-  select:focus-visible,
-  textarea:focus-visible,
+  input[type='checkbox']:focus-visible,
+  input[type='radio']:focus-visible,
+  input[type='range']:focus-visible,
   [tabindex]:focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
+  }
+
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    transition:
+      border-color var(--motion-fast) var(--ease-out-soft),
+      box-shadow var(--motion-fast) var(--ease-out-soft);
+  }
+
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(113, 53, 181, 0.14);
   }
 }
 
@@ -661,6 +677,70 @@
     -webkit-backdrop-filter: blur(8px);
   }
 
+  /* Navigation Menu Indicator: 3D Neon Yellow-Orange (scoped strictly to sidebar & bottom nav) */
+  .menu-neon-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    max-width: none;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 7px;
+    border-radius: 9999px;
+    background: linear-gradient(180deg, #FFF06A 0%, #FFC400 45%, #FF7A00 100%);
+    color: #1F1300;
+    font-family: var(--font-display);
+    font-size: 10.5px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.85),
+      inset 0 -2px 3px rgba(140, 55, 0, 0.35),
+      0 3px 0 #B35400,
+      0 0 10px #FFB000;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .menu-neon-badge-nav {
+    width: auto;
+    max-width: none;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 5px;
+    font-size: 9.5px;
+    white-space: nowrap;
+  }
+
+  @keyframes menu-neon-pulse {
+    0%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.5;
+      transform: scale(0.85);
+    }
+  }
+
+  .menu-neon-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    background: radial-gradient(circle at 35% 30%, #FFF9C4 0%, #FFC400 45%, #FF6D00 100%);
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.85),
+      inset 0 -1px 2px rgba(140, 55, 0, 0.4),
+      0 1.5px 0 #B35400,
+      0 0 10px #FFB000;
+    animation: menu-neon-pulse 1.3s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+
   /* Legacy alias for any remaining tactile badge callers */
   .status-badge-tactile {
     height: 22px;
@@ -768,12 +848,47 @@
     var(--skeleton-base) 75%
   );
   background-size: 200% 100%;
-  animation: mora-skeleton-shimmer 1.5s ease-in-out infinite;
+  animation: mora-skeleton-shimmer var(--motion-shimmer) ease-in-out infinite;
 }
 
 .kpi-progress-fill {
-  transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform var(--motion-kpi) var(--ease-standard);
   will-change: transform;
+}
+
+/* Stage 2 — Report Result KPI cards (Badge tokens, no glow/blur, guarded hover) */
+.report-kpi-card {
+  border: 1px solid var(--nb-border);
+  background-color: var(--nb-bg);
+  color: var(--nb-fg);
+  box-shadow: inset 0 1px 0 0 var(--nb-inner);
+  transition:
+    transform var(--motion-press) var(--ease-out-soft),
+    opacity var(--motion-fast) var(--ease-out-soft),
+    border-color var(--motion-fast) var(--ease-out-soft),
+    background-color var(--motion-fast) var(--ease-out-soft);
+}
+
+.report-kpi-arrow {
+  opacity: 0.6;
+  transition:
+    transform var(--motion-fast) var(--ease-out-soft),
+    opacity var(--motion-fast) var(--ease-out-soft);
+}
+
+@media (hover: hover) {
+  .report-kpi-card:hover {
+    transform: translateY(-2px);
+  }
+
+  .report-kpi-card:hover .report-kpi-arrow {
+    opacity: 1;
+    transform: translate(2px, -2px);
+  }
+}
+
+.report-kpi-card:active {
+  transform: scale(0.985);
 }
 
 /* Accordion Smooth Expand */
@@ -805,6 +920,77 @@
 
 .btn-press:active:not(:disabled) {
   transform: scale(0.97);
+}
+
+/* Tombol aksi besar reusable (GlowButton): tekan translateY(2px) scale(0.96) (150ms), glow luar 800ms & glow titik sentuh 700ms */
+@keyframes ver-glow-outer {
+  from {
+    box-shadow:
+      0 0 0 0 transparent,
+      0 0 0 0 var(--glow-btn-color, var(--ver-glow-color, #9d5cff));
+    opacity: 1;
+    transform: scale(1, 1);
+  }
+  to {
+    box-shadow:
+      0 0 0 14px transparent,
+      0 0 60px 28px var(--glow-btn-color, var(--ver-glow-color, #9d5cff));
+    opacity: 0;
+    transform: scale(1.05, 1.25);
+  }
+}
+
+@keyframes ver-glow-touch {
+  from {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(20);
+    opacity: 0;
+  }
+}
+
+.glow-btn,
+.ver-action-btn {
+  position: relative;
+  overflow: visible;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 150ms var(--ease-out-soft),
+    opacity var(--motion-fast) var(--ease-out-soft),
+    background-color var(--motion-fast) var(--ease-out-soft),
+    border-color var(--motion-fast) var(--ease-out-soft),
+    color var(--motion-fast) var(--ease-out-soft),
+    box-shadow var(--motion-fast) var(--ease-out-soft);
+}
+
+.glow-btn:active:not(:disabled),
+.ver-action-btn:active:not(:disabled) {
+  transform: translateY(2px) scale(0.96);
+}
+
+.glow-btn-outer,
+.ver-glow-burst {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform, opacity, box-shadow;
+  animation: ver-glow-outer 800ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.glow-btn-touch,
+.ver-touch-glow {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  pointer-events: none;
+  will-change: transform, opacity;
+  transform: translate(-50%, -50%) scale(1);
+  animation: ver-glow-touch 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes mora-success-mark-in {
@@ -907,6 +1093,421 @@
   }
 }
 
+/* Stage 3 — Komponen (modal, bottom sheet, drawer, dropdown, tab indicator, accordion) */
+@keyframes mora-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes mora-backdrop-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.overlay-backdrop {
+  animation: mora-backdrop-in var(--motion-toast) var(--ease-out-soft) both;
+}
+
+.overlay-backdrop[data-state='exiting'] {
+  pointer-events: none;
+  animation: mora-backdrop-out 200ms var(--ease-exit) both;
+}
+
+@keyframes mora-sheet-up-in {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mora-sheet-down-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+
+@keyframes mora-modal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes mora-modal-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+.modal-panel {
+  animation: mora-sheet-up-in var(--motion-toast) var(--ease-out-soft) both;
+}
+
+.modal-panel[data-state='exiting'] {
+  pointer-events: none;
+  animation: mora-sheet-down-out 200ms var(--ease-exit) both;
+}
+
+@media (min-width: 640px) {
+  .modal-panel {
+    animation-name: mora-modal-in;
+  }
+
+  .modal-panel[data-state='exiting'] {
+    animation-name: mora-modal-out;
+  }
+}
+
+@keyframes mora-bottom-sheet-full-in {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mora-bottom-sheet-full-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
+.bottom-sheet-panel {
+  animation: mora-bottom-sheet-full-in var(--motion-overlay) var(--ease-out-soft) both;
+}
+
+.bottom-sheet-panel[data-state='exiting'] {
+  pointer-events: none;
+  animation: mora-bottom-sheet-full-out 200ms var(--ease-exit) both;
+}
+
+@keyframes mora-drawer-left-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes mora-drawer-left-out {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes mora-drawer-right-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes mora-drawer-right-out {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.drawer-panel-left {
+  animation: mora-drawer-left-in var(--motion-overlay) var(--ease-out-soft) both;
+}
+
+.drawer-panel-left[data-state='exiting'] {
+  pointer-events: none;
+  animation: mora-drawer-left-out 200ms var(--ease-exit) both;
+}
+
+.drawer-panel-right {
+  animation: mora-drawer-right-in var(--motion-overlay) var(--ease-out-soft) both;
+}
+
+.drawer-panel-right[data-state='exiting'] {
+  pointer-events: none;
+  animation: mora-drawer-right-out 200ms var(--ease-exit) both;
+}
+
+@keyframes mora-dropdown-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mora-dropdown-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+}
+
+@keyframes mora-dropup-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mora-dropup-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+}
+
+.dropdown-panel {
+  transform-origin: top center;
+  animation: mora-dropdown-in var(--motion-base) var(--ease-out-soft) both;
+}
+
+.dropdown-panel[data-state='exiting'] {
+  pointer-events: none;
+  animation: mora-dropdown-out var(--motion-fast) var(--ease-exit) both;
+}
+
+.dropdown-panel[data-origin='bottom'] {
+  transform-origin: bottom center;
+  animation-name: mora-dropup-in;
+}
+
+.dropdown-panel[data-origin='bottom'][data-state='exiting'] {
+  animation-name: mora-dropup-out;
+}
+
+.sliding-tab-indicator {
+  position: absolute;
+  left: 0;
+  pointer-events: none;
+  transition:
+    transform var(--motion-base) var(--ease-out-soft),
+    width var(--motion-base) var(--ease-out-soft);
+}
+
+.sliding-tab-indicator-underline {
+  bottom: 0;
+  height: 2px;
+  border-radius: 9999px;
+  background-color: var(--color-primary);
+}
+
+.sliding-tab-indicator-pill {
+  top: 4px;
+  bottom: 4px;
+  border-radius: 10px;
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tactile-control);
+}
+
+.accordion-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--motion-toast) var(--ease-out-soft),
+    opacity var(--motion-base) var(--ease-out-soft);
+}
+
+.accordion-panel[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.accordion-panel-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.accordion-chevron {
+  transition: transform var(--motion-base) var(--ease-out-soft);
+}
+
+.accordion-chevron[data-open='true'] {
+  transform: rotate(180deg);
+}
+
+/* =========================================================
+   Tahap 4 — Opsional: Page Fade, Live Pulse, Dark Shimmer,
+   Tooltip, Desktop Table Row Hover
+   ========================================================= */
+@keyframes mora-page-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Hanya opacity: dilarang memasang transform pada pembungkus halaman */
+.page-fade-in {
+  animation: mora-page-fade-in var(--motion-base) var(--ease-out-soft);
+}
+
+@keyframes mora-live-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* Khusus indikator live (presence / status mengetik aktif) */
+.live-pulse {
+  animation: mora-live-pulse 1.2s ease-in-out infinite;
+}
+
+.skeleton-shimmer-dark {
+  background-color: rgba(255, 255, 255, 0.08);
+  background-image: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.12) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: skeleton-shimmer var(--motion-shimmer) linear infinite;
+}
+
+.tooltip-trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.tooltip-bubble {
+  position: absolute;
+  left: 50%;
+  z-index: var(--z-popover, 60);
+  pointer-events: none;
+  white-space: nowrap;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background-color: var(--color-ink);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  opacity: 0;
+  transform: translateX(-50%) translateY(4px);
+  transition:
+    opacity var(--motion-fast) var(--ease-out-soft),
+    transform var(--motion-fast) var(--ease-out-soft);
+}
+
+.tooltip-bubble[data-placement='top'] {
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%) translateY(4px);
+}
+
+.tooltip-bubble[data-placement='bottom'] {
+  top: calc(100% + 6px);
+  transform: translateX(-50%) translateY(-4px);
+}
+
+.tooltip-bubble[data-align='start'] {
+  left: 0;
+  transform: translateX(0) translateY(-4px);
+}
+
+.tooltip-bubble[data-placement='top'][data-align='start'] {
+  transform: translateX(0) translateY(4px);
+}
+
+.tooltip-bubble[data-align='end'] {
+  left: auto;
+  right: 0;
+  transform: translateX(0) translateY(-4px);
+}
+
+.tooltip-bubble[data-placement='top'][data-align='end'] {
+  transform: translateX(0) translateY(4px);
+}
+
+.tooltip-trigger:focus-within > .tooltip-bubble {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.tooltip-trigger:focus-within > .tooltip-bubble[data-align='start'],
+.tooltip-trigger:focus-within > .tooltip-bubble[data-align='end'] {
+  transform: translateX(0) translateY(0);
+}
+
+@media (hover: hover) {
+  .tooltip-trigger:hover > .tooltip-bubble {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .tooltip-trigger:hover > .tooltip-bubble[data-align='start'],
+  .tooltip-trigger:hover > .tooltip-bubble[data-align='end'] {
+    transform: translateX(0) translateY(0);
+  }
+}
+
+.table-row-hover {
+  transition: background-color var(--motion-fast) var(--ease-out-soft);
+}
+
+@media (hover: hover) {
+  .table-row-hover:hover {
+    background-color: var(--color-hover);
+  }
+}
+
 /* Stage 3: WO Table & Mobile Card Tactile Tokens */
 .wo-table-shell {
   background-color: var(--color-surface);
@@ -976,6 +1577,10 @@
   .tactile-card-interactive,
   .tactile-control,
   .btn-press,
+  .glow-btn,
+  .ver-action-btn,
+  .report-kpi-card,
+  .report-kpi-arrow,
   .wo-table-row,
   .wo-mobile-card,
   .neon-badge,
@@ -986,16 +1591,56 @@
   .tactile-card-interactive:hover,
   .tactile-card-interactive:active,
   .tactile-control:active:not(:disabled),
-  .btn-press:active:not(:disabled) {
+  .btn-press:active:not(:disabled),
+  .glow-btn:active:not(:disabled),
+  .ver-action-btn:active:not(:disabled),
+  .report-kpi-card:hover,
+  .report-kpi-card:active,
+  .report-kpi-card:hover .report-kpi-arrow {
     transform: none;
   }
 
+  .glow-btn-outer,
+  .glow-btn-touch,
+  .ver-glow-burst,
+  .ver-touch-glow {
+    display: none;
+    animation: none;
+  }
+
   .skeleton-shimmer,
+  .skeleton-shimmer-dark,
+  .page-fade-in,
+  .live-pulse,
+  .menu-neon-dot,
   .animate-panel-in,
   .toast-item,
   .toast-item[data-state='exiting'],
-  .success-mark-pop {
+  .success-mark-pop,
+  .overlay-backdrop,
+  .overlay-backdrop[data-state='exiting'],
+  .modal-panel,
+  .modal-panel[data-state='exiting'],
+  .bottom-sheet-panel,
+  .bottom-sheet-panel[data-state='exiting'],
+  .drawer-panel-left,
+  .drawer-panel-left[data-state='exiting'],
+  .drawer-panel-right,
+  .drawer-panel-right[data-state='exiting'],
+  .dropdown-panel,
+  .dropdown-panel[data-state='exiting'] {
     animation: none;
+  }
+
+  .sliding-tab-indicator,
+  .accordion-panel,
+  .accordion-chevron,
+  .table-row-hover,
+  .tooltip-bubble,
+  input,
+  select,
+  textarea {
+    transition: none;
   }
 
   .kpi-progress-fill {

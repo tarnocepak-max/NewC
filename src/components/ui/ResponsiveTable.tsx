@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { useHorizontalOverflow } from '../../lib/useHorizontalOverflow';
 
 interface OverflowTableContainerProps {
@@ -50,13 +50,21 @@ export function MobileCardDetails({
         className="w-full min-h-[36px] flex items-center justify-between gap-2 text-[12px] font-semibold text-primary hover:text-primary-hover cursor-pointer"
       >
         <span>{open ? 'Sembunyikan detail' : label}</span>
-        {open ? (
-          <ChevronUp className="w-4 h-4 shrink-0" strokeWidth={2} />
-        ) : (
-          <ChevronDown className="w-4 h-4 shrink-0" strokeWidth={2} />
-        )}
+        <ChevronDown
+          data-open={open ? 'true' : 'false'}
+          className="accordion-chevron w-4 h-4 shrink-0"
+          strokeWidth={2}
+        />
       </button>
-      {open && <div className="pt-2 space-y-1.5 text-[12px] text-ink-secondary">{children}</div>}
+      <div
+        data-open={open ? 'true' : 'false'}
+        aria-hidden={!open}
+        className="accordion-panel"
+      >
+        <div className="accordion-panel-inner">
+          <div className="pt-2 space-y-1.5 text-[12px] text-ink-secondary">{children}</div>
+        </div>
+      </div>
     </div>
   );
 }

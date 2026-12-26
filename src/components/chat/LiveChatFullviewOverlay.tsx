@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useFullscreenChrome } from '../../context/FullscreenChromeContext';
+import { usePresenceTransition } from '../../hooks/usePresenceTransition';
 
 let liveChatHistorySeq = 0;
 
@@ -57,6 +59,8 @@ export function LiveChatFullviewOverlay({
   const pushedHistoryRef = useRef(false);
   const closedViaPopRef = useRef(false);
   const [viewportStyle, setViewportStyle] = useState<{ top: number; height: number } | null>(null);
+  const panelTransition = usePresenceTransition(open, 200);
+  useFullscreenChrome(open);
 
   onCloseRef.current = onClose;
   openRef.current = open;
@@ -157,7 +161,7 @@ export function LiveChatFullviewOverlay({
     };
   }, [open, disableHistory]);
 
-  if (!open) return null;
+  if (!panelTransition.shouldRender) return null;
 
   const inlineViewportClass = viewportStyle ? '' : 'h-[100dvh]';
   const desktopPanelClass = sidePanelOnDesktop
@@ -169,8 +173,9 @@ export function LiveChatFullviewOverlay({
       {sidePanelOnDesktop && (
         <div
           aria-hidden="true"
-          onClick={onClose}
-          className="hidden md:block fixed inset-0 bg-deep/20 pointer-events-auto"
+          data-state={panelTransition.dataState}
+          onClick={panelTransition.isExiting ? undefined : onClose}
+          className="overlay-backdrop hidden md:block fixed inset-0 bg-deep/20 pointer-events-auto"
         />
       )}
 
@@ -179,12 +184,13 @@ export function LiveChatFullviewOverlay({
         aria-modal="true"
         aria-label={ariaLabel}
         data-testid="livechat-fullview-panel"
+        data-state={panelTransition.dataState}
         style={
           viewportStyle
             ? { top: `${viewportStyle.top}px`, height: `${viewportStyle.height}px` }
             : undefined
         }
-        className={`pointer-events-auto fixed inset-x-0 top-0 ${inlineViewportClass} w-full ${desktopPanelClass} rounded-none bg-white flex flex-col overflow-hidden`}
+        className={`drawer-panel-right pointer-events-auto fixed inset-x-0 top-0 ${inlineViewportClass} w-full ${desktopPanelClass} rounded-none bg-white flex flex-col overflow-hidden`}
       >
         <div className="flex-1 min-h-0 flex flex-col bg-white">{children}</div>
       </aside>

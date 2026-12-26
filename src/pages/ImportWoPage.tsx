@@ -590,7 +590,7 @@ export function ImportWoPage() {
                 {visiblePreviewRows.map((row) => {
                   const hasErr = row.errors.length > 0;
                   return (
-                    <tr key={row.rowNumber} className={hasErr ? 'bg-status-cancel-bg/60' : 'hover:bg-hover'}>
+                    <tr key={row.rowNumber} className={hasErr ? 'bg-status-cancel-bg/60' : 'table-row-hover'}>
                       <td className="py-2 px-3 text-ink-muted tabular-nums">{row.rowNumber}</td>
                       <td className="py-2 px-3 whitespace-nowrap">
                         {hasErr ? (

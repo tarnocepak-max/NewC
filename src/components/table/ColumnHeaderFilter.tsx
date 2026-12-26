@@ -9,6 +9,8 @@ import {
   Search,
   X,
 } from 'lucide-react';
+import { usePresenceTransition } from '../../hooks/usePresenceTransition';
+import { GlowButton } from '../ui/GlowButton';
 
 export interface ActiveFilterChip {
   id: string;
@@ -691,21 +693,29 @@ export function MobileFilterSheet({
     return () => document.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
+  const sheet = usePresenceTransition(open, 200);
+
+  if (!sheet.shouldRender) return null;
 
   return (
     <div
-      className="fixed inset-0 z-modal flex items-end justify-center"
+      className={`fixed inset-0 z-modal flex items-end justify-center ${
+        sheet.isExiting ? 'pointer-events-none' : ''
+      }`}
       role="dialog"
       aria-modal="true"
       aria-label={title}
     >
       <div
-        className="fixed inset-0 bg-deep/45"
+        data-state={sheet.dataState}
+        className="overlay-backdrop fixed inset-0 bg-deep/45"
         onClick={onClose}
         aria-hidden="true"
       />
-      <div className="relative z-10 w-full max-w-xl max-h-[85dvh] pb-[env(safe-area-inset-bottom)] bg-surface rounded-t-[18px] border-t border-border shadow-[var(--shadow-tactile-menu)] flex flex-col animate-panel-in">
+      <div
+        data-state={sheet.dataState}
+        className="bottom-sheet-panel relative z-10 w-full max-w-xl max-h-[85dvh] pb-[env(safe-area-inset-bottom)] bg-surface rounded-t-[18px] border-t border-border shadow-[var(--shadow-tactile-menu)] flex flex-col"
+      >
         <div className="pt-2.5 pb-2 px-4 border-b border-border shrink-0">
           <div className="w-10 h-1 rounded-full bg-border mx-auto mb-2.5" aria-hidden="true" />
           <div className="flex items-center justify-between gap-2">
@@ -724,23 +734,26 @@ export function MobileFilterSheet({
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3.5">{children}</div>
 
         <div className="px-4 py-3 border-t border-border bg-surface grid grid-cols-2 gap-2.5 shrink-0">
-          <button
+          <GlowButton
             type="button"
+            isLightSurface
+            outerGlowColor="#9D5CFF"
             onClick={() => {
               onReset();
               onClose();
             }}
-            className="min-h-[44px] px-4 rounded-[10px] border border-border bg-surface hover:bg-hover text-[13px] font-semibold text-ink-secondary cursor-pointer"
+            className="min-h-[44px] px-4 rounded-[10px] border border-border bg-surface hover:bg-hover text-[13px] font-semibold text-ink-secondary inline-flex items-center justify-center cursor-pointer"
           >
             Reset
-          </button>
-          <button
+          </GlowButton>
+          <GlowButton
             type="button"
+            outerGlowColor="#7135B5"
             onClick={onClose}
-            className="min-h-[44px] px-4 rounded-[10px] bg-primary hover:bg-primary-hover text-[13px] font-semibold text-surface cursor-pointer"
+            className="min-h-[44px] px-4 rounded-[10px] bg-primary hover:bg-primary-hover text-[13px] font-semibold text-surface inline-flex items-center justify-center cursor-pointer"
           >
             Terapkan
-          </button>
+          </GlowButton>
         </div>
       </div>
     </div>

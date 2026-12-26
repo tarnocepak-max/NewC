@@ -5,14 +5,12 @@ import { formatDateTimeWIB, getFilenameStampWIB, getTodayIsoWIB } from './date';
 import { buildGoogleMapsUrl, computeHaversineMeters } from './geo';
 import { mapWorkOrderRow } from './workOrders';
 import {
-  applyIdListFilter,
   fetchWorkOrderRawRowsByIdsChunked,
   findRelationIdsForSearch,
   hydrateWorkOrderRows,
   resolveContractorFilterIds,
 } from './woRelations';
 import { fetchEvidenceForWo, getEvidenceSignedUrl } from './installerOps';
-import { WAITING_VERIFICATION_STATUSES } from './woStatus';
 import type {
   DispatchReportFilter,
   DispatchReportRow,
@@ -76,6 +74,47 @@ function isMissingRelationError(error: { code?: string; message?: string } | nul
     msg.includes('does not exist') ||
     msg.includes('could not find the table')
   );
+}
+
+function isMissingRpcError(error: { code?: string; message?: string } | null | undefined): boolean {
+  if (!error) return false;
+  const code = (error.code ?? '').toUpperCase();
+  const msg = (error.message ?? '').toLowerCase();
+  return (
+    code === 'PGRST202' ||
+    code === '42883' ||
+    code === '42P01' ||
+    msg.includes('could not find the function') ||
+    msg.includes('does not exist')
+  );
+}
+
+const verificationRefreshListeners = new Set<() => void>();
+
+export function subscribeVerificationRefresh(listener: () => void): () => void {
+  verificationRefreshListeners.add(listener);
+  return () => {
+    verificationRefreshListeners.delete(listener);
+  };
+}
+
+export function emitVerificationRefresh(): void {
+  for (const listener of verificationRefreshListeners) {
+    listener();
+  }
+}
+
+function toSafeCount(value: unknown): number {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return Math.max(0, Math.floor(value));
+  }
+  if (typeof value === 'string' && value.trim() !== '') {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) {
+      return Math.max(0, Math.floor(parsed));
+    }
+  }
+  return 0;
 }
 
 function pickStr(raw: Record<string, unknown>, keys: string[]): string {
@@ -263,134 +302,85 @@ export interface VerificationSummaryCounts {
   pending: number;
   reschedule: number;
   cancel: number;
+  verifiedTodayApproved: number;
 }
 
-interface ResolvedVerificationWoFilters {
-  contractorIds: string[];
-  searchContractorIds: string[];
-  searchInstallerIds: string[];
-}
+export const EMPTY_VERIFICATION_SUMMARY_COUNTS: VerificationSummaryCounts = {
+  total: 0,
+  done: 0,
+  pending: 0,
+  reschedule: 0,
+  cancel: 0,
+  verifiedTodayApproved: 0,
+};
 
-function applyVerificationWoFilters<
-  T extends {
-    in: (col: string, vals: readonly string[]) => T;
-    eq: (col: string, val: string) => T;
-    or: (expr: string) => T;
-  },
->(
-  query: T,
-  params: Pick<VerificationQueueFilter, 'includeAllStatuses' | 'area' | 'search'>,
-  resolved: ResolvedVerificationWoFilters,
-): T {
-  const cols = SCHEMA_MAPPING.woColumns;
-  let next = query;
+export type VerificationDataState = 'ready' | 'unconfigured' | 'rpc_missing' | 'error';
 
-  if (!params.includeAllStatuses) {
-    next = next.in(cols.status, WAITING_VERIFICATION_STATUSES);
+/**
+ * SUMBER DATA TUNGGAL untuk badge menu, dot neon, KPI "Menunggu Verifikasi",
+ * 4 KPI hasil report antrean, dan KPI "Terverifikasi Hari Ini" (00.00-23.59 WIB).
+ * Tidak menerima filter pencarian/kontraktor/area/hasil sehingga selalu global sesuai RLS.
+ */
+export async function fetchVerificationSummary(): Promise<{
+  counts: VerificationSummaryCounts;
+  state: VerificationDataState;
+  message: string | null;
+}> {
+  if (!isSupabaseConfigured) {
+    return {
+      counts: EMPTY_VERIFICATION_SUMMARY_COUNTS,
+      state: 'unconfigured',
+      message: 'Supabase belum dikonfigurasi.',
+    };
   }
-  if (resolved.contractorIds.length > 0) {
-    next = applyIdListFilter(next, cols.contractorId, resolved.contractorIds);
-  }
-  if (params.area?.trim()) {
-    next = next.eq(cols.area, params.area.trim());
-  }
-  if (params.search?.trim()) {
-    const clean = params.search.trim().replace(/[,%()]/g, '');
-    if (clean) {
-      const orClauses = [
-        `${cols.ticketCode}.ilike.%${clean}%`,
-        `${cols.customerName}.ilike.%${clean}%`,
-        `${cols.customerId}.ilike.%${clean}%`,
-        `${cols.area}.ilike.%${clean}%`,
-      ];
-      if (resolved.searchContractorIds.length > 0) {
-        orClauses.push(`${cols.contractorId}.in.(${resolved.searchContractorIds.join(',')})`);
-      }
-      if (resolved.searchInstallerIds.length > 0) {
-        orClauses.push(`${cols.installerId}.in.(${resolved.searchInstallerIds.join(',')})`);
-      }
-      next = next.or(orClauses.join(','));
-    }
-  }
-  return next;
-}
-
-function normalizeReportResultBucket(status: string | null | undefined): keyof Omit<VerificationSummaryCounts, 'total'> | null {
-  const r = (status ?? '').trim().toLowerCase();
-  if (r === 'done' || r === 'selesai') return 'done';
-  if (r === 'pending') return 'pending';
-  if (r === 'reschedule' || r === 'rescheduled') return 'reschedule';
-  if (r === 'cancel' || r === 'cancelled' || r === 'batal') return 'cancel';
-  return null;
-}
-
-async function fetchMatchingReportWoIdsByResult(resultFilter: string): Promise<string[]> {
   const supabase = getSupabaseClient();
-  if (!supabase) return [];
-  const target = resultFilter.trim().toLowerCase();
-  if (!target) return [];
-
-  const resultVariants: string[] =
-    target === 'done'
-      ? ['done', 'selesai']
-      : target === 'reschedule'
-        ? ['reschedule', 'rescheduled']
-        : target === 'cancel'
-          ? ['cancel', 'cancelled', 'batal']
-          : [target];
-
-  const tablesToTry = [SCHEMA_MAPPING.reportsTable, SCHEMA_MAPPING.detailTables.reports];
-  for (const table of tablesToTry) {
-    const ids = new Set<string>();
-    const pageSize = 1000;
-    let offset = 0;
-    let missing = false;
-
-    while (true) {
-      const { data, error } = await supabase
-        .from(table)
-        .select('wo_id, result, created_at')
-        .in('result', resultVariants)
-        .order('created_at', { ascending: false })
-        .range(offset, offset + pageSize - 1);
-
-      if (error) {
-        if (isMissingRelationError(error)) {
-          missing = true;
-          break;
-        }
-        // Fallback tanpa filter result jika kolom bernama lain
-        const fb = await supabase
-          .from(table)
-          .select('wo_id, created_at, status')
-          .order('created_at', { ascending: false })
-          .range(offset, offset + pageSize - 1);
-        if (fb.error) return [];
-        const fbBatch = (fb.data ?? []) as Record<string, unknown>[];
-        for (const raw of fbBatch) {
-          const woId = pickStr(raw, ['wo_id']);
-          const status = pickStr(raw, ['status']).toLowerCase();
-          if (woId && resultVariants.includes(status)) ids.add(woId);
-        }
-        if (fbBatch.length < pageSize) break;
-        offset += pageSize;
-        continue;
-      }
-
-      const batch = (data ?? []) as Record<string, unknown>[];
-      for (const raw of batch) {
-        const woId = pickStr(raw, ['wo_id']);
-        if (woId) ids.add(woId);
-      }
-      if (batch.length < pageSize) break;
-      offset += pageSize;
-    }
-
-    if (!missing) return Array.from(ids);
+  if (!supabase) {
+    return {
+      counts: EMPTY_VERIFICATION_SUMMARY_COUNTS,
+      state: 'unconfigured',
+      message: 'Klien Supabase belum siap.',
+    };
   }
-  return [];
+
+  const rpcName = SCHEMA_MAPPING.rpcs.verificationSummary;
+  const { data, error } = await supabase.rpc(rpcName);
+  if (error) {
+    if (isMissingRpcError(error)) {
+      return {
+        counts: EMPTY_VERIFICATION_SUMMARY_COUNTS,
+        state: 'rpc_missing',
+        message:
+          `Fungsi database "${rpcName}" / view "v_pending_verification_wos" belum tersedia. ` +
+          'Jalankan audit read-only lalu terapkan migrasi SQL verifikasi terlebih dahulu.',
+      };
+    }
+    return {
+      counts: EMPTY_VERIFICATION_SUMMARY_COUNTS,
+      state: 'error',
+      message: `Gagal memuat ringkasan verifikasi: ${error.message}`,
+    };
+  }
+
+  const row = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | null | undefined;
+  return {
+    counts: {
+      total: toSafeCount(row?.waiting_total),
+      done: toSafeCount(row?.waiting_done),
+      pending: toSafeCount(row?.waiting_pending),
+      reschedule: toSafeCount(row?.waiting_reschedule),
+      cancel: toSafeCount(row?.waiting_cancel),
+      verifiedTodayApproved: toSafeCount(row?.verified_today_approved),
+    },
+    state: 'ready',
+    message: null,
+  };
 }
 
+/**
+ * Daftar antrean verifikasi berpaginasi & terfilter dari sumber data yang SAMA
+ * dengan badge/KPI (RPC `get_verification_queue` -> view `v_pending_verification_wos`).
+ * Filter hanya memengaruhi daftar & `total` (jumlah terfilter), bukan KPI maupun badge.
+ */
 export async function fetchVerificationQueue(
   params?: VerificationQueueFilter,
 ): Promise<{
@@ -398,19 +388,11 @@ export async function fetchVerificationQueue(
   total: number;
   page: number;
   pageSize: number;
-  counts: VerificationSummaryCounts;
-  state: 'ready' | 'unconfigured' | 'error';
+  state: VerificationDataState;
   message: string | null;
 }> {
   const page = Math.max(1, params?.page ?? 1);
   const pageSize = Math.max(1, params?.pageSize ?? 25);
-  const emptyCounts: VerificationSummaryCounts = {
-    total: 0,
-    done: 0,
-    pending: 0,
-    reschedule: 0,
-    cancel: 0,
-  };
 
   if (!isSupabaseConfigured) {
     return {
@@ -418,7 +400,6 @@ export async function fetchVerificationQueue(
       total: 0,
       page,
       pageSize,
-      counts: emptyCounts,
       state: 'unconfigured',
       message: 'Supabase belum dikonfigurasi.',
     };
@@ -430,15 +411,12 @@ export async function fetchVerificationQueue(
       total: 0,
       page,
       pageSize,
-      counts: emptyCounts,
       state: 'unconfigured',
       message: 'Klien Supabase belum siap.',
     };
   }
 
-  const cols = SCHEMA_MAPPING.woColumns;
-  const from = (page - 1) * pageSize;
-  const to = from + pageSize - 1;
+  const offset = (page - 1) * pageSize;
 
   // Resolve relasi kontraktor/installer untuk filter dan pencarian berbasis ID
   const [ctRes, searchRelRes] = await Promise.all([
@@ -454,7 +432,6 @@ export async function fetchVerificationQueue(
       total: 0,
       page,
       pageSize,
-      counts: emptyCounts,
       state: 'error',
       message: `Gagal memuat relasi filter verifikasi: ${filterRelErr}`,
     };
@@ -465,142 +442,62 @@ export async function fetchVerificationQueue(
       total: 0,
       page,
       pageSize,
-      counts: emptyCounts,
       state: 'ready',
       message: null,
     };
   }
 
-  const resolvedWoFilters: ResolvedVerificationWoFilters = {
-    contractorIds: ctRes.ids,
-    searchContractorIds: searchRelRes.contractorIds,
-    searchInstallerIds: searchRelRes.installerIds,
-  };
+  const rpcName = SCHEMA_MAPPING.rpcs.verificationQueue;
+  const { data, error } = await supabase.rpc(rpcName, {
+    p_include_all_statuses: Boolean(params?.includeAllStatuses),
+    p_search: params?.search?.trim() || null,
+    p_contractor_ids: ctRes.ids.length > 0 ? ctRes.ids : null,
+    p_area: params?.area?.trim() || null,
+    p_result: params?.resultFilter?.trim() || null,
+    p_search_contractor_ids: searchRelRes.contractorIds.length > 0 ? searchRelRes.contractorIds : null,
+    p_search_installer_ids: searchRelRes.installerIds.length > 0 ? searchRelRes.installerIds : null,
+    p_offset: offset,
+    p_limit: pageSize,
+  });
 
-  // Jika filter hasil laporan aktif, saring di server berdasarkan wo_id dari tabel reports
-  let resultMatchedIds: string[] | null = null;
-  if (params?.resultFilter?.trim()) {
-    resultMatchedIds = await fetchMatchingReportWoIdsByResult(params.resultFilter);
-    if (resultMatchedIds.length === 0) {
+  if (error) {
+    if (isMissingRpcError(error)) {
       return {
         items: [],
         total: 0,
         page,
         pageSize,
-        counts: emptyCounts,
-        state: 'ready',
-        message: null,
+        state: 'rpc_missing',
+        message:
+          `Fungsi database "${rpcName}" / view "v_pending_verification_wos" belum tersedia. ` +
+          'Jalankan audit read-only lalu terapkan migrasi SQL verifikasi terlebih dahulu.',
       };
     }
-  }
-
-  let pageQuery = supabase
-    .from(SCHEMA_MAPPING.workOrdersTable)
-    .select('*', { count: 'exact' })
-    .order(cols.updatedAt, { ascending: false, nullsFirst: false })
-    .order(cols.id, { ascending: true });
-
-  pageQuery = applyVerificationWoFilters(
-    pageQuery,
-    {
-      includeAllStatuses: params?.includeAllStatuses,
-      area: params?.area,
-      search: params?.search,
-    },
-    resolvedWoFilters,
-  );
-
-  if (resultMatchedIds && resultMatchedIds.length > 0) {
-    // Hindari URL terlalu panjang di PostgREST: gunakan chunk 300 bila banyak, atau langsung in()
-    if (resultMatchedIds.length <= 300) {
-      pageQuery = pageQuery.in(cols.id, resultMatchedIds);
-    } else {
-      const idSet = new Set(resultMatchedIds);
-      const collected: Record<string, unknown>[] = [];
-      let scanOffset = 0;
-      const scanSize = 1000;
-      while (true) {
-        let scanQ = supabase
-          .from(SCHEMA_MAPPING.workOrdersTable)
-          .select('*')
-          .order(cols.updatedAt, { ascending: false, nullsFirst: false })
-          .order(cols.id, { ascending: true })
-          .range(scanOffset, scanOffset + scanSize - 1);
-        scanQ = applyVerificationWoFilters(
-          scanQ,
-          {
-            includeAllStatuses: params?.includeAllStatuses,
-            area: params?.area,
-            search: params?.search,
-          },
-          resolvedWoFilters,
-        );
-        const scanRes = await scanQ;
-        if (scanRes.error) {
-          return {
-            items: [],
-            total: 0,
-            page,
-            pageSize,
-            counts: emptyCounts,
-            state: 'error',
-            message: `Gagal memuat antrean verifikasi: ${scanRes.error.message}`,
-          };
-        }
-        const batch = (scanRes.data ?? []) as Record<string, unknown>[];
-        for (const r of batch) {
-          const rid = pickStr(r, [cols.id]);
-          if (rid && idSet.has(rid)) collected.push(r);
-        }
-        if (batch.length < scanSize) break;
-        scanOffset += scanSize;
-      }
-
-      const pagedHydrated = await hydrateWorkOrderRows(
-        collected.slice(from, to + 1).map((raw) => mapWorkOrderRow(raw)),
-      );
-      const pagedRows = pagedHydrated.rows;
-      const pageWoIds = pagedRows.map((o) => o.id).filter(Boolean);
-      const reportByWoId = new Map<string, WoReportRecord>();
-      if (pageWoIds.length > 0) {
-        const reportsMap = await fetchReportsByWoIds(pageWoIds);
-        for (const [woId, list] of reportsMap.entries()) {
-          if (list.length > 0) reportByWoId.set(woId, list[0]);
-        }
-      }
-      const counts = await computeVerificationCountsServer(
-        collected.map((r) => pickStr(r, [cols.id])).filter(Boolean),
-      );
-      return {
-        items: pagedRows.map((order) => ({
-          order,
-          latestReport: reportByWoId.get(order.id) ?? null,
-        })),
-        total: collected.length,
-        page,
-        pageSize,
-        counts,
-        state: 'ready',
-        message: pagedHydrated.error,
-      };
-    }
-  }
-
-  const { data, count, error } = await pageQuery.range(from, to);
-  if (error) {
     return {
       items: [],
       total: 0,
       page,
       pageSize,
-      counts: emptyCounts,
       state: 'error',
       message: `Gagal memuat antrean verifikasi: ${error.message}`,
     };
   }
 
+  const rawRows = (Array.isArray(data) ? data : []) as Array<{
+    wo?: Record<string, unknown> | null;
+    latest_report_id?: string | null;
+    latest_report_result?: string | null;
+    latest_report_at?: string | null;
+    total_count?: number | string | null;
+  }>;
+
+  const filteredTotal = rawRows.length > 0 ? toSafeCount(rawRows[0]?.total_count) : 0;
+  const woRecords = rawRows
+    .map((r) => r.wo)
+    .filter((w): w is Record<string, unknown> => Boolean(w && typeof w === 'object'));
+
   const hydratedOrders = await hydrateWorkOrderRows(
-    ((data ?? []) as Record<string, unknown>[]).map((raw) => mapWorkOrderRow(raw)),
+    woRecords.map((raw) => mapWorkOrderRow(raw)),
   );
   const orders = hydratedOrders.rows;
   const woIds = orders.map((o) => o.id).filter(Boolean);
@@ -615,110 +512,42 @@ export async function fetchVerificationQueue(
     }
   }
 
-  // Hitung ringkasan total & hasil laporan di server untuk seluruh filter aktif
-  const allFilteredIds: string[] = [];
-  if ((count ?? 0) > 0) {
-    const idPageSize = 1000;
-    let idOffset = 0;
-    while (true) {
-      let idQuery = supabase
-        .from(SCHEMA_MAPPING.workOrdersTable)
-        .select(cols.id)
-        .order(cols.id, { ascending: true })
-        .range(idOffset, idOffset + idPageSize - 1);
-      idQuery = applyVerificationWoFilters(
-        idQuery,
-        {
-          includeAllStatuses: params?.includeAllStatuses,
-          area: params?.area,
-          search: params?.search,
-        },
-        resolvedWoFilters,
-      );
-      if (resultMatchedIds && resultMatchedIds.length > 0 && resultMatchedIds.length <= 300) {
-        idQuery = idQuery.in(cols.id, resultMatchedIds);
-      }
-      const idRes = await idQuery;
-      if (idRes.error) break;
-      const batch = ((idRes.data ?? []) as unknown) as Array<Record<string, unknown>>;
-      for (const r of batch) {
-        const id = pickStr(r, [cols.id]);
-        if (id) allFilteredIds.push(id);
-      }
-      if (batch.length < idPageSize) break;
-      idOffset += idPageSize;
-    }
-  }
-
-  const counts = await computeVerificationCountsServer(allFilteredIds, count ?? orders.length);
+  // Fallback metadata ringan dari hasil RPC bila detail report baris tidak terbaca
+  const rpcReportByWoId = new Map<string, WoReportRecord>();
+  rawRows.forEach((row) => {
+    const woId = row.wo ? pickStr(row.wo, [SCHEMA_MAPPING.woColumns.id]) : '';
+    const repId = (row.latest_report_id ?? '').trim();
+    if (!woId || !repId) return;
+    const status = (row.latest_report_result ?? '').trim();
+    rpcReportByWoId.set(woId, {
+      id: repId,
+      title: status ? `Laporan ${status}` : 'Laporan Lapangan',
+      summary: '',
+      status,
+      author: '',
+      createdAt: row.latest_report_at ?? null,
+      raw: {
+        id: repId,
+        wo_id: woId,
+        result: status,
+        created_at: row.latest_report_at ?? null,
+      },
+    });
+  });
 
   const items: VerificationQueueItem[] = orders.map((order) => ({
     order,
-    latestReport: reportByWoId.get(order.id) ?? null,
+    latestReport: reportByWoId.get(order.id) ?? rpcReportByWoId.get(order.id) ?? null,
   }));
 
   return {
     items,
-    total: count ?? orders.length,
+    total: filteredTotal,
     page,
     pageSize,
-    counts,
     state: 'ready',
     message: hydratedOrders.error,
   };
-}
-
-async function computeVerificationCountsServer(
-  woIds: string[],
-  fallbackTotal?: number,
-): Promise<VerificationSummaryCounts> {
-  const counts: VerificationSummaryCounts = {
-    total: fallbackTotal ?? woIds.length,
-    done: 0,
-    pending: 0,
-    reschedule: 0,
-    cancel: 0,
-  };
-  if (woIds.length === 0) return counts;
-
-  const supabase = getSupabaseClient();
-  if (!supabase) return counts;
-
-  const latestByWo = new Map<string, string>();
-  const tablesToTry = [SCHEMA_MAPPING.reportsTable, SCHEMA_MAPPING.detailTables.reports];
-  for (const table of tablesToTry) {
-    let missing = false;
-    for (let i = 0; i < woIds.length; i += 200) {
-      const chunk = woIds.slice(i, i + 200);
-      const { data, error } = await supabase
-        .from(table)
-        .select('wo_id, result, created_at')
-        .in('wo_id', chunk)
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        if (isMissingRelationError(error)) {
-          missing = true;
-          break;
-        }
-        return counts;
-      }
-
-      for (const raw of (data ?? []) as Record<string, unknown>[]) {
-        const woId = pickStr(raw, ['wo_id']);
-        if (!woId || latestByWo.has(woId)) continue;
-        const status = pickStr(raw, ['result', 'status']);
-        latestByWo.set(woId, status);
-      }
-    }
-    if (!missing) break;
-  }
-
-  for (const status of latestByWo.values()) {
-    const bucket = normalizeReportResultBucket(status);
-    if (bucket) counts[bucket] += 1;
-  }
-  return counts;
 }
 
 export async function fetchVerificationQueueItemById(
@@ -932,6 +761,9 @@ export async function submitVerificationRpc(params: {
     return { ok: false, error: 'ID laporan tidak ditemukan. Verifikasi tidak dapat disimpan.' };
   }
   const noteTrimmed = params.note.trim();
+  if (params.decision === 'approve' && !noteTrimmed) {
+    return { ok: false, error: 'Remarks wajib diisi.' };
+  }
   if (params.decision === 'revision' && !noteTrimmed) {
     return { ok: false, error: 'Catatan wajib diisi saat memilih Revisi.' };
   }

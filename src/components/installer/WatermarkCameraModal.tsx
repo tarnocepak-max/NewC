@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, Check, RefreshCw, RotateCcw, X } from 'lucide-react';
+import { GlowButton } from '../ui';
 import { formatDateTimeWIB } from '../../lib/date';
 import { formatAccuracy, formatCoords } from '../../lib/geo';
 import type { GeoFix } from '../../types/app';
@@ -360,13 +361,14 @@ export function WatermarkCameraModal({
                 <p className="text-[12px] text-white/70">
                   Kamera langsung wajib digunakan (tanpa unggah dari galeri).
                 </p>
-                <button
+                <GlowButton
                   type="button"
+                  outerGlowColor="#7135B5"
                   onClick={() => void startCamera(facingMode)}
-                  className="min-h-[44px] px-4 rounded-[10px] bg-primary hover:bg-primary-hover shadow-[var(--shadow-tactile-primary)] text-[13px] font-semibold text-white cursor-pointer transition-colors"
+                  className="min-h-[44px] px-4 rounded-[10px] bg-primary hover:bg-primary-hover shadow-[var(--shadow-tactile-primary)] text-[13px] font-semibold text-white inline-flex items-center justify-center cursor-pointer transition-colors"
                 >
                   Coba Buka Kamera Lagi
-                </button>
+                </GlowButton>
               </div>
             )}
 
@@ -392,22 +394,24 @@ export function WatermarkCameraModal({
       <div className="px-4 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] bg-ink border-t border-white/10 shrink-0">
         {previewBlob ? (
           <div className="max-w-lg mx-auto grid grid-cols-2 gap-3">
-            <button
+            <GlowButton
               type="button"
+              outerGlowColor="#9D5CFF"
               onClick={handleRetake}
-              className="min-h-[48px] px-4 rounded-[12px] border border-white/25 bg-white/10 hover:bg-white/20 text-[14px] font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+              className="min-h-[48px] px-4 rounded-[12px] border border-white/25 bg-white/10 hover:bg-white/20 text-[14px] font-semibold text-white inline-flex items-center justify-center cursor-pointer transition-colors"
             >
               <RotateCcw className="w-4 h-4" strokeWidth={1.75} />
               <span>Foto Ulang</span>
-            </button>
-            <button
+            </GlowButton>
+            <GlowButton
               type="button"
+              outerGlowColor="#7135B5"
               onClick={handleConfirm}
-              className="min-h-[48px] px-4 rounded-[12px] bg-primary hover:bg-primary-hover shadow-[var(--shadow-tactile-primary)] text-[14px] font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+              className="min-h-[48px] px-4 rounded-[12px] bg-primary hover:bg-primary-hover shadow-[var(--shadow-tactile-primary)] text-[14px] font-semibold text-white inline-flex items-center justify-center cursor-pointer transition-colors"
             >
               <Check className="w-4 h-4" strokeWidth={2} />
               <span>Gunakan Foto</span>
-            </button>
+            </GlowButton>
           </div>
         ) : (
           <div className="max-w-lg mx-auto space-y-2.5">
@@ -435,15 +439,16 @@ export function WatermarkCameraModal({
                 <RefreshCw className="w-5 h-5" strokeWidth={1.75} />
               </button>
 
-              <button
+              <GlowButton
                 type="button"
+                outerGlowColor="#7135B5"
                 onClick={handleShutter}
                 disabled={!cameraReady || (requireGps && !gpsFix)}
-                className="flex-1 min-h-[48px] px-4 rounded-[12px] bg-primary hover:bg-primary-hover shadow-[var(--shadow-tactile-primary)] disabled:bg-white/20 disabled:shadow-none disabled:text-white/50 text-[14px] font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed transition-colors"
+                className="flex-1 min-h-[48px] px-4 rounded-[12px] bg-primary hover:bg-primary-hover shadow-[var(--shadow-tactile-primary)] disabled:bg-white/20 disabled:shadow-none disabled:text-white/50 text-[14px] font-semibold text-white inline-flex items-center justify-center cursor-pointer disabled:cursor-not-allowed transition-colors"
               >
                 <Camera className="w-5 h-5" strokeWidth={1.75} />
                 <span>{requireGps && !gpsFix ? 'Menunggu GPS...' : 'Ambil Foto'}</span>
-              </button>
+              </GlowButton>
 
               <div className="w-[48px] text-right text-[12px] text-white/75 font-mono tabular-nums shrink-0">
                 {gpsFix ? formatAccuracy(gpsFix.accuracyM) : '...'}

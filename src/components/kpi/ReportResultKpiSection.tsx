@@ -88,7 +88,7 @@ export function ReportResultKpiSection({
                 type="button"
                 aria-pressed={active}
                 onClick={() => onPeriodChange(opt.id)}
-                className={`min-h-[34px] md:min-h-[30px] px-3 rounded-[9px] text-[12px] font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                className={`btn-press min-h-[34px] md:min-h-[30px] px-3 rounded-[9px] text-[12px] font-semibold whitespace-nowrap cursor-pointer ${
                   active
                     ? 'tactile-control-active'
                     : 'text-ink-secondary hover:text-ink hover:bg-hover/60 border border-transparent'
@@ -111,7 +111,7 @@ export function ReportResultKpiSection({
           <button
             type="button"
             onClick={onRetry}
-            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-[10px] border border-status-cancel-border bg-surface text-status-cancel text-[12px] font-semibold cursor-pointer hover:bg-hover shrink-0"
+            className="btn-press inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-[10px] border border-status-cancel-border bg-surface text-status-cancel text-[12px] font-semibold cursor-pointer hover:bg-hover shrink-0"
           >
             <RefreshCw className="w-3.5 h-3.5" strokeWidth={2} />
             <span>Coba Lagi</span>
@@ -140,7 +140,7 @@ export function ReportResultKpiSection({
                   ? ''
                   : `, jumlah ${rawValue} (${percent}% dari total)`
               }`}
-              className={`${neonVariant} group relative text-left flex flex-col justify-between gap-2.5 p-3.5 sm:p-4 rounded-[14px] md:rounded-[18px] border border-[var(--nb-border)] bg-[var(--nb-bg)] text-[var(--nb-fg)] shadow-[inset_0_1px_0_0_var(--nb-inner),0_2px_10px_-3px_var(--nb-glow)] backdrop-blur-[6px] cursor-pointer overflow-hidden min-w-0 min-h-[124px] md:min-h-[138px] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[inset_0_1px_0_0_var(--nb-inner),0_8px_18px_-5px_var(--nb-glow)] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-primary`}
+              className={`${neonVariant} report-kpi-card group relative text-left flex flex-col justify-between gap-2.5 p-3.5 sm:p-4 rounded-[14px] md:rounded-[18px] cursor-pointer overflow-hidden min-w-0 min-h-[124px] md:min-h-[138px] focus-visible:outline-2 focus-visible:outline-primary`}
             >
               {/* Baris atas: Ikon + Label + Indikator klik */}
               <div className="flex items-center justify-between gap-2 min-w-0">
@@ -156,7 +156,7 @@ export function ReportResultKpiSection({
                   </span>
                 </div>
                 <ArrowUpRight
-                  className="h-4 w-4 shrink-0 opacity-60 transition-transform duration-150 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  className="report-kpi-arrow h-4 w-4 shrink-0"
                   strokeWidth={2}
                   aria-hidden="true"
                 />
@@ -176,7 +176,7 @@ export function ReportResultKpiSection({
                 ) : (
                   <AnimatedCount
                     value={rawValue}
-                    className="text-[28px] leading-[32px] md:text-[34px] md:leading-[38px] font-bold tracking-tight text-[var(--nb-fg)] [text-shadow:var(--nb-text-glow)]"
+                    className="text-[28px] leading-[32px] md:text-[34px] md:leading-[38px] font-bold tracking-tight text-[var(--nb-fg)]"
                   />
                 )}
 

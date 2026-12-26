@@ -438,7 +438,7 @@ export function QuotaPage() {
                   const isDirty =
                     (inst.dailyQuota === null ? '' : String(inst.dailyQuota)) !== draft.trim();
                   return (
-                    <tr key={inst.id} className="hover:bg-hover">
+                    <tr key={inst.id} className="table-row-hover">
                       <td className="py-2.5 px-3">
                         <div className="font-medium text-ink">
                           {inst.fullName || inst.email || inst.id}

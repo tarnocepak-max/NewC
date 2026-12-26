@@ -200,13 +200,25 @@ async function runTests(): Promise<void> {
       assert.equal(state.calls.length, 0);
     }
 
-    // Approve with empty note sends p_note: ""
+    // Approve requires non-empty remarks/note
     {
       const state = resetState();
       const res = await mod.submitVerificationRpc({
         reportId: '22222222-2222-2222-2222-222222222222',
         decision: 'approve',
         note: '   ',
+      });
+      assert.deepEqual(res, { ok: false, error: 'Remarks wajib diisi.' });
+      assert.equal(state.calls.length, 0, 'Must not call verify_report when approve note is empty');
+    }
+
+    // Approve with trimmed note sends exact keys
+    {
+      const state = resetState();
+      const res = await mod.submitVerificationRpc({
+        reportId: '22222222-2222-2222-2222-222222222222',
+        decision: 'approve',
+        note: '  Foto lengkap dan sesuai  ',
       });
       assert.deepEqual(res, { ok: true, error: null });
       assert.equal(state.calls.length, 1);
@@ -219,7 +231,7 @@ async function runTests(): Promise<void> {
       assert.deepEqual(state.calls[0].args, {
         p_report: '22222222-2222-2222-2222-222222222222',
         p_decision: 'approve',
-        p_note: '',
+        p_note: 'Foto lengkap dan sesuai',
       });
     }
 
@@ -250,7 +262,7 @@ async function runTests(): Promise<void> {
       const res = await mod.submitVerificationRpc({
         reportId: '22222222-2222-2222-2222-222222222222',
         decision: 'approve',
-        note: '',
+        note: 'Sesuai',
       });
       assert.equal(res.ok, false);
       assert.equal(state.calls.length, 1, 'verify_report fallback attempts must be removed');

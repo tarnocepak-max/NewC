@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { ROLE_LABELS } from '../config/navigation';
 import { AttendanceCard } from '../components/installer/AttendanceCard';
 import { MyAttendanceHistorySection } from '../components/attendance/MyAttendanceHistorySection';
-import { MobileCardDetails, OverflowTableContainer } from '../components/ui';
+import { GlowButton, MobileCardDetails, OverflowTableContainer } from '../components/ui';
 import { formatDateTimeWIB, formatDateWIB, getTodayIsoWIB } from '../lib/date';
 import {
   cancelOwnLeaveRequest,
@@ -461,7 +461,7 @@ export function SchedulePage() {
                 let countC = 0;
                 const name = staff.fullName || staff.email || staff.id;
                 return (
-                  <tr key={staff.id} className="hover:bg-hover">
+                  <tr key={staff.id} className="table-row-hover">
                     <td className="sticky-left-cell bg-white px-3 py-2 border-r border-border">
                       <div className="font-medium text-ink truncate max-w-[160px]">{name}</div>
                       <div className="text-[11px] text-ink-muted truncate max-w-[160px]">
@@ -766,13 +766,16 @@ export function SchedulePage() {
               />
             </label>
 
-            <button
+            <GlowButton
               type="submit"
               disabled={leaveBusy || isPreviewMode}
-              className="w-full h-9 rounded-[6px] bg-primary hover:bg-primary-hover disabled:bg-ink-muted text-white text-[13px] font-medium cursor-pointer disabled:cursor-not-allowed"
+              loading={leaveBusy}
+              loadingText="Mengirim..."
+              outerGlowColor="#7135B5"
+              className="w-full h-9 rounded-[6px] bg-primary hover:bg-primary-hover disabled:bg-ink-muted text-white text-[13px] font-medium inline-flex items-center justify-center cursor-pointer disabled:cursor-not-allowed"
             >
-              {leaveBusy ? 'Mengirim...' : 'Kirim Pengajuan Cuti'}
-            </button>
+              Kirim Pengajuan Cuti
+            </GlowButton>
           </form>
 
           <section className="lg:col-span-2 bg-white border border-border rounded-[6px] overflow-hidden">
@@ -913,7 +916,7 @@ export function SchedulePage() {
                         st === 'approved' ? 'Disetujui' : st === 'rejected' ? 'Ditolak' : 'Menunggu';
 
                       return (
-                        <tr key={lv.id} className="hover:bg-hover">
+                        <tr key={lv.id} className="table-row-hover">
                           <td className="px-4 py-2.5">
                             <div className="font-medium text-ink">{staffName}</div>
                             {staffInfo && (

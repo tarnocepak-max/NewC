@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Badge, type NeonBadgeVariant } from '../ui';
+import { Badge, GlowButton, type NeonBadgeVariant } from '../ui';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { ExternalLink, Image as ImageIcon, MapPin, X } from 'lucide-react';
@@ -575,13 +575,15 @@ export function AttendanceDetailModal({
 
         {/* Footer */}
         <div className="px-4 sm:px-5 py-3 border-t border-border flex justify-end shrink-0 bg-surface">
-          <button
+          <GlowButton
             type="button"
+            isLightSurface
+            outerGlowColor="#9D5CFF"
             onClick={onClose}
-            className="tactile-control min-h-[44px] px-5 rounded-[10px] text-[13px] font-semibold text-ink cursor-pointer"
+            className="tactile-control min-h-[44px] px-5 rounded-[10px] text-[13px] font-semibold text-ink inline-flex items-center justify-center cursor-pointer"
           >
             Tutup
-          </button>
+          </GlowButton>
         </div>
       </div>
 

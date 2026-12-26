@@ -214,7 +214,7 @@ export function AuditLogPage() {
                 </thead>
                 <tbody className="divide-y divide-secondary text-[13px]">
                   {entries.map((entry) => (
-                    <tr key={entry.id} className="hover:bg-hover">
+                    <tr key={entry.id} className="table-row-hover">
                       <td className="px-4 py-2 text-ink-secondary tabular-nums whitespace-nowrap text-[12px]">
                         {formatDateTimeWIB(entry.createdAt)}
                       </td>

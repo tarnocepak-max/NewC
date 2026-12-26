@@ -699,9 +699,8 @@ function ReportSessionAccordionItem({
           </span>
           {/* Chevron di kanan baris atas pada mobile agar mudah dijangkau */}
           <ChevronDown
-            className={`w-4 h-4 text-primary shrink-0 sm:hidden transition-transform duration-200 motion-reduce:transition-none ${
-              isExpanded ? 'rotate-180' : ''
-            }`}
+            data-open={isExpanded ? 'true' : 'false'}
+            className="accordion-chevron w-4 h-4 text-primary shrink-0 sm:hidden"
             strokeWidth={2}
             aria-hidden="true"
           />
@@ -713,9 +712,8 @@ function ReportSessionAccordionItem({
             {timestampLabel}
           </span>
           <ChevronDown
-            className={`hidden sm:block w-4 h-4 text-primary shrink-0 transition-transform duration-200 motion-reduce:transition-none ${
-              isExpanded ? 'rotate-180' : ''
-            }`}
+            data-open={isExpanded ? 'true' : 'false'}
+            className="accordion-chevron hidden sm:block w-4 h-4 text-primary shrink-0"
             strokeWidth={2}
             aria-hidden="true"
           />
@@ -723,17 +721,23 @@ function ReportSessionAccordionItem({
       </button>
 
       {/* Isi Accordion: Installer Results & Dispatch Results dalam satu container */}
-      {isExpanded && (hasInstaller || hasDispatch) && (
+      {(hasInstaller || hasDispatch) && (
         <div
           id={panelId}
           role="region"
           aria-labelledby={headerId}
-          className={`border-t border-border bg-surface grid grid-cols-1 divide-y animate-panel-in divide-border ${
-            showBothSections && layout !== 'stacked'
-              ? 'lg:grid-cols-2 lg:divide-y-0 lg:divide-x'
-              : ''
-          }`}
+          aria-hidden={!isExpanded}
+          data-open={isExpanded ? 'true' : 'false'}
+          className="accordion-panel"
         >
+          <div className="accordion-panel-inner">
+            <div
+              className={`border-t border-border bg-surface grid grid-cols-1 divide-y divide-border ${
+                showBothSections && layout !== 'stacked'
+                  ? 'lg:grid-cols-2 lg:divide-y-0 lg:divide-x'
+                  : ''
+              }`}
+            >
           {/* Installer Results */}
           {hasInstaller && rep && (
             <section aria-label="Installer Results" className="p-4 space-y-3 min-w-0">
@@ -833,6 +837,8 @@ function ReportSessionAccordionItem({
               </div>
             </section>
           )}
+            </div>
+          </div>
         </div>
       )}
     </article>

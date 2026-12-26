@@ -271,14 +271,17 @@ export interface CounterBadgeProps extends HTMLAttributes<HTMLSpanElement> {
 
 export function CounterBadge({
   count,
-  max = 99,
+  max,
   variant = 'neon-danger',
   solidSurface = false,
   className = '',
   ...rest
 }: CounterBadgeProps) {
-  const safeCount = Math.max(0, Math.floor(count));
-  const text = safeCount > max ? `${max}+` : String(safeCount);
+  const safeCount = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
+  const text =
+    typeof max === 'number' && Number.isFinite(max) && safeCount > max
+      ? `${max}+`
+      : String(safeCount);
 
   return (
     <span

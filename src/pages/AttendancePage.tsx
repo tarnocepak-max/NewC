@@ -5,6 +5,7 @@ import { usePresence } from '../context/PresenceContext';
 import { ROLE_LABELS } from '../config/navigation';
 import { AttendanceCard } from '../components/installer/AttendanceCard';
 import { MobileCardDetails, MobileDetailRow } from '../components/ui/ResponsiveTable';
+import { GlowButton } from '../components/ui';
 import { formatDateTimeWIB, formatDateWIB, getTodayIsoWIB } from '../lib/date';
 import { buildGoogleMapsUrl, formatCoords, formatWorkDuration } from '../lib/geo';
 import { fetchAttendanceHistoryForStaff } from '../lib/leaderOps';
@@ -357,15 +358,17 @@ export function AttendancePage() {
                 />
               </div>
 
-              <button
+              <GlowButton
                 type="button"
+                isLightSurface
+                outerGlowColor="#9D5CFF"
                 onClick={() => void loadData()}
                 disabled={loading}
-                className="tactile-control min-h-[44px] px-3.5 rounded-[10px] text-[12px] font-semibold text-ink inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-60 w-full sm:w-auto"
+                className="tactile-control min-h-[44px] px-3.5 rounded-[10px] text-[12px] font-semibold text-ink inline-flex items-center justify-center whitespace-nowrap cursor-pointer disabled:opacity-60 w-full sm:w-auto"
               >
                 <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} strokeWidth={1.75} />
                 <span>Segarkan</span>
-              </button>
+              </GlowButton>
             </div>
 
             <div className="md:hidden divide-y divide-border">
@@ -578,7 +581,7 @@ export function AttendancePage() {
                         : '—';
 
                       return (
-                        <tr key={row.staff.id} className="hover:bg-hover">
+                        <tr key={row.staff.id} className="table-row-hover">
                           <td className="px-4 py-2.5">
                             <div className="font-medium text-ink">{staffName}</div>
                             {row.staff.email && (
@@ -631,8 +634,10 @@ export function AttendancePage() {
                             {att ? (
                               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                                 {att.selfiePath && (
-                                  <button
+                                  <GlowButton
                                     type="button"
+                                    isLightSurface
+                                    outerGlowColor="#9D5CFF"
                                     disabled={selfieLoadingId === `${row.staff.id}-in`}
                                     onClick={() =>
                                       void openSelfie(
@@ -642,15 +647,17 @@ export function AttendancePage() {
                                         `${formatDateWIB(att.workDate)} · ${att.inAt ? formatDateTimeWIB(att.inAt) : '—'}`,
                                       )
                                     }
-                                    className="tactile-control min-h-[44px] px-2.5 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                                    className="tactile-control min-h-[44px] px-2.5 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center justify-center cursor-pointer disabled:opacity-50"
                                   >
                                     <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
                                     <span>Masuk</span>
-                                  </button>
+                                  </GlowButton>
                                 )}
                                 {att.outSelfiePath && (
-                                  <button
+                                  <GlowButton
                                     type="button"
+                                    isLightSurface
+                                    outerGlowColor="#9D5CFF"
                                     disabled={selfieLoadingId === `${row.staff.id}-out`}
                                     onClick={() =>
                                       void openSelfie(
@@ -660,11 +667,11 @@ export function AttendancePage() {
                                         `${formatDateWIB(att.workDate)} · ${att.outAt ? formatDateTimeWIB(att.outAt) : '—'}`,
                                       )
                                     }
-                                    className="tactile-control min-h-[44px] px-2.5 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                                    className="tactile-control min-h-[44px] px-2.5 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center justify-center cursor-pointer disabled:opacity-50"
                                   >
                                     <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
                                     <span>Pulang</span>
-                                  </button>
+                                  </GlowButton>
                                 )}
                                 {att.lat !== null && att.lng !== null && (
                                   <a
@@ -805,7 +812,7 @@ export function AttendancePage() {
                 </tr>
               ) : (
                 myHistory.map((item) => (
-                  <tr key={`${item.staffId}-${item.workDate}`} className="hover:bg-hover">
+                  <tr key={`${item.staffId}-${item.workDate}`} className="table-row-hover">
                     <td className="px-4 py-2 whitespace-nowrap tabular-nums text-ink font-medium">
                       {formatDateWIB(item.workDate)}
                     </td>
@@ -823,8 +830,10 @@ export function AttendancePage() {
                     <td className="px-3 py-2 whitespace-nowrap text-right">
                       <div className="inline-flex items-center gap-3">
                         {item.selfiePath && (
-                          <button
+                          <GlowButton
                             type="button"
+                            isLightSurface
+                            outerGlowColor="#9D5CFF"
                             onClick={() =>
                               void openSelfie(
                                 item.selfiePath,
@@ -833,14 +842,16 @@ export function AttendancePage() {
                                 formatDateWIB(item.workDate),
                               )
                             }
-                            className="tactile-control min-h-[44px] px-3 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center cursor-pointer"
+                            className="tactile-control min-h-[44px] px-3 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center justify-center cursor-pointer"
                           >
                             Masuk
-                          </button>
+                          </GlowButton>
                         )}
                         {item.outSelfiePath && (
-                          <button
+                          <GlowButton
                             type="button"
+                            isLightSurface
+                            outerGlowColor="#9D5CFF"
                             onClick={() =>
                               void openSelfie(
                                 item.outSelfiePath,
@@ -849,10 +860,10 @@ export function AttendancePage() {
                                 formatDateWIB(item.workDate),
                               )
                             }
-                            className="tactile-control min-h-[44px] px-3 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center cursor-pointer"
+                            className="tactile-control min-h-[44px] px-3 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center justify-center cursor-pointer"
                           >
                             Pulang
-                          </button>
+                          </GlowButton>
                         )}
                       </div>
                     </td>

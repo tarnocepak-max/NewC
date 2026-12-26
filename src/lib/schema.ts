@@ -76,6 +76,10 @@ export interface SchemaMapping {
     endSessions: string;
     latestReportKpiCounts: string;
     wosByLatestReport: string;
+    unreadCount: string;
+    todayWaitingVerificationCount: string;
+    verificationSummary: string;
+    verificationQueue: string;
   };
 }
 
@@ -153,6 +157,10 @@ export const SCHEMA_MAPPING: SchemaMapping = {
     endSessions: 'end_sessions',
     latestReportKpiCounts: 'get_latest_report_kpi_counts',
     wosByLatestReport: 'get_wos_by_latest_report',
+    unreadCount: 'get_unread_count',
+    todayWaitingVerificationCount: 'get_today_waiting_verification_count',
+    verificationSummary: 'get_verification_summary',
+    verificationQueue: 'get_verification_queue',
   },
 };
 

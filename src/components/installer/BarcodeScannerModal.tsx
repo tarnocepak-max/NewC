@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BrowserMultiFormatReader, type IScannerControls } from '@zxing/browser';
 import { X } from 'lucide-react';
+import { GlowButton } from '../ui';
 
 interface BarcodeScannerModalProps {
   open: boolean;
@@ -10,17 +11,37 @@ interface BarcodeScannerModalProps {
 
 export function BarcodeScannerModal({ open, onDetected, onClose }: BarcodeScannerModalProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const controlsRef = useRef<IScannerControls | null>(null);
   const handledRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [manualValue, setManualValue] = useState('');
 
   useEffect(() => {
-    if (!open) {
+    const stopScanner = () => {
       if (controlsRef.current) {
-        controlsRef.current.stop();
+        try {
+          controlsRef.current.stop();
+        } catch {
+          // Abaikan error saat menghentikan loop pemindai
+        }
         controlsRef.current = null;
       }
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => {
+          if (track.readyState !== 'ended') {
+            track.stop();
+          }
+        });
+        streamRef.current = null;
+      }
+      if (videoRef.current) {
+        videoRef.current.srcObject = null;
+      }
+    };
+
+    if (!open) {
+      stopScanner();
       handledRef.current = false;
       setError(null);
       setManualValue('');
@@ -40,37 +61,50 @@ export function BarcodeScannerModal({ open, onDetected, onClose }: BarcodeScanne
       if (!video) return;
 
       try {
+        // Kelola MediaStream secara langsung & gunakan decodeFromVideoElement
+        // agar @zxing/browser tidak memanggil applyConstraints(fillLightMode/torch: false)
+        // setelah track kamera dihentikan (mencegah InvalidStateError & setPhotoOptions failed).
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: 'environment' },
+          },
+          audio: false,
+        });
+
+        if (cancelled) {
+          stream.getTracks().forEach((track) => {
+            if (track.readyState !== 'ended') track.stop();
+          });
+          return;
+        }
+
+        streamRef.current = stream;
+        video.srcObject = stream;
+
         const reader = new BrowserMultiFormatReader();
-        const controls = await reader.decodeFromConstraints(
-          {
-            video: {
-              facingMode: { ideal: 'environment' },
-            },
-            audio: false,
-          },
-          video,
-          (result, _err) => {
-            if (cancelled || handledRef.current) return;
-            if (result) {
-              const text = result.getText().trim();
-              if (text) {
-                handledRef.current = true;
-                controlsRef.current?.stop();
-                controlsRef.current = null;
-                if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-                  navigator.vibrate(60);
-                }
-                onDetected(text);
+        const controls = await reader.decodeFromVideoElement(video, (result, _err) => {
+          if (cancelled || handledRef.current) return;
+          if (result) {
+            const text = result.getText().trim();
+            if (text) {
+              handledRef.current = true;
+              stopScanner();
+              if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+                navigator.vibrate(60);
               }
+              onDetected(text);
             }
-          },
-        );
+          }
+        });
+
         if (cancelled) {
           controls.stop();
+          stopScanner();
         } else {
           controlsRef.current = controls;
         }
       } catch (err) {
+        stopScanner();
         if (cancelled) return;
         const msg = err instanceof Error ? err.message : '';
         if (/permission|denied/i.test(msg)) {
@@ -85,10 +119,7 @@ export function BarcodeScannerModal({ open, onDetected, onClose }: BarcodeScanne
 
     return () => {
       cancelled = true;
-      if (controlsRef.current) {
-        controlsRef.current.stop();
-        controlsRef.current = null;
-      }
+      stopScanner();
     };
   }, [onDetected, open]);
 
@@ -147,14 +178,15 @@ export function BarcodeScannerModal({ open, onDetected, onClose }: BarcodeScanne
             placeholder="Input manual SN / MAC..."
             className="flex-1 min-h-[44px] px-3 rounded-[10px] bg-surface text-ink text-[14px] font-mono placeholder:text-ink-muted"
           />
-          <button
+          <GlowButton
             type="button"
+            outerGlowColor="#7135B5"
             onClick={handleManualSubmit}
             disabled={!manualValue.trim()}
-            className="min-h-[44px] px-4 rounded-[10px] bg-primary hover:bg-primary-hover shadow-[var(--shadow-tactile-primary)] disabled:bg-white/20 disabled:shadow-none disabled:text-white/50 text-[13px] font-semibold text-white cursor-pointer disabled:cursor-not-allowed whitespace-nowrap transition-colors"
+            className="min-h-[44px] px-4 rounded-[10px] bg-primary hover:bg-primary-hover shadow-[var(--shadow-tactile-primary)] disabled:bg-white/20 disabled:shadow-none disabled:text-white/50 text-[13px] font-semibold text-white inline-flex items-center justify-center cursor-pointer disabled:cursor-not-allowed whitespace-nowrap transition-colors"
           >
             Pakai
-          </button>
+          </GlowButton>
         </div>
       </div>
     </div>

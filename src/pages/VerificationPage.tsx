@@ -1,16 +1,22 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 import {
   AlertCircle,
   ArrowLeft,
   CalendarClock,
   Camera,
-  CheckCircle2,
   ClipboardCheck,
   ExternalLink,
   FileText,
   Filter,
   ImageOff,
+  Loader2,
   MapPin,
   MessageSquare,
   Phone,
@@ -34,10 +40,28 @@ import {
   TicketSummaryCard,
 } from '../components/ticket/TicketDetailParts';
 import { WoCustomerLocationCards } from '../components/installer/detail/WoCustomerLocationCards';
-import { Badge, Button, Card, EmptyState, resolveStatusBadge } from '../components/ui';
-import { formatDateTimeWIB, formatDateWIB, extractIsoDateWIB } from '../lib/date';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  GLOW_TOUCH_ON_DARK,
+  GLOW_TOUCH_ON_LIGHT,
+  GLOW_WHITE_COLOR,
+  GlowButton,
+  prefersReducedMotion,
+  resolveStatusBadge,
+} from '../components/ui';
+import {
+  formatDateTimeWIB,
+  formatDateWIB,
+  extractIsoDateWIB,
+  getMsUntilNextMidnightWIB,
+} from '../lib/date';
 import { formatAccuracy, formatCoords } from '../lib/geo';
 import { sendWoEmailNotification } from '../lib/notifyClient';
+import { SCHEMA_MAPPING } from '../lib/schema';
+import { useRealtimeTables } from '../lib/useRealtimeTables';
 import {
   buildWorkOrderSummary,
   copyTextToClipboard,
@@ -49,14 +73,18 @@ import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import {
   DEFAULT_QC_CHECKLIST,
+  EMPTY_VERIFICATION_SUMMARY_COUNTS,
   QC_CHECKLIST_ITEMS,
+  emitVerificationRefresh,
   extractEvidenceGeoPoints,
   fetchVerificationQueue,
   fetchVerificationQueueItemById,
+  fetchVerificationSummary,
   fetchWoVerificationBundle,
   getApproveOutcomeLabel,
   getEvidenceSlotDisplayLabel,
   submitVerificationRpc,
+  type VerificationDataState,
   type VerificationQueueItem,
   type VerificationSummaryCounts,
 } from '../lib/verificationOps';
@@ -143,13 +171,66 @@ function stripWoQueryParam() {
   window.history.replaceState(window.history.state, '', next);
 }
 
+const REVISION_OUTER_GLOW = GLOW_WHITE_COLOR;
+
+interface ActionButtonTheme {
+  className: string;
+  outerGlowColor: string;
+}
+
+const REVISION_SUBMIT_THEME: ActionButtonTheme = {
+  className:
+    'bg-[#E8590C] hover:bg-[#D9480F] text-white shadow-[0_1px_0_rgba(255,255,255,0.22)_inset,0_4px_12px_-2px_rgba(232,89,12,0.36)]',
+  outerGlowColor: '#E8590C',
+};
+
+function resolveApproveButtonTheme(rawStatus: string | null | undefined): ActionButtonTheme {
+  const { variant } = resolveStatusBadge(rawStatus);
+  switch (variant) {
+    case 'neon-pending':
+      return {
+        className:
+          'bg-[#E8A900] hover:bg-[#D49A00] text-[#2B1D00] shadow-[0_1px_0_rgba(255,255,255,0.32)_inset,0_4px_12px_-2px_rgba(232,169,0,0.38)]',
+        outerGlowColor: '#E8A900',
+      };
+    case 'neon-success':
+      return {
+        className:
+          'bg-[#15803D] hover:bg-[#166534] text-white shadow-[0_1px_0_rgba(255,255,255,0.22)_inset,0_4px_12px_-2px_rgba(21,128,61,0.34)]',
+        outerGlowColor: '#15803D',
+      };
+    case 'neon-danger':
+      return {
+        className:
+          'bg-[#C62828] hover:bg-[#B71C1C] text-white shadow-[0_1px_0_rgba(255,255,255,0.22)_inset,0_4px_12px_-2px_rgba(198,40,40,0.34)]',
+        outerGlowColor: '#C62828',
+      };
+    default:
+      return {
+        className:
+          'bg-primary hover:bg-primary-hover text-surface shadow-[var(--shadow-tactile-primary)]',
+        outerGlowColor: '#7135B5',
+      };
+  }
+}
+
+function formatApproveStatusName(rawStatus: string | null | undefined, fallbackLabel: string): string {
+  const cleaned = (rawStatus ?? '').trim();
+  if (!cleaned) {
+    return fallbackLabel.split('/')[0].trim() || 'Approve';
+  }
+  return cleaned
+    .replace(/_/g, ' ')
+    .replace(/\S+/g, (word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase());
+}
+
 export function VerificationPage({
   onOpenChat,
   onOpenWhatsApp,
   onNavigate,
   initialWoId,
 }: VerificationPageProps) {
-  const { user, accessToken } = useAuth();
+  const { user, accessToken, isConfigured, isPreviewMode } = useAuth();
   const canVerify = user?.role === 'dispatch' || user?.role === 'superadmin';
   const { settings } = useSettings();
   const QUEUE_PAGE_SIZE = 25;
@@ -157,15 +238,13 @@ export function VerificationPage({
   const [queueItems, setQueueItems] = useState<VerificationQueueItem[]>([]);
   const [queueTotal, setQueueTotal] = useState(0);
   const [queuePage, setQueuePage] = useState(1);
-  const [summaryCounts, setSummaryCounts] = useState<VerificationSummaryCounts>({
-    total: 0,
-    done: 0,
-    pending: 0,
-    reschedule: 0,
-    cancel: 0,
-  });
+  const [summaryCounts, setSummaryCounts] = useState<VerificationSummaryCounts>(
+    EMPTY_VERIFICATION_SUMMARY_COUNTS,
+  );
+  const [summaryState, setSummaryState] = useState<VerificationDataState>('ready');
+  const [summaryMessage, setSummaryMessage] = useState<string | null>(null);
   const [loadingQueue, setLoadingQueue] = useState(true);
-  const [queueState, setQueueState] = useState<'ready' | 'unconfigured' | 'error'>('ready');
+  const [queueState, setQueueState] = useState<VerificationDataState>('ready');
   const [queueMessage, setQueueMessage] = useState<string | null>(null);
   const [queueFeedback, setQueueFeedback] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
 
@@ -203,7 +282,9 @@ export function VerificationPage({
   const [checklist, setChecklist] = useState<QcChecklistState>(DEFAULT_QC_CHECKLIST);
   const [decision, setDecision] = useState<VerificationDecision>('approve');
   const [note, setNote] = useState('');
+  const [noteError, setNoteError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [submitSucceeded, setSubmitSucceeded] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   const [rescheduleTarget, setRescheduleTarget] = useState<WorkOrderRow | null>(null);
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
@@ -220,12 +301,17 @@ export function VerificationPage({
 
   const savedScrollYRef = useRef<number>(0);
   const copyTimerRef = useRef<number | null>(null);
+  const successCloseTimerRef = useRef<number | null>(null);
+  const focusNoteTimerRef = useRef<number | null>(null);
+  const submitInFlightRef = useRef(false);
   const lastInitialWoRef = useRef<string | null>(initialWoId ?? null);
   const bodyScrollRef = useRef<HTMLDivElement | null>(null);
   const overlayMarkerRef = useRef<number | null>(null);
   const pushedHistoryRef = useRef(false);
   const closedViaPopRef = useRef(false);
   const navigatingAwayRef = useRef(false);
+  const summaryReqIdRef = useRef(0);
+  const queueReqIdRef = useRef(0);
 
   const checkedCount = Object.values(checklist).filter(Boolean).length;
   const isDirty = note.trim().length > 0 || checkedCount > 0;
@@ -233,14 +319,14 @@ export function VerificationPage({
 
   const isOverlayOpenRef = useRef(isOverlayOpen);
   const isDirtyRef = useRef(isDirty);
-  const submittingRef = useRef(submitting);
+  const submittingRef = useRef(submitting || submitSucceeded);
   const lightboxRef = useRef(lightbox);
   const rescheduleTargetRef = useRef(rescheduleTarget);
   const showDiscardConfirmRef = useRef(showDiscardConfirm);
 
   isOverlayOpenRef.current = isOverlayOpen;
   isDirtyRef.current = isDirty;
-  submittingRef.current = submitting;
+  submittingRef.current = submitting || submitSucceeded;
   lightboxRef.current = lightbox;
   rescheduleTargetRef.current = rescheduleTarget;
   showDiscardConfirmRef.current = showDiscardConfirm;
@@ -273,7 +359,17 @@ export function VerificationPage({
     };
   }, []);
 
+  const loadSummary = useCallback(async () => {
+    const reqId = ++summaryReqIdRef.current;
+    const res = await fetchVerificationSummary();
+    if (summaryReqIdRef.current !== reqId) return;
+    setSummaryCounts(res.counts);
+    setSummaryState(res.state);
+    setSummaryMessage(res.message);
+  }, []);
+
   const loadQueue = useCallback(async () => {
+    const reqId = ++queueReqIdRef.current;
     setLoadingQueue(true);
     const res = await fetchVerificationQueue({
       includeAllStatuses,
@@ -284,18 +380,83 @@ export function VerificationPage({
       page: queuePage,
       pageSize: QUEUE_PAGE_SIZE,
     });
+    if (queueReqIdRef.current !== reqId) return;
     setQueueItems(res.items);
     setQueueTotal(res.total);
-    setSummaryCounts(res.counts);
     setQueueState(res.state);
     setQueueMessage(res.message);
     setLoadingQueue(false);
   }, [areaFilter, contractorFilter, includeAllStatuses, queuePage, resultFilter, searchApplied]);
 
+  const refreshAll = useCallback(async () => {
+    await Promise.all([loadSummary(), loadQueue()]);
+    emitVerificationRefresh();
+  }, [loadQueue, loadSummary]);
+
+  // KPI global dimuat terpisah dari filter daftar agar selalu mencerminkan total sesuai RLS
+  useEffect(() => {
+    if (!canVerify) return;
+    void loadSummary();
+  }, [canVerify, loadSummary]);
+
   useEffect(() => {
     if (!canVerify) return;
     void loadQueue();
   }, [canVerify, loadQueue]);
+
+  // Pembaruan realtime Supabase (work_orders, reports, verifications)
+  useRealtimeTables({
+    channelName: 'verification-page',
+    tables: [
+      SCHEMA_MAPPING.workOrdersTable,
+      SCHEMA_MAPPING.reportsTable,
+      SCHEMA_MAPPING.verificationsTable,
+    ],
+    enabled: Boolean(canVerify && isConfigured && !isPreviewMode),
+    debounceMs: 350,
+    onChange: () => {
+      void refreshAll();
+    },
+  });
+
+  // Reset otomatis KPI "Terverifikasi Hari Ini" tepat pukul 00:00 WIB
+  useEffect(() => {
+    if (!canVerify || !isConfigured || isPreviewMode) return;
+    let timeoutId: number | null = null;
+    const scheduleNext = () => {
+      timeoutId = window.setTimeout(() => {
+        void refreshAll();
+        scheduleNext();
+      }, getMsUntilNextMidnightWIB());
+    };
+    scheduleNext();
+    return () => {
+      if (timeoutId !== null) window.clearTimeout(timeoutId);
+    };
+  }, [canVerify, isConfigured, isPreviewMode, refreshAll]);
+
+  // Sinkronisasi ulang saat tab/aplikasi kembali aktif setelah idle di latar belakang
+  useEffect(() => {
+    if (!canVerify || !isConfigured || isPreviewMode || typeof document === 'undefined') return;
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshAll();
+      }
+    };
+    const handleFocus = () => {
+      void refreshAll();
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('focus', handleFocus);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [canVerify, isConfigured, isPreviewMode, refreshAll]);
+
+  const hasActiveListFilter = Boolean(
+    searchApplied.trim() || contractorFilter || areaFilter || resultFilter,
+  );
 
   // Sinkronkan link /verifikasi?wo=<id> ketika initialWoId berubah
   useEffect(() => {
@@ -369,6 +530,12 @@ export function VerificationPage({
       if (copyTimerRef.current !== null) {
         window.clearTimeout(copyTimerRef.current);
       }
+      if (successCloseTimerRef.current !== null) {
+        window.clearTimeout(successCloseTimerRef.current);
+      }
+      if (focusNoteTimerRef.current !== null) {
+        window.clearTimeout(focusNoteTimerRef.current);
+      }
     };
   }, []);
 
@@ -377,6 +544,8 @@ export function VerificationPage({
     setChecklist(DEFAULT_QC_CHECKLIST);
     setDecision('approve');
     setNote('');
+    setNoteError(null);
+    setSubmitSucceeded(false);
     setFeedback(null);
     setShowDiscardConfirm(false);
     setLightbox(null);
@@ -387,6 +556,14 @@ export function VerificationPage({
       window.clearTimeout(copyTimerRef.current);
       copyTimerRef.current = null;
     }
+    if (successCloseTimerRef.current !== null) {
+      window.clearTimeout(successCloseTimerRef.current);
+      successCloseTimerRef.current = null;
+    }
+    if (focusNoteTimerRef.current !== null) {
+      window.clearTimeout(focusNoteTimerRef.current);
+      focusNoteTimerRef.current = null;
+    }
     if (bodyScrollRef.current) {
       bodyScrollRef.current.scrollTop = 0;
     }
@@ -394,11 +571,21 @@ export function VerificationPage({
   }, [canVerify, selectedWoId, loadDetail]);
 
   const closeOverlay = useCallback(() => {
+    if (successCloseTimerRef.current !== null) {
+      window.clearTimeout(successCloseTimerRef.current);
+      successCloseTimerRef.current = null;
+    }
+    if (focusNoteTimerRef.current !== null) {
+      window.clearTimeout(focusNoteTimerRef.current);
+      focusNoteTimerRef.current = null;
+    }
+    setSubmitSucceeded(false);
     setShowDiscardConfirm(false);
     setLightbox(null);
     setRescheduleTarget(null);
     setFeedback(null);
     setNote('');
+    setNoteError(null);
     setChecklist(DEFAULT_QC_CHECKLIST);
     setDecision('approve');
     setCopied(false);
@@ -643,14 +830,68 @@ export function VerificationPage({
     });
   };
 
+  const scrollAndFocusRemarks = useCallback(() => {
+    setSectionsOpen((prev) => (prev.qc ? prev : { ...prev, qc: true }));
+    if (focusNoteTimerRef.current !== null) {
+      window.clearTimeout(focusNoteTimerRef.current);
+    }
+    const behavior: ScrollBehavior = prefersReducedMotion() ? 'auto' : 'smooth';
+    focusNoteTimerRef.current = window.setTimeout(() => {
+      focusNoteTimerRef.current = null;
+      const noteEl = document.getElementById('ver-note');
+      if (!(noteEl instanceof HTMLTextAreaElement)) return;
+      const targetBlock = noteEl.closest('[data-ver-note-field]') ?? noteEl;
+      const scrollContainer = bodyScrollRef.current;
+      if (scrollContainer) {
+        const containerRect = scrollContainer.getBoundingClientRect();
+        const blockRect = targetBlock.getBoundingClientRect();
+        const safeMargin = 20;
+        const headerEl = scrollContainer.previousElementSibling;
+        const footerEl = scrollContainer.nextElementSibling;
+        const headerBottom =
+          headerEl instanceof HTMLElement ? headerEl.getBoundingClientRect().bottom : containerRect.top;
+        const footerTop =
+          footerEl instanceof HTMLElement ? footerEl.getBoundingClientRect().top : containerRect.bottom;
+        const visibleTop = Math.max(containerRect.top, headerBottom) + safeMargin;
+        const visibleBottom = Math.min(containerRect.bottom, footerTop) - safeMargin;
+        if (blockRect.top < visibleTop || blockRect.bottom > visibleBottom) {
+          const desiredOffset = (visibleTop + visibleBottom) / 2 - (blockRect.top + blockRect.bottom) / 2;
+          const nextTop = Math.max(0, scrollContainer.scrollTop - desiredOffset);
+          scrollContainer.scrollTo({ top: nextTop, behavior });
+        }
+      } else {
+        targetBlock.scrollIntoView({ block: 'center', behavior });
+      }
+      noteEl.focus({ preventScroll: true });
+    }, 80);
+  }, []);
+
+  const handleToggleRevisionMode = () => {
+    if (submitting || submitSucceeded) return;
+    setNoteError(null);
+    if (decision === 'revision') {
+      setDecision('approve');
+      return;
+    }
+    setDecision('revision');
+    scrollAndFocusRemarks();
+  };
+
   const handleSubmitVerification = async () => {
-    if (!canVerify || !selectedItem || submitting) return;
+    if (!canVerify || !selectedItem || submitting || submitSucceeded || submitInFlightRef.current) {
+      return;
+    }
     const reportId = activeReport?.id?.trim() ?? '';
     if (!reportId) {
       setFeedback({
         kind: 'error',
         text: 'ID laporan tidak ditemukan. Verifikasi tidak dapat disimpan.',
       });
+      return;
+    }
+    if (decision === 'approve' && !note.trim()) {
+      setNoteError('Remarks wajib diisi');
+      scrollAndFocusRemarks();
       return;
     }
     if (decision === 'revision' && !note.trim()) {
@@ -665,16 +906,21 @@ export function VerificationPage({
     const currentReportRescheduleDate = reportRescheduleDate;
     const trimmedNote = note.trim();
 
+    submitInFlightRef.current = true;
+    setNoteError(null);
     setSubmitting(true);
+    setSubmitSucceeded(false);
     setFeedback(null);
     const res = await submitVerificationRpc({
       reportId,
       decision: currentDecision,
       note,
     });
+    submitInFlightRef.current = false;
 
     if (!res.ok) {
       setSubmitting(false);
+      setSubmitSucceeded(false);
       setFeedback({
         kind: 'error',
         text: res.error || 'Gagal menyimpan keputusan verifikasi.',
@@ -709,9 +955,20 @@ export function VerificationPage({
         : `WO ${ticketCode} dikembalikan untuk revisi dan tercatat di laporan dispatch.`;
 
     setSubmitting(false);
-    closeOverlay();
-    setQueueFeedback({ kind: 'success', text: successText });
-    await loadQueue();
+    setSubmitSucceeded(true);
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const holdMs = prefersReduced ? 250 : 650;
+    if (successCloseTimerRef.current !== null) {
+      window.clearTimeout(successCloseTimerRef.current);
+    }
+    successCloseTimerRef.current = window.setTimeout(() => {
+      successCloseTimerRef.current = null;
+      closeOverlay();
+      setQueueFeedback({ kind: 'success', text: successText });
+      void refreshAll();
+    }, holdMs);
   };
 
   if (!canVerify) {
@@ -1352,20 +1609,29 @@ export function VerificationPage({
                         )}
                       </div>
 
-                      {/* Catatan Dispatch */}
-                      <div className="space-y-1.5">
+                      {/* Remarks / Catatan Dispatch */}
+                      <div className="space-y-1.5" data-ver-note-field="">
                         <label
                           htmlFor="ver-note"
                           className="block text-[12.5px] font-semibold text-ink-secondary"
                         >
-                          Catatan Dispatch{' '}
-                          {decision === 'revision' ? '(wajib untuk revisi)' : '(opsional)'}
+                          {decision === 'approve'
+                            ? 'Remarks / Catatan Dispatch (wajib diisi)'
+                            : 'Catatan Dispatch (wajib untuk revisi)'}
                         </label>
                         <textarea
                           id="ver-note"
                           rows={3}
                           value={note}
-                          onChange={(e) => setNote(e.target.value)}
+                          aria-invalid={Boolean(noteError)}
+                          aria-describedby={noteError ? 'ver-note-error' : undefined}
+                          onChange={(e) => {
+                            const nextVal = e.target.value;
+                            setNote(nextVal);
+                            if (noteError && nextVal.length > 0) {
+                              setNoteError(null);
+                            }
+                          }}
                           onFocus={(e) => {
                             const el = e.currentTarget;
                             window.setTimeout(() => {
@@ -1375,10 +1641,23 @@ export function VerificationPage({
                           placeholder={
                             decision === 'revision'
                               ? 'Tuliskan bagian mana yang perlu diperbaiki teknisi...'
-                              : 'Tambahkan catatan pemeriksaan bila diperlukan...'
+                              : 'Tuliskan remarks atau catatan pemeriksaan sebelum approve...'
                           }
-                          className="w-full px-3 py-2.5 text-[13px] bg-surface border border-border rounded-[12px] text-ink placeholder:text-ink-muted resize-none focus:border-primary transition-colors"
+                          className={`w-full px-3 py-2.5 text-[13px] bg-surface border rounded-[12px] text-ink placeholder:text-ink-muted resize-none transition-colors ${
+                            noteError
+                              ? 'border-status-cancel focus:border-status-cancel focus-visible:border-status-cancel focus-visible:shadow-[0_0_0_3px_rgba(186,26,26,0.16)]'
+                              : 'border-border focus:border-primary'
+                          }`}
                         />
+                        {noteError && (
+                          <p
+                            id="ver-note-error"
+                            role="alert"
+                            className="text-[12px] font-medium text-status-cancel"
+                          >
+                            {noteError}
+                          </p>
+                        )}
                       </div>
                     </CollapsibleCardSection>
 
@@ -1406,8 +1685,8 @@ export function VerificationPage({
 
         {/* Fixed Bottom Action Footer: Approve/Revisi & Simpan (aman saat keyboard Android muncul) */}
         {selectedItem && !loadingDetail && (
-          <footer className="shrink-0 relative z-sticky-header border-t border-border bg-surface/95 backdrop-blur-sm pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_-8px_rgba(22,13,41,0.14)]">
-            <div className="max-w-[1240px] mx-auto px-3 sm:px-5 lg:px-6 pt-2.5 space-y-2">
+          <footer className="shrink-0 relative z-sticky-header overflow-visible border-t border-border bg-surface/95 backdrop-blur-sm pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_-8px_rgba(22,13,41,0.14)]">
+            <div className="max-w-[1240px] mx-auto px-3 sm:px-5 lg:px-6 pt-2.5 space-y-2 overflow-visible">
               {feedback && (
                 <div
                   role={feedback.kind === 'error' ? 'alert' : 'status'}
@@ -1421,51 +1700,71 @@ export function VerificationPage({
                 </div>
               )}
 
-              <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                <div className="grid grid-cols-2 gap-2 sm:w-[260px] shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setDecision('approve')}
-                    className={`min-h-[44px] sm:min-h-[42px] px-3 rounded-[10px] border text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
-                      decision === 'approve'
-                        ? 'border-status-done bg-status-done-bg text-status-done'
-                        : 'border-border bg-surface text-ink-secondary hover:bg-hover'
-                    }`}
-                  >
-                    <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                    <span>Approve</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDecision('revision')}
-                    className={`min-h-[44px] sm:min-h-[42px] px-3 rounded-[10px] border text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
-                      decision === 'revision'
-                        ? 'border-status-cancel bg-status-cancel-bg text-status-cancel'
-                        : 'border-border bg-surface text-ink-secondary hover:bg-hover'
-                    }`}
-                  >
-                    <RotateCcw className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                    <span>Revisi</span>
-                  </button>
-                </div>
+              {(() => {
+                const isBusy = submitting || submitSucceeded;
+                const isRevisionMode = decision === 'revision';
+                const approveStatusText = formatApproveStatusName(
+                  activeReport?.status,
+                  approveOutcome.label,
+                );
+                const primaryTheme = isRevisionMode
+                  ? REVISION_SUBMIT_THEME
+                  : resolveApproveButtonTheme(activeReport?.status);
+                return (
+                  <div className="flex flex-col gap-2 overflow-visible">
+                    <GlowButton
+                      aria-pressed={isRevisionMode}
+                      disabled={isBusy}
+                      outerGlowColor={REVISION_OUTER_GLOW}
+                      touchGlowGradient={GLOW_TOUCH_ON_LIGHT}
+                      onClick={handleToggleRevisionMode}
+                      className={`min-h-[44px] sm:min-h-[42px] w-full px-4 rounded-[10px] border text-[13px] font-semibold inline-flex items-center justify-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap ${
+                        isRevisionMode
+                          ? 'border-[#E8590C] bg-[#FFF4EE] text-[#C2410C] dark:bg-[#E8590C]/20 dark:text-[#FDBA74]'
+                          : 'bg-white border-[#D9CCF2] text-ink-secondary hover:bg-hover'
+                      }`}
+                    >
+                      {isRevisionMode ? (
+                        <>
+                          <X className="w-4 h-4 shrink-0" strokeWidth={2} />
+                          <span>Batal Revisi</span>
+                        </>
+                      ) : (
+                        <>
+                          <RotateCcw className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                          <span>Revisi</span>
+                        </>
+                      )}
+                    </GlowButton>
 
-                <button
-                  type="button"
-                  disabled={submitting || (decision === 'revision' && !note.trim())}
-                  onClick={() => void handleSubmitVerification()}
-                  className={`min-h-[46px] sm:min-h-[42px] w-full sm:flex-1 px-4 rounded-[10px] text-[13px] font-semibold text-surface disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap transition-all ${
-                    decision === 'approve'
-                      ? 'bg-primary hover:bg-primary-hover shadow-[var(--shadow-tactile-primary)]'
-                      : 'bg-status-cancel hover:opacity-95 shadow-[0_1px_0_rgba(255,255,255,0.22)_inset,0_4px_12px_-2px_rgba(186,26,26,0.32)]'
-                  }`}
-                >
-                  {submitting
-                    ? 'Menyimpan keputusan...'
-                    : decision === 'approve'
-                      ? `Simpan Approve (${approveOutcome.label})`
-                      : 'Kirim Permintaan Revisi'}
-                </button>
-              </div>
+                    <GlowButton
+                      disabled={isBusy || (isRevisionMode && !note.trim())}
+                      aria-busy={submitting || undefined}
+                      outerGlowColor={primaryTheme.outerGlowColor}
+                      touchGlowGradient={GLOW_TOUCH_ON_DARK}
+                      onClick={() => void handleSubmitVerification()}
+                      className={`min-h-[46px] sm:min-h-[42px] w-full px-4 rounded-[10px] text-[13px] font-semibold inline-flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap ${primaryTheme.className}`}
+                    >
+                      {submitting ? (
+                        <>
+                          <Loader2
+                            className="w-4 h-4 animate-spin motion-reduce:animate-none shrink-0"
+                            strokeWidth={2.25}
+                            aria-hidden="true"
+                          />
+                          <span>Menyimpan</span>
+                        </>
+                      ) : submitSucceeded ? (
+                        <span>Tersimpan</span>
+                      ) : isRevisionMode ? (
+                        'Kirim Revisi'
+                      ) : (
+                        `Simpan Approve ${approveStatusText}`
+                      )}
+                    </GlowButton>
+                  </div>
+                );
+              })()}
             </div>
           </footer>
         )}
@@ -1632,7 +1931,7 @@ export function VerificationPage({
           )}
           <button
             type="button"
-            onClick={() => void loadQueue()}
+            onClick={() => void refreshAll()}
             className="h-8 px-3 border border-border bg-white hover:bg-hover rounded-[6px] text-[12px] font-medium text-ink-secondary inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -1662,26 +1961,36 @@ export function VerificationPage({
         </div>
       )}
 
-      <section className="wo-table-shell grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-border overflow-hidden">
+      <section className="wo-table-shell grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y lg:divide-y-0 sm:divide-x divide-border overflow-hidden">
         {[
-          {
-            label: includeAllStatuses ? 'Total WO' : 'Menunggu Verifikasi',
-            value: summaryCounts.total,
-            tone: 'text-ink',
-          },
+          { label: 'Menunggu Verifikasi', value: summaryCounts.total, tone: 'text-ink' },
           { label: 'Hasil Done', value: summaryCounts.done, tone: 'text-status-done' },
           { label: 'Hasil Pending', value: summaryCounts.pending, tone: 'text-status-pending' },
           { label: 'Hasil Reschedule', value: summaryCounts.reschedule, tone: 'text-primary' },
           { label: 'Hasil Cancel', value: summaryCounts.cancel, tone: 'text-status-cancel' },
+          {
+            label: 'Terverifikasi Hari Ini',
+            value: summaryCounts.verifiedTodayApproved,
+            tone: 'text-[#1D4ED8]',
+          },
         ].map((metric) => (
           <div key={metric.label} className="px-3.5 py-2.5">
             <p className="text-[11px] text-ink-muted">{metric.label}</p>
             <p className={`text-[18px] font-semibold tabular-nums mt-0.5 ${metric.tone}`}>
-              {metric.value}
+              {summaryState === 'ready' ? metric.value : '—'}
             </p>
           </div>
         ))}
       </section>
+
+      {summaryState !== 'ready' && summaryMessage && (
+        <div
+          role="alert"
+          className="rounded-[6px] border border-status-cancel-border bg-status-cancel-bg px-3.5 py-2.5 text-[12px] text-status-cancel"
+        >
+          {summaryMessage}
+        </div>
+      )}
 
       {/* Daftar Antrean Penuh (tanpa panel Pemeriksaan WO di bawah/samping) */}
       <div className="space-y-2 xl:space-y-0">
@@ -1781,6 +2090,13 @@ export function VerificationPage({
                 </button>
               </div>
             </div>
+            {hasActiveListFilter && queueState === 'ready' && (
+              <p className="text-[12px] text-ink-secondary tabular-nums">
+                {includeAllStatuses
+                  ? `Menampilkan ${queueTotal} WO (Semua Status)`
+                  : `Menampilkan ${queueTotal} dari ${summaryCounts.total}`}
+              </p>
+            )}
           </div>
 
           {/* Desktop queue list — diperluas memenuhi lebar area konten */}
@@ -1930,13 +2246,14 @@ export function VerificationPage({
                     { label: 'Jadwal', value: formatDateWIB(item.order.scheduledAt), mono: true },
                   ]}
                   actions={
-                    <button
+                    <GlowButton
                       type="button"
+                      outerGlowColor="#7135B5"
                       onClick={() => openInspect(item.order.id)}
-                      className="min-h-[44px] w-full px-4 rounded-[10px] bg-primary hover:bg-primary-hover text-[13px] font-semibold text-surface cursor-pointer"
+                      className="min-h-[44px] w-full px-4 rounded-[10px] bg-primary hover:bg-primary-hover text-[13px] font-semibold text-surface inline-flex items-center justify-center cursor-pointer"
                     >
                       Periksa WO
-                    </button>
+                    </GlowButton>
                   }
                 />
               );
@@ -2052,7 +2369,7 @@ export function VerificationPage({
         onNavigate={onNavigate}
         onCompleted={() => {
           const woId = rescheduleTarget?.id ?? selectedWoId;
-          void loadQueue();
+          void refreshAll();
           if (woId) {
             void loadDetail(woId);
             void fetchVerificationQueueItemById(woId).then((item) => {

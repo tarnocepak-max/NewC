@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowUp, Download, RefreshCw, RotateCcw, Search } from 'lucide-react';
+import { GlowButton } from '../ui';
 import { addDaysIsoWIB } from '../../lib/date';
 import type {
   MonitoringFilterState,
@@ -159,36 +160,41 @@ export function MonitoringFiltersBar({
 
         <div className="flex flex-wrap items-center gap-2">
           {hasActiveFilters && (
-            <button
+            <GlowButton
               type="button"
+              isLightSurface
+              outerGlowColor="#9D5CFF"
               onClick={onReset}
-              className="tactile-control min-h-[44px] px-3.5 rounded-[10px] text-[12.5px] font-medium text-ink-secondary inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+              className="tactile-control min-h-[44px] px-3.5 rounded-[10px] text-[12.5px] font-medium text-ink-secondary inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
               <span>Reset</span>
-            </button>
+            </GlowButton>
           )}
-          <button
+          <GlowButton
             type="button"
+            isLightSurface
+            outerGlowColor="#9D5CFF"
             onClick={onRefresh}
             disabled={loading}
-            className="tactile-control min-h-[44px] px-3.5 rounded-[10px] text-[12.5px] font-medium text-ink-secondary inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50"
+            className="tactile-control min-h-[44px] px-3.5 rounded-[10px] text-[12.5px] font-medium text-ink-secondary inline-flex items-center justify-center whitespace-nowrap cursor-pointer disabled:opacity-50"
           >
             <RefreshCw
               className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`}
               strokeWidth={1.75}
             />
             <span>Muat Ulang</span>
-          </button>
-          <button
+          </GlowButton>
+          <GlowButton
             type="button"
+            outerGlowColor="#7135B5"
             onClick={onExport}
             disabled={!canExport}
-            className="min-h-[44px] px-3.5 bg-primary hover:bg-primary-hover disabled:opacity-45 disabled:cursor-not-allowed text-surface rounded-[10px] text-[12.5px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer shadow-[var(--shadow-tactile-primary)]"
+            className="min-h-[44px] px-3.5 bg-primary hover:bg-primary-hover disabled:opacity-45 disabled:cursor-not-allowed text-surface rounded-[10px] text-[12.5px] font-semibold inline-flex items-center justify-center whitespace-nowrap cursor-pointer shadow-[var(--shadow-tactile-primary)]"
           >
             <Download className="w-3.5 h-3.5" strokeWidth={1.75} />
             <span>Export Excel</span>
-          </button>
+          </GlowButton>
         </div>
       </div>
 

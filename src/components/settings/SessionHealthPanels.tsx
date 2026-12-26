@@ -216,7 +216,7 @@ export function SessionPanel({
                   </thead>
                   <tbody className="divide-y divide-secondary text-[13px]">
                     {filteredStaff.map((member) => (
-                      <tr key={member.id} className="hover:bg-hover">
+                      <tr key={member.id} className="table-row-hover">
                         <td className="px-4 py-2 font-medium text-ink whitespace-nowrap">
                           {member.fullName || '—'}
                         </td>

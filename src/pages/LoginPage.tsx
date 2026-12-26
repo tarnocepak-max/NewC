@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Eye, EyeOff, KeyRound } from 'lucide-react';
+import { GlowButton } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { ROLE_LABELS } from '../config/navigation';
 import type { AppRole } from '../types/app';
@@ -101,13 +102,16 @@ export function LoginPage({ onNavigateSetPassword }: LoginPageProps) {
             </div>
           )}
 
-          <button
+          <GlowButton
             type="submit"
             disabled={submitting || !isConfigured}
-            className="w-full h-10 bg-primary hover:bg-primary-hover disabled:bg-lilac disabled:cursor-not-allowed text-white text-[13px] font-medium rounded-[10px] cursor-pointer"
+            loading={submitting}
+            loadingText="Memeriksa sesi..."
+            outerGlowColor="#7135B5"
+            className="w-full h-10 bg-primary hover:bg-primary-hover disabled:bg-lilac disabled:cursor-not-allowed text-white text-[13px] font-medium rounded-[10px] inline-flex items-center justify-center cursor-pointer"
           >
-            {submitting ? 'Memeriksa sesi...' : 'Masuk'}
-          </button>
+            Masuk
+          </GlowButton>
         </form>
 
         {onNavigateSetPassword && (

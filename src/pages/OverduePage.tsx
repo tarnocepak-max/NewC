@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { WorkOrderTable } from '../components/WorkOrderTable';
 import { RescheduleExcelPanel } from '../components/RescheduleExcelPanel';
-import { Badge } from '../components/ui';
+import { Badge, SlidingTabs } from '../components/ui';
 import { formatOverdueDuration, getOverdueDaysWIB } from '../lib/date';
 import type { WorkOrderRow } from '../types/app';
 
@@ -30,30 +30,16 @@ export function OverduePage({ onNavigate }: OverduePageProps) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border">
-        <nav aria-label="Tab modul Overdue" className="flex items-center gap-6">
-          <button
-            type="button"
-            onClick={() => setActiveTab('queue')}
-            className={`min-h-[44px] md:min-h-0 py-2.5 text-[13px] font-display font-semibold border-b-2 whitespace-nowrap cursor-pointer ${
-              activeTab === 'queue'
-                ? 'border-primary text-primary'
-                : 'border-transparent text-ink-muted hover:text-ink'
-            }`}
-          >
-            Antrian Overdue
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('excel')}
-            className={`min-h-[44px] md:min-h-0 py-2.5 text-[13px] font-display font-semibold border-b-2 whitespace-nowrap cursor-pointer ${
-              activeTab === 'excel'
-                ? 'border-primary text-primary'
-                : 'border-transparent text-ink-muted hover:text-ink'
-            }`}
-          >
-            Reschedule Excel
-          </button>
-        </nav>
+        <SlidingTabs<OverdueTab>
+          ariaLabel="Tab modul Overdue"
+          variant="underline"
+          value={activeTab}
+          onChange={setActiveTab}
+          items={[
+            { id: 'queue', label: 'Antrian Overdue' },
+            { id: 'excel', label: 'Reschedule Excel' },
+          ]}
+        />
 
         <div className="text-[12px] text-ink-secondary pb-2 tabular-nums">
           {overdueTotal !== null ? (

@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import type { WorkOrderFilter, WorkOrderFilterOptions, WorkOrderRow } from '../types/app';
+import { usePresenceTransition } from '../hooks/usePresenceTransition';
 import {
   fetchAllWorkOrdersForExport,
   fetchWorkOrderFilterOptions,
@@ -169,6 +170,7 @@ export function WorkOrderTable({
   const [exportError, setExportError] = useState<string | null>(null);
 
   const [showColumnsMenu, setShowColumnsMenu] = useState(false);
+  const columnsMenu = usePresenceTransition(showColumnsMenu, 160);
 
   const orderedColumns = useMemo<ColumnConfig[]>(() => {
     if (isOverdueMode || !user) return ALL_COLUMNS;
@@ -972,8 +974,11 @@ export function WorkOrderTable({
                   <span>Kolom</span>
                 </button>
 
-                {showColumnsMenu && (
-                  <div className="wo-col-menu absolute left-0 md:left-auto md:right-0 mt-2 w-52 py-2 z-table-popover">
+                {columnsMenu.shouldRender && (
+                  <div
+                    data-state={columnsMenu.dataState}
+                    className="dropdown-panel wo-col-menu absolute left-0 md:left-auto md:right-0 mt-2 w-52 py-2 z-table-popover"
+                  >
                     <p className="px-3 pb-1.5 text-[10.5px] font-bold uppercase tracking-wider border-b border-[var(--wo-border)] text-[var(--wo-text-muted)] mb-1">
                       Tampilkan Kolom
                     </p>

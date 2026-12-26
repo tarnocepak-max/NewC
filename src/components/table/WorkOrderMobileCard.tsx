@@ -132,8 +132,9 @@ export function WorkOrderMobileCard({
 
           <span className="min-w-[28px] min-h-[44px] flex items-center justify-center text-ink-muted shrink-0 self-center">
             <ChevronDown
-              className={`w-4 h-4 transition-transform duration-150 ${
-                expanded ? 'rotate-180 text-primary' : ''
+              data-open={expanded ? 'true' : 'false'}
+              className={`accordion-chevron w-4 h-4 ${
+                expanded ? 'text-primary' : ''
               }`}
               strokeWidth={2}
             />
@@ -142,8 +143,13 @@ export function WorkOrderMobileCard({
       </div>
 
       {/* Expanded detail section */}
-      {expanded && (
-        <div className="border-t border-border bg-canvas/55 px-3.5 py-3 space-y-3 animate-panel-in">
+      <div
+        data-open={expanded ? 'true' : 'false'}
+        aria-hidden={!expanded}
+        className="accordion-panel"
+      >
+        <div className="accordion-panel-inner">
+          <div className="border-t border-border bg-canvas/55 px-3.5 py-3 space-y-3">
           <dl className="grid grid-cols-1 gap-y-2 text-[12px]">
             <div className="flex gap-2.5">
               <dt className="w-24 shrink-0 text-ink-muted">Alamat</dt>
@@ -206,8 +212,9 @@ export function WorkOrderMobileCard({
               {actions}
             </div>
           )}
+          </div>
         </div>
-      )}
+      </div>
     </article>
   );
 }

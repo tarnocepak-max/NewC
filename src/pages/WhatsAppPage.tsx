@@ -464,7 +464,7 @@ export function WhatsAppPage({ initialOrder }: WhatsAppPageProps) {
                 Template Aktif
               </label>
               {loadingTemplates ? (
-                <div className="h-9 bg-hover rounded-[6px] animate-pulse" />
+                <div className="h-9 rounded-[6px] skeleton-shimmer" />
               ) : (
                 <select
                   id="wa-template"

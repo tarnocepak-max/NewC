@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Plus, RefreshCw, Save, Send, Trash2, Volume2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { GlowButton } from '../components/ui';
 import { useSettings } from '../context/SettingsContext';
 import {
   createDroplistItem,
@@ -433,15 +434,18 @@ export function SettingsPage() {
                   />
                 </div>
                 <div className="md:col-span-2">
-                  <button
+                  <GlowButton
                     type="button"
                     disabled={savingDrop || !newDrop.reason.trim()}
+                    loading={savingDrop}
+                    loadingText="Menambah..."
+                    outerGlowColor="#7135B5"
                     onClick={() => void handleAddDroplist()}
-                    className="w-full h-9 px-3 bg-primary hover:bg-primary-hover disabled:opacity-50 text-white rounded-[6px] text-[13px] font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+                    className="w-full h-9 px-3 bg-primary hover:bg-primary-hover disabled:opacity-50 text-white rounded-[6px] text-[13px] font-medium inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
                   >
                     <Plus className="w-4 h-4" strokeWidth={1.75} />
                     <span>Tambah</span>
-                  </button>
+                  </GlowButton>
                 </div>
               </div>
             </section>
@@ -620,7 +624,7 @@ export function SettingsPage() {
                     {filteredDroplists.map((item) => {
                       const isEditing = editingDropId === item.id && editingDropDraft;
                       return (
-                        <tr key={item.id} className="hover:bg-hover">
+                        <tr key={item.id} className="table-row-hover">
                           <td className="px-4 py-2 whitespace-nowrap">
                             {isEditing ? (
                               <select

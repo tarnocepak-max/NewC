@@ -24,6 +24,7 @@ import {
 } from '../components/table/ColumnHeaderFilter';
 import { WorkOrderMobileCard } from '../components/table/WorkOrderMobileCard';
 import { MobileCardDetails, MobileDetailRow } from '../components/ui/ResponsiveTable';
+import { GlowButton } from '../components/ui';
 import type {
   DataQualityReport,
   ManagedWorkOrderRow,
@@ -692,37 +693,47 @@ export function DatabasePage({
                     actions={
                       <>
                         {woMode === 'active' ? (
-                          <button
+                          <GlowButton
                             type="button"
                             disabled={busyWoId === row.id}
+                            loading={busyWoId === row.id}
+                            loadingText="Menghapus..."
+                            isLightSurface
+                            outerGlowColor="#9D5CFF"
                             onClick={() => void handleToggleSoftDelete(row, true)}
-                            className="min-h-[44px] flex-1 px-3 border border-border bg-surface hover:border-status-pending hover:text-status-pending rounded-[10px] text-[13px] font-semibold text-ink inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                            className="min-h-[44px] flex-1 px-3 border border-border bg-surface hover:border-status-pending hover:text-status-pending rounded-[10px] text-[13px] font-semibold text-ink inline-flex items-center justify-center cursor-pointer"
                           >
                             <Trash2 className="w-4 h-4" strokeWidth={1.75} />
                             <span>Hapus</span>
-                          </button>
+                          </GlowButton>
                         ) : (
-                          <button
+                          <GlowButton
                             type="button"
                             disabled={busyWoId === row.id}
+                            loading={busyWoId === row.id}
+                            loadingText="Memulihkan..."
+                            isLightSurface
+                            outerGlowColor="#9D5CFF"
                             onClick={() => void handleToggleSoftDelete(row, false)}
-                            className="min-h-[44px] flex-1 px-3 border border-border bg-surface hover:border-status-done hover:text-status-done rounded-[10px] text-[13px] font-semibold text-ink inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                            className="min-h-[44px] flex-1 px-3 border border-border bg-surface hover:border-status-done hover:text-status-done rounded-[10px] text-[13px] font-semibold text-ink inline-flex items-center justify-center cursor-pointer"
                           >
                             <RotateCcw className="w-4 h-4" strokeWidth={1.75} />
                             <span>Pulihkan</span>
-                          </button>
+                          </GlowButton>
                         )}
                         {isSuperadmin && (
-                          <button
+                          <GlowButton
                             type="button"
+                            outerGlowColor="#BA1A1A"
+                            touchGlowGradient="radial-gradient(circle, rgba(186, 26, 26, 0.42) 0%, rgba(186, 26, 26, 0.18) 45%, rgba(186, 26, 26, 0) 72%)"
                             onClick={() => {
                               setHardDeleteTarget(row);
                               setConfirmTyped('');
                             }}
-                            className="min-h-[44px] flex-1 px-3 border border-status-cancel-border bg-surface hover:bg-status-cancel-bg text-status-cancel rounded-[10px] text-[13px] font-semibold cursor-pointer"
+                            className="min-h-[44px] flex-1 px-3 border border-status-cancel-border bg-surface hover:bg-status-cancel-bg text-status-cancel rounded-[10px] text-[13px] font-semibold inline-flex items-center justify-center cursor-pointer"
                           >
                             Hapus Permanen
-                          </button>
+                          </GlowButton>
                         )}
                       </>
                     }

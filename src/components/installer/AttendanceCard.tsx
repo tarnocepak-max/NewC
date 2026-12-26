@@ -8,7 +8,7 @@ import { getAttendanceSignedUrl } from '../../lib/installerOps';
 import { OSM_ATTRIBUTION_TEXT, useReverseGeocodeAddress } from '../../lib/reverseGeocode';
 import { useToast } from '../../context/ToastContext';
 import type { GeoFix } from '../../types/app';
-import { Badge, Button, SuccessMark } from '../ui';
+import { Badge, Button, GlowButton, SuccessMark } from '../ui';
 import { AttendanceSelfieCamera } from './AttendanceSelfieCamera';
 
 interface AttendanceCardProps {
@@ -238,15 +238,17 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
                 </a>
               )}
               {attendance.selfiePath && (
-                <button
+                <GlowButton
                   type="button"
+                  isLightSurface
+                  outerGlowColor="#9D5CFF"
                   disabled={loadingSelfie}
                   onClick={() => void handleViewSelfie(attendance.selfiePath, 'Selfie Absen Masuk')}
-                  className="tactile-control min-h-[44px] px-3 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
+                  className="tactile-control min-h-[44px] px-3 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center justify-center cursor-pointer disabled:opacity-50 shrink-0"
                 >
                   <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
                   <span>Selfie</span>
-                </button>
+                </GlowButton>
               )}
             </div>
 
@@ -270,17 +272,19 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
                   </a>
                 )}
                 {attendance.outSelfiePath && (
-                  <button
+                  <GlowButton
                     type="button"
+                    isLightSurface
+                    outerGlowColor="#9D5CFF"
                     disabled={loadingSelfie}
                     onClick={() =>
                       void handleViewSelfie(attendance.outSelfiePath, 'Selfie Absen Pulang')
                     }
-                    className="tactile-control min-h-[44px] px-3 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
+                    className="tactile-control min-h-[44px] px-3 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center justify-center cursor-pointer disabled:opacity-50 shrink-0"
                   >
                     <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
                     <span>Selfie</span>
-                  </button>
+                  </GlowButton>
                 )}
               </div>
             )}

@@ -403,7 +403,7 @@ export function ContractorsBasecampsPage({
                   contractors.map((ct) => {
                     const isEditing = editingContractor?.id === ct.id;
                     return (
-                      <tr key={ct.id} className="hover:bg-hover">
+                      <tr key={ct.id} className="table-row-hover">
                         <td className="px-4 py-2 font-medium text-ink">
                           {isEditing ? (
                             <div className="flex items-center gap-2">
@@ -651,7 +651,7 @@ export function ContractorsBasecampsPage({
                 </tr>
               ) : (
                 filteredBasecamps.map((bc) => (
-                  <tr key={bc.id} className="hover:bg-hover">
+                  <tr key={bc.id} className="table-row-hover">
                     <td className="px-4 py-2.5">
                       <div className="font-medium text-ink">{bc.name}</div>
                       {bc.notes && <div className="text-[11px] text-ink-muted">{bc.notes}</div>}

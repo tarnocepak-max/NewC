@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Search, X } from 'lucide-react';
 import type { DroplistItem } from '../../../types/app';
+import { usePresenceTransition } from '../../../hooks/usePresenceTransition';
 
 export type SearchableReasonAccentTone = 'emerald' | 'amber' | 'blue' | 'red' | 'violet';
 
@@ -74,6 +75,7 @@ export function SearchableReasonDropdown({
   dataTestId = 'searchable-reason-dropdown',
 }: SearchableReasonDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const menuTransition = usePresenceTransition(isOpen, 160);
   const [searchQuery, setSearchQuery] = useState('');
   const [highlightedIndex, setHighlightedIndex] = useState(0);
   const [menuStyle, setMenuStyle] = useState<{
@@ -263,16 +265,19 @@ export function SearchableReasonDropdown({
           )}
         </div>
         <ChevronDown
-          className={`w-4 h-4 shrink-0 transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}`}
+          data-open={isOpen ? 'true' : 'false'}
+          className="accordion-chevron w-4 h-4 shrink-0"
         />
       </button>
 
-      {isOpen &&
+      {menuTransition.shouldRender &&
         menuStyle &&
         typeof document !== 'undefined' &&
         createPortal(
           <div
             ref={menuRef}
+            data-state={menuTransition.dataState}
+            data-origin={menuStyle.openUpward ? 'bottom' : 'top'}
             style={{
               position: 'fixed',
               left: `${menuStyle.left}px`,
@@ -282,7 +287,7 @@ export function SearchableReasonDropdown({
             }}
             data-testid={`${dataTestId}-menu`}
             onClick={(e) => e.stopPropagation()}
-            className="tactile-menu rounded-[14px] overflow-hidden flex flex-col"
+            className="dropdown-panel tactile-menu rounded-[14px] overflow-hidden flex flex-col"
           >
             <div className="p-2.5 border-b border-border bg-secondary/60 shrink-0">
               <div className="relative flex items-center">

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Building2, MapPin, User } from 'lucide-react';
+import { ArrowLeft, Building2, MapPin, MessageSquare, User } from 'lucide-react';
 import { formatWorkDuration } from '../../../lib/geo';
-import { Button } from '../../ui';
+import { Button, CounterBadge } from '../../ui';
 import { getInitials } from './woDetailUtils';
 
 interface WoDetailHeaderProps {
@@ -14,6 +14,9 @@ interface WoDetailHeaderProps {
   area: string;
   isOnline: boolean;
   onBack: () => void;
+  unreadCount?: number;
+  onOpenChat?: () => void;
+  mobileFullscreen?: boolean;
 }
 
 export function WoDetailHeader({
@@ -26,6 +29,9 @@ export function WoDetailHeader({
   area,
   isOnline,
   onBack,
+  unreadCount = 0,
+  onOpenChat,
+  mobileFullscreen = false,
 }: WoDetailHeaderProps) {
   const [profileOpen, setProfileOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement | null>(null);
@@ -52,10 +58,19 @@ export function WoDetailHeader({
 
   const initials = getInitials(installerName);
   const durationLabel = checkinStartIso ? formatWorkDuration(checkinStartIso, nowMs) : 'Belum check-in';
+  const safeUnread = Math.max(0, Math.floor(unreadCount));
+  const chatTitle =
+    safeUnread > 0 ? `Chat WO (${safeUnread} pesan belum dibaca)` : 'Chat WO';
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-chrome-popover bg-surface/95 backdrop-blur-sm border-b border-border pt-[env(safe-area-inset-top)] shadow-[0_2px_10px_-6px_rgba(22,13,41,0.12)]">
-      <div className="max-w-2xl mx-auto h-[56px] px-3 sm:px-4 flex items-center justify-between gap-2.5">
+    <header
+      className={
+        mobileFullscreen
+          ? 'relative shrink-0 z-chrome-popover bg-surface/95 backdrop-blur-sm border-b border-border pt-[env(safe-area-inset-top)] shadow-[0_2px_10px_-6px_rgba(22,13,41,0.12)]'
+          : 'sticky top-[calc(56px+env(safe-area-inset-top))] z-chrome-popover bg-surface/95 backdrop-blur-sm border border-border rounded-[14px] shadow-[0_2px_10px_-6px_rgba(22,13,41,0.12)]'
+      }
+    >
+      <div className="max-w-[720px] mx-auto h-[56px] px-3 sm:px-4 flex items-center justify-between gap-2">
         <Button
           variant="secondary"
           size="icon"
@@ -78,24 +93,48 @@ export function WoDetailHeader({
           </p>
         </div>
 
-        <div className="relative shrink-0" ref={popoverRef}>
-          <button
-            type="button"
-            onClick={() => setProfileOpen((prev) => !prev)}
-            aria-expanded={profileOpen}
-            aria-label="Info teknisi"
-            className="relative min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center cursor-pointer"
-          >
-            <span className="w-9 h-9 rounded-full bg-secondary border border-lilac-soft text-primary text-[12px] font-bold flex items-center justify-center shadow-[var(--shadow-tactile-control)]">
-              {initials}
-            </span>
-            <span
-              aria-hidden="true"
-              className={`absolute bottom-1 right-1 w-2.5 h-2.5 rounded-full border-2 border-surface ${
-                isOnline ? 'bg-status-done' : 'bg-status-pending'
-              }`}
-            />
-          </button>
+        <div className="flex items-center gap-0.5 shrink-0">
+          {onOpenChat && (
+            <button
+              type="button"
+              onClick={onOpenChat}
+              aria-label="Chat WO"
+              title={chatTitle}
+              className="relative md:hidden w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center cursor-pointer"
+            >
+              <span className="w-9 h-9 rounded-full bg-secondary border border-lilac-soft text-primary flex items-center justify-center shadow-[var(--shadow-tactile-control)] hover:bg-hover active:scale-95 transition-all">
+                <MessageSquare className="w-[18px] h-[18px]" strokeWidth={1.9} aria-hidden="true" />
+              </span>
+              {safeUnread > 0 && (
+                <CounterBadge
+                  count={safeUnread}
+                  variant="neon-danger"
+                  solidSurface
+                  aria-hidden="true"
+                  className="absolute top-0 right-0"
+                />
+              )}
+            </button>
+          )}
+
+          <div className="relative shrink-0" ref={popoverRef}>
+            <button
+              type="button"
+              onClick={() => setProfileOpen((prev) => !prev)}
+              aria-expanded={profileOpen}
+              aria-label="Info teknisi"
+              className="relative min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center cursor-pointer"
+            >
+              <span className="w-9 h-9 rounded-full bg-secondary border border-lilac-soft text-primary text-[12px] font-bold flex items-center justify-center shadow-[var(--shadow-tactile-control)]">
+                {initials}
+              </span>
+              <span
+                aria-hidden="true"
+                className={`absolute bottom-1 right-1 w-2.5 h-2.5 rounded-full border-2 border-surface ${
+                  isOnline ? 'bg-status-done' : 'bg-status-pending'
+                }`}
+              />
+            </button>
 
           {profileOpen && (
             <div
@@ -132,6 +171,7 @@ export function WoDetailHeader({
               </div>
             </div>
           )}
+          </div>
         </div>
       </div>
     </header>

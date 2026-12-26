@@ -1,4 +1,4 @@
-export const KPI_COUNT_DURATION_MS = 900;
+export const KPI_COUNT_DURATION_MS = 700;
 
 /**
  * Smooth cubic ease-out curve for KPI count-up animations.

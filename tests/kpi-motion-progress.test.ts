@@ -14,7 +14,7 @@ import {
 
 async function runTests(): Promise<void> {
   // 1. Duration & ease-out curve invariants
-  assert.equal(KPI_COUNT_DURATION_MS, 900);
+  assert.equal(KPI_COUNT_DURATION_MS, 700);
   assert.equal(easeOutCubic(0), 0);
   assert.equal(easeOutCubic(1), 1);
   assert.ok(easeOutCubic(0.5) > 0.5, 'ease-out should progress faster than linear at midpoint');
@@ -115,7 +115,53 @@ async function runTests(): Promise<void> {
   assert.ok(progressBarSrc.includes('aria-label='), 'KpiProgressBar must set aria-label');
   assert.ok(progressBarSrc.includes('var(--nb-dot)'), 'KpiProgressBar must use Badge --nb-dot token');
 
+  assert.ok(
+    indexCss.includes('--motion-shimmer: 1600ms;') &&
+      indexCss.includes('animation: mora-skeleton-shimmer var(--motion-shimmer)'),
+    'Skeleton shimmer must use shared 1600ms --motion-shimmer token',
+  );
+  assert.ok(
+    indexCss.includes('--motion-kpi: 700ms;') &&
+      indexCss.includes('transition: transform var(--motion-kpi) var(--ease-standard)'),
+    'KPI progress bar must use shared 700ms --motion-kpi token',
+  );
+
+  const reportSectionSrc = await fs.readFile(
+    path.resolve('src/components/kpi/ReportResultKpiSection.tsx'),
+    'utf8',
+  );
+  assert.equal(
+    reportSectionSrc.includes('--nb-glow'),
+    false,
+    'ReportResultKpiSection must not apply glow shadow',
+  );
+  assert.equal(
+    reportSectionSrc.includes('text-shadow'),
+    false,
+    'ReportResultKpiSection must not apply text-shadow glow',
+  );
+  assert.equal(
+    reportSectionSrc.includes('backdrop-blur'),
+    false,
+    'ReportResultKpiSection must not apply backdrop blur',
+  );
+
+  const slaAccordionSrc = await fs.readFile(
+    path.resolve('src/components/kpi/SlaAnalyticsAccordion.tsx'),
+    'utf8',
+  );
+  assert.ok(
+    slaAccordionSrc.includes('total={summary.measurable > 0 ? 100 : 0}'),
+    'SLA compliance progress bar must use total=0 when measurable count is 0',
+  );
+
   const dashboardSrc = await fs.readFile(path.resolve('src/pages/DashboardPage.tsx'), 'utf8');
+  assert.ok(
+    dashboardSrc.includes('const totalReportedProgress: KpiCardProgress') &&
+      dashboardSrc.match(/progress:\s*totalReportedProgress/g)?.length === 3,
+    'DashboardPage must attach Total WO (dilaporkan/total) progress bar for superadmin, dispatch, and leader',
+  );
+
   const installerBlockMatch = dashboardSrc.match(
     /\/\/ Installer \(hanya animasi angka[\s\S]*?return \[([\s\S]*?)\];/,
   );

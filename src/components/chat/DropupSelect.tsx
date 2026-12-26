@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { createPortal } from 'react-dom';
 import { Check, ChevronUp, Tag } from 'lucide-react';
 import { computeDropupPosition, type FloatingMenuPosition } from './dropupPosition';
+import { usePresenceTransition } from '../../hooks/usePresenceTransition';
 
 export interface DropupSelectOption {
   value: string;
@@ -37,6 +38,7 @@ export function DropupSelect({
   testId = 'dropup-select',
 }: DropupSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const menuTransition = usePresenceTransition(isOpen, 160);
   const [menuPos, setMenuPos] = useState<FloatingMenuPosition | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -170,13 +172,12 @@ export function DropupSelect({
           </span>
         </span>
         <ChevronUp
-          className={`w-3.5 h-3.5 text-current opacity-80 shrink-0 transition-transform duration-200 ${
-            isOpen ? 'rotate-180' : 'rotate-0'
-          }`}
+          data-open={isOpen ? 'true' : 'false'}
+          className="accordion-chevron w-3.5 h-3.5 text-current opacity-80 shrink-0"
         />
       </button>
 
-      {isOpen &&
+      {menuTransition.shouldRender &&
         menuPos &&
         typeof document !== 'undefined' &&
         createPortal(
@@ -184,6 +185,8 @@ export function DropupSelect({
             ref={menuRef}
             id={listboxId}
             role="listbox"
+            data-state={menuTransition.dataState}
+            data-origin={menuPos.openDirection === 'up' ? 'bottom' : 'top'}
             data-testid={`${testId}-menu`}
             data-dropup-portal="true"
             data-dropup-direction={menuPos.openDirection}
@@ -197,7 +200,7 @@ export function DropupSelect({
               ...(menuPos.openDirection === 'up' ? { bottom: `${menuPos.bottom}px` } : { top: `${menuPos.top}px` }),
               zIndex: 'var(--z-stacked-alert)',
             }}
-            className="rounded-2xl border border-border bg-surface/98 backdrop-blur-xl shadow-[var(--shadow-tactile-menu)] overflow-y-auto overscroll-contain p-1.5 space-y-1"
+            className="dropdown-panel rounded-2xl border border-border bg-surface/98 shadow-[var(--shadow-tactile-menu)] overflow-y-auto overscroll-contain p-1.5 space-y-1"
           >
             {menuTitle && (
               <div className="px-2.5 py-1.5 border-b border-secondary flex items-center justify-between gap-2">

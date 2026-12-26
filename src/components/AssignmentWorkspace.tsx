@@ -17,6 +17,7 @@ import {
   isWoUnassigned,
 } from '../lib/leaderOps';
 import { StatusText } from './StatusText';
+import { SlidingTabs } from './ui';
 import { AssignConfirmModal } from './AssignConfirmModal';
 import { AssignExcelPanel } from './AssignExcelPanel';
 import {
@@ -345,30 +346,19 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border">
-        <nav aria-label={`Tab ${mode === 'reassign' ? 'Reassign' : 'Assign'}`} className="flex items-center gap-6">
-          <button
-            type="button"
-            onClick={() => setActiveTab('queue')}
-            className={`min-h-[44px] md:min-h-0 py-2.5 text-[13px] font-display font-semibold border-b-2 whitespace-nowrap cursor-pointer ${
-              activeTab === 'queue'
-                ? 'border-primary text-primary'
-                : 'border-transparent text-ink-muted hover:text-ink'
-            }`}
-          >
-            {mode === 'reassign' ? 'WO Sudah Ditugaskan' : 'Antrian Belum Ditugaskan'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('excel')}
-            className={`min-h-[44px] md:min-h-0 py-2.5 text-[13px] font-display font-semibold border-b-2 whitespace-nowrap cursor-pointer ${
-              activeTab === 'excel'
-                ? 'border-primary text-primary'
-                : 'border-transparent text-ink-muted hover:text-ink'
-            }`}
-          >
-            Upload Excel
-          </button>
-        </nav>
+        <SlidingTabs<'queue' | 'excel'>
+          ariaLabel={`Tab ${mode === 'reassign' ? 'Reassign' : 'Assign'}`}
+          variant="underline"
+          value={activeTab}
+          onChange={setActiveTab}
+          items={[
+            {
+              id: 'queue',
+              label: mode === 'reassign' ? 'WO Sudah Ditugaskan' : 'Antrian Belum Ditugaskan',
+            },
+            { id: 'excel', label: 'Upload Excel' },
+          ]}
+        />
 
         <div className="flex items-center gap-2 pb-2 text-[12px] text-ink-secondary tabular-nums">
           <span>Default kuota: {defaultQuota}/hari</span>

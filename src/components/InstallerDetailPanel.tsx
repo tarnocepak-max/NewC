@@ -26,6 +26,8 @@ import { copyTextToClipboard } from '../lib/workOrders';
 import { AttendanceAddressText } from './attendance/AttendanceAddressText';
 import { AttendanceDetailModal } from './attendance/AttendanceDetailModal';
 import { StatusText } from './StatusText';
+import { SlidingTabs } from './ui';
+import { useDelayedUnmountValue } from '../hooks/usePresenceTransition';
 import type {
   AttendanceRecord,
   InstallerLastLocation,
@@ -167,13 +169,15 @@ export function InstallerDetailPanel({
     setSelfieModal({ title, subtitle, url });
   };
 
-  if (!row) return null;
+  const drawer = useDelayedUnmountValue(row, 200);
+  const displayRow = drawer.renderedValue;
+  if (!displayRow) return null;
 
-  const { installer, attendance, activeLeave } = row;
+  const { installer, attendance, activeLeave } = displayRow;
   const displayName = installer.fullName || installer.email || installer.id;
   const todayIso = getTodayIsoWIB();
   const isRange = Boolean(dateFrom && dateFrom !== targetDate);
-  const revisionCount = row.workOrders.filter((wo) => isRevisionWorkOrder(wo)).length;
+  const revisionCount = displayRow.workOrders.filter((wo) => isRevisionWorkOrder(wo)).length;
   const onlineSignals = [
     presenceOnline ? 'Presence' : null,
     locationOnline ? 'GPS ≤5m' : null,
@@ -181,14 +185,18 @@ export function InstallerDetailPanel({
 
   return (
     <div
-      className="fixed inset-0 z-drawer flex justify-end bg-deep/35"
+      data-state={drawer.dataState}
+      className={`overlay-backdrop fixed inset-0 z-drawer flex justify-end bg-deep/35 ${
+        drawer.isExiting ? 'pointer-events-none' : ''
+      }`}
       role="dialog"
       aria-modal="true"
       aria-label={`Detail Installer ${displayName}`}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl bg-surface border-l border-border h-full flex flex-col"
+        data-state={drawer.dataState}
+        className="drawer-panel-right w-full max-w-xl bg-surface border-l border-border h-full flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -230,10 +238,10 @@ export function InstallerDetailPanel({
           <div>
             <div className="text-ink-muted">Kuota ({formatDateWIB(targetDate)})</div>
             <div className="text-[14px] font-semibold text-ink tabular-nums mt-0.5">
-              {row.loadToday} / {row.effectiveQuota}
+              {displayRow.loadToday} / {displayRow.effectiveQuota}
             </div>
-            <div className={row.remainingQuota <= 0 ? 'text-status-cancel' : 'text-status-done'}>
-              Sisa {Math.max(0, row.remainingQuota)}
+            <div className={displayRow.remainingQuota <= 0 ? 'text-status-cancel' : 'text-status-done'}>
+              Sisa {Math.max(0, displayRow.remainingQuota)}
             </div>
           </div>
 
@@ -258,13 +266,13 @@ export function InstallerDetailPanel({
               Progres WO{isRange ? ` (${formatDateWIB(dateFrom!)}–)` : ''}
             </div>
             <div className="text-[14px] font-semibold text-ink tabular-nums mt-0.5">
-              {row.selesai} / {Math.max(0, row.totalWo - row.batal)}
+              {displayRow.selesai} / {Math.max(0, displayRow.totalWo - displayRow.batal)}
             </div>
             <div className="text-ink-muted tabular-nums">
               {[
                 revisionCount > 0 ? `${revisionCount} revisi` : null,
-                row.overdue > 0 ? `${row.overdue} overdue` : null,
-                revisionCount === 0 && row.overdue === 0 ? `${row.proses} proses` : null,
+                displayRow.overdue > 0 ? `${displayRow.overdue} overdue` : null,
+                revisionCount === 0 && displayRow.overdue === 0 ? `${displayRow.proses} proses` : null,
               ]
                 .filter(Boolean)
                 .join(' · ')}
@@ -333,27 +341,19 @@ export function InstallerDetailPanel({
         </div>
 
         {/* Tabs */}
-        <div className="px-5 border-b border-border flex items-center gap-5 shrink-0">
-          {(
-            [
-              ['tasks', `Tugas (${row.workOrders.length})`],
-              ['attendance', `Riwayat Absensi (${mergedAttendance.length})`],
-              ['leaves', `Cuti (${leaveHistory.length})`],
-            ] as Array<[DetailTab, string]>
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setActiveTab(id)}
-              className={`min-h-[44px] inline-flex items-center text-[13px] font-medium border-b-2 whitespace-nowrap cursor-pointer ${
-                activeTab === id
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-ink-muted hover:text-ink'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="px-5 border-b border-border shrink-0">
+          <SlidingTabs<DetailTab>
+            ariaLabel="Detail installer"
+            variant="underline"
+            size="sm"
+            value={activeTab}
+            onChange={setActiveTab}
+            items={[
+              { id: 'tasks', label: `Tugas (${displayRow.workOrders.length})` },
+              { id: 'attendance', label: `Riwayat Absensi (${mergedAttendance.length})` },
+              { id: 'leaves', label: `Cuti (${leaveHistory.length})` },
+            ]}
+          />
         </div>
 
         {/* Body */}
@@ -365,13 +365,13 @@ export function InstallerDetailPanel({
           )}
 
           {activeTab === 'tasks' &&
-            (row.workOrders.length === 0 ? (
+            (displayRow.workOrders.length === 0 ? (
               <div className="py-8 text-center text-[13px] text-ink-muted">
                 Belum ada Work Order untuk installer ini pada rentang yang dipilih.
               </div>
             ) : (
               <div className="divide-y divide-border border border-border rounded-[14px] overflow-hidden">
-                {row.workOrders.map((wo) => {
+                {displayRow.workOrders.map((wo) => {
                   const isRev = isRevisionWorkOrder(wo);
                   return (
                     <div key={wo.id} className="px-3.5 py-2.5 space-y-1 bg-surface">

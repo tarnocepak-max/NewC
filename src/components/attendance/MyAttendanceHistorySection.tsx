@@ -10,6 +10,7 @@ import { OSM_ATTRIBUTION_TEXT } from '../../lib/reverseGeocode';
 import type { AttendanceRecord } from '../../types/app';
 import { AttendanceAddressText } from './AttendanceAddressText';
 import { AttendanceDetailModal } from './AttendanceDetailModal';
+import { GlowButton } from '../ui';
 
 interface MyAttendanceHistorySectionProps {
   /** Increment to refresh history if already loaded once. */
@@ -128,16 +129,21 @@ export function MyAttendanceHistorySection({
             </span>
           )}
           <ChevronDown
-            className={`w-4 h-4 text-ink-secondary transition-transform duration-150 ${
-              isOpen ? 'rotate-180' : ''
-            }`}
+            data-open={isOpen ? 'true' : 'false'}
+            className="accordion-chevron w-4 h-4 text-ink-secondary"
             strokeWidth={1.75}
           />
         </div>
       </button>
 
-      {isOpen && (
-        <div id="my-attendance-history-panel" className="border-t border-border">
+      <div
+        id="my-attendance-history-panel"
+        data-open={isOpen ? 'true' : 'false'}
+        aria-hidden={!isOpen}
+        className="accordion-panel"
+      >
+        <div className="accordion-panel-inner">
+          <div className="border-t border-border">
           <div className="px-4 py-2 bg-secondary/50 border-b border-border flex items-center justify-between gap-2">
             <span className="text-[12px] text-ink-secondary">
               Catatan masuk/pulang beserta bukti selfie & lokasi GPS.
@@ -189,7 +195,7 @@ export function MyAttendanceHistorySection({
                   </tr>
                 ) : (
                   records.map((item) => (
-                    <tr key={`${item.staffId}-${item.workDate}`} className="hover:bg-hover">
+                    <tr key={`${item.staffId}-${item.workDate}`} className="table-row-hover">
                       <td className="px-4 py-2 whitespace-nowrap tabular-nums text-ink font-medium">
                         {formatDateWIB(item.workDate)}
                       </td>
@@ -213,17 +219,21 @@ export function MyAttendanceHistorySection({
                       </td>
                       <td className="px-3 py-2 whitespace-nowrap text-right">
                         <div className="inline-flex items-center gap-2">
-                          <button
+                          <GlowButton
                             type="button"
+                            isLightSurface
+                            outerGlowColor="#9D5CFF"
                             onClick={() => setDetailRecord(item)}
-                            className="tactile-control min-h-[44px] px-3 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                            className="tactile-control min-h-[44px] px-3 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center justify-center cursor-pointer"
                           >
                             <MapPin className="w-3.5 h-3.5" strokeWidth={1.75} />
                             <span>Detail</span>
-                          </button>
+                          </GlowButton>
                           {item.selfiePath && (
-                            <button
+                            <GlowButton
                               type="button"
+                              isLightSurface
+                              outerGlowColor="#9D5CFF"
                               disabled={selfieLoadingId === `hist-in-${item.workDate}`}
                               onClick={() =>
                                 void openSelfie(
@@ -233,15 +243,17 @@ export function MyAttendanceHistorySection({
                                   formatDateWIB(item.workDate),
                                 )
                               }
-                              className="tactile-control min-h-[44px] px-3 rounded-[10px] text-ink text-[12px] font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                              className="tactile-control min-h-[44px] px-3 rounded-[10px] text-ink text-[12px] font-medium inline-flex items-center justify-center cursor-pointer disabled:opacity-50"
                             >
                               <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
                               <span>Masuk</span>
-                            </button>
+                            </GlowButton>
                           )}
                           {item.outSelfiePath && (
-                            <button
+                            <GlowButton
                               type="button"
+                              isLightSurface
+                              outerGlowColor="#9D5CFF"
                               disabled={selfieLoadingId === `hist-out-${item.workDate}`}
                               onClick={() =>
                                 void openSelfie(
@@ -251,11 +263,11 @@ export function MyAttendanceHistorySection({
                                   formatDateWIB(item.workDate),
                                 )
                               }
-                              className="tactile-control min-h-[44px] px-3 rounded-[10px] text-ink text-[12px] font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                              className="tactile-control min-h-[44px] px-3 rounded-[10px] text-ink text-[12px] font-medium inline-flex items-center justify-center cursor-pointer disabled:opacity-50"
                             >
                               <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
                               <span>Pulang</span>
-                            </button>
+                            </GlowButton>
                           )}
                         </div>
                       </td>
@@ -318,21 +330,24 @@ export function MyAttendanceHistorySection({
                         </div>
                       </div>
                     </div>
-                    <button
+                    <GlowButton
                       type="button"
+                      isLightSurface
+                      outerGlowColor="#9D5CFF"
                       onClick={() => setDetailRecord(item)}
-                      className="w-full tactile-control min-h-[44px] px-3 rounded-[10px] text-primary text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="w-full tactile-control min-h-[44px] px-3 rounded-[10px] text-primary text-[12.5px] font-medium inline-flex items-center justify-center cursor-pointer"
                     >
                       <MapPin className="w-4 h-4" strokeWidth={1.75} />
                       <span>Lihat Detail, Selfie & Peta</span>
-                    </button>
+                    </GlowButton>
                   </article>
                 );
               })
             )}
           </div>
+          </div>
         </div>
-      )}
+      </div>
 
       {/* Lightbox selfie cepat */}
       {selfieModal && (

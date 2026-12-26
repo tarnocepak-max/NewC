@@ -299,7 +299,9 @@ function MoraJawsWorkspace() {
           <OfflineSyncFeedbackProvider>
             <AttendanceGate>
               <AppShell activeMenu={activeMenu} onNavigate={navigate} onOpenWoChat={openWoChat}>
-                {renderContent()}
+                <div key={activeMenu.id} className="page-fade-in">
+                  {renderContent()}
+                </div>
               </AppShell>
             </AttendanceGate>
           </OfflineSyncFeedbackProvider>

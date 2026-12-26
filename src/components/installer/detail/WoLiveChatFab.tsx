@@ -12,6 +12,10 @@ interface WoLiveChatFabProps {
   hidden?: boolean;
   /** Tinggi bilah aksi bawah yang terukur (px) agar tombol selalu berada di atas bilah tersebut */
   bottomOffsetPx?: number;
+  /** Tinggi navigasi bawah AppShell (px) saat tampil di tablet/desktop */
+  bottomNavOffsetPx?: number;
+  /** Tampilkan hanya di tablet/desktop (>=768px), karena di HP tombol pindah ke header */
+  desktopOnly?: boolean;
 }
 
 export function WoLiveChatFab({
@@ -19,6 +23,8 @@ export function WoLiveChatFab({
   onClick,
   hidden = false,
   bottomOffsetPx = 96,
+  bottomNavOffsetPx = 0,
+  desktopOnly = false,
 }: WoLiveChatFabProps) {
   if (hidden) return null;
 
@@ -27,7 +33,20 @@ export function WoLiveChatFab({
     safeUnread > 0
       ? `Buka LiveChat WO (${safeUnread} pesan belum dibaca)`
       : 'Buka LiveChat WO';
-  const safeOffset = Math.max(12, Math.round(bottomOffsetPx));
+  const safeOffset = Math.max(12, Math.round(bottomOffsetPx)) + Math.max(0, Math.round(bottomNavOffsetPx));
+
+  const positionStyle = desktopOnly
+    ? {
+        bottom: `calc(${safeOffset}px + 12px)`,
+        right: 'max(12px, calc(50% - 360px - 62px))',
+      }
+    : {
+        bottom: `calc(${safeOffset}px + 12px)`,
+      };
+
+  const buttonClass = desktopOnly
+    ? 'hidden md:flex fixed z-fab w-12 h-12 rounded-full bg-primary hover:bg-primary-hover active:scale-95 text-white shadow-[var(--shadow-tactile-primary)] items-center justify-center cursor-pointer transition-all'
+    : 'fixed right-3 sm:right-5 z-fab w-13 h-13 rounded-full bg-primary hover:bg-primary-hover active:scale-95 text-white shadow-[var(--shadow-tactile-primary)] flex items-center justify-center cursor-pointer transition-all';
 
   return (
     <button
@@ -35,12 +54,10 @@ export function WoLiveChatFab({
       onClick={onClick}
       aria-label={label}
       title={label}
-      style={{
-        bottom: `calc(${safeOffset}px + 12px)`,
-      }}
-      className="fixed right-3 sm:right-5 z-fab w-13 h-13 rounded-full bg-primary hover:bg-primary-hover active:scale-95 text-white shadow-[var(--shadow-tactile-primary)] flex items-center justify-center cursor-pointer transition-all"
+      style={positionStyle}
+      className={buttonClass}
     >
-      <MessageSquare className="w-5.5 h-5.5" strokeWidth={2} />
+      <MessageSquare className={desktopOnly ? 'w-5 h-5' : 'w-5.5 h-5.5'} strokeWidth={2} />
       {safeUnread > 0 && (
         <CounterBadge
           count={safeUnread}

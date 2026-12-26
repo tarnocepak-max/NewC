@@ -16,6 +16,10 @@ interface WoActionFooterProps {
   onUnsuccess: () => void;
   onBack: () => void;
   footerRef?: RefObject<HTMLElement | null>;
+  /** Mode layar penuh HP (<768px): menempel di paling bawah 100dvh + safe area */
+  mobileFullscreen?: boolean;
+  /** Offset bawah (px) bila navigasi bawah AppShell tetap tampil di tablet/desktop */
+  bottomOffsetPx?: number;
 }
 
 export function WoActionFooter({
@@ -32,15 +36,31 @@ export function WoActionFooter({
   onUnsuccess,
   onBack,
   footerRef,
+  mobileFullscreen = false,
+  bottomOffsetPx = 0,
 }: WoActionFooterProps) {
   const mandatoryReady = mandatoryFilled >= mandatoryTotal;
+  const safeBottomOffset = Math.max(0, Math.round(bottomOffsetPx));
+
+  const footerClass = mobileFullscreen
+    ? 'absolute bottom-0 left-0 right-0 z-app-chrome bg-surface/95 backdrop-blur-sm border-t border-border pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_-8px_rgba(22,13,41,0.14)]'
+    : 'sticky z-app-chrome bg-surface/95 backdrop-blur-sm border border-border rounded-[14px] pb-3 shadow-[0_-4px_16px_-8px_rgba(22,13,41,0.14)]';
+
+  const innerClass = mobileFullscreen
+    ? 'max-w-[720px] mx-auto px-3 sm:px-4 pt-2.5 space-y-2'
+    : 'w-full px-3 sm:px-4 pt-2.5 space-y-2';
 
   return (
     <footer
       ref={footerRef}
-      className="fixed bottom-0 left-0 right-0 z-app-chrome bg-surface/95 backdrop-blur-sm border-t border-border pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_-8px_rgba(22,13,41,0.14)]"
+      style={
+        !mobileFullscreen
+          ? { bottom: `${safeBottomOffset}px` }
+          : undefined
+      }
+      className={footerClass}
     >
-      <div className="max-w-2xl mx-auto px-3 sm:px-4 pt-2.5 space-y-2">
+      <div className={innerClass}>
         {!locked && hasQueuedReport && (
           <p className="text-[12px] font-semibold text-primary flex items-center gap-1.5">
             <Clock className="w-4 h-4 shrink-0" strokeWidth={1.75} />

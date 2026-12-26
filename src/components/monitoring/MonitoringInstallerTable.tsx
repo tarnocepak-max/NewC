@@ -9,7 +9,7 @@ import {
 } from '../../lib/installerMonitoring';
 import { buildTaskListWhatsAppMessage, buildWhatsAppUrl } from '../../lib/whatsapp';
 import type { WaTemplateItem } from '../../types/app';
-import { Badge, type NeonBadgeVariant } from '../ui';
+import { Badge, GlowButton, type NeonBadgeVariant } from '../ui';
 
 interface MonitoringInstallerTableProps {
   tab: MonitoringTabId;
@@ -183,13 +183,15 @@ export function MonitoringInstallerTable({
                     Coba ubah rentang tanggal atau hapus filter pencarian untuk melihat semua installer.
                   </p>
                   {onResetFilters && (
-                    <button
+                    <GlowButton
                       type="button"
+                      isLightSurface
+                      outerGlowColor="#9D5CFF"
                       onClick={onResetFilters}
-                      className="mt-3 tactile-control min-h-[44px] px-4 rounded-[10px] text-[12px] font-medium text-ink cursor-pointer"
+                      className="mt-3 tactile-control min-h-[44px] px-4 rounded-[10px] text-[12px] font-medium text-ink inline-flex items-center justify-center cursor-pointer"
                     >
                       Reset Filter
-                    </button>
+                    </GlowButton>
                   )}
                 </td>
               </tr>
@@ -355,13 +357,15 @@ export function MonitoringInstallerTable({
               Tidak ada data installer untuk filter ini.
             </p>
             {onResetFilters && (
-              <button
+              <GlowButton
                 type="button"
+                isLightSurface
+                outerGlowColor="#9D5CFF"
                 onClick={onResetFilters}
-                className="mt-3 tactile-control min-h-[44px] px-4 rounded-[10px] text-[12.5px] font-medium text-ink cursor-pointer"
+                className="mt-3 tactile-control min-h-[44px] px-4 rounded-[10px] text-[12.5px] font-medium text-ink inline-flex items-center justify-center cursor-pointer"
               >
                 Reset Filter
-              </button>
+              </GlowButton>
             )}
           </div>
         ) : (
@@ -435,13 +439,15 @@ export function MonitoringInstallerTable({
                 </button>
 
                 <div className="flex items-center gap-2 pt-2 border-t border-border">
-                  <button
+                  <GlowButton
                     type="button"
+                    isLightSurface
+                    outerGlowColor="#9D5CFF"
                     onClick={() => onSelectRow(row)}
-                    className="flex-1 tactile-control min-h-[44px] px-3 rounded-[10px] text-[12.5px] font-medium text-ink cursor-pointer"
+                    className="flex-1 tactile-control min-h-[44px] px-3 rounded-[10px] text-[12.5px] font-medium text-ink inline-flex items-center justify-center cursor-pointer"
                   >
                     Lihat Detail
-                  </button>
+                  </GlowButton>
                   <a
                     href={waUrl}
                     target="_blank"

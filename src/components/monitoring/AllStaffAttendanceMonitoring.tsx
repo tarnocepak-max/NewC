@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Badge, type NeonBadgeVariant } from '../ui';
+import { Badge, GlowButton, type NeonBadgeVariant } from '../ui';
 import {
   Download,
   ExternalLink,
@@ -13,6 +13,7 @@ import { useAuth } from '../../context/AuthContext';
 import { usePresence } from '../../context/PresenceContext';
 import { ROLE_LABELS } from '../../config/navigation';
 import { AttendanceDetailModal } from '../attendance/AttendanceDetailModal';
+import { useDelayedUnmountValue } from '../../hooks/usePresenceTransition';
 import {
   addDaysIsoWIB,
   formatDateTimeWIB,
@@ -116,6 +117,8 @@ export function AllStaffAttendanceMonitoring({
   const [detailState, setDetailState] = useState<DetailModalState | null>(null);
 
   const [historyStaff, setHistoryStaff] = useState<StaffDirectoryRecord | null>(null);
+  const historyDrawer = useDelayedUnmountValue(historyStaff, 200);
+  const activeHistoryStaff = historyDrawer.renderedValue;
   const [historyRecords, setHistoryRecords] = useState<AttendanceRecord[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
@@ -516,8 +519,10 @@ export function AllStaffAttendanceMonitoring({
               />
             </div>
 
-            <button
+            <GlowButton
               type="button"
+              isLightSurface
+              outerGlowColor="#9D5CFF"
               onClick={() =>
                 exportAttendanceSnapshotExcel(
                   filteredRows.map((row) => {
@@ -536,21 +541,23 @@ export function AllStaffAttendanceMonitoring({
                 )
               }
               disabled={filteredRows.length === 0}
-              className="tactile-control min-h-[44px] px-3.5 rounded-[10px] text-[12px] font-semibold text-ink inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50 w-full sm:w-auto"
+              className="tactile-control min-h-[44px] px-3.5 rounded-[10px] text-[12px] font-semibold text-ink inline-flex items-center justify-center whitespace-nowrap cursor-pointer disabled:opacity-50 w-full sm:w-auto"
             >
               <Download className="w-4 h-4" strokeWidth={1.75} />
               <span>Export Excel</span>
-            </button>
+            </GlowButton>
 
-            <button
+            <GlowButton
               type="button"
+              isLightSurface
+              outerGlowColor="#9D5CFF"
               onClick={() => void loadData()}
               disabled={loading}
-              className="tactile-control min-h-[44px] px-3.5 rounded-[10px] text-[12px] font-semibold text-ink inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-60 w-full sm:w-auto"
+              className="tactile-control min-h-[44px] px-3.5 rounded-[10px] text-[12px] font-semibold text-ink inline-flex items-center justify-center whitespace-nowrap cursor-pointer disabled:opacity-60 w-full sm:w-auto"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} strokeWidth={1.75} />
               <span>Segarkan</span>
-            </button>
+            </GlowButton>
           </div>
         </div>
 
@@ -677,22 +684,26 @@ export function AllStaffAttendanceMonitoring({
                         onClick={(e) => e.stopPropagation()}
                       >
                         <div className="inline-flex items-center justify-end gap-2">
-                          <button
+                          <GlowButton
                             type="button"
+                            isLightSurface
+                            outerGlowColor="#9D5CFF"
                             onClick={() => openRowDetail(row)}
-                            className="tactile-control min-h-[44px] px-3 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                            className="tactile-control min-h-[44px] px-3 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center justify-center cursor-pointer"
                           >
                             <MapPin className="w-3.5 h-3.5" strokeWidth={1.75} />
                             <span>Detail</span>
-                          </button>
-                          <button
+                          </GlowButton>
+                          <GlowButton
                             type="button"
+                            isLightSurface
+                            outerGlowColor="#9D5CFF"
                             onClick={() => void openStaffHistory(row.staff)}
-                            className="tactile-control min-h-[44px] px-3 rounded-[10px] text-ink text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                            className="tactile-control min-h-[44px] px-3 rounded-[10px] text-ink text-[12px] font-medium inline-flex items-center justify-center cursor-pointer"
                           >
                             <History className="w-3.5 h-3.5" strokeWidth={1.75} />
                             <span>Riwayat</span>
-                          </button>
+                          </GlowButton>
                         </div>
                       </td>
                     </tr>
@@ -786,22 +797,26 @@ export function AllStaffAttendanceMonitoring({
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border">
-                    <button
+                    <GlowButton
                       type="button"
+                      isLightSurface
+                      outerGlowColor="#9D5CFF"
                       onClick={() => openRowDetail(row)}
-                      className="tactile-control min-h-[44px] px-3 rounded-[10px] text-primary text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="tactile-control min-h-[44px] px-3 rounded-[10px] text-primary text-[12.5px] font-medium inline-flex items-center justify-center cursor-pointer"
                     >
                       <MapPin className="w-4 h-4" strokeWidth={1.75} />
                       <span>Detail & Peta</span>
-                    </button>
-                    <button
+                    </GlowButton>
+                    <GlowButton
                       type="button"
+                      isLightSurface
+                      outerGlowColor="#9D5CFF"
                       onClick={() => void openStaffHistory(row.staff)}
-                      className="tactile-control min-h-[44px] px-3 rounded-[10px] text-ink text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="tactile-control min-h-[44px] px-3 rounded-[10px] text-ink text-[12.5px] font-medium inline-flex items-center justify-center cursor-pointer"
                     >
                       <History className="w-4 h-4" strokeWidth={1.75} />
                       <span>Riwayat</span>
-                    </button>
+                    </GlowButton>
                   </div>
                 </article>
               );
@@ -811,26 +826,30 @@ export function AllStaffAttendanceMonitoring({
       </section>
 
       {/* Drawer Riwayat per Orang (30 Hari) */}
-      {historyStaff && (
+      {activeHistoryStaff && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={`Riwayat Absensi ${historyStaff.fullName || historyStaff.email}`}
-          className="fixed inset-0 z-drawer flex justify-end bg-deep/40"
+          aria-label={`Riwayat Absensi ${activeHistoryStaff.fullName || activeHistoryStaff.email}`}
+          data-state={historyDrawer.dataState}
+          className={`overlay-backdrop fixed inset-0 z-drawer flex justify-end bg-deep/40 ${
+            historyDrawer.isExiting ? 'pointer-events-none' : ''
+          }`}
           onClick={() => setHistoryStaff(null)}
         >
           <div
-            className="w-full max-w-lg bg-surface border-l border-border h-full flex flex-col"
+            data-state={historyDrawer.dataState}
+            className="drawer-panel-right w-full max-w-lg bg-surface border-l border-border h-full flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-4 sm:px-5 py-3.5 border-b border-border flex items-start justify-between gap-3 shrink-0">
               <div className="min-w-0">
                 <h2 className="font-display text-[15px] font-semibold text-ink truncate">
-                  {historyStaff.fullName || historyStaff.email || historyStaff.id}
+                  {activeHistoryStaff.fullName || activeHistoryStaff.email || activeHistoryStaff.id}
                 </h2>
                 <p className="text-[12px] text-ink-muted truncate mt-0.5">
-                  Riwayat Absensi 30 Hari · {ROLE_LABELS[historyStaff.role]} ·{' '}
-                  {historyStaff.contractorName || 'Internal'}
+                  Riwayat Absensi 30 Hari · {ROLE_LABELS[activeHistoryStaff.role]} ·{' '}
+                  {activeHistoryStaff.contractorName || 'Internal'}
                 </p>
               </div>
               <button
@@ -887,24 +906,26 @@ export function AllStaffAttendanceMonitoring({
                         {rec.outAt ? formatDateTimeWIB(rec.outAt) : '—'}
                       </div>
                       <div className="flex flex-wrap gap-2 pt-1">
-                        <button
+                        <GlowButton
                           type="button"
+                          isLightSurface
+                          outerGlowColor="#9D5CFF"
                           onClick={() =>
                             setDetailState({
                               staffName:
-                                historyStaff.fullName || historyStaff.email || historyStaff.id,
-                              roleLabel: ROLE_LABELS[historyStaff.role],
-                              contractorName: historyStaff.contractorName || 'Internal',
+                                activeHistoryStaff.fullName || activeHistoryStaff.email || activeHistoryStaff.id,
+                              roleLabel: ROLE_LABELS[activeHistoryStaff.role],
+                              contractorName: activeHistoryStaff.contractorName || 'Internal',
                               attendance: rec,
                               activeLeave: null,
-                              lastLocation: locationsMap.get(historyStaff.id) ?? null,
+                              lastLocation: locationsMap.get(activeHistoryStaff.id) ?? null,
                             })
                           }
-                          className="tactile-control min-h-[44px] px-3 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                          className="tactile-control min-h-[44px] px-3 rounded-[10px] text-primary text-[12px] font-medium inline-flex items-center justify-center cursor-pointer"
                         >
                           <MapPin className="w-3.5 h-3.5" strokeWidth={1.75} />
                           <span>Detail & Peta</span>
-                        </button>
+                        </GlowButton>
                         {rec.lat !== null && rec.lng !== null && (
                           <a
                             href={buildGoogleMapsUrl({ lat: rec.lat, lng: rec.lng })}

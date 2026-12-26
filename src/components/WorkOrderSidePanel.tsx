@@ -24,6 +24,7 @@ import {
   TicketTechnicalSection,
 } from './ticket/TicketDetailParts';
 import { useSectionInView } from './ticket/useLazyWoSection';
+import { useDelayedUnmountValue } from '../hooks/usePresenceTransition';
 
 interface WorkOrderSidePanelProps {
   order: WorkOrderRow | null;
@@ -66,6 +67,7 @@ export function WorkOrderSidePanel({
   onClose,
   onReschedule,
 }: WorkOrderSidePanelProps) {
+  const panelTransition = useDelayedUnmountValue(order, 200);
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
   const [lightboxPhoto, setLightboxPhoto] = useState<WoPhotoRecord | null>(null);
@@ -282,32 +284,34 @@ export function WorkOrderSidePanel({
     }
   }, [order]);
 
-  if (!order) return null;
+  const displayOrder = panelTransition.renderedValue;
+  if (!displayOrder) return null;
 
-  const overdueDays = getOverdueDaysWIB(order.scheduledAt, order.status);
-  const canReschedule = Boolean(onReschedule && !isOverdueStatusFinal(order.status));
-  const fullAddress = [order.address, order.streetAlt, order.clusterName, order.area]
+  const overdueDays = getOverdueDaysWIB(displayOrder.scheduledAt, displayOrder.status);
+  const canReschedule = Boolean(onReschedule && !isOverdueStatusFinal(displayOrder.status));
+  const fullAddress = [displayOrder.address, displayOrder.streetAlt, displayOrder.clusterName, displayOrder.area]
     .filter(Boolean)
     .join(', ');
-  const contactName = order.installer || 'Tim MoraJaws';
+  const contactName = displayOrder.installer || 'Tim MoraJaws';
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`Detail Tiket ${order.ticketCode}`}
+      aria-label={`Detail Tiket ${displayOrder.ticketCode}`}
+      data-state={panelTransition.dataState}
       style={
         viewportStyle
           ? { top: `${viewportStyle.top}px`, height: `${viewportStyle.height}px` }
           : undefined
       }
-      className={`fixed inset-x-0 top-0 z-drawer ${
+      className={`drawer-panel-right fixed inset-x-0 top-0 z-drawer ${
         viewportStyle ? '' : 'h-[100dvh]'
       } w-full bg-canvas text-ink flex flex-col overflow-hidden`}
     >
       {/* Header Tetap */}
       <TicketDetailHeader
-        order={order}
+        order={displayOrder}
         copied={copied}
         copyError={copyError}
         onCopySummary={() => void handleCopySummary()}
@@ -320,13 +324,13 @@ export function WorkOrderSidePanel({
         className="flex-1 min-h-0 overflow-y-auto overscroll-contain pt-[calc(56px+env(safe-area-inset-top)+1rem)] pb-[calc(88px+env(safe-area-inset-bottom)+1.5rem)]"
       >
         <div className="max-w-[1240px] mx-auto px-3 sm:px-5 lg:px-6 space-y-4">
-          <TicketOverdueBanner overdueDays={overdueDays} scheduledAt={order.scheduledAt} />
+          <TicketOverdueBanner overdueDays={overdueDays} scheduledAt={displayOrder.scheduledAt} />
 
-          <TicketSummaryCard order={order} />
+          <TicketSummaryCard order={displayOrder} />
 
           {/* Reuse Langsung Kartu Data Pelanggan & Lokasi dari Installer Fullview */}
           <WoCustomerLocationCards
-            order={order}
+            order={displayOrder}
             installerName={contactName}
             fullAddress={fullAddress}
           />
@@ -334,10 +338,10 @@ export function WorkOrderSidePanel({
           {/* Grid 2 Kolom di Desktop untuk Informasi Teknis & Foto — hanya tampil bila WO memiliki progress */}
           {hasProgress && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-              <TicketTechnicalSection order={order} />
+              <TicketTechnicalSection order={displayOrder} />
 
               <TicketPhotosSection
-                orderId={order.id}
+                orderId={displayOrder.id}
                 scrollRoot={scrollRoot}
                 onSelectPhoto={setLightboxPhoto}
               />
@@ -346,10 +350,10 @@ export function WorkOrderSidePanel({
 
           {/* History Report — selalu tampil untuk semua WO (empty state bila belum ada laporan) */}
           <TicketReportsSection
-            orderId={order.id}
+            orderId={displayOrder.id}
             scrollRoot={scrollRoot}
             onLoadedCount={handleReportsLoadedCount}
-            defaultInstallerName={order.installer || undefined}
+            defaultInstallerName={displayOrder.installer || undefined}
           />
 
           {/* LiveChat Tersemat — Setelah Informasi Teknis & Sebelum Riwayat Event */}
@@ -376,7 +380,7 @@ export function WorkOrderSidePanel({
                   <p className="text-[12px] text-ink-secondary leading-snug">
                     Koordinasi langsung terkait WO{' '}
                     <span className="font-code font-semibold text-primary">
-                      {order.ticketCode || '—'}
+                      {displayOrder.ticketCode || '—'}
                     </span>
                     . Pesan bergulir di dalam panel agar input tetap mudah diakses.
                   </p>
@@ -385,8 +389,8 @@ export function WorkOrderSidePanel({
 
               <div className="h-[460px] sm:h-[520px] lg:h-[560px] min-h-0 flex flex-col bg-surface">
                 <LiveChatThread
-                  woId={order.id}
-                  workOrder={order}
+                  woId={displayOrder.id}
+                  workOrder={displayOrder}
                   isVisible={chatSection.hasBeenVisible}
                 />
               </div>
@@ -395,16 +399,16 @@ export function WorkOrderSidePanel({
 
           {/* Riwayat Event (Lazy-Loaded) — hanya tampil & di-fetch bila WO memiliki progress */}
           {hasProgress && (
-            <TicketEventsSection orderId={order.id} scrollRoot={scrollRoot} />
+            <TicketEventsSection orderId={displayOrder.id} scrollRoot={scrollRoot} />
           )}
         </div>
       </main>
 
       {/* Footer Aksi Tetap */}
       <TicketActionFooter
-        order={order}
+        order={displayOrder}
         canReschedule={canReschedule}
-        onReschedule={() => onReschedule?.(order)}
+        onReschedule={() => onReschedule?.(displayOrder)}
         onBack={onClose}
       />
 

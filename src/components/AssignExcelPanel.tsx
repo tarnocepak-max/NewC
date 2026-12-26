@@ -492,7 +492,7 @@ export function AssignExcelPanel({
                       row.previewStatus === 'leave_warning' ||
                       row.previewStatus === 'quota_override';
                     return (
-                      <tr key={`${row.rowNumber}-${row.woNumber}`} className="hover:bg-hover">
+                      <tr key={`${row.rowNumber}-${row.woNumber}`} className="table-row-hover">
                         <td className="py-2 px-3 tabular-nums text-ink-muted">{row.rowNumber}</td>
                         <td className="py-2 px-3 font-mono tabular-nums text-ink">
                           {row.woNumber || '—'}

@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   AlertTriangle,
   CalendarCheck,
@@ -40,7 +40,31 @@ export function AttendanceGate({ children }: AttendanceGateProps) {
   const [actionError, setActionError] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
   const [retrying, setRetrying] = useState(false);
+  const [minTimeDone, setMinTimeDone] = useState(false);
   const savingRef = useRef(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => setMinTimeDone(true), 3000);
+    return () => clearTimeout(t);
+  }, []);
+
+  if (!minTimeDone || gateStatus === 'checking') {
+    return (
+      <iframe
+        src="/loading.html"
+        title="Memeriksa Absensi"
+        style={{
+          position: 'fixed',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          border: 0,
+          zIndex: 9999,
+          background: '#080812',
+        }}
+      />
+    );
+  }
 
   if (gateStatus === 'passed') {
     return <>{children}</>;
@@ -116,7 +140,6 @@ export function AttendanceGate({ children }: AttendanceGateProps) {
                 id="attendance-gate-title"
                 className="font-display text-[18px] font-semibold text-ink mt-0.5"
               >
-                {gateStatus === 'checking' && 'Memeriksa Absensi'}
                 {gateStatus === 'error' && 'Gagal Memeriksa Absensi'}
                 {gateStatus === 'exempt' && 'Cuti / Izin Disetujui'}
                 {gateStatus === 'required' && 'Wajib Absen Masuk'}
@@ -127,16 +150,6 @@ export function AttendanceGate({ children }: AttendanceGateProps) {
               </p>
             </div>
           </div>
-
-          {/* State: checking */}
-          {gateStatus === 'checking' && (
-            <div className="py-6 flex flex-col items-center justify-center text-center gap-3">
-              <Loader2 className="w-7 h-7 text-primary animate-spin" strokeWidth={1.75} />
-              <p className="text-[13px] text-ink-secondary">
-                Memeriksa status absensi dan izin Anda hari ini (WIB)...
-              </p>
-            </div>
-          )}
 
           {/* State: error jaringan / server */}
           {gateStatus === 'error' && (

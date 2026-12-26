@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell, CheckCheck } from 'lucide-react';
 import { CounterBadge } from './ui';
+import { usePresenceTransition } from '../hooks/usePresenceTransition';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { formatDateTimeWIB } from '../lib/date';
@@ -22,6 +23,7 @@ export function NotificationBell({ onNavigate, onOpenWoChat }: NotificationBellP
   const { user } = useAuth();
   const { effectiveSound } = useSettings();
   const [open, setOpen] = useState(false);
+  const dropdown = usePresenceTransition(open, 160);
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [tableMissing, setTableMissing] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -128,11 +130,12 @@ export function NotificationBell({ onNavigate, onOpenWoChat }: NotificationBellP
         )}
       </button>
 
-      {open && (
+      {dropdown.shouldRender && (
         <div
           role="dialog"
           aria-label="Daftar notifikasi"
-          className="tactile-menu fixed left-2 right-2 top-[calc(58px+env(safe-area-inset-top))] sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-[320px] max-w-[calc(100vw-1rem)] rounded-[14px] z-chrome-popover overflow-hidden"
+          data-state={dropdown.dataState}
+          className="dropdown-panel tactile-menu fixed left-2 right-2 top-[calc(58px+env(safe-area-inset-top))] sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-[320px] max-w-[calc(100vw-1rem)] rounded-[14px] z-chrome-popover overflow-hidden"
         >
           <div className="px-3.5 py-2.5 border-b border-border flex items-center justify-between gap-2 bg-secondary">
             <span className="font-display text-[12px] font-semibold text-ink tabular-nums">

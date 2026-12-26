@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import {
+  useFullscreenChrome,
+  useFullscreenChromeContext,
+} from '../../context/FullscreenChromeContext';
 import { useInstallerRuntime } from '../../context/InstallerRuntimeContext';
 import { useToast } from '../../context/ToastContext';
 import { CHECKIN_KIND, CHECKIN_SLOT } from '../../lib/installerOps';
@@ -75,6 +79,51 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
   const keyboardOpen = useVirtualKeyboardOpen();
   const footerRef = useRef<HTMLElement | null>(null);
   const [footerHeight, setFooterHeight] = useState(96);
+  const [scrollRootEl, setScrollRootEl] = useState<HTMLDivElement | null>(null);
+  const [viewportStyle, setViewportStyle] = useState<{ top: number; height: number } | null>(null);
+
+  // Gunakan context fullscreen chrome bersama milik AppShell (sama dengan LiveChatFullviewOverlay).
+  // Cleanup useEffect otomatis melepas penghitung saat ditutup, tombol Kembali, pindah rute, atau logout.
+  useFullscreenChrome(true);
+  const { isMobileFullscreen, bottomNavHeightPx } = useFullscreenChromeContext();
+
+  // Kunci scroll halaman belakang di HP (<768px) saat Detail WO fullview terbuka.
+  useEffect(() => {
+    if (!isMobileFullscreen || typeof document === 'undefined') return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isMobileFullscreen]);
+
+  // Sinkronkan tinggi container dengan visualViewport di HP agar bilah aksi & isian aman saat keyboard muncul.
+  useEffect(() => {
+    if (!isMobileFullscreen || typeof window === 'undefined') {
+      setViewportStyle(null);
+      return;
+    }
+    const vv = window.visualViewport;
+    if (!vv) {
+      setViewportStyle(null);
+      return;
+    }
+    const syncViewport = () => {
+      setViewportStyle({
+        top: Math.max(0, Math.round(vv.offsetTop)),
+        height: Math.max(240, Math.round(vv.height)),
+      });
+    };
+    syncViewport();
+    vv.addEventListener('resize', syncViewport);
+    vv.addEventListener('scroll', syncViewport);
+    window.addEventListener('resize', syncViewport);
+    return () => {
+      vv.removeEventListener('resize', syncViewport);
+      vv.removeEventListener('scroll', syncViewport);
+      window.removeEventListener('resize', syncViewport);
+    };
+  }, [isMobileFullscreen]);
 
   useEffect(() => {
     const el = footerRef.current;
@@ -95,7 +144,7 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
       ro.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [state.hasCheckin, statusMeta.locked, state.queuedReportForThisWo]);
+  }, [isMobileFullscreen, state.hasCheckin, statusMeta.locked, state.queuedReportForThisWo]);
 
   const hideFab =
     Boolean(cameraTarget) ||
@@ -167,25 +216,25 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
     void refreshUnread();
   };
 
-  return (
-    <div
-      style={{
-        paddingBottom: `${footerHeight + (hideFab ? 20 : 76)}px`,
-      }}
-      className="space-y-3.5 pt-[calc(0.5rem+env(safe-area-inset-top))] text-ink"
-    >
-      <WoDetailHeader
-        woNumber={order.ticketCode}
-        checkinStartIso={state.checkinStartIso}
-        nowMs={state.nowMs}
-        installerName={installerName}
-        installerEmail={installerEmail}
-        contractor={user?.contractorName || order.contractor}
-        area={user?.area || order.area}
-        isOnline={isOnline}
-        onBack={onBack}
-      />
+  const headerElement = (
+    <WoDetailHeader
+      woNumber={order.ticketCode}
+      checkinStartIso={state.checkinStartIso}
+      nowMs={state.nowMs}
+      installerName={installerName}
+      installerEmail={installerEmail}
+      contractor={user?.contractorName || order.contractor}
+      area={user?.area || order.area}
+      isOnline={isOnline}
+      onBack={onBack}
+      unreadCount={unreadCount}
+      onOpenChat={() => setChatOpen(true)}
+      mobileFullscreen={isMobileFullscreen}
+    />
+  );
 
+  const detailContent = (
+    <>
       <WoStatusBanners
         hasCheckin={state.hasCheckin}
         locked={statusMeta.locked}
@@ -274,33 +323,34 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
 
       <TicketReportsSection
         orderId={order.id}
-        scrollRoot={null}
+        scrollRoot={isMobileFullscreen ? scrollRootEl : null}
         defaultInstallerName={installerName}
       />
+    </>
+  );
 
-      <WoLiveChatFab
-        unreadCount={unreadCount}
-        hidden={hideFab}
-        bottomOffsetPx={footerHeight}
-        onClick={() => setChatOpen(true)}
-      />
+  const footerElement = (
+    <WoActionFooter
+      footerRef={footerRef}
+      hasCheckin={state.hasCheckin}
+      locked={statusMeta.locked}
+      hasQueuedReport={hasQueuedReport}
+      mandatoryFilled={state.photoCounts.mandatoryFilled}
+      mandatoryTotal={state.photoCounts.mandatoryTotal}
+      totalFilled={state.photoCounts.totalFilled}
+      totalSlots={state.photoCounts.totalSlots}
+      onCheckin={openCheckinCamera}
+      onScanBarcode={() => setScannerOpen(true)}
+      onCompleted={handleFooterCompleted}
+      onUnsuccess={handleFooterUnsuccess}
+      onBack={onBack}
+      mobileFullscreen={isMobileFullscreen}
+      bottomOffsetPx={isMobileFullscreen ? 0 : bottomNavHeightPx}
+    />
+  );
 
-      <WoActionFooter
-        footerRef={footerRef}
-        hasCheckin={state.hasCheckin}
-        locked={statusMeta.locked}
-        hasQueuedReport={hasQueuedReport}
-        mandatoryFilled={state.photoCounts.mandatoryFilled}
-        mandatoryTotal={state.photoCounts.mandatoryTotal}
-        totalFilled={state.photoCounts.totalFilled}
-        totalSlots={state.photoCounts.totalSlots}
-        onCheckin={openCheckinCamera}
-        onScanBarcode={() => setScannerOpen(true)}
-        onCompleted={handleFooterCompleted}
-        onUnsuccess={handleFooterUnsuccess}
-        onBack={onBack}
-      />
-
+  const overlaysAndModals = (
+    <>
       <WoCompletedModal
         open={activeModal === 'completed'}
         order={order}
@@ -392,6 +442,52 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
         }}
         onClose={() => setScannerOpen(false)}
       />
-    </div>
+    </>
+  );
+
+  if (isMobileFullscreen) {
+    return (
+      <>
+        <div
+          data-testid="installer-wo-fullview"
+          style={
+            viewportStyle
+              ? { top: `${viewportStyle.top}px`, height: `${viewportStyle.height}px` }
+              : undefined
+          }
+          className={`fixed inset-x-0 top-0 ${viewportStyle ? '' : 'h-[100dvh]'} flex flex-col overflow-hidden bg-background text-ink`}
+        >
+          {headerElement}
+          <div
+            ref={setScrollRootEl}
+            style={{ paddingBottom: `${footerHeight + 16}px` }}
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 sm:px-4 pt-3 space-y-3.5"
+          >
+            {detailContent}
+          </div>
+          {footerElement}
+        </div>
+        {overlaysAndModals}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <div className="mx-auto w-full md:max-w-[min(720px,calc(100%-136px))] text-ink space-y-3.5">
+        {headerElement}
+        <div className="space-y-3.5 pb-4">{detailContent}</div>
+        {footerElement}
+        <WoLiveChatFab
+          unreadCount={unreadCount}
+          hidden={hideFab}
+          desktopOnly
+          bottomOffsetPx={footerHeight}
+          bottomNavOffsetPx={bottomNavHeightPx}
+          onClick={() => setChatOpen(true)}
+        />
+      </div>
+      {overlaysAndModals}
+    </>
   );
 }

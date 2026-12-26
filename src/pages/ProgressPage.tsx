@@ -31,6 +31,7 @@ import {
 import { MonitoringFiltersBar } from '../components/monitoring/MonitoringFiltersBar';
 import { MonitoringInstallerTable } from '../components/monitoring/MonitoringInstallerTable';
 import { MonitoringSummaryStrip } from '../components/monitoring/MonitoringSummaryStrip';
+import { SlidingTabs } from '../components/ui';
 import type {
   AttendanceRecord,
   InstallerDirectoryItem,
@@ -382,79 +383,45 @@ export function ProgressPage() {
     <div className="space-y-4">
       {/* Header Tabs + Freshness */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          className="inline-flex items-center gap-1 p-1 rounded-[12px] bg-secondary border border-border"
-          role="tablist"
-          aria-label="Mode Monitoring Installer"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'progress'}
-            onClick={() => setActiveTab('progress')}
-            className={`px-3.5 min-h-[44px] rounded-[10px] text-[13px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
-              activeTab === 'progress'
-                ? 'bg-surface text-primary shadow-sm'
-                : 'text-ink-secondary hover:text-ink'
-            }`}
-          >
-            Monitoring Progres
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'recap'}
-            onClick={() => setActiveTab('recap')}
-            className={`px-3.5 min-h-[44px] rounded-[10px] text-[13px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
-              activeTab === 'recap'
-                ? 'bg-surface text-primary shadow-sm'
-                : 'text-ink-secondary hover:text-ink'
-            }`}
-          >
-            Rekap Absensi & Performa
-          </button>
-        </div>
+        <SlidingTabs<MonitoringTabId>
+          ariaLabel="Mode Monitoring Installer"
+          variant="pill"
+          size="md"
+          value={activeTab}
+          onChange={setActiveTab}
+          items={[
+            { id: 'progress', label: 'Monitoring Progres' },
+            { id: 'recap', label: 'Rekap Absensi & Performa' },
+          ]}
+        />
 
-        <div className="text-[12px] text-ink-muted tabular-nums">
-          Presence {presenceReady ? 'terhubung' : 'menghubungkan...'}
-          {lastUpdatedAt ? ` · Diperbarui ${formatDateTimeWIB(lastUpdatedAt)}` : ''}
+        <div className="inline-flex items-center gap-1.5 text-[12px] text-ink-muted tabular-nums">
+          <span
+            aria-hidden="true"
+            className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+              presenceReady ? 'bg-status-done live-pulse' : 'bg-ink-muted/50'
+            }`}
+          />
+          <span>
+            Presence {presenceReady ? 'terhubung' : 'menghubungkan...'}
+            {lastUpdatedAt ? ` · Diperbarui ${formatDateTimeWIB(lastUpdatedAt)}` : ''}
+          </span>
         </div>
       </div>
 
       {/* Sub-tab khusus untuk tab Rekap Absensi & Performa */}
       {activeTab === 'recap' && (
-        <div
-          className="inline-flex items-center gap-1 p-1 rounded-[12px] bg-secondary border border-border"
-          role="tablist"
-          aria-label="Cakupan Rekap Absensi"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={recapSubTab === 'installer'}
-            onClick={() => setRecapSubTab('installer')}
-            className={`px-3.5 min-h-[40px] rounded-[10px] text-[12.5px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
-              recapSubTab === 'installer'
-                ? 'bg-surface text-primary shadow-sm'
-                : 'text-ink-secondary hover:text-ink'
-            }`}
-          >
-            Installer
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={recapSubTab === 'staff'}
-            onClick={() => setRecapSubTab('staff')}
-            className={`px-3.5 min-h-[40px] rounded-[10px] text-[12.5px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
-              recapSubTab === 'staff'
-                ? 'bg-surface text-primary shadow-sm'
-                : 'text-ink-secondary hover:text-ink'
-            }`}
-          >
-            Semua Staf
-          </button>
-        </div>
+        <SlidingTabs<'installer' | 'staff'>
+          ariaLabel="Cakupan Rekap Absensi"
+          variant="pill"
+          size="sm"
+          value={recapSubTab}
+          onChange={setRecapSubTab}
+          items={[
+            { id: 'installer', label: 'Installer' },
+            { id: 'staff', label: 'Semua Staf' },
+          ]}
+        />
       )}
 
       {activeTab === 'recap' && recapSubTab === 'staff' ? (
