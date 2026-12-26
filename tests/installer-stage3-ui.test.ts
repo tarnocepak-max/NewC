@@ -789,7 +789,7 @@ async function main(): Promise<void> {
         assert.equal(compactHeader.includes('FAT FAT-02'), true);
       });
 
-      runCase('WoActionFooter tetap menonaktifkan tombol COMPLETED & UNSUCCESS saat laporan berada di antrean', () => {
+      runCase('WoActionFooter menyembunyikan tombol COMPLETED & UNSUCCESS dan menampilkan keterangan saat laporan berada di antrean', () => {
         const preFooter = renderToStaticMarkup(
           React.createElement(WoActionFooter, {
             hasCheckin: false,
@@ -806,11 +806,15 @@ async function main(): Promise<void> {
             onBack: () => {},
           }),
         );
-        assert.equal(hasDisabledAttribute(extractButtonOpeningTag(preFooter, 'UNSUCCESS')), true);
+        assert.equal(preFooter.includes('Laporan menunggu sinkron'), true);
+        assert.equal(preFooter.includes('COMPLETED'), false);
+        assert.equal(preFooter.includes('UNSUCCESS'), false);
 
         const postFooter = renderToStaticMarkup(
           React.createElement(WoActionFooter, {
             hasCheckin: true,
+            hasFatPole: true,
+            hasFatAttenuation: true,
             locked: false,
             hasQueuedReport: true,
             mandatoryFilled: 3,
@@ -824,8 +828,10 @@ async function main(): Promise<void> {
             onBack: () => {},
           }),
         );
-        assert.equal(hasDisabledAttribute(extractButtonOpeningTag(postFooter, 'COMPLETED')), true);
-        assert.equal(hasDisabledAttribute(extractButtonOpeningTag(postFooter, 'UNSUCCESS')), true);
+        assert.equal(postFooter.includes('Laporan menunggu sinkron'), true);
+        assert.equal(postFooter.includes('Scan barcode SN ONT'), true);
+        assert.equal(postFooter.includes('COMPLETED'), false);
+        assert.equal(postFooter.includes('UNSUCCESS'), false);
       });
     },
   );

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
+  ChevronRight,
   LogOut,
   Menu,
   PanelLeftClose,
@@ -7,7 +8,13 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { ROLE_LABELS, ROLE_MENUS } from '../config/navigation';
+import {
+  ROLE_LABELS,
+  getGroupIdForMenu,
+  resolveFlatMenus,
+  resolveSidebarEntries,
+  type ResolvedSidebarEntry,
+} from '../config/navigation';
 import { useAuth } from '../context/AuthContext';
 import {
   FullscreenChromeProvider,
@@ -20,7 +27,7 @@ import { MenuBadge, MenuNeonDot } from './MenuBadge';
 import { Button, Tooltip } from './ui';
 import { usePresenceTransition } from '../hooks/usePresenceTransition';
 import { getBadgeCountForMenu, useBadgeCounts } from '../hooks/useBadgeCounts';
-import type { AppRole, MenuItem } from '../types/app';
+import type { AppRole, MenuGroupId, MenuItem } from '../types/app';
 
 interface AppShellProps {
   activeMenu: MenuItem;
@@ -54,6 +61,7 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
   const bottomNavRef = useRef<HTMLElement | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [openGroups, setOpenGroups] = useState<Partial<Record<MenuGroupId, boolean>>>({});
   const mobileDrawer = usePresenceTransition(mobileMenuOpen, 200);
   const [clockText, setClockText] = useState(() => formatClockWIB());
   const badgeCounts = useBadgeCounts(user?.role ?? null);
@@ -64,6 +72,16 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
     }, 30000);
     return () => window.clearInterval(timer);
   }, []);
+
+  const userRole = user?.role ?? null;
+
+  // Accordion tertutup secara default, dan otomatis terbuka bila halaman aktif berada di dalamnya
+  useEffect(() => {
+    if (!userRole) return;
+    const activeGroupId = getGroupIdForMenu(userRole, activeMenu.id);
+    if (!activeGroupId) return;
+    setOpenGroups((prev) => (prev[activeGroupId] ? prev : { ...prev, [activeGroupId]: true }));
+  }, [activeMenu.id, userRole]);
 
   const isInstaller = user?.role === 'installer';
   const showInstallerBottomNav = Boolean(user && isInstaller && !isMobileFullscreen);
@@ -93,33 +111,115 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
     };
   }, [setBottomNavHeightPx, showInstallerBottomNav]);
 
+  const sidebarEntries = useMemo<ResolvedSidebarEntry[]>(() => {
+    if (!user) return [];
+    return resolveSidebarEntries(user.role, settings.menuConfig[user.role]);
+  }, [settings.menuConfig, user]);
+
+  const installerMenus = useMemo<MenuItem[]>(() => {
+    if (!user || user.role !== 'installer') return [];
+    return resolveFlatMenus(user.role, settings.menuConfig[user.role]);
+  }, [settings.menuConfig, user]);
+
   if (!user) return null;
-  const baseMenus = ROLE_MENUS[user.role];
-  const rolePrefs = settings.menuConfig[user.role];
-  const menus = rolePrefs?.length
-    ? (() => {
-        const byId = new Map(baseMenus.map((m) => [m.id, m]));
-        const ordered: MenuItem[] = [];
-        const seen = new Set<string>();
-        for (const pref of rolePrefs) {
-          const match = byId.get(pref.id);
-          if (!match || seen.has(pref.id)) continue;
-          seen.add(pref.id);
-          // Pastikan menu pengaturan tidak pernah terkunci total untuk superadmin
-          const keepVisible = pref.visible || (user.role === 'superadmin' && pref.id === 'pengaturan');
-          if (keepVisible) ordered.push(match);
-        }
-        for (const m of baseMenus) {
-          if (!seen.has(m.id)) ordered.push(m);
-        }
-        return ordered.length > 0 ? ordered : baseMenus;
-      })()
-    : baseMenus;
 
   const handleSelectMenu = (path: string) => {
     onNavigate(path);
     setMobileMenuOpen(false);
   };
+
+  const toggleGroup = (groupId: MenuGroupId) => {
+    setOpenGroups((prev) => ({ ...prev, [groupId]: !prev[groupId] }));
+  };
+
+  const renderNavItem = (item: MenuItem, isMobile: boolean, isSubmenu = false) => {
+    const active = activeMenu.path === item.path;
+    const Icon = item.icon;
+    const badgeCount = getBadgeCountForMenu(user.role, item.id, badgeCounts);
+    const showVerifDot = item.id === 'verifikasi' && badgeCount > 0;
+    const heightClass = isMobile
+      ? 'min-h-[44px] px-3.5 py-2.5'
+      : isSubmenu
+        ? 'min-h-[36px] px-3 py-1.5'
+        : 'min-h-[38px] px-3 py-2';
+    return (
+      <li key={item.id}>
+        <button
+          type="button"
+          onClick={() => handleSelectMenu(item.path)}
+          aria-current={active ? 'page' : undefined}
+          className={`w-full ${heightClass} text-left rounded-[10px] text-[13px] whitespace-nowrap flex items-center justify-between gap-2 cursor-pointer border transition-colors ${
+            active
+              ? 'bg-primary text-surface font-semibold border-primary shadow-[var(--shadow-tactile-primary)]'
+              : 'text-ink hover:bg-hover border-transparent font-medium'
+          }`}
+        >
+          <span className="min-w-0 flex items-center gap-2.5">
+            <span className="relative inline-flex shrink-0 items-center justify-center">
+              <Icon className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <MenuNeonDot visible={showVerifDot} />
+            </span>
+            <span className="truncate">{item.label}</span>
+          </span>
+          <MenuBadge
+            count={badgeCount}
+            suffix={user.role === 'leader' && item.id === 'assign' ? 'Unassign' : undefined}
+          />
+        </button>
+      </li>
+    );
+  };
+
+  const renderSidebarEntries = (isMobile: boolean) => (
+    <ul className="space-y-1">
+      {sidebarEntries.map((entry) => {
+        if (entry.kind === 'item') {
+          return renderNavItem(entry.item, isMobile);
+        }
+        const GroupIcon = entry.icon;
+        const isOpen = Boolean(openGroups[entry.id]);
+        const containsActive = entry.items.some((item) => item.path === activeMenu.path);
+        const panelId = `${isMobile ? 'mobile' : 'desktop'}-nav-group-${entry.id}`;
+        return (
+          <li key={entry.id}>
+            <button
+              type="button"
+              onClick={() => toggleGroup(entry.id)}
+              aria-expanded={isOpen}
+              aria-controls={panelId}
+              className={`w-full ${
+                isMobile ? 'min-h-[44px] px-3.5 py-2.5' : 'min-h-[38px] px-3 py-2'
+              } text-left rounded-[10px] text-[13px] whitespace-nowrap flex items-center justify-between gap-2 cursor-pointer border transition-colors ${
+                containsActive && !isOpen
+                  ? 'bg-primary-soft/65 text-primary font-semibold border-transparent'
+                  : 'text-ink hover:bg-hover border-transparent font-medium'
+              }`}
+            >
+              <span className="min-w-0 flex items-center gap-2.5">
+                <GroupIcon className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <span className="truncate">{entry.label}</span>
+              </span>
+              <ChevronRight
+                className={`w-4 h-4 shrink-0 text-ink-secondary transition-transform duration-150 ${
+                  isOpen ? 'rotate-90' : ''
+                }`}
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+            </button>
+            {isOpen && (
+              <ul
+                id={panelId}
+                className="mt-1 ml-4 pl-3 border-l border-border space-y-1"
+              >
+                {entry.items.map((subItem) => renderNavItem(subItem, isMobile, true))}
+              </ul>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
 
   if (isInstaller) {
     const isWoDetailDesktop = !isMobileFullscreen && isFullscreen && activeMenu.id === 'tugas_saya';
@@ -205,7 +305,7 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
             className="fixed bottom-0 left-0 right-0 z-app-chrome bg-surface/95 backdrop-blur-sm border-t border-border pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_-8px_rgba(22,13,41,0.14)]"
           >
             <div className="grid grid-cols-5">
-              {menus.map((item) => {
+              {installerMenus.map((item) => {
                 const active = activeMenu.path === item.path;
                 const Icon = item.icon;
                 const badgeCount = getBadgeCountForMenu(user.role, item.id, badgeCounts);
@@ -240,9 +340,9 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
 
   return (
     <div className="min-h-[100dvh] bg-background flex">
-      {/* Desktop collapsible sidebar */}
+      {/* Desktop collapsible sidebar (sticky full viewport height so header & WIB clock stay fixed) */}
       <aside
-        className={`hidden lg:flex flex-col shrink-0 bg-surface border-r border-border transition-[width] duration-150 ${
+        className={`hidden lg:flex flex-col shrink-0 sticky top-0 h-[100dvh] bg-surface border-r border-border transition-[width] duration-150 ${
           sidebarOpen ? 'w-[232px]' : 'w-0 overflow-hidden border-r-0'
         }`}
       >
@@ -255,41 +355,8 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
           </span>
         </div>
 
-        <nav aria-label="Menu utama" className="flex-1 overflow-y-auto py-3 px-2.5">
-          <ul className="space-y-1">
-            {menus.map((item) => {
-              const active = activeMenu.path === item.path;
-              const Icon = item.icon;
-              const badgeCount = getBadgeCountForMenu(user.role, item.id, badgeCounts);
-              const showVerifDot = item.id === 'verifikasi' && badgeCount > 0;
-              return (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    onClick={() => handleSelectMenu(item.path)}
-                    aria-current={active ? 'page' : undefined}
-                    className={`w-full min-h-[38px] text-left px-3 py-2 rounded-[10px] text-[13px] whitespace-nowrap flex items-center justify-between gap-2 cursor-pointer border transition-colors ${
-                      active
-                        ? 'bg-primary text-surface font-semibold border-primary shadow-[var(--shadow-tactile-primary)]'
-                        : 'text-ink hover:bg-hover border-transparent font-medium'
-                    }`}
-                  >
-                    <span className="min-w-0 flex items-center gap-2.5">
-                      <span className="relative inline-flex shrink-0 items-center justify-center">
-                        <Icon className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                        <MenuNeonDot visible={showVerifDot} />
-                      </span>
-                      <span className="truncate">{item.label}</span>
-                    </span>
-                    <MenuBadge
-                      count={badgeCount}
-                      suffix={user.role === 'leader' && item.id === 'assign' ? 'Unassign' : undefined}
-                    />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+        <nav aria-label="Menu utama" className="flex-1 min-h-0 overflow-y-auto py-3 px-2.5">
+          {renderSidebarEntries(false)}
         </nav>
 
         <div className="px-4 py-3 border-t border-border text-[12px] text-ink-secondary tabular-nums shrink-0">
@@ -323,41 +390,8 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
                 <X className="w-4 h-4" strokeWidth={1.75} />
               </Button>
             </div>
-            <nav aria-label="Menu mobile" className="flex-1 overflow-y-auto py-3 px-2.5">
-              <ul className="space-y-1">
-                {menus.map((item) => {
-                  const active = activeMenu.path === item.path;
-                  const Icon = item.icon;
-                  const badgeCount = getBadgeCountForMenu(user.role, item.id, badgeCounts);
-                  const showVerifDot = item.id === 'verifikasi' && badgeCount > 0;
-                  return (
-                    <li key={item.id}>
-                      <button
-                        type="button"
-                        onClick={() => handleSelectMenu(item.path)}
-                        aria-current={active ? 'page' : undefined}
-                        className={`w-full min-h-[44px] text-left px-3.5 py-2.5 rounded-[10px] text-[13px] whitespace-nowrap flex items-center justify-between gap-2 cursor-pointer border transition-colors ${
-                          active
-                            ? 'bg-primary text-surface font-semibold border-primary shadow-[var(--shadow-tactile-primary)]'
-                            : 'text-ink hover:bg-hover border-transparent font-medium'
-                        }`}
-                      >
-                        <span className="min-w-0 flex items-center gap-2.5">
-                          <span className="relative inline-flex shrink-0 items-center justify-center">
-                            <Icon className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                            <MenuNeonDot visible={showVerifDot} />
-                          </span>
-                          <span className="truncate">{item.label}</span>
-                        </span>
-                        <MenuBadge
-                          count={badgeCount}
-                          suffix={user.role === 'leader' && item.id === 'assign' ? 'Unassign' : undefined}
-                        />
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+            <nav aria-label="Menu mobile" className="flex-1 min-h-0 overflow-y-auto py-3 px-2.5">
+              {renderSidebarEntries(true)}
             </nav>
             <div className="px-4 py-3 border-t border-border text-[12px] text-ink-secondary tabular-nums shrink-0">
               {clockText}

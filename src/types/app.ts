@@ -2,6 +2,8 @@ import type { LucideIcon } from 'lucide-react';
 
 export type AppRole = 'superadmin' | 'dispatch' | 'leader' | 'installer';
 
+export type MenuGroupId = 'management_vendor' | 'data_system';
+
 export interface MenuItem {
   id: string;
   label: string;
@@ -10,6 +12,17 @@ export interface MenuItem {
   icon: LucideIcon;
   implementedInStage1?: boolean;
 }
+
+export interface MenuGroupDefinition {
+  id: MenuGroupId;
+  label: string;
+  icon: LucideIcon;
+  itemIds: string[];
+}
+
+export type RoleSidebarEntry =
+  | { kind: 'item'; id: string }
+  | { kind: 'group'; group: MenuGroupDefinition };
 
 export interface LeaderScopeRecord {
   leaderId: string;
@@ -803,9 +816,15 @@ export interface MapEvidencePoint {
 export interface MenuPreferenceItem {
   id: string;
   visible: boolean;
+  groupId?: MenuGroupId | 'top' | 'bottom' | null;
 }
 
 export type RoleMenuConfigMap = Record<AppRole, MenuPreferenceItem[]>;
+
+export interface VersionedRoleMenuConfig {
+  version: 2;
+  roles: RoleMenuConfigMap;
+}
 
 export type WorkOrderColumnKey =
   | 'ticketCode'

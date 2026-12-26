@@ -1,6 +1,7 @@
 import {
   Activity,
   AlarmClock,
+  Briefcase,
   Building2,
   CalendarDays,
   CalendarPlus,
@@ -14,7 +15,7 @@ import {
   HardHat,
   LayoutDashboard,
   LogIn,
-  Map,
+  Map as MapIcon,
   MessageSquare,
   Phone,
   RefreshCw,
@@ -29,7 +30,13 @@ import {
   Users,
   Warehouse,
 } from 'lucide-react';
-import type { AppRole, MenuItem } from '../types/app';
+import type {
+  AppRole,
+  MenuGroupId,
+  MenuItem,
+  MenuPreferenceItem,
+  RoleSidebarEntry,
+} from '../types/app';
 
 export const ROLE_LABELS: Record<AppRole, string> = {
   superadmin: 'Superadmin',
@@ -37,6 +44,15 @@ export const ROLE_LABELS: Record<AppRole, string> = {
   leader: 'Leader',
   installer: 'Installer',
 };
+
+export type MenuSlotId = MenuGroupId | 'top' | 'bottom';
+
+export interface RoleMenuSlot {
+  id: MenuSlotId;
+  label: string;
+  isAccordion: boolean;
+  itemIds: string[];
+}
 
 const ALL_MENUS: Record<string, MenuItem> = {
   dashboard: {
@@ -146,7 +162,7 @@ const ALL_MENUS: Record<string, MenuItem> = {
     label: 'Peta',
     path: '/peta',
     description: 'Sebaran koordinat installer terakhir, lokasi foto bukti, dan basecamp menggunakan OpenStreetMap / Leaflet.',
-    icon: Map,
+    icon: MapIcon,
     implementedInStage1: true,
   },
   installer: {
@@ -271,83 +287,350 @@ const ALL_MENUS: Record<string, MenuItem> = {
   },
 };
 
-export const ROLE_MENUS: Record<AppRole, MenuItem[]> = {
+const ROLE_LABEL_OVERRIDES: Partial<Record<AppRole, Record<string, string>>> = {
+  leader: {
+    peta: 'Geo Monitoring',
+  },
+};
+
+function getMenuForRole(role: AppRole, id: string): MenuItem {
+  const base = ALL_MENUS[id];
+  const overrideLabel = ROLE_LABEL_OVERRIDES[role]?.[id];
+  if (!overrideLabel) return base;
+  return { ...base, label: overrideLabel };
+}
+
+export const SUPERADMIN_MANAGEMENT_VENDOR_IDS = [
+  'kontraktor_basecamp',
+  'progress',
+  'assign',
+  'reassign',
+  'peta',
+  'installer',
+  'kuota',
+  'sla',
+];
+
+export const SUPERADMIN_DATA_SYSTEM_IDS = [
+  'database',
+  'sinkronisasi',
+  'audit_data_backup',
+  'audit_log',
+  'login_log',
+  'hapus_data',
+];
+
+export const ROLE_SIDEBAR_STRUCTURE: Record<AppRole, RoleSidebarEntry[]> = {
   superadmin: [
-    ALL_MENUS.dashboard,
-    ALL_MENUS.tiket_wo,
-    ALL_MENUS.livechat,
-    ALL_MENUS.whatsapp,
-    ALL_MENUS.overdue,
-    ALL_MENUS.verifikasi,
-    ALL_MENUS.assign,
-    ALL_MENUS.reassign,
-    ALL_MENUS.import,
-    ALL_MENUS.kelola_staff,
-    ALL_MENUS.kontraktor_basecamp,
-    ALL_MENUS.peta,
-    ALL_MENUS.installer,
-    ALL_MENUS.kuota,
-    ALL_MENUS.jadwal,
-    ALL_MENUS.progress,
-    ALL_MENUS.laporan,
-    ALL_MENUS.sla,
-    ALL_MENUS.database,
-    ALL_MENUS.sinkronisasi,
-    ALL_MENUS.audit_data_backup,
-    ALL_MENUS.pengaturan,
-    ALL_MENUS.audit_log,
-    ALL_MENUS.login_log,
+    { kind: 'item', id: 'dashboard' },
+    { kind: 'item', id: 'verifikasi' },
+    { kind: 'item', id: 'tiket_wo' },
+    { kind: 'item', id: 'laporan' },
+    { kind: 'item', id: 'livechat' },
+    { kind: 'item', id: 'overdue' },
+    { kind: 'item', id: 'whatsapp' },
+    { kind: 'item', id: 'import' },
+    { kind: 'item', id: 'kelola_staff' },
+    { kind: 'item', id: 'jadwal' },
+    {
+      kind: 'group',
+      group: {
+        id: 'management_vendor',
+        label: 'Management Vendor',
+        icon: Briefcase,
+        itemIds: SUPERADMIN_MANAGEMENT_VENDOR_IDS,
+      },
+    },
+    {
+      kind: 'group',
+      group: {
+        id: 'data_system',
+        label: 'Data System',
+        icon: Database,
+        itemIds: SUPERADMIN_DATA_SYSTEM_IDS,
+      },
+    },
+    { kind: 'item', id: 'pengaturan' },
   ],
   dispatch: [
-    ALL_MENUS.dashboard,
-    ALL_MENUS.tiket_wo,
-    ALL_MENUS.livechat,
-    ALL_MENUS.whatsapp,
-    ALL_MENUS.overdue,
-    ALL_MENUS.verifikasi,
-    ALL_MENUS.form_sameday,
-    ALL_MENUS.kontraktor_basecamp,
-    ALL_MENUS.peta,
-    ALL_MENUS.jadwal,
-    ALL_MENUS.progress,
-    ALL_MENUS.laporan,
-    ALL_MENUS.sla,
-    ALL_MENUS.database,
-    ALL_MENUS.hapus_data,
-    ALL_MENUS.pengaturan,
+    { kind: 'item', id: 'dashboard' },
+    { kind: 'item', id: 'tiket_wo' },
+    { kind: 'item', id: 'livechat' },
+    { kind: 'item', id: 'whatsapp' },
+    { kind: 'item', id: 'overdue' },
+    { kind: 'item', id: 'verifikasi' },
+    { kind: 'item', id: 'form_sameday' },
+    { kind: 'item', id: 'sla' },
+    { kind: 'item', id: 'pengaturan' },
   ],
   leader: [
-    ALL_MENUS.dashboard,
-    ALL_MENUS.tiket_wo,
-    ALL_MENUS.assign,
-    ALL_MENUS.reassign,
-    ALL_MENUS.overdue,
-    ALL_MENUS.livechat,
-    ALL_MENUS.whatsapp,
-    ALL_MENUS.installer,
-    ALL_MENUS.kuota,
-    ALL_MENUS.jadwal,
-    ALL_MENUS.progress,
-    ALL_MENUS.laporan,
-    ALL_MENUS.basecamp,
-    ALL_MENUS.peta,
-    ALL_MENUS.sla,
+    { kind: 'item', id: 'dashboard' },
+    { kind: 'item', id: 'progress' },
+    { kind: 'item', id: 'assign' },
+    { kind: 'item', id: 'reassign' },
+    { kind: 'item', id: 'laporan' },
+    { kind: 'item', id: 'livechat' },
+    { kind: 'item', id: 'peta' },
+    { kind: 'item', id: 'installer' },
+    { kind: 'item', id: 'jadwal' },
+    { kind: 'item', id: 'basecamp' },
+    { kind: 'item', id: 'sla' },
   ],
   installer: [
-    ALL_MENUS.dashboard,
-    ALL_MENUS.tugas_saya,
-    ALL_MENUS.jadwal,
-    ALL_MENUS.whatsapp,
-    ALL_MENUS.livechat,
+    { kind: 'item', id: 'dashboard' },
+    { kind: 'item', id: 'tugas_saya' },
+    { kind: 'item', id: 'jadwal' },
+    { kind: 'item', id: 'whatsapp' },
+    { kind: 'item', id: 'livechat' },
   ],
 };
 
-export function findMenuByPath(role: AppRole, path: string): MenuItem {
-  const cleanPath = path.split('?')[0].split('#')[0] || '/';
+function buildRoleMenus(role: AppRole): MenuItem[] {
+  const result: MenuItem[] = [];
+  for (const entry of ROLE_SIDEBAR_STRUCTURE[role]) {
+    if (entry.kind === 'item') {
+      result.push(getMenuForRole(role, entry.id));
+    } else {
+      for (const id of entry.group.itemIds) {
+        result.push(getMenuForRole(role, id));
+      }
+    }
+  }
+  return result;
+}
+
+export const ROLE_MENUS: Record<AppRole, MenuItem[]> = {
+  superadmin: buildRoleMenus('superadmin'),
+  dispatch: buildRoleMenus('dispatch'),
+  leader: buildRoleMenus('leader'),
+  installer: buildRoleMenus('installer'),
+};
+
+export const ROLE_MENU_SLOTS: Record<AppRole, RoleMenuSlot[]> = {
+  superadmin: [
+    {
+      id: 'top',
+      label: 'Menu Utama',
+      isAccordion: false,
+      itemIds: [
+        'dashboard',
+        'verifikasi',
+        'tiket_wo',
+        'laporan',
+        'livechat',
+        'overdue',
+        'whatsapp',
+        'import',
+        'kelola_staff',
+        'jadwal',
+      ],
+    },
+    {
+      id: 'management_vendor',
+      label: 'Management Vendor',
+      isAccordion: true,
+      itemIds: SUPERADMIN_MANAGEMENT_VENDOR_IDS,
+    },
+    {
+      id: 'data_system',
+      label: 'Data System',
+      isAccordion: true,
+      itemIds: SUPERADMIN_DATA_SYSTEM_IDS,
+    },
+    {
+      id: 'bottom',
+      label: 'Menu Bawah',
+      isAccordion: false,
+      itemIds: ['pengaturan'],
+    },
+  ],
+  dispatch: [
+    {
+      id: 'top',
+      label: 'Menu Utama',
+      isAccordion: false,
+      itemIds: ROLE_MENUS.dispatch.map((m) => m.id),
+    },
+  ],
+  leader: [
+    {
+      id: 'top',
+      label: 'Menu Utama',
+      isAccordion: false,
+      itemIds: ROLE_MENUS.leader.map((m) => m.id),
+    },
+  ],
+  installer: [
+    {
+      id: 'top',
+      label: 'Navigasi Bawah',
+      isAccordion: false,
+      itemIds: ROLE_MENUS.installer.map((m) => m.id),
+    },
+  ],
+};
+
+export function getSlotIdForMenu(role: AppRole, menuId: string): MenuSlotId {
+  for (const slot of ROLE_MENU_SLOTS[role]) {
+    if (slot.itemIds.includes(menuId)) return slot.id;
+  }
+  return 'top';
+}
+
+export function getGroupIdForMenu(role: AppRole, menuId: string): MenuGroupId | null {
+  for (const entry of ROLE_SIDEBAR_STRUCTURE[role]) {
+    if (entry.kind === 'group' && entry.group.itemIds.includes(menuId)) {
+      return entry.group.id;
+    }
+  }
+  return null;
+}
+
+export type ResolvedSidebarEntry =
+  | { kind: 'item'; item: MenuItem }
+  | { kind: 'group'; id: MenuGroupId; label: string; icon: MenuItem['icon']; items: MenuItem[] };
+
+function mergeSlotPreferences(
+  role: AppRole,
+  defaultIds: string[],
+  slotId: MenuSlotId,
+  savedPrefs: MenuPreferenceItem[] | undefined,
+): MenuPreferenceItem[] {
+  const allowedSet = new Set(defaultIds);
+  const savedMap = new Map<string, MenuPreferenceItem>();
+  const savedValidIds: string[] = [];
+
+  if (savedPrefs?.length) {
+    for (const pref of savedPrefs) {
+      if (!pref || typeof pref.id !== 'string') continue;
+      if (!allowedSet.has(pref.id) || savedMap.has(pref.id)) continue;
+      savedMap.set(pref.id, pref);
+      savedValidIds.push(pref.id);
+    }
+  }
+
+  const orderedIds = [...savedValidIds];
+  for (let defaultIdx = 0; defaultIdx < defaultIds.length; defaultIdx++) {
+    const id = defaultIds[defaultIdx];
+    if (savedMap.has(id)) continue;
+    const insertAt = Math.min(defaultIdx, orderedIds.length);
+    orderedIds.splice(insertAt, 0, id);
+  }
+
+  return orderedIds.map((id) => {
+    const saved = savedMap.get(id);
+    const keepVisible =
+      (saved ? saved.visible !== false : true) ||
+      (role === 'superadmin' && id === 'pengaturan');
+    return {
+      id,
+      visible: keepVisible,
+      groupId: slotId,
+    };
+  });
+}
+
+export function buildOrderedMenuPrefsForRole(
+  role: AppRole,
+  savedPrefs: MenuPreferenceItem[] | undefined,
+): MenuPreferenceItem[] {
+  const slots = ROLE_MENU_SLOTS[role];
+  const merged: MenuPreferenceItem[] = [];
+  for (const slot of slots) {
+    const slotItems = mergeSlotPreferences(role, slot.itemIds, slot.id, savedPrefs);
+    merged.push(...slotItems);
+  }
+  if (!merged.some((item) => item.visible) && merged.length > 0) {
+    merged[0] = { ...merged[0], visible: true };
+  }
+  return merged;
+}
+
+export function resolveSidebarEntries(
+  role: AppRole,
+  savedPrefs: MenuPreferenceItem[] | undefined,
+): ResolvedSidebarEntry[] {
+  const mergedPrefs = buildOrderedMenuPrefsForRole(role, savedPrefs);
+  const visibleBySlot = new Map<MenuSlotId, MenuItem[]>();
+
+  for (const slot of ROLE_MENU_SLOTS[role]) {
+    visibleBySlot.set(slot.id, []);
+  }
+
+  for (const pref of mergedPrefs) {
+    if (!pref.visible) continue;
+    const slotId = getSlotIdForMenu(role, pref.id);
+    const bucket = visibleBySlot.get(slotId);
+    if (!bucket) continue;
+    bucket.push(getMenuForRole(role, pref.id));
+  }
+
+  const entries: ResolvedSidebarEntry[] = [];
+  for (const slot of ROLE_MENU_SLOTS[role]) {
+    const items = visibleBySlot.get(slot.id) ?? [];
+    if (items.length === 0) continue;
+
+    if (!slot.isAccordion) {
+      for (const item of items) {
+        entries.push({ kind: 'item', item });
+      }
+      continue;
+    }
+
+    const structureMatch = ROLE_SIDEBAR_STRUCTURE[role].find(
+      (entry) => entry.kind === 'group' && entry.group.id === slot.id,
+    );
+    if (!structureMatch || structureMatch.kind !== 'group') continue;
+
+    entries.push({
+      kind: 'group',
+      id: structureMatch.group.id,
+      label: structureMatch.group.label,
+      icon: structureMatch.group.icon,
+      items,
+    });
+  }
+
+  return entries;
+}
+
+export function resolveFlatMenus(
+  role: AppRole,
+  savedPrefs: MenuPreferenceItem[] | undefined,
+): MenuItem[] {
+  const entries = resolveSidebarEntries(role, savedPrefs);
+  const result: MenuItem[] = [];
+  for (const entry of entries) {
+    if (entry.kind === 'item') {
+      result.push(entry.item);
+    } else {
+      result.push(...entry.items);
+    }
+  }
+  return result.length > 0 ? result : ROLE_MENUS[role];
+}
+
+export function normalizePathname(path: string): string {
+  const clean = path.split('?')[0].split('#')[0] || '/';
+  if (clean.length > 1 && clean.endsWith('/')) {
+    return clean.slice(0, -1);
+  }
+  return clean;
+}
+
+export function matchMenuByPath(role: AppRole, path: string): MenuItem | null {
+  const cleanPath = normalizePathname(path);
   if (cleanPath === '/profil') {
     return ALL_MENUS.profil;
   }
   const menus = ROLE_MENUS[role];
-  const exact = menus.find((item) => item.path === cleanPath);
-  return exact ?? menus[0];
+  return menus.find((item) => item.path === cleanPath) ?? null;
+}
+
+export function canRoleAccessPath(role: AppRole, path: string): boolean {
+  return matchMenuByPath(role, path) !== null;
+}
+
+export function findMenuByPath(role: AppRole, path: string): MenuItem {
+  return matchMenuByPath(role, path) ?? ROLE_MENUS[role][0];
 }

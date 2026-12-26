@@ -144,7 +144,15 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
       ro.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [isMobileFullscreen, state.hasCheckin, statusMeta.locked, state.queuedReportForThisWo]);
+  }, [
+    isMobileFullscreen,
+    state.hasCheckin,
+    state.hasFatPole,
+    state.hasFatAttenuation,
+    state.initialEvidenceLoading,
+    statusMeta.locked,
+    state.queuedReportForThisWo,
+  ]);
 
   const hideFab =
     Boolean(cameraTarget) ||
@@ -333,6 +341,9 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
     <WoActionFooter
       footerRef={footerRef}
       hasCheckin={state.hasCheckin}
+      hasFatPole={state.hasFatPole}
+      hasFatAttenuation={state.hasFatAttenuation}
+      evidenceLoading={state.initialEvidenceLoading}
       locked={statusMeta.locked}
       hasQueuedReport={hasQueuedReport}
       mandatoryFilled={state.photoCounts.mandatoryFilled}

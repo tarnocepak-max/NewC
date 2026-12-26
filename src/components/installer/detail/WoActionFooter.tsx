@@ -1,9 +1,13 @@
 import type { RefObject } from 'react';
 import { Camera, CheckCircle2, Clock, Lock, ScanBarcode, XCircle } from 'lucide-react';
 import { Button } from '../../ui';
+import { GLOW_TOUCH_ON_DARK, GlowButton } from '../../ui/GlowButton';
 
 interface WoActionFooterProps {
   hasCheckin: boolean;
+  hasFatPole?: boolean;
+  hasFatAttenuation?: boolean;
+  evidenceLoading?: boolean;
   locked: boolean;
   hasQueuedReport?: boolean;
   mandatoryFilled: number;
@@ -24,12 +28,13 @@ interface WoActionFooterProps {
 
 export function WoActionFooter({
   hasCheckin,
+  hasFatPole,
+  hasFatAttenuation,
+  evidenceLoading = false,
   locked,
   hasQueuedReport = false,
   mandatoryFilled,
   mandatoryTotal,
-  totalFilled,
-  totalSlots,
   onCheckin,
   onScanBarcode,
   onCompleted,
@@ -39,16 +44,69 @@ export function WoActionFooter({
   mobileFullscreen = false,
   bottomOffsetPx = 0,
 }: WoActionFooterProps) {
-  const mandatoryReady = mandatoryFilled >= mandatoryTotal;
+  const mandatoryReady =
+    typeof hasFatPole === 'boolean' && typeof hasFatAttenuation === 'boolean'
+      ? hasCheckin && hasFatPole && hasFatAttenuation
+      : mandatoryFilled >= mandatoryTotal;
+  const completedEnabled = !evidenceLoading && hasCheckin && mandatoryReady;
   const safeBottomOffset = Math.max(0, Math.round(bottomOffsetPx));
 
   const footerClass = mobileFullscreen
-    ? 'absolute bottom-0 left-0 right-0 z-app-chrome bg-surface/95 backdrop-blur-sm border-t border-border pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_-8px_rgba(22,13,41,0.14)]'
-    : 'sticky z-app-chrome bg-surface/95 backdrop-blur-sm border border-border rounded-[14px] pb-3 shadow-[0_-4px_16px_-8px_rgba(22,13,41,0.14)]';
+    ? 'absolute bottom-0 left-0 right-0 z-app-chrome bg-surface/95 backdrop-blur-sm border-t border-border pb-[max(10px,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_-8px_rgba(22,13,41,0.14)]'
+    : 'sticky z-app-chrome bg-surface/95 backdrop-blur-sm border border-border rounded-[14px] pb-[10px] shadow-[0_-4px_16px_-8px_rgba(22,13,41,0.14)]';
 
   const innerClass = mobileFullscreen
-    ? 'max-w-[720px] mx-auto px-3 sm:px-4 pt-2.5 space-y-2'
-    : 'w-full px-3 sm:px-4 pt-2.5 space-y-2';
+    ? 'max-w-[720px] mx-auto px-3 sm:px-4 pt-[10px]'
+    : 'w-full px-3 sm:px-4 pt-[10px]';
+
+  const scanButton = (
+    <button
+      type="button"
+      onClick={onScanBarcode}
+      aria-label="Scan barcode SN ONT"
+      title="Scan Barcode SN"
+      className="tactile-control w-[44px] h-[44px] rounded-[12px] inline-flex items-center justify-center shrink-0 cursor-pointer text-primary"
+    >
+      <ScanBarcode className="w-[18px] h-[18px] text-primary" strokeWidth={1.75} />
+    </button>
+  );
+
+  const completedButton = completedEnabled ? (
+    <GlowButton
+      type="button"
+      outerGlowColor="#15803D"
+      touchGlowGradient={GLOW_TOUCH_ON_DARK}
+      onClick={onCompleted}
+      contentClassName="relative z-[2] inline-flex items-center justify-center gap-1.5"
+      className="flex-1 basis-0 min-w-0 h-[44px] px-2 sm:px-3 rounded-[12px] inline-flex items-center justify-center font-semibold text-[14px] whitespace-nowrap cursor-pointer bg-status-done hover:opacity-95 text-surface border border-status-done/40 shadow-[0_1px_0_rgba(255,255,255,0.22)_inset,0_4px_12px_-2px_rgba(21,128,61,0.32)]"
+    >
+      <CheckCircle2 className="w-[18px] h-[18px] shrink-0" strokeWidth={2} />
+      <span>COMPLETED</span>
+    </GlowButton>
+  ) : (
+    <button
+      type="button"
+      disabled
+      className="flex-1 basis-0 min-w-0 h-[44px] px-2 sm:px-3 rounded-[12px] inline-flex items-center justify-center gap-1.5 font-semibold text-[14px] whitespace-nowrap bg-[#D1D5DB] text-[#6B7280] border border-transparent shadow-none cursor-not-allowed select-none"
+    >
+      <CheckCircle2 className="w-[18px] h-[18px] shrink-0 text-[#6B7280]" strokeWidth={2} />
+      <span>COMPLETED</span>
+    </button>
+  );
+
+  const unsuccessButton = (
+    <GlowButton
+      type="button"
+      outerGlowColor="#BA1A1A"
+      touchGlowGradient={GLOW_TOUCH_ON_DARK}
+      onClick={onUnsuccess}
+      contentClassName="relative z-[2] inline-flex items-center justify-center gap-1.5"
+      className="flex-1 basis-0 min-w-0 h-[44px] px-2 sm:px-3 rounded-[12px] inline-flex items-center justify-center font-semibold text-[14px] whitespace-nowrap cursor-pointer bg-status-cancel hover:opacity-95 text-surface border border-status-cancel/40 shadow-[0_1px_0_rgba(255,255,255,0.22)_inset,0_4px_12px_-2px_rgba(186,26,26,0.32)]"
+    >
+      <XCircle className="w-[18px] h-[18px] shrink-0" strokeWidth={2} />
+      <span>UNSUCCESS</span>
+    </GlowButton>
+  );
 
   return (
     <footer
@@ -61,13 +119,6 @@ export function WoActionFooter({
       className={footerClass}
     >
       <div className={innerClass}>
-        {!locked && hasQueuedReport && (
-          <p className="text-[12px] font-semibold text-primary flex items-center gap-1.5">
-            <Clock className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-            <span>Laporan menunggu sinkron</span>
-          </p>
-        )}
-
         {locked ? (
           <div className="flex items-center justify-between gap-3">
             <p className="text-[12px] font-semibold text-ink-secondary flex items-center gap-1.5 min-w-0">
@@ -78,78 +129,33 @@ export function WoActionFooter({
               Kembali
             </Button>
           </div>
-        ) : !hasCheckin ? (
+        ) : hasQueuedReport ? (
+          <div className="flex items-center gap-2 min-h-[44px]">
+            {hasCheckin && scanButton}
+            <p className="text-[12px] font-semibold text-primary flex items-center gap-1.5 min-w-0">
+              <Clock className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+              <span className="truncate">Laporan menunggu sinkron</span>
+            </p>
+          </div>
+        ) : !evidenceLoading && !hasCheckin ? (
           <div className="flex items-center gap-2">
             <Button
               variant="primary"
-              size="lg"
+              size="md"
               onClick={onCheckin}
-              className="flex-[1.5] text-[13.5px]"
-              leftIcon={<Camera className="w-4 h-4" strokeWidth={1.75} />}
+              className="flex-[1.5] h-[44px] text-[14px] rounded-[12px]"
+              leftIcon={<Camera className="w-[18px] h-[18px]" strokeWidth={1.75} />}
             >
               CHECK IN
             </Button>
-            <Button
-              variant="dangerSoft"
-              size="lg"
-              disabled={hasQueuedReport}
-              onClick={onUnsuccess}
-              className="flex-1 text-[13px]"
-              leftIcon={<XCircle className="w-4 h-4" strokeWidth={1.75} />}
-            >
-              UNSUCCESS
-            </Button>
+            {unsuccessButton}
           </div>
         ) : (
-          <>
-            <div className="flex items-center justify-between gap-2 text-[11.5px] tabular-nums">
-              <span className="font-code font-bold text-ink truncate">
-                Foto Wajib {mandatoryFilled}/{mandatoryTotal} (Total {totalFilled}/{totalSlots})
-              </span>
-              <span
-                className={`font-semibold shrink-0 ${
-                  mandatoryReady ? 'text-status-done' : 'text-status-pending'
-                }`}
-              >
-                {mandatoryReady ? 'Syarat foto lengkap' : 'Lengkapi foto wajib'}
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="secondary"
-                size="icon"
-                onClick={onScanBarcode}
-                aria-label="Scan barcode SN ONT"
-                title="Scan Barcode SN"
-                className="min-w-[44px] min-h-[44px] sm:min-w-[48px] sm:min-h-[48px] shrink-0"
-              >
-                <ScanBarcode className="w-5 h-5 text-primary" strokeWidth={1.75} />
-              </Button>
-
-              <Button
-                variant="success"
-                size="lg"
-                disabled={hasQueuedReport}
-                onClick={onCompleted}
-                className="flex-1 min-w-[120px] text-[12.5px] sm:text-[13px] px-2.5 sm:px-3"
-                leftIcon={<CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={2} />}
-              >
-                COMPLETED
-              </Button>
-
-              <Button
-                variant="danger"
-                size="lg"
-                disabled={hasQueuedReport}
-                onClick={onUnsuccess}
-                className="flex-1 min-w-[120px] text-[12.5px] sm:text-[13px] px-2.5 sm:px-3"
-                leftIcon={<XCircle className="w-4 h-4 shrink-0" strokeWidth={2} />}
-              >
-                UNSUCCESS
-              </Button>
-            </div>
-          </>
+          <div className="flex items-center gap-2" aria-busy={evidenceLoading || undefined}>
+            {scanButton}
+            {completedButton}
+            {unsuccessButton}
+          </div>
         )}
       </div>
     </footer>

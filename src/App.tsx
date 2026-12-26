@@ -1,11 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { SettingsProvider } from './context/SettingsContext';
 import { InstallerRuntimeProvider } from './context/InstallerRuntimeContext';
 import { OfflineSyncFeedbackProvider } from './context/OfflineSyncFeedbackContext';
 import { PresenceProvider } from './context/PresenceContext';
-import { ToastProvider } from './context/ToastContext';
-import { findMenuByPath } from './config/navigation';
+import { ToastProvider, useToast } from './context/ToastContext';
+import {
+  ROLE_MENUS,
+  canRoleAccessPath,
+  matchMenuByPath,
+  normalizePathname,
+} from './config/navigation';
 import { AppShell } from './components/AppShell';
 import { AttendanceGate } from './components/AttendanceGate';
 import { LoginPage } from './pages/LoginPage';
@@ -43,6 +48,7 @@ import type { WorkOrderRow } from './types/app';
 
 function MoraJawsWorkspace() {
   const { user, loading } = useAuth();
+  const { showToast } = useToast();
   const [pathname, setPathname] = useState<string>(() => window.location.pathname || '/');
   const [pendingChatWoId, setPendingChatWoId] = useState<string | null>(null);
   const [pendingVerifyWoId, setPendingVerifyWoId] = useState<string | null>(() => {
@@ -51,6 +57,7 @@ function MoraJawsWorkspace() {
   });
   const [pendingWaOrder, setPendingWaOrder] = useState<WorkOrderRow | null>(null);
   const [searchKey, setSearchKey] = useState<string>(() => window.location.search || '');
+  const lastForbiddenKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     const onPopState = () => {
@@ -97,27 +104,29 @@ function MoraJawsWorkspace() {
 
   const isLegacyAttendanceRoute = pathname === '/absensi' || pathname === '/attendance';
   const isLegacyRecapRoute = pathname === '/rekap-kontraktor';
-  const canMonitorAttendance =
-    user?.role === 'superadmin' || user?.role === 'dispatch' || user?.role === 'leader';
 
   const legacyAttendanceRedirect = (() => {
-    if (isLegacyRecapRoute && canMonitorAttendance) {
-      return '/laporan?tab=rekap';
+    if (!user || !user.active || user.mustChangePassword) return null;
+    if (isLegacyRecapRoute) {
+      return canRoleAccessPath(user.role, '/laporan') ? '/laporan?tab=rekap' : null;
     }
     if (!isLegacyAttendanceRoute) return null;
     const params = new URLSearchParams(searchKey);
     const statusParam = params.get('status');
-    if (statusParam && canMonitorAttendance) {
+    if (statusParam && canRoleAccessPath(user.role, '/progress')) {
       return `/progress?tab=recap&subtab=staff&status=${encodeURIComponent(statusParam)}`;
     }
-    return '/jadwal';
+    if (canRoleAccessPath(user.role, '/jadwal')) {
+      return '/jadwal';
+    }
+    return null;
   })();
 
   useEffect(() => {
     if (!user || !legacyAttendanceRedirect) return;
     window.history.replaceState({}, '', legacyAttendanceRedirect);
     const [pathOnly, queryOnly] = legacyAttendanceRedirect.split('?');
-    setPathname(pathOnly || '/jadwal');
+    setPathname(pathOnly || '/');
     setSearchKey(queryOnly ? `?${queryOnly}` : '');
   }, [legacyAttendanceRedirect, user]);
 
@@ -125,6 +134,34 @@ function MoraJawsWorkspace() {
     pathname === '/atur-password' ||
     searchKey.includes('type=recovery') ||
     (typeof window !== 'undefined' && window.location.hash.includes('type=recovery'));
+
+  const canEvaluateGuard = Boolean(
+    !loading && user && user.active && !user.mustChangePassword && !isRecoveryRoute,
+  );
+  const effectivePath = legacyAttendanceRedirect
+    ? legacyAttendanceRedirect.split('?')[0]
+    : pathname;
+  const matchedMenu = canEvaluateGuard && user ? matchMenuByPath(user.role, effectivePath) : null;
+  const isForbiddenRoute = Boolean(
+    canEvaluateGuard && user && !legacyAttendanceRedirect && matchedMenu === null,
+  );
+
+  useEffect(() => {
+    if (!isForbiddenRoute || !user) {
+      lastForbiddenKeyRef.current = null;
+      return;
+    }
+    const guardKey = `${user.role}:${normalizePathname(pathname)}${searchKey}`;
+    if (lastForbiddenKeyRef.current === guardKey) return;
+    lastForbiddenKeyRef.current = guardKey;
+    window.history.replaceState({}, '', '/');
+    setPathname('/');
+    setSearchKey('');
+    showToast({
+      type: 'warning',
+      title: 'Anda tidak memiliki akses ke halaman ini',
+    });
+  }, [isForbiddenRoute, pathname, searchKey, showToast, user]);
 
   if (isRecoveryRoute) {
     return <SetPasswordPage onBackToLogin={() => navigate('/')} />;
@@ -150,10 +187,11 @@ function MoraJawsWorkspace() {
     return <ForcePasswordChangePage />;
   }
 
-  const effectivePath = legacyAttendanceRedirect
-    ? legacyAttendanceRedirect.split('?')[0]
-    : pathname;
-  const activeMenu = findMenuByPath(user.role, effectivePath);
+  if (isForbiddenRoute) {
+    return <div className="min-h-[100dvh] bg-background" />;
+  }
+
+  const activeMenu = matchedMenu ?? ROLE_MENUS[user.role][0];
 
   const renderContent = () => {
     if (activeMenu.id === 'dashboard') {
@@ -274,7 +312,7 @@ function MoraJawsWorkspace() {
     if (activeMenu.id === 'database' && (user.role === 'superadmin' || user.role === 'dispatch')) {
       return <DatabasePage initialTab="summary" />;
     }
-    if (activeMenu.id === 'hapus_data' && user.role === 'dispatch') {
+    if (activeMenu.id === 'hapus_data' && (user.role === 'superadmin' || user.role === 'dispatch')) {
       return <DatabasePage initialTab="wo_delete" deleteOnlyMode pageTitle="Hapus Data" />;
     }
     if (activeMenu.id === 'audit_data_backup' && user.role === 'superadmin') {

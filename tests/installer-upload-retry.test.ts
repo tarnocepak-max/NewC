@@ -557,31 +557,129 @@ async function runTests(): Promise<void> {
     onBack: () => {},
   };
 
-  await testCase('WoActionFooter: tanpa laporan antrean, COMPLETED & UNSUCCESS aktif', () => {
+  await testCase('WoActionFooter: tanpa laporan antrean & foto 3/3, COMPLETED (hijau aktif) & UNSUCCESS tampil 44px sama lebar tanpa baris Foto Wajib', () => {
     const html = renderToStaticMarkup(
-      React.createElement(WoActionFooter, { ...baseFooterProps, hasCheckin: true, hasQueuedReport: false }),
+      React.createElement(WoActionFooter, {
+        ...baseFooterProps,
+        hasCheckin: true,
+        hasFatPole: true,
+        hasFatAttenuation: true,
+        hasQueuedReport: false,
+      }),
     );
+    assert.equal(html.includes('Foto Wajib'), false);
+    assert.equal(html.includes('Syarat foto lengkap'), false);
+    assert.equal(html.includes('Lengkapi foto wajib'), false);
     assert.equal(html.includes('Laporan menunggu sinkron'), false);
-    assert.equal(hasDisabledAttribute(extractButtonOpeningTag(html, 'COMPLETED')), false);
-    assert.equal(hasDisabledAttribute(extractButtonOpeningTag(html, 'UNSUCCESS')), false);
+    assert.equal(html.includes('Scan barcode SN ONT'), true);
+    assert.equal(html.includes('w-[44px] h-[44px]'), true);
+    assert.equal(html.includes('pt-[10px]'), true);
+    assert.equal(html.includes('pb-[10px]'), true);
+    const completedTag = extractButtonOpeningTag(html, 'COMPLETED');
+    const unsuccessTag = extractButtonOpeningTag(html, 'UNSUCCESS');
+    assert.equal(hasDisabledAttribute(completedTag), false);
+    assert.equal(completedTag.includes('bg-status-done'), true);
+    assert.equal(completedTag.includes('h-[44px]'), true);
+    assert.equal(completedTag.includes('text-[14px]'), true);
+    assert.equal(completedTag.includes('rounded-[12px]'), true);
+    assert.equal(completedTag.includes('flex-1 basis-0'), true);
+    assert.equal(hasDisabledAttribute(unsuccessTag), false);
+    assert.equal(unsuccessTag.includes('h-[44px]'), true);
+    assert.equal(unsuccessTag.includes('text-[14px]'), true);
+    assert.equal(unsuccessTag.includes('rounded-[12px]'), true);
+    assert.equal(unsuccessTag.includes('flex-1 basis-0'), true);
   });
 
-  await testCase('WoActionFooter: jika ada laporan antrean (sudah check-in), COMPLETED & UNSUCCESS nonaktif dan tampil pesan', () => {
+  await testCase('WoActionFooter: foto wajib belum lengkap (<3/3), COMPLETED tampil disabled abu-abu (#D1D5DB/#6B7280) tanpa glow/bayangan, UNSUCCESS tetap aktif', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(WoActionFooter, {
+        ...baseFooterProps,
+        hasCheckin: true,
+        hasFatPole: true,
+        hasFatAttenuation: false,
+        mandatoryFilled: 2,
+        mandatoryTotal: 3,
+        hasQueuedReport: false,
+      }),
+    );
+    assert.equal(html.includes('Foto Wajib'), false);
+    assert.equal(html.includes('Scan barcode SN ONT'), true);
+    const completedTag = extractButtonOpeningTag(html, 'COMPLETED');
+    assert.equal(hasDisabledAttribute(completedTag), true);
+    assert.equal(completedTag.includes('bg-[#D1D5DB]'), true);
+    assert.equal(completedTag.includes('text-[#6B7280]'), true);
+    assert.equal(completedTag.includes('shadow-none'), true);
+    assert.equal(completedTag.includes('glow-btn'), false);
+    assert.equal(completedTag.includes('btn-press'), false);
+    const unsuccessTag = extractButtonOpeningTag(html, 'UNSUCCESS');
+    assert.equal(hasDisabledAttribute(unsuccessTag), false);
+    assert.equal(unsuccessTag.includes('flex-1 basis-0'), true);
+  });
+
+  await testCase('WoActionFooter: jika ada laporan antrean (sudah check-in), COMPLETED & UNSUCCESS disembunyikan dan tampil pesan', () => {
     const html = renderToStaticMarkup(
       React.createElement(WoActionFooter, { ...baseFooterProps, hasCheckin: true, hasQueuedReport: true }),
     );
     assert.equal(html.includes('Laporan menunggu sinkron'), true);
-    assert.equal(hasDisabledAttribute(extractButtonOpeningTag(html, 'COMPLETED')), true);
-    assert.equal(hasDisabledAttribute(extractButtonOpeningTag(html, 'UNSUCCESS')), true);
+    assert.equal(html.includes('Scan barcode SN ONT'), true);
+    assert.equal(html.includes('COMPLETED'), false);
+    assert.equal(html.includes('UNSUCCESS'), false);
   });
 
-  await testCase('WoActionFooter: jika ada laporan antrean (belum check-in), UNSUCCESS nonaktif dan tampil pesan', () => {
+  await testCase('WoActionFooter: jika ada laporan antrean (belum check-in), COMPLETED & UNSUCCESS disembunyikan dan tampil pesan', () => {
     const html = renderToStaticMarkup(
       React.createElement(WoActionFooter, { ...baseFooterProps, hasCheckin: false, hasQueuedReport: true }),
     );
     assert.equal(html.includes('Laporan menunggu sinkron'), true);
-    assert.equal(hasDisabledAttribute(extractButtonOpeningTag(html, 'CHECK IN')), false);
-    assert.equal(hasDisabledAttribute(extractButtonOpeningTag(html, 'UNSUCCESS')), true);
+    assert.equal(html.includes('COMPLETED'), false);
+    assert.equal(html.includes('UNSUCCESS'), false);
+  });
+
+  await testCase('WoActionFooter: selama data foto masih dimuat, COMPLETED tampil abu-abu disabled dan UNSUCCESS tetap aktif', () => {
+    const htmlPre = renderToStaticMarkup(
+      React.createElement(WoActionFooter, {
+        ...baseFooterProps,
+        hasCheckin: false,
+        evidenceLoading: true,
+      }),
+    );
+    const preCompletedTag = extractButtonOpeningTag(htmlPre, 'COMPLETED');
+    assert.equal(hasDisabledAttribute(preCompletedTag), true);
+    assert.equal(preCompletedTag.includes('bg-[#D1D5DB]'), true);
+    assert.equal(preCompletedTag.includes('text-[#6B7280]'), true);
+    assert.equal(hasDisabledAttribute(extractButtonOpeningTag(htmlPre, 'UNSUCCESS')), false);
+    assert.equal(htmlPre.includes('Scan barcode SN ONT'), true);
+
+    const htmlPost = renderToStaticMarkup(
+      React.createElement(WoActionFooter, {
+        ...baseFooterProps,
+        hasCheckin: true,
+        hasFatPole: true,
+        hasFatAttenuation: true,
+        evidenceLoading: true,
+      }),
+    );
+    const postCompletedTag = extractButtonOpeningTag(htmlPost, 'COMPLETED');
+    assert.equal(hasDisabledAttribute(postCompletedTag), true);
+    assert.equal(postCompletedTag.includes('bg-[#D1D5DB]'), true);
+    assert.equal(postCompletedTag.includes('text-[#6B7280]'), true);
+    assert.equal(hasDisabledAttribute(extractButtonOpeningTag(htmlPost, 'UNSUCCESS')), false);
+    assert.equal(htmlPost.includes('Scan barcode SN ONT'), true);
+  });
+
+  await testCase('WoActionFooter: saat WO locked, kedua tombol disembunyikan dan tombol Kembali tampil', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(WoActionFooter, {
+        ...baseFooterProps,
+        hasCheckin: true,
+        hasFatPole: true,
+        hasFatAttenuation: true,
+        locked: true,
+      }),
+    );
+    assert.equal(html.includes('COMPLETED'), false);
+    assert.equal(html.includes('UNSUCCESS'), false);
+    assert.equal(html.includes('Kembali'), true);
   });
 
   let failed = 0;

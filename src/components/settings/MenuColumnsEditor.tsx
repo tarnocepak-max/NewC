@@ -1,15 +1,25 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, RotateCcw, Save } from 'lucide-react';
-import { ROLE_LABELS, ROLE_MENUS } from '../../config/navigation';
+import {
+  ROLE_LABELS,
+  ROLE_MENUS,
+  ROLE_MENU_SLOTS,
+  buildOrderedMenuPrefsForRole,
+  getSlotIdForMenu,
+  type MenuSlotId,
+} from '../../config/navigation';
 import {
   ALL_APP_ROLES,
   DEFAULT_WO_COLUMNS,
+  MENU_CONFIG_V2_KEY,
   buildDefaultColumnConfig,
   buildDefaultMenuConfig,
+  serializeMenuConfigV2,
   upsertSettingValue,
 } from '../../lib/settingsOps';
 import type {
   AppRole,
+  MenuPreferenceItem,
   RoleColumnConfigMap,
   RoleMenuConfigMap,
   WorkOrderColumnKey,
@@ -33,10 +43,24 @@ export function MenuColumnsEditor({
   onFeedback,
 }: MenuColumnsEditorProps) {
   const [selectedRole, setSelectedRole] = useState<AppRole>('superadmin');
-  const [draftMenu, setDraftMenu] = useState<RoleMenuConfigMap>(() => menuConfig);
+  const [draftMenu, setDraftMenu] = useState<RoleMenuConfigMap>(() => ({
+    superadmin: buildOrderedMenuPrefsForRole('superadmin', menuConfig.superadmin),
+    dispatch: buildOrderedMenuPrefsForRole('dispatch', menuConfig.dispatch),
+    leader: buildOrderedMenuPrefsForRole('leader', menuConfig.leader),
+    installer: buildOrderedMenuPrefsForRole('installer', menuConfig.installer),
+  }));
   const [draftColumn, setDraftColumn] = useState<RoleColumnConfigMap>(() => columnConfig);
   const [savingMenu, setSavingMenu] = useState(false);
   const [savingCol, setSavingCol] = useState(false);
+
+  useEffect(() => {
+    setDraftMenu({
+      superadmin: buildOrderedMenuPrefsForRole('superadmin', menuConfig.superadmin),
+      dispatch: buildOrderedMenuPrefsForRole('dispatch', menuConfig.dispatch),
+      leader: buildOrderedMenuPrefsForRole('leader', menuConfig.leader),
+      installer: buildOrderedMenuPrefsForRole('installer', menuConfig.installer),
+    });
+  }, [menuConfig]);
 
   const menuMetaMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -55,23 +79,53 @@ export function MenuColumnsEditor({
   }, []);
 
   const currentMenus = draftMenu[selectedRole] ?? [];
+  const currentSlots = ROLE_MENU_SLOTS[selectedRole];
   const currentCols = draftColumn[selectedRole] ?? [];
 
-  const moveMenu = (index: number, delta: -1 | 1) => {
-    if (!canEdit) return;
-    const target = index + delta;
-    if (target < 0 || target >= currentMenus.length) return;
+  const groupedMenus = useMemo(() => {
+    const map = new Map<MenuSlotId, MenuPreferenceItem[]>();
+    for (const slot of currentSlots) {
+      map.set(slot.id, []);
+    }
+    for (const item of currentMenus) {
+      const slotId = getSlotIdForMenu(selectedRole, item.id);
+      const bucket = map.get(slotId);
+      if (bucket) bucket.push(item);
+    }
+    return map;
+  }, [currentMenus, currentSlots, selectedRole]);
+
+  const updateSlotMenus = (slotId: MenuSlotId, nextSlotItems: MenuPreferenceItem[]) => {
     setDraftMenu((prev) => {
-      const list = [...prev[selectedRole]];
-      const tmp = list[index];
-      list[index] = list[target];
-      list[target] = tmp;
-      return { ...prev, [selectedRole]: list };
+      const existing = buildOrderedMenuPrefsForRole(selectedRole, prev[selectedRole]);
+      const rebuilt: MenuPreferenceItem[] = [];
+      for (const slot of ROLE_MENU_SLOTS[selectedRole]) {
+        if (slot.id === slotId) {
+          rebuilt.push(...nextSlotItems);
+        } else {
+          rebuilt.push(
+            ...existing.filter((item) => getSlotIdForMenu(selectedRole, item.id) === slot.id),
+          );
+        }
+      }
+      return { ...prev, [selectedRole]: rebuilt };
     });
+  };
+
+  const moveMenuInSlot = (slotId: MenuSlotId, index: number, delta: -1 | 1) => {
+    if (!canEdit) return;
+    const slotList = [...(groupedMenus.get(slotId) ?? [])];
+    const target = index + delta;
+    if (target < 0 || target >= slotList.length) return;
+    const tmp = slotList[index];
+    slotList[index] = slotList[target];
+    slotList[target] = tmp;
+    updateSlotMenus(slotId, slotList);
   };
 
   const toggleMenuVisible = (id: string) => {
     if (!canEdit) return;
+    if (selectedRole === 'superadmin' && id === 'pengaturan') return;
     setDraftMenu((prev) => {
       const list = prev[selectedRole];
       const next = list.map((item) => (item.id === id ? { ...item, visible: !item.visible } : item));
@@ -120,14 +174,20 @@ export function MenuColumnsEditor({
   const handleSaveMenu = async () => {
     if (!canEdit || savingMenu) return;
     setSavingMenu(true);
-    const res = await upsertSettingValue('menu_config', draftMenu, actorUserId, 'update_menu_config');
+    const payload = serializeMenuConfigV2(draftMenu);
+    const res = await upsertSettingValue(
+      MENU_CONFIG_V2_KEY,
+      payload,
+      actorUserId,
+      'update_menu_config_v2',
+    );
     setSavingMenu(false);
     if (!res.ok) {
       onFeedback('error', `Gagal menyimpan urutan menu: ${res.error}`);
       return;
     }
-    onSaved(draftMenu, draftColumn);
-    onFeedback('success', 'Urutan dan visibilitas menu per peran disimpan ke settings.');
+    onSaved(payload.roles, draftColumn);
+    onFeedback('success', 'Urutan dan visibilitas menu per peran disimpan (versi 2).');
   };
 
   const handleSaveColumns = async () => {
@@ -183,7 +243,7 @@ export function MenuColumnsEditor({
                 Menu Navigasi · {ROLE_LABELS[selectedRole]}
               </h3>
               <p className="text-[12px] text-ink-secondary">
-                Atur urutan tampil dan visibilitas menu pada sidebar / navigasi bawah.
+                Urutan hanya dapat diubah di dalam level atau grup masing-masing (konfigurasi v2).
               </p>
             </div>
             {canEdit && (
@@ -209,54 +269,76 @@ export function MenuColumnsEditor({
             )}
           </div>
 
-          <div className="divide-y divide-secondary max-h-[460px] overflow-y-auto">
-            {currentMenus.map((item, idx) => (
-              <div
-                key={item.id}
-                className="px-4 py-2 flex items-center justify-between gap-3 hover:bg-hover"
-              >
-                <label className="flex items-center gap-2.5 min-w-0 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={item.visible}
-                    disabled={!canEdit}
-                    onChange={() => toggleMenuVisible(item.id)}
-                    className="w-4 h-4 accent-primary"
-                  />
-                  <span className="text-[12px] text-ink-secondary tabular-nums w-6">{idx + 1}.</span>
-                  <span
-                    className={`text-[13px] truncate ${
-                      item.visible ? 'text-ink font-medium' : 'text-ink-secondary line-through'
-                    }`}
-                  >
-                    {menuMetaMap.get(item.id) || item.id}
-                  </span>
-                </label>
+          <div className="max-h-[460px] overflow-y-auto divide-y divide-border">
+            {currentSlots.map((slot) => {
+              const slotItems = groupedMenus.get(slot.id) ?? [];
+              if (slotItems.length === 0) return null;
+              return (
+                <div key={slot.id}>
+                  {currentSlots.length > 1 && (
+                    <div className="px-4 py-2 bg-secondary/70 border-b border-border text-[11px] font-semibold text-ink-secondary uppercase tracking-wide">
+                      {slot.isAccordion ? `▸ ${slot.label}` : slot.label}
+                    </div>
+                  )}
+                  <div className="divide-y divide-secondary">
+                    {slotItems.map((item, idx) => {
+                      const lockedVisible = selectedRole === 'superadmin' && item.id === 'pengaturan';
+                      return (
+                        <div
+                          key={item.id}
+                          className={`px-4 py-2 flex items-center justify-between gap-3 hover:bg-hover ${
+                            slot.isAccordion ? 'pl-7' : ''
+                          }`}
+                        >
+                          <label className="flex items-center gap-2.5 min-w-0 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={item.visible}
+                              disabled={!canEdit || lockedVisible}
+                              onChange={() => toggleMenuVisible(item.id)}
+                              className="w-4 h-4 accent-primary"
+                            />
+                            <span className="text-[12px] text-ink-secondary tabular-nums w-6">
+                              {idx + 1}.
+                            </span>
+                            <span
+                              className={`text-[13px] truncate ${
+                                item.visible ? 'text-ink font-medium' : 'text-ink-secondary line-through'
+                              }`}
+                            >
+                              {menuMetaMap.get(item.id) || item.id}
+                            </span>
+                          </label>
 
-                {canEdit && (
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      aria-label={`Naikkan ${menuMetaMap.get(item.id) || item.id}`}
-                      disabled={idx === 0}
-                      onClick={() => moveMenu(idx, -1)}
-                      className="w-7 h-7 inline-flex items-center justify-center border border-border rounded-[4px] bg-white hover:bg-hover disabled:opacity-35 cursor-pointer"
-                    >
-                      <ArrowUp className="w-3.5 h-3.5 text-ink" strokeWidth={1.75} />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`Turunkan ${menuMetaMap.get(item.id) || item.id}`}
-                      disabled={idx === currentMenus.length - 1}
-                      onClick={() => moveMenu(idx, 1)}
-                      className="w-7 h-7 inline-flex items-center justify-center border border-border rounded-[4px] bg-white hover:bg-hover disabled:opacity-35 cursor-pointer"
-                    >
-                      <ArrowDown className="w-3.5 h-3.5 text-ink" strokeWidth={1.75} />
-                    </button>
+                          {canEdit && slotItems.length > 1 && (
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                type="button"
+                                aria-label={`Naikkan ${menuMetaMap.get(item.id) || item.id}`}
+                                disabled={idx === 0}
+                                onClick={() => moveMenuInSlot(slot.id, idx, -1)}
+                                className="w-7 h-7 inline-flex items-center justify-center border border-border rounded-[4px] bg-white hover:bg-hover disabled:opacity-35 cursor-pointer"
+                              >
+                                <ArrowUp className="w-3.5 h-3.5 text-ink" strokeWidth={1.75} />
+                              </button>
+                              <button
+                                type="button"
+                                aria-label={`Turunkan ${menuMetaMap.get(item.id) || item.id}`}
+                                disabled={idx === slotItems.length - 1}
+                                onClick={() => moveMenuInSlot(slot.id, idx, 1)}
+                                className="w-7 h-7 inline-flex items-center justify-center border border-border rounded-[4px] bg-white hover:bg-hover disabled:opacity-35 cursor-pointer"
+                              >
+                                <ArrowDown className="w-3.5 h-3.5 text-ink" strokeWidth={1.75} />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
-                )}
-              </div>
-            ))}
+                </div>
+              );
+            })}
           </div>
         </section>
 

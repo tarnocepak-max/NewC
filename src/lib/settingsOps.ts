@@ -1,4 +1,4 @@
-import { ROLE_MENUS } from '../config/navigation';
+import { buildOrderedMenuPrefsForRole } from '../config/navigation';
 import { getSupabaseClient, isSupabaseConfigured } from './supabase';
 import { SCHEMA_MAPPING } from './schema';
 import { DEFAULT_QUOTA_FALLBACK, DEFAULT_SLA_HOURS_FALLBACK } from './leaderOps';
@@ -18,9 +18,12 @@ import type {
   RoleMenuConfigMap,
   SystemHealthSnapshot,
   TableSummaryItem,
+  VersionedRoleMenuConfig,
   WorkOrderColumnKey,
 } from '../types/app';
 
+export const MENU_CONFIG_V2_KEY = 'menu_config_v2';
+export const MENU_CONFIG_VERSION = 2 as const;
 export const ALL_APP_ROLES: AppRole[] = ['superadmin', 'dispatch', 'leader', 'installer'];
 
 export interface WorkOrderColumnMeta {
@@ -55,10 +58,10 @@ export const DEFAULT_EMAIL_NOTIFY_SETTINGS: EmailNotifySettings = {
 
 export function buildDefaultMenuConfig(): RoleMenuConfigMap {
   return {
-    superadmin: ROLE_MENUS.superadmin.map((m) => ({ id: m.id, visible: true })),
-    dispatch: ROLE_MENUS.dispatch.map((m) => ({ id: m.id, visible: true })),
-    leader: ROLE_MENUS.leader.map((m) => ({ id: m.id, visible: true })),
-    installer: ROLE_MENUS.installer.map((m) => ({ id: m.id, visible: true })),
+    superadmin: buildOrderedMenuPrefsForRole('superadmin', undefined),
+    dispatch: buildOrderedMenuPrefsForRole('dispatch', undefined),
+    leader: buildOrderedMenuPrefsForRole('leader', undefined),
+    installer: buildOrderedMenuPrefsForRole('installer', undefined),
   };
 }
 
@@ -77,36 +80,40 @@ export function normalizeMenuConfig(raw: unknown): RoleMenuConfigMap {
   const defaults = buildDefaultMenuConfig();
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return defaults;
   const obj = raw as Record<string, unknown>;
+  // Hanya menerima payload konfigurasi versi 2 agar menu_config lama tidak pernah menimpa struktur baru.
+  if (obj.version !== MENU_CONFIG_VERSION || !obj.roles || typeof obj.roles !== 'object' || Array.isArray(obj.roles)) {
+    return defaults;
+  }
+  const rolesObj = obj.roles as Record<string, unknown>;
   const result: RoleMenuConfigMap = { ...defaults };
 
   for (const role of ALL_APP_ROLES) {
-    const allowedIds = new Set(ROLE_MENUS[role].map((m) => m.id));
-    const saved = obj[role];
+    const saved = rolesObj[role];
     if (!Array.isArray(saved)) continue;
-
-    const merged: MenuPreferenceItem[] = [];
-    const seen = new Set<string>();
+    const sanitized: MenuPreferenceItem[] = [];
     for (const item of saved) {
       if (!item || typeof item !== 'object') continue;
       const entry = item as { id?: unknown; visible?: unknown };
       const id = typeof entry.id === 'string' ? entry.id.trim() : '';
-      if (!id || !allowedIds.has(id) || seen.has(id)) continue;
-      seen.add(id);
-      merged.push({ id, visible: entry.visible !== false });
+      if (!id) continue;
+      sanitized.push({ id, visible: entry.visible !== false });
     }
-    for (const menu of ROLE_MENUS[role]) {
-      if (!seen.has(menu.id)) {
-        merged.push({ id: menu.id, visible: true });
-      }
-    }
-    // Pastikan minimal dashboard atau pengaturan tetap terlihat agar pengguna tidak terkunci
-    if (!merged.some((m) => m.visible) && merged.length > 0) {
-      merged[0] = { ...merged[0], visible: true };
-    }
-    result[role] = merged;
+    result[role] = buildOrderedMenuPrefsForRole(role, sanitized);
   }
 
   return result;
+}
+
+export function serializeMenuConfigV2(menuConfig: RoleMenuConfigMap): VersionedRoleMenuConfig {
+  return {
+    version: MENU_CONFIG_VERSION,
+    roles: {
+      superadmin: buildOrderedMenuPrefsForRole('superadmin', menuConfig.superadmin),
+      dispatch: buildOrderedMenuPrefsForRole('dispatch', menuConfig.dispatch),
+      leader: buildOrderedMenuPrefsForRole('leader', menuConfig.leader),
+      installer: buildOrderedMenuPrefsForRole('installer', menuConfig.installer),
+    },
+  };
 }
 
 export function normalizeColumnConfig(raw: unknown): RoleColumnConfigMap {
@@ -255,8 +262,11 @@ export async function fetchFullAppSettings(): Promise<{
           settings.waTemplates = normalizeWaTemplates(row.value as Array<string | Record<string, unknown>>);
         }
         break;
-      case 'menu_config':
+      case MENU_CONFIG_V2_KEY:
         settings.menuConfig = normalizeMenuConfig(row.value);
+        break;
+      case 'menu_config':
+        // Konfigurasi versi lama sengaja dibiarkan di database dan diabaikan oleh aplikasi.
         break;
       case 'column_config':
         settings.columnConfig = normalizeColumnConfig(row.value);

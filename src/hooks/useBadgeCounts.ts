@@ -225,7 +225,7 @@ async function fetchInstallerTugasCount(installerId: string): Promise<number> {
 
 /**
  * Mengambil dan memperbarui badge angka menu secara realtime.
- * - Verifikasi: sumber data tunggal RPC get_verification_summary() (waiting_total),
+ * - Verifikasi: sumber data tunggal RPC get_verification_summary() (waiting),
  *   sama persis dengan dot neon, KPI "Menunggu Verifikasi", dan antrean default halaman Verifikasi.
  * - LiveChat/Chat: RPC get_unread_count() (pesan masuk hari ini WIB belum dibaca).
  * - Assign: count exact WO unassigned terjadwal hari ini WIB (tunduk RLS leader).

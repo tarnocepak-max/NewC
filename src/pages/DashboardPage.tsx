@@ -71,7 +71,7 @@ interface MetricItem {
   progress?: KpiCardProgress | null;
   freshnessLabelOverride?: string;
   showDonut?: boolean;
-  onClick: () => void;
+  onClick?: () => void;
 }
 
 interface DispatchQueueItem {
@@ -656,7 +656,6 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
             variant: 'neon-danger',
             label: `Proporsi Belum Check-in: ${belumCheckInCount} dari ${activeInstallersCount} installer aktif`,
           },
-          onClick: () => onNavigate('/progress?tab=recap&subtab=staff&status=absent'),
         },
       ];
     }

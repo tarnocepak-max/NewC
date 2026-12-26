@@ -92,11 +92,42 @@ async function runTests(): Promise<void> {
     /user\.role === 'leader' && item\.id === 'assign' \? 'Unassign' : undefined/,
   );
 
-  // 7. Verifikasi badge Verifikasi menyamakan query dengan halaman Verifikasi (tanpa filter tanggal / RPC)
+  // 7. Verifikasi badge & dot Verifikasi memakai sumber data tunggal get_verification_summary (waiting)
+  //    dan antrean memakai view v_pending_verification_wos
   const hookSrc = await fs.readFile(path.resolve('src/hooks/useBadgeCounts.ts'), 'utf8');
-  assert.match(hookSrc, /\.in\(cols\.status,\s*WAITING_VERIFICATION_STATUSES\)/);
+  const verOpsSrc = await fs.readFile(path.resolve('src/lib/verificationOps.ts'), 'utf8');
+  assert.match(hookSrc, /fetchVerificationSummary\(\)/);
+  assert.doesNotMatch(hookSrc, /WAITING_VERIFICATION_STATUSES/);
   assert.doesNotMatch(hookSrc, /todayWaitingVerificationCount/);
+  assert.match(hookSrc, /subscribeVerificationRefresh/);
+  assert.match(hookSrc, /SCHEMA_MAPPING\.workOrdersTable/);
+  assert.match(hookSrc, /visibilitychange/);
+  assert.match(hookSrc, /getMsUntilNextMidnightWIB/);
   assert.match(hookSrc, /if \(role === 'dispatch'\)[\s\S]*?if \(menuId === 'verifikasi'\) return counts\.verifikasi;/);
+  assert.match(verOpsSrc, /\.rpc\(rpcName\)\.single\(\)/);
+  assert.match(verOpsSrc, /row\?\.waiting/);
+  assert.match(verOpsSrc, /row\?\.done/);
+  assert.match(verOpsSrc, /row\?\.pending/);
+  assert.match(verOpsSrc, /row\?\.reschedule/);
+  assert.match(verOpsSrc, /row\?\.cancel/);
+  assert.match(verOpsSrc, /row\?\.verified_today/);
+  assert.match(verOpsSrc, /v_pending_verification_wos|pendingVerificationWosView/);
+  for (const col of [
+    'wo_id',
+    'wo_number',
+    'customer_id',
+    'customer_name',
+    'contractor_id',
+    'area',
+    'installer_id',
+    'appointment_date',
+    'report_id',
+    'report_result',
+    'report_created_at',
+  ]) {
+    assert.ok(verOpsSrc.includes(`'${col}'`), `Missing v_pending_verification_wos column: ${col}`);
+  }
+  assert.match(verOpsSrc, /emitVerificationRefresh\(\);\s*return \{ ok: true, error: null \};/);
 
   console.log('menu-badges.test.ts: PASS');
 }

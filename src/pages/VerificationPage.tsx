@@ -1920,7 +1920,7 @@ export function VerificationPage({
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          {onNavigate && (
+          {onNavigate && user?.role === 'superadmin' && (
             <button
               type="button"
               onClick={() => onNavigate('/laporan')}

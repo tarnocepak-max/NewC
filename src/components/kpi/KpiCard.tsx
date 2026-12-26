@@ -32,7 +32,7 @@ interface KpiCardProps {
   freshnessLabelOverride?: string;
   donutSlot?: ReactNode;
   className?: string;
-  onClick: () => void;
+  onClick?: () => void;
 }
 
 export function KpiCard({
@@ -63,15 +63,12 @@ export function KpiCard({
 
   const showErrorDash = !loading && (error || value === null);
 
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={`group relative text-left flex flex-col justify-between gap-2.5 p-3 sm:p-3.5 md:p-4 lg:p-5 rounded-[14px] md:rounded-[18px] cursor-pointer overflow-hidden min-w-0 min-h-[144px] md:min-h-[164px] ${
-        active ? 'tactile-card-selected' : 'tactile-card-interactive'
-      } ${className}`}
-    >
+  const cardClassName = `group relative text-left flex flex-col justify-between gap-2.5 p-3 sm:p-3.5 md:p-4 lg:p-5 rounded-[14px] md:rounded-[18px] overflow-hidden min-w-0 min-h-[144px] md:min-h-[164px] ${
+    onClick ? 'cursor-pointer' : 'cursor-default'
+  } ${active ? 'tactile-card-selected' : 'tactile-card-interactive'} ${className}`;
+
+  const content = (
+    <>
       {/* Selected indicator bar */}
       {active && (
         <span
@@ -194,6 +191,16 @@ export function KpiCard({
           labelOverride={freshnessLabelOverride}
         />
       </div>
+    </>
+  );
+
+  if (!onClick) {
+    return <div className={cardClassName}>{content}</div>;
+  }
+
+  return (
+    <button type="button" onClick={onClick} aria-pressed={active} className={cardClassName}>
+      {content}
     </button>
   );
 }

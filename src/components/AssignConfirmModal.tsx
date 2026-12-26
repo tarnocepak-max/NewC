@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Download, Loader2, X, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Download, HardHat, Loader2, Search, X, XCircle } from 'lucide-react';
 import { extractIsoDateWIB, formatDateWIB } from '../lib/date';
 import {
   assignWorkOrderRpc,
@@ -49,18 +49,24 @@ export function AssignConfirmModal({
   onExecuted,
 }: AssignConfirmModalProps) {
   const [selectedInstallerId, setSelectedInstallerId] = useState('');
+  const [installerSearch, setInstallerSearch] = useState('');
   const [leaveConfirmed, setLeaveConfirmed] = useState(false);
   const [quotaOverrideConfirmed, setQuotaOverrideConfirmed] = useState(false);
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [results, setResults] = useState<AssignResultRow[] | null>(null);
+  const [viewportStyle, setViewportStyle] = useState<{ top: number; height: number } | null>(null);
 
   const { accessToken } = useAuth();
   const { settings } = useSettings();
   const isSuperadmin = user?.role === 'superadmin';
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setInstallerSearch('');
+      return;
+    }
+    setInstallerSearch('');
     setSelectedInstallerId('');
     setLeaveConfirmed(false);
     setQuotaOverrideConfirmed(false);
@@ -68,6 +74,40 @@ export function AssignConfirmModal({
     setProgress(null);
     setResults(null);
   }, [open, orders]);
+
+  // Sinkronkan tinggi overlay dengan visualViewport di HP agar modal tidak tertutup keyboard virtual.
+  useEffect(() => {
+    if (!open || typeof window === 'undefined') {
+      setViewportStyle(null);
+      return;
+    }
+    const vv = window.visualViewport;
+    if (!vv) {
+      setViewportStyle(null);
+      return;
+    }
+
+    const syncViewport = () => {
+      if (window.innerWidth >= 640) {
+        setViewportStyle(null);
+        return;
+      }
+      setViewportStyle({
+        top: Math.max(0, Math.round(vv.offsetTop)),
+        height: Math.max(240, Math.round(vv.height)),
+      });
+    };
+
+    syncViewport();
+    vv.addEventListener('resize', syncViewport);
+    vv.addEventListener('scroll', syncViewport);
+    window.addEventListener('resize', syncViewport);
+    return () => {
+      vv.removeEventListener('resize', syncViewport);
+      vv.removeEventListener('scroll', syncViewport);
+      window.removeEventListener('resize', syncViewport);
+    };
+  }, [open]);
 
   // Daftar kontraktor unik dari WO yang dipilih
   const selectedContractors = useMemo(() => {
@@ -115,6 +155,16 @@ export function AssignConfirmModal({
         return b.remaining - a.remaining;
       });
   }, [baseLoadMap, defaultQuota, installers, leaves, primaryDate, selectedContractors]);
+
+  const filteredInstallers = useMemo(() => {
+    const query = installerSearch.trim().toLowerCase();
+    if (!query) return candidateInstallers;
+    return candidateInstallers.filter(({ installer }) => {
+      const name = (installer.fullName || '').toLowerCase();
+      const email = (installer.email || '').toLowerCase();
+      return name.includes(query) || email.includes(query);
+    });
+  }, [candidateInstallers, installerSearch]);
 
   const selectedInstaller = useMemo(
     () => installers.find((i) => i.id === selectedInstallerId) ?? null,
@@ -298,12 +348,13 @@ export function AssignConfirmModal({
 
   return (
     <div
-      className="fixed inset-0 z-modal flex items-center justify-center bg-black/35 p-4"
+      className="fixed inset-x-0 top-0 z-modal flex items-start sm:items-center justify-center bg-black/35 p-3 sm:p-4 overflow-y-auto h-[100dvh] sm:h-auto sm:bottom-0"
+      style={viewportStyle ? { top: `${viewportStyle.top}px`, height: `${viewportStyle.height}px` } : undefined}
       role="dialog"
       aria-modal="true"
       aria-labelledby="assign-modal-title"
     >
-      <div className="w-full max-w-3xl max-h-[90dvh] flex flex-col bg-white border border-border rounded-[8px] overflow-hidden">
+      <div className="w-full max-w-3xl max-h-full sm:max-h-[90dvh] flex flex-col bg-white border border-border rounded-[8px] overflow-hidden">
         <div className="px-5 py-3.5 border-b border-border flex items-center justify-between gap-3 shrink-0">
           <div>
             <h2 id="assign-modal-title" className="text-[15px] font-semibold text-ink">
@@ -419,57 +470,107 @@ export function AssignConfirmModal({
                     Tidak ada installer aktif yang cocok dengan kontraktor WO terpilih.
                   </div>
                 ) : (
-                  <div className="border border-border rounded-[6px] max-h-56 overflow-y-auto divide-y divide-border">
-                    {candidateInstallers.map(({ installer, effectiveQuota, load, remaining, leave }) => {
-                      const selected = installer.id === selectedInstallerId;
-                      const isFull = remaining <= 0;
-                      const isLow = remaining === 1;
-                      return (
+                  <div className="border border-border rounded-[6px] overflow-hidden bg-white focus-within:border-primary">
+                    <div className="relative flex items-center border-b border-border bg-white shrink-0">
+                      <Search
+                        className="w-4 h-4 text-ink-muted absolute left-3 pointer-events-none shrink-0"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                      <input
+                        id="assign-installer-select"
+                        type="text"
+                        inputMode="search"
+                        enterKeyHint="search"
+                        value={installerSearch}
+                        onChange={(e) => setInstallerSearch(e.target.value)}
+                        onFocus={(e) => {
+                          const el = e.currentTarget;
+                          window.setTimeout(() => {
+                            el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                          }, 120);
+                        }}
+                        placeholder="Cari nama atau email installer..."
+                        autoComplete="off"
+                        className="w-full h-10 pl-9 pr-9 text-[16px] text-ink placeholder:text-ink-muted bg-transparent border-0 focus-visible:outline-none focus-visible:!shadow-none"
+                      />
+                      {installerSearch && (
                         <button
-                          key={installer.id}
                           type="button"
-                          onClick={() => {
-                            setSelectedInstallerId(installer.id);
-                            setLeaveConfirmed(false);
-                            setQuotaOverrideConfirmed(false);
-                          }}
-                          className={`w-full text-left px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 cursor-pointer transition-colors ${
-                            selected ? 'bg-secondary' : 'bg-white hover:bg-hover'
-                          }`}
+                          onClick={() => setInstallerSearch('')}
+                          aria-label="Kosongkan pencarian installer"
+                          className="absolute right-2 p-1 text-ink-muted hover:text-ink rounded-[4px] cursor-pointer"
                         >
-                          <div className="min-w-0">
-                            <div className="text-[13px] font-medium text-ink truncate">
-                              {installer.fullName || installer.email || installer.id}
-                            </div>
-                            <div className="text-[12px] text-ink-muted truncate">
-                              {installer.email || 'Email tidak tersedia'}
-                              <span className="mx-1.5" aria-hidden="true">·</span>
-                              <span>{installer.contractorName || '—'}</span>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-3 text-[12px] tabular-nums shrink-0">
-                            {leave && (
-                              <span className="text-status-pending font-medium">
-                                Cuti ({leave.kind})
-                              </span>
-                            )}
-                            <span
-                              className={
-                                isFull
-                                  ? 'text-status-cancel font-medium'
-                                  : isLow
-                                    ? 'text-status-pending font-medium'
-                                    : 'text-status-done font-medium'
-                              }
-                            >
-                              {load}/{effectiveQuota} · Sisa {Math.max(0, remaining)}
-                              {isFull ? ' (Penuh)' : ''}
-                            </span>
-                          </div>
+                          <X className="w-4 h-4" strokeWidth={1.75} />
                         </button>
-                      );
-                    })}
+                      )}
+                    </div>
+
+                    <div className="max-h-56 overflow-y-auto divide-y divide-border">
+                      {filteredInstallers.length === 0 ? (
+                        <div className="px-3.5 py-4 text-center text-[13px] text-ink-muted">
+                          Installer tidak ditemukan
+                        </div>
+                      ) : (
+                        filteredInstallers.map(({ installer, effectiveQuota, load, remaining, leave }) => {
+                          const selected = installer.id === selectedInstallerId;
+                          const isFull = remaining <= 0;
+                          const isLow = remaining === 1;
+                          return (
+                            <button
+                              key={installer.id}
+                              type="button"
+                              onClick={() => {
+                                setSelectedInstallerId(installer.id);
+                                setLeaveConfirmed(false);
+                                setQuotaOverrideConfirmed(false);
+                              }}
+                              className={`w-full text-left px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 cursor-pointer transition-colors ${
+                                selected ? 'bg-secondary' : 'bg-white hover:bg-hover'
+                              }`}
+                            >
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                  <HardHat
+                                    className="w-[18px] h-[18px] shrink-0 text-[#F59E0B]"
+                                    strokeWidth={1.75}
+                                    aria-hidden="true"
+                                  />
+                                  <div className="text-[13px] font-medium text-ink truncate">
+                                    {installer.fullName || installer.email || installer.id}
+                                  </div>
+                                </div>
+                                <div className="text-[12px] text-ink-muted truncate">
+                                  {installer.email || 'Email tidak tersedia'}
+                                  <span className="mx-1.5" aria-hidden="true">·</span>
+                                  <span>{installer.contractorName || '—'}</span>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-3 text-[12px] tabular-nums shrink-0">
+                                {leave && (
+                                  <span className="text-status-pending font-medium">
+                                    Cuti ({leave.kind})
+                                  </span>
+                                )}
+                                <span
+                                  className={
+                                    isFull
+                                      ? 'text-status-cancel font-medium'
+                                      : isLow
+                                        ? 'text-status-pending font-medium'
+                                        : 'text-status-done font-medium'
+                                  }
+                                >
+                                  {load}/{effectiveQuota} · Sisa {Math.max(0, remaining)}
+                                  {isFull ? ' (Penuh)' : ''}
+                                </span>
+                              </div>
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
                   </div>
                 )}
               </div>

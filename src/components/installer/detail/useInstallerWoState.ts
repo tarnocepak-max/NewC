@@ -70,6 +70,7 @@ export function useInstallerWoState(params: {
   const draftDirtyRef = useRef(false);
   const [remoteEvidence, setRemoteEvidence] = useState<EvidenceRecord[]>([]);
   const [evidenceLoading, setEvidenceLoading] = useState(true);
+  const [loadedEvidenceWoId, setLoadedEvidenceWoId] = useState<string | null>(null);
   const [evidenceError, setEvidenceError] = useState<string | null>(null);
   const [droplists, setDroplists] = useState<DroplistItem[]>([]);
   const [droplistFromCache, setDroplistFromCache] = useState(false);
@@ -124,12 +125,16 @@ export function useInstallerWoState(params: {
   }, [draft, draftLoaded]);
 
   const loadEvidence = useCallback(async () => {
+    const targetWoId = order.id;
     setEvidenceLoading(true);
-    const res = await fetchEvidenceForWo(order.id);
+    const res = await fetchEvidenceForWo(targetWoId);
     setRemoteEvidence(res.items);
     setEvidenceError(res.error);
+    setLoadedEvidenceWoId(targetWoId);
     setEvidenceLoading(false);
   }, [order.id]);
+
+  const initialEvidenceLoading = loadedEvidenceWoId !== order.id;
 
   useEffect(() => { void loadEvidence(); }, [loadEvidence]);
 
@@ -341,7 +346,7 @@ export function useInstallerWoState(params: {
 
   return {
     draft, updateDraft, saveDraftNow, draftSaving, draftSavedAt, draftError,
-    nowMs, evidenceLoading, evidenceError, slotItemsMap,
+    nowMs, evidenceLoading, initialEvidenceLoading, evidenceError, slotItemsMap,
     hasCheckin, hasFatPole, hasFatAttenuation, checkinStartIso, photoCounts,
     missingRequiredForDone, validationErrors,
     droplists, filteredDroplists, droplistFromCache, selectedReason, queuedReportForThisWo,

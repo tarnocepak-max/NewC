@@ -29,6 +29,7 @@ export interface SchemaMapping {
   workOrdersTable: string;
   reportsTable: string;
   verificationsTable: string;
+  pendingVerificationWosView: string;
   messageReadsTable: string;
   notificationsTable: string;
   storageBuckets: {
@@ -77,9 +78,7 @@ export interface SchemaMapping {
     latestReportKpiCounts: string;
     wosByLatestReport: string;
     unreadCount: string;
-    todayWaitingVerificationCount: string;
     verificationSummary: string;
-    verificationQueue: string;
   };
 }
 
@@ -110,6 +109,7 @@ export const SCHEMA_MAPPING: SchemaMapping = {
   workOrdersTable: 'work_orders',
   reportsTable: 'reports',
   verificationsTable: 'verifications',
+  pendingVerificationWosView: 'v_pending_verification_wos',
   messageReadsTable: 'message_reads',
   notificationsTable: 'notifications',
   storageBuckets: {
@@ -158,9 +158,7 @@ export const SCHEMA_MAPPING: SchemaMapping = {
     latestReportKpiCounts: 'get_latest_report_kpi_counts',
     wosByLatestReport: 'get_wos_by_latest_report',
     unreadCount: 'get_unread_count',
-    todayWaitingVerificationCount: 'get_today_waiting_verification_count',
     verificationSummary: 'get_verification_summary',
-    verificationQueue: 'get_verification_queue',
   },
 };
 
