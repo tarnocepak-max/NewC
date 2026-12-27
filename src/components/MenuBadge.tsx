@@ -7,7 +7,7 @@ export interface MenuBadgeProps {
   count: number;
   /** Mode ringkas khusus untuk pojok kanan atas ikon navigasi bawah installer */
   placement?: 'sidebar' | 'bottom-nav';
-  /** Label tambahan opsional di belakang angka khusus sidebar (mis. "Unassign") */
+  /** Label tambahan opsional di belakang angka khusus sidebar (mis. "WO") */
   suffix?: string;
   className?: string;
 }

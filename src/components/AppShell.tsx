@@ -178,11 +178,11 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
               <Icon className="w-[17px] h-[17px] sm:w-[18px] sm:h-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <MenuNeonDot visible={showVerifDot} />
             </span>
-            <span className="mj-sidebar-label min-w-0 flex-1">{item.label}</span>
+            <span className={`mj-sidebar-label min-w-0 flex-1 ${item.id === 'assign' ? 'mj-sidebar-label-nowrap' : ''}`.trim()}>{item.label}</span>
           </span>
           <MenuBadge
             count={badgeCount}
-            suffix={user.role === 'leader' && item.id === 'assign' ? 'Unassign' : undefined}
+            suffix={user.role === 'leader' && item.id === 'assign' ? 'WO' : undefined}
           />
         </SidebarNeonButton>
       </li>

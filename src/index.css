@@ -3919,6 +3919,12 @@
   text-align: left;
 }
 
+.mj-sidebar-label-nowrap {
+  white-space: nowrap;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+
 .mj-sidebar-accordion {
   display: grid;
   grid-template-rows: 0fr;

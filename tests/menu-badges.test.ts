@@ -85,11 +85,11 @@ async function runTests(): Promise<void> {
   );
   assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.menu-neon-dot[\s\S]*?animation:\s*none/i);
 
-  // 6. Verifikasi badge Assign khusus Leader memakai format "Unassign"
+  // 6. Verifikasi badge Assign khusus Leader memakai format "WO"
   const appShell = await fs.readFile(path.resolve('src/components/AppShell.tsx'), 'utf8');
   assert.match(
     appShell,
-    /user\.role === 'leader' && item\.id === 'assign' \? 'Unassign' : undefined/,
+    /user\.role === 'leader' && item\.id === 'assign' \? 'WO' : undefined/,
   );
 
   // 7. Verifikasi badge & dot Verifikasi memakai sumber data tunggal get_verification_summary (waiting)
