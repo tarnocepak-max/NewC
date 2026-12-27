@@ -14,6 +14,8 @@ import { useInstallerRuntime } from '../context/InstallerRuntimeContext';
 import { formatDateWIB } from '../lib/date';
 import { useToast } from '../context/ToastContext';
 import { AttendanceSelfieCamera } from './installer/AttendanceSelfieCamera';
+import { MoraJawsLoadingScreen } from './MoraJawsLoadingScreen';
+import { LOADING_TIMEOUT_MS, resolveAttendanceStageText } from '../lib/loadingState';
 import { Button } from './ui';
 import type { GeoFix } from '../types/app';
 
@@ -40,28 +42,58 @@ export function AttendanceGate({ children }: AttendanceGateProps) {
   const [actionError, setActionError] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
   const [retrying, setRetrying] = useState(false);
-  const [minTimeDone, setMinTimeDone] = useState(false);
+  const [checkTimedOut, setCheckTimedOut] = useState(false);
+  const [checkAttempt, setCheckAttempt] = useState(0);
+  const retryingRef = useRef(false);
   const savingRef = useRef(false);
 
   useEffect(() => {
-    const t = setTimeout(() => setMinTimeDone(true), 3000);
-    return () => clearTimeout(t);
-  }, []);
+    if (gateStatus !== 'checking') {
+      setCheckTimedOut(false);
+      return;
+    }
+    setCheckTimedOut(false);
+    const t = window.setTimeout(() => setCheckTimedOut(true), LOADING_TIMEOUT_MS);
+    return () => window.clearTimeout(t);
+  }, [gateStatus, checkAttempt]);
 
-  if (!minTimeDone || gateStatus === 'checking') {
+  const handleRetryCheck = async () => {
+    if (retryingRef.current) return;
+    retryingRef.current = true;
+    setRetrying(true);
+    setActionError(null);
+    setCheckTimedOut(false);
+    setCheckAttempt((n) => n + 1);
+    try {
+      await refreshAttendance();
+    } finally {
+      retryingRef.current = false;
+      setRetrying(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await signOut();
+    } finally {
+      setSigningOut(false);
+    }
+  };
+
+  if (gateStatus === 'checking') {
     return (
-      <iframe
-        src="/loading.html"
-        title="Memeriksa Absensi"
-        style={{
-          position: 'fixed',
-          inset: 0,
-          width: '100%',
-          height: '100%',
-          border: 0,
-          zIndex: 9999,
-          background: '#080812',
-        }}
+      <MoraJawsLoadingScreen
+        variant="attendance"
+        statusText={resolveAttendanceStageText(isOnline)}
+        isOffline={!isOnline}
+        isTimeout={checkTimedOut}
+        retrying={retrying}
+        onRetry={() => void handleRetryCheck()}
+        secondaryActionLabel="Keluar"
+        onSecondaryAction={() => void handleSignOut()}
+        secondaryActionDisabled={signingOut}
       />
     );
   }
@@ -74,23 +106,6 @@ export function AttendanceGate({ children }: AttendanceGateProps) {
   const roleLabel = user ? ROLE_LABELS[user.role] : '';
   const todayLabel = formatDateWIB(gateWorkDate);
 
-  const handleRetryCheck = async () => {
-    if (retrying) return;
-    setRetrying(true);
-    setActionError(null);
-    await refreshAttendance();
-    setRetrying(false);
-  };
-
-  const handleSignOut = async () => {
-    if (signingOut) return;
-    setSigningOut(true);
-    try {
-      await signOut();
-    } finally {
-      setSigningOut(false);
-    }
-  };
 
   const handleSelfieSubmit = async (blob: Blob, fix: GeoFix, address?: string | null) => {
     if (savingRef.current) {

@@ -13,6 +13,9 @@ import {
 } from './config/navigation';
 import { AppShell } from './components/AppShell';
 import { AttendanceGate } from './components/AttendanceGate';
+import { MoraJawsLoadingScreen } from './components/MoraJawsLoadingScreen';
+import { useOnlineStatus } from './hooks/useOnlineStatus';
+import { LOADING_TIMEOUT_MS, resolveSessionStageText } from './lib/loadingState';
 import { LoginPage } from './pages/LoginPage';
 import { SetPasswordPage } from './pages/SetPasswordPage';
 import { PendingActivationPage } from './pages/PendingActivationPage';
@@ -47,7 +50,8 @@ import { ModulePlaceholderPage } from './pages/ModulePlaceholderPage';
 import type { WorkOrderRow } from './types/app';
 
 function MoraJawsWorkspace() {
-  const { user, loading } = useAuth();
+  const { user, loading, sessionStage, refreshProfile } = useAuth();
+  const isOnline = useOnlineStatus();
   const { showToast } = useToast();
   const [pathname, setPathname] = useState<string>(() => window.location.pathname || '/');
   const [pendingChatWoId, setPendingChatWoId] = useState<string | null>(null);
@@ -57,7 +61,37 @@ function MoraJawsWorkspace() {
   });
   const [pendingWaOrder, setPendingWaOrder] = useState<WorkOrderRow | null>(null);
   const [searchKey, setSearchKey] = useState<string>(() => window.location.search || '');
+  const [sessionTimedOut, setSessionTimedOut] = useState(false);
+  const [sessionRetrying, setSessionRetrying] = useState(false);
+  const [sessionAttempt, setSessionAttempt] = useState(0);
+  const sessionRetryRef = useRef(false);
   const lastForbiddenKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!loading) {
+      setSessionTimedOut(false);
+      return;
+    }
+    setSessionTimedOut(false);
+    const timer = window.setTimeout(() => {
+      setSessionTimedOut(true);
+    }, LOADING_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [loading, sessionAttempt]);
+
+  const handleRetrySession = useCallback(async () => {
+    if (sessionRetryRef.current) return;
+    sessionRetryRef.current = true;
+    setSessionRetrying(true);
+    setSessionTimedOut(false);
+    setSessionAttempt((n) => n + 1);
+    try {
+      await refreshProfile();
+    } finally {
+      sessionRetryRef.current = false;
+      setSessionRetrying(false);
+    }
+  }, [refreshProfile]);
 
   useEffect(() => {
     const onPopState = () => {
@@ -169,16 +203,14 @@ function MoraJawsWorkspace() {
 
   if (loading) {
     return (
-      <div className="min-h-[100dvh] mj-auth-wallpaper flex flex-col items-center justify-center gap-3 px-4">
-        <img
-          src="/brand/morajaws-logo-dark.svg"
-          alt="MoraJaws"
-          className="h-10 w-auto object-contain drop-shadow-[0_4px_18px_rgba(16,10,36,0.65)]"
-        />
-        <span className="text-[13px] font-medium text-white/90 drop-shadow-[0_2px_8px_rgba(16,10,36,0.85)]">
-          Memeriksa sesi pengguna...
-        </span>
-      </div>
+      <MoraJawsLoadingScreen
+        variant="session"
+        statusText={resolveSessionStageText(sessionStage, isOnline)}
+        isOffline={!isOnline}
+        isTimeout={sessionTimedOut}
+        retrying={sessionRetrying}
+        onRetry={() => void handleRetrySession()}
+      />
     );
   }
 

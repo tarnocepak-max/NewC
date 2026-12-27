@@ -16,10 +16,13 @@ import { clearAllAttendanceExemptAcks } from '../lib/attendanceGate';
 
 const VALID_ROLES = new Set<AppRole>(['superadmin', 'dispatch', 'leader', 'installer']);
 
+export type SessionStage = 'checking_session' | 'verifying_profile' | 'idle';
+
 interface AuthContextValue {
   user: UserProfile | null;
   accessToken: string | null;
   loading: boolean;
+  sessionStage: SessionStage;
   authError: string | null;
   isPreviewMode: boolean;
   isConfigured: boolean;
@@ -284,24 +287,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
+  const [sessionStage, setSessionStage] = useState<SessionStage>(
+    isSupabaseConfigured ? 'checking_session' : 'idle',
+  );
   const [authError, setAuthError] = useState<string | null>(null);
   const [isPreviewMode, setIsPreviewMode] = useState<boolean>(false);
   const pendingLoginLogRef = useRef<boolean>(false);
+  const sessionSeqRef = useRef<number>(0);
 
-  const applySession = useCallback(async (session: Session | null) => {
+  const applySession = useCallback(async (session: Session | null, expectedSeq?: number) => {
+    const seq = expectedSeq ?? ++sessionSeqRef.current;
     if (!session?.user) {
+      if (seq !== sessionSeqRef.current) return;
       setUser(null);
       setAccessToken(null);
       setAuthError(null);
+      setSessionStage('idle');
       setLoading(false);
       return;
     }
 
+    setSessionStage('verifying_profile');
     setAccessToken(session.access_token ?? null);
     const resolved = await resolveProfileFromSupabase(session);
+    if (seq !== sessionSeqRef.current) return;
     setUser(resolved.profile);
     setAuthError(resolved.error);
     setIsPreviewMode(false);
+    setSessionStage('idle');
     setLoading(false);
 
     if (pendingLoginLogRef.current && resolved.profile?.active) {
@@ -325,18 +338,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let active = true;
 
     const syncSession = async () => {
+      const seq = ++sessionSeqRef.current;
+      setSessionStage('checking_session');
       const { data, error } = await supabase.auth.getSession();
-      if (!active) return;
+      if (!active || seq !== sessionSeqRef.current) return;
 
       if (error) {
         setUser(null);
         setAccessToken(null);
         setAuthError(error.message);
+        setSessionStage('idle');
         setLoading(false);
         return;
       }
 
-      await applySession(data.session ?? null);
+      await applySession(data.session ?? null, seq);
     };
 
     void syncSession();
@@ -344,10 +360,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
       if (event === 'SIGNED_OUT' || !session?.user) {
+        sessionSeqRef.current += 1;
         clearAllAttendanceExemptAcks();
         setUser(null);
         setAccessToken(null);
         setAuthError(null);
+        setSessionStage('idle');
         setLoading(false);
         return;
       }
@@ -576,8 +594,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (isPreviewMode) return;
     const supabase = getSupabaseClient();
     if (!supabase) return;
-    const { data } = await supabase.auth.getSession();
-    await applySession(data.session ?? null);
+    const seq = ++sessionSeqRef.current;
+    setSessionStage('checking_session');
+    const { data, error } = await supabase.auth.getSession();
+    if (seq !== sessionSeqRef.current) return;
+    if (error) {
+      setUser(null);
+      setAccessToken(null);
+      setAuthError(error.message);
+      setSessionStage('idle');
+      setLoading(false);
+      return;
+    }
+    await applySession(data.session ?? null, seq);
   }, [applySession, isPreviewMode]);
 
   const changeOwnPassword = useCallback(
@@ -681,6 +710,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       accessToken,
       loading,
+      sessionStage,
       authError,
       isPreviewMode,
       isConfigured: isSupabaseConfigured,
@@ -696,6 +726,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       accessToken,
       loading,
+      sessionStage,
       authError,
       isPreviewMode,
       signIn,
