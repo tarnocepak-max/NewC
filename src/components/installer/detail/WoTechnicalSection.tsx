@@ -1,6 +1,6 @@
+import { useState } from 'react';
 import {
   Activity,
-  ChevronDown,
   Package,
   ScanBarcode,
   SlidersHorizontal,
@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { formatDateTimeWIB } from '../../../lib/date';
 import type { InstallerWoDraft } from '../../../types/app';
-import { Button } from '../../ui';
+import { Button, CollapsibleCard } from '../../ui';
 
 interface WoTechnicalSectionProps {
   draft: InstallerWoDraft;
@@ -44,51 +44,36 @@ export function WoTechnicalSection({
         ? `Draft tersimpan · ${formatDateTimeWIB(draftSavedAt)}`
         : 'Draft tersimpan otomatis di perangkat.';
 
+  const [open, setOpen] = useState(true);
+
   return (
-    <details
+    <CollapsibleCard
       id="section-technical"
-      aria-label="Technical Information"
-      open
-      className="group tactile-card rounded-[18px]"
+      ariaLabel="Technical Information"
+      title="Technical Information"
+      subtitle={
+        <span className="block space-y-0.5">
+          <span className="block">Data perangkat ONT, redaman, dan material.</span>
+          <span
+            className={`block text-[11px] tabular-nums leading-snug ${
+              draftError ? 'text-status-cancel font-medium' : 'text-ink-muted'
+            }`}
+          >
+            {draftLabel}
+          </span>
+        </span>
+      }
+      icon={<SlidersHorizontal className="w-4 h-4" strokeWidth={1.75} />}
+      metaRight={
+        <span className="font-mono text-[12px] font-bold text-primary tabular-nums shrink-0 whitespace-nowrap">
+          {filledCount}/3 terisi
+        </span>
+      }
+      open={open}
+      onToggle={setOpen}
+      lazyMount
+      bodyClassName="border-t border-border p-4 space-y-4"
     >
-      {/* Header */}
-      <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer select-none flex items-start justify-between gap-3 p-4 rounded-[18px] group-open:rounded-b-none hover:bg-secondary/60 transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]">
-        <div className="flex items-start gap-2.5 min-w-0">
-          <span className="w-8 h-8 rounded-[10px] bg-selected text-primary flex items-center justify-center shrink-0 mt-0.5">
-            <SlidersHorizontal className="w-4 h-4" strokeWidth={1.75} />
-          </span>
-          <div className="min-w-0 space-y-0.5">
-            <h2 className="text-[15px] font-bold text-ink leading-snug">
-              Technical Information
-            </h2>
-            <p className="text-[12px] text-ink-secondary leading-snug">
-              Data perangkat ONT, redaman, dan material.
-            </p>
-            <p
-              className={`text-[11px] tabular-nums leading-snug ${
-                draftError ? 'text-status-cancel font-medium' : 'text-ink-muted'
-              }`}
-            >
-              {draftLabel}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0 pt-0.5">
-          <span className="font-mono text-[12px] font-bold text-primary tabular-nums shrink-0 whitespace-nowrap">
-            {filledCount}/3 terisi
-          </span>
-          <span className="w-7 h-7 rounded-[8px] flex items-center justify-center text-primary shrink-0">
-            <ChevronDown
-              className="w-4 h-4 transition-transform duration-200 motion-reduce:transition-none group-open:rotate-180"
-              strokeWidth={2}
-              aria-hidden="true"
-            />
-          </span>
-        </div>
-      </summary>
-
-      <div className="border-t border-border p-4 space-y-4">
 
       {/* SN / MAC ONT + Redaman OPM */}
       <div className="grid grid-cols-1 sm:grid-cols-[1.45fr_1fr] gap-3.5 items-start">
@@ -188,7 +173,6 @@ export function WoTechnicalSection({
           Panjang dropcore dapat dicantumkan langsung pada kolom ini.
         </p>
       </div>
-      </div>
-    </details>
+    </CollapsibleCard>
   );
 }

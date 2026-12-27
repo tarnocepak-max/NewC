@@ -249,7 +249,7 @@ export function SearchableReasonDropdown({
         data-testid={`${dataTestId}-trigger`}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        className={`w-full min-h-[46px] px-3.5 py-2.5 rounded-[10px] border text-left text-xs flex items-center justify-between gap-2 transition-all cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed focus:outline-none ${tone.focusRing} ${
+        className={`w-full min-h-[46px] px-3.5 py-2.5 rounded-[10px] border text-left text-xs flex items-center justify-between gap-2 transition-[background-color,border-color,color,box-shadow] duration-[150ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed focus:outline-none ${tone.focusRing} ${
           selectedReason || displayLabel
             ? tone.triggerSelected
             : 'bg-surface border-border text-ink-secondary'

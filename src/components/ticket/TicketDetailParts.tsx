@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { CollapsibleCard, CollapsiblePanel } from '../ui/CollapsiblePanel';
 import {
   AlertCircle,
   AlertTriangle,
@@ -341,7 +342,7 @@ export interface CollapsibleCardSectionProps {
   metaRight?: ReactNode;
   open: boolean;
   onToggle: (open: boolean) => void;
-  detailsRef?: React.RefObject<HTMLDetailsElement | null>;
+  detailsRef?: React.RefObject<HTMLElement | null>;
   className?: string;
   children: ReactNode;
 }
@@ -360,44 +361,21 @@ export function CollapsibleCardSection({
   children,
 }: CollapsibleCardSectionProps) {
   return (
-    <details
-      ref={detailsRef}
+    <CollapsibleCard
       id={id}
-      aria-label={ariaLabel}
+      ariaLabel={ariaLabel}
+      title={title}
+      subtitle={subtitle}
+      icon={icon}
+      metaRight={metaRight}
       open={open}
-      onToggle={(e) => {
-        const nextOpen = (e.currentTarget as HTMLDetailsElement).open;
-        if (nextOpen !== open) {
-          onToggle(nextOpen);
-        }
-      }}
-      className={`group tactile-card rounded-[18px] scroll-mt-[calc(70px+env(safe-area-inset-top)+1rem)] ${className}`}
+      onToggle={onToggle}
+      containerRef={detailsRef}
+      lazyMount
+      className={className}
     >
-      <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer select-none flex items-start justify-between gap-3 p-4 rounded-[18px] group-open:rounded-b-none hover:bg-secondary/60 transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]">
-        <div className="flex items-start gap-2.5 min-w-0">
-          <span className="w-8 h-8 rounded-[10px] bg-selected text-primary flex items-center justify-center shrink-0 mt-0.5">
-            {icon}
-          </span>
-          <div className="min-w-0 space-y-0.5">
-            <h2 className="font-display text-[15px] font-bold text-ink leading-snug">{title}</h2>
-            <p className="text-[12px] text-ink-secondary leading-snug">{subtitle}</p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0 pt-0.5">
-          {metaRight}
-          <span className="w-7 h-7 rounded-[8px] flex items-center justify-center text-primary shrink-0">
-            <ChevronDown
-              className="w-4 h-4 transition-transform duration-200 motion-reduce:transition-none group-open:rotate-180"
-              strokeWidth={2}
-              aria-hidden="true"
-            />
-          </span>
-        </div>
-      </summary>
-
-      <div className="border-t border-border p-4 space-y-4 group-open:animate-panel-in">{children}</div>
-    </details>
+      {children}
+    </CollapsibleCard>
   );
 }
 
@@ -717,15 +695,14 @@ function ReportSessionAccordionItem({
 
       {/* Isi Accordion: Installer Results & Dispatch Results dalam satu container */}
       {(hasInstaller || hasDispatch) && (
-        <div
+        <CollapsiblePanel
           id={panelId}
+          open={isExpanded}
+          variant="nested"
+          lazyMount
           role="region"
-          aria-labelledby={headerId}
-          aria-hidden={!isExpanded}
-          data-open={isExpanded ? 'true' : 'false'}
-          className="accordion-panel"
+          ariaLabelledBy={headerId}
         >
-          <div className="accordion-panel-inner">
             <div
               className={`border-t border-border bg-surface grid grid-cols-1 divide-y divide-border ${
                 showBothSections && layout !== 'stacked'
@@ -833,8 +810,7 @@ function ReportSessionAccordionItem({
             </section>
           )}
             </div>
-          </div>
-        </div>
+        </CollapsiblePanel>
       )}
     </article>
   );

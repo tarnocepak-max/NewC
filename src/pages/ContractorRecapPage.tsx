@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
-import { ChevronDown, ChevronRight, Download, RefreshCw } from 'lucide-react';
+import { ChevronRight, Download, RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { getFilenameStampWIB, getTodayIsoWIB } from '../lib/date';
 import {
@@ -260,15 +260,18 @@ export function ContractorRecapPage() {
                     <Fragment key={row.contractor}>
                       <tr
                         onClick={() => toggleExpand(row.contractor)}
-                        className="hover:bg-hover cursor-pointer font-medium"
+                        aria-expanded={isOpen}
+                        className="hover:bg-hover cursor-pointer font-medium transition-colors"
                       >
                         <td className="py-2.5 px-3 text-ink whitespace-nowrap">
                           <span className="inline-flex items-center gap-1.5">
-                            {isOpen ? (
-                              <ChevronDown className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.75} />
-                            ) : (
-                              <ChevronRight className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.75} />
-                            )}
+                            <ChevronRight
+                              className={`w-3.5 h-3.5 text-ink-muted shrink-0 transition-transform duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
+                                isOpen ? 'rotate-90 text-primary' : ''
+                              }`}
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                            />
                             <span>{row.contractor}</span>
                           </span>
                         </td>
@@ -303,7 +306,7 @@ export function ContractorRecapPage() {
 
                       {isOpen &&
                         row.areas.map((area) => (
-                          <tr key={`${row.contractor}-${area.area}`} className="bg-secondary text-[12px]">
+                          <tr key={`${row.contractor}-${area.area}`} className="bg-secondary text-[12px] animate-panel-in">
                             <td className="py-2 pl-9 pr-3 text-ink-secondary">{area.area}</td>
                             <td className="py-2 px-3 text-right text-ink-muted">—</td>
                             <td className="py-2 px-3 text-right text-ink-muted">—</td>

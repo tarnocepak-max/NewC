@@ -52,7 +52,7 @@ export function useLazyWoSection<T>({
   isOpen,
   enabled = true,
 }: UseLazyWoSectionOptions<T>) {
-  const containerRef = useRef<HTMLDetailsElement | null>(null);
+  const containerRef = useRef<HTMLElement | null>(null);
   const fetcherRef = useRef(fetcher);
   fetcherRef.current = fetcher;
 

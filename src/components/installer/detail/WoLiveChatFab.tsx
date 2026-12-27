@@ -45,8 +45,8 @@ export function WoLiveChatFab({
       };
 
   const buttonClass = desktopOnly
-    ? 'hidden md:flex fixed z-fab w-12 h-12 rounded-full bg-primary hover:bg-primary-hover active:scale-95 text-white shadow-[var(--shadow-tactile-primary)] items-center justify-center cursor-pointer transition-all'
-    : 'fixed right-3 sm:right-5 z-fab w-13 h-13 rounded-full bg-primary hover:bg-primary-hover active:scale-95 text-white shadow-[var(--shadow-tactile-primary)] flex items-center justify-center cursor-pointer transition-all';
+    ? 'hidden md:flex fixed z-fab w-12 h-12 rounded-full bg-primary hover:bg-primary-hover active:scale-95 text-white shadow-[var(--shadow-tactile-primary)] items-center justify-center cursor-pointer transition-[transform,background-color,box-shadow] duration-[120ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none'
+    : 'fixed right-3 sm:right-5 z-fab w-13 h-13 rounded-full bg-primary hover:bg-primary-hover active:scale-95 text-white shadow-[var(--shadow-tactile-primary)] flex items-center justify-center cursor-pointer transition-[transform,background-color,box-shadow] duration-[120ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none';
 
   return (
     <button

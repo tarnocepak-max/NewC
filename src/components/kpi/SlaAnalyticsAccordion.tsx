@@ -10,6 +10,7 @@ import type { NeonBadgeVariant } from '../ui/Badge';
 import { AnimatedCount } from './AnimatedCount';
 import { KpiProgressBar } from './KpiProgressBar';
 import { KpiLiftBox } from './KpiLiftBox';
+import { CollapsiblePanel } from '../ui/CollapsiblePanel';
 import type { AppRole, WorkOrderRow } from '../../types/app';
 
 interface SlaAnalyticsAccordionProps {
@@ -39,24 +40,12 @@ export function SlaAnalyticsAccordion({
   onOpenSlaPage,
 }: SlaAnalyticsAccordionProps) {
   const [open, setOpen] = useState(false);
-  const [settledOpen, setSettledOpen] = useState(false);
   const [loadingReports, setLoadingReports] = useState(false);
   const [hasLoadedReportsOnce, setHasLoadedReportsOnce] = useState(false);
   const [reportError, setReportError] = useState<string | null>(null);
   const [doneReportsMap, setDoneReportsMap] = useState<Map<string, string>>(new Map());
   const [loadedSignature, setLoadedSignature] = useState<string>('');
   const reqSeqRef = useRef(0);
-
-  useEffect(() => {
-    if (!open) {
-      setSettledOpen(false);
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      setSettledOpen(true);
-    }, 240);
-    return () => window.clearTimeout(timer);
-  }, [open]);
 
   const allowed = ALLOWED_ROLES.has(role);
 
@@ -193,12 +182,10 @@ export function SlaAnalyticsAccordion({
     },
   ];
 
-  const allowOverflow = settledOpen;
-
   return (
     <section
       className={`kpi-glass-accordion rounded-[16px] md:rounded-[20px] ${
-        allowOverflow ? 'overflow-visible' : 'overflow-hidden'
+        open ? 'overflow-visible' : 'overflow-hidden'
       }`}
     >
       <button
@@ -232,12 +219,7 @@ export function SlaAnalyticsAccordion({
         />
       </button>
 
-      <div
-        data-open={open ? 'true' : 'false'}
-        aria-hidden={!open}
-        className="accordion-panel"
-      >
-        <div className={`accordion-panel-inner ${allowOverflow ? 'accordion-panel-inner-visible' : ''}`}>
+      <CollapsiblePanel open={open} lazyMount allowOverflowWhenOpen>
           <div className="border-t border-[#527BFF]/12 px-4 md:px-5 py-4 space-y-3.5 bg-[#F8FAFF]/45 rounded-b-[16px] md:rounded-b-[20px]">
           {reportError && (
             <div
@@ -341,8 +323,7 @@ export function SlaAnalyticsAccordion({
             </button>
           </div>
           </div>
-        </div>
-      </div>
+      </CollapsiblePanel>
     </section>
   );
 }

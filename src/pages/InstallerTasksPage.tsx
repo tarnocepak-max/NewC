@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSingleExpanded } from '../hooks/useSingleExpanded';
 import { ArrowRight, MapPin, MessageCircle, Phone, RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useInstallerRuntime } from '../context/InstallerRuntimeContext';
@@ -26,17 +27,20 @@ export function InstallerTasksPage() {
   const [error, setError] = useState<string | null>(null);
   const [checkinMap, setCheckinMap] = useState<Map<string, string>>(new Map());
   const [draftWoIds, setDraftWoIds] = useState<Set<string>>(new Set());
-  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
+  const { expandedId, toggle: toggleExpand } = useSingleExpanded();
   const [selectedWoId, setSelectedWoId] = useState<string | null>(() => {
     const params = new URLSearchParams(window.location.search);
     return params.get('wo');
   });
   const [nowMs, setNowMs] = useState(() => Date.now());
 
+  const hasActiveCheckinTimer = !selectedWoId && checkinMap.size > 0;
   useEffect(() => {
+    if (!hasActiveCheckinTimer) return;
+    setNowMs(Date.now());
     const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [hasActiveCheckinTimer]);
 
   const loadTasks = useCallback(async () => {
     if (!user) return;
@@ -93,14 +97,6 @@ export function InstallerTasksPage() {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
-  const toggleExpand = (woId: string) => {
-    setExpandedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(woId)) next.delete(woId);
-      else next.add(woId);
-      return next;
-    });
-  };
 
   const selectedOrder = useMemo(
     () => (selectedWoId ? (tasks.find((t) => t.id === selectedWoId) ?? null) : null),
@@ -243,7 +239,7 @@ export function InstallerTasksPage() {
                   slotTime={order.slotTime}
                   area={order.area}
                   revisionTag={revision}
-                  expanded={expandedIds.has(order.id)}
+                  expanded={expandedId === order.id}
                   onToggleExpand={() => toggleExpand(order.id)}
                   address={fullAddress}
                   fdtCode={order.fdtCode}

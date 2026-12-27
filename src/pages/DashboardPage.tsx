@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSingleExpanded } from '../hooks/useSingleExpanded';
 import { RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePresence } from '../context/PresenceContext';
@@ -134,16 +135,8 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
   // Paginasi klien untuk tabel utama
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
-  const [expandedCardIds, setExpandedCardIds] = useState<Set<string>>(() => new Set());
-
-  const toggleExpandCard = (id: string) => {
-    setExpandedCardIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
+  const { expandedId: expandedDispatchId, toggle: toggleDispatchCard } = useSingleExpanded();
+  const { expandedId: expandedTodayWoId, toggle: toggleTodayWoCard } = useSingleExpanded();
 
   const loadData = useCallback(async () => {
     if (!user) return;
@@ -1406,8 +1399,8 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
                     customerId={item.order.customerId}
                     slotTime={item.order.slotTime}
                     area={item.order.area}
-                    expanded={expandedCardIds.has(item.order.id)}
-                    onToggleExpand={() => toggleExpandCard(item.order.id)}
+                    expanded={expandedDispatchId === item.order.id}
+                    onToggleExpand={() => toggleDispatchCard(item.order.id)}
                     address={item.order.address}
                     fdtCode={item.order.fdtCode}
                     fatCode={item.order.fatCode}
@@ -1446,8 +1439,8 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
                   slotTime={wo.slotTime}
                   area={wo.area}
                   revisionTag={isRevisionWorkOrder(wo)}
-                  expanded={expandedCardIds.has(wo.id)}
-                  onToggleExpand={() => toggleExpandCard(wo.id)}
+                  expanded={expandedTodayWoId === wo.id}
+                  onToggleExpand={() => toggleTodayWoCard(wo.id)}
                   address={wo.address}
                   fdtCode={wo.fdtCode}
                   fatCode={wo.fatCode}

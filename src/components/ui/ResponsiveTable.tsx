@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useHorizontalOverflow } from '../../lib/useHorizontalOverflow';
+import { CollapsiblePanel } from './CollapsiblePanel';
 
 interface OverflowTableContainerProps {
   children: ReactNode;
@@ -56,15 +57,9 @@ export function MobileCardDetails({
           strokeWidth={2}
         />
       </button>
-      <div
-        data-open={open ? 'true' : 'false'}
-        aria-hidden={!open}
-        className="accordion-panel"
-      >
-        <div className="accordion-panel-inner">
-          <div className="pt-2 space-y-1.5 text-[12px] text-ink-secondary">{children}</div>
-        </div>
-      </div>
+      <CollapsiblePanel open={open} variant="nested" lazyMount>
+        <div className="pt-2 space-y-1.5 text-[12px] text-ink-secondary">{children}</div>
+      </CollapsiblePanel>
     </div>
   );
 }

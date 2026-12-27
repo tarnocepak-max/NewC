@@ -75,6 +75,7 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
   } | null>(null);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [activeModal, setActiveModal] = useState<'completed' | 'unsuccess' | null>(null);
+  const [evidenceOpen, setEvidenceOpen] = useState(true);
   const [chatOpen, setChatOpen] = useState(false);
   const keyboardOpen = useVirtualKeyboardOpen();
   const footerRef = useRef<HTMLElement | null>(null);
@@ -216,11 +217,11 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
     );
     const targetId =
       !state.hasCheckin || !checkinDateValid ? 'section-checkin' : 'section-evidence';
+    if (targetId === 'section-evidence') {
+      setEvidenceOpen(true);
+    }
     window.setTimeout(() => {
       const el = document.getElementById(targetId);
-      if (targetId === 'section-evidence' && el instanceof HTMLDetailsElement) {
-        el.open = true;
-      }
       el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 60);
   };
@@ -332,6 +333,8 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
             onUpdateDraft={state.updateDraft}
             onOpenCamera={(slot, title) => setCameraTarget({ kind: 'evidence', slot, title })}
             onScrollToCheckin={() => scrollToSection('section-checkin')}
+            open={evidenceOpen}
+            onToggleOpen={setEvidenceOpen}
           />
           <WoTechnicalSection
             draft={state.draft}

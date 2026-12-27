@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSingleExpanded } from '../hooks/useSingleExpanded';
 import {
   ArrowUpRight,
   Building2,
@@ -233,16 +234,8 @@ export function WorkOrderTable({
   const [selectedOrder, setSelectedOrder] = useState<WorkOrderRow | null>(null);
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
-  const [expandedCardIds, setExpandedCardIds] = useState<Set<string>>(() => new Set());
+  const { expandedId: expandedCardId, toggle: toggleExpandCard } = useSingleExpanded();
   const [rescheduleTargets, setRescheduleTargets] = useState<WorkOrderRow[]>([]);
-  const toggleExpandCard = useCallback((id: string) => {
-    setExpandedCardIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }, []);
   const { ref: tableScrollRef } = useHorizontalOverflow<HTMLDivElement>(
     `${rows.length}-${visibleKeys.length}-${effectiveEnableReschedule}`,
   );
@@ -1263,7 +1256,7 @@ export function WorkOrderTable({
                   slotTime={row.slotTime}
                   area={row.area}
                   overdueText={overdueLabel}
-                  expanded={expandedCardIds.has(row.id)}
+                  expanded={expandedCardId === row.id}
                   onToggleExpand={() => toggleExpandCard(row.id)}
                   selectable={effectiveEnableReschedule}
                   selected={checked}

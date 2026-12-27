@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { memo, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { CheckCircle2, PenTool, RotateCcw } from 'lucide-react';
 import { Button } from '../ui';
 
@@ -8,7 +8,7 @@ interface SignaturePadProps {
   onChange: (blob: Blob | null) => void;
 }
 
-export function SignaturePad({ existingBlob, disabled = false, onChange }: SignaturePadProps) {
+export const SignaturePad = memo(function SignaturePad({ existingBlob, disabled = false, onChange }: SignaturePadProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawingRef = useRef(false);
   const hasStrokeRef = useRef(false);
@@ -224,4 +224,4 @@ export function SignaturePad({ existingBlob, disabled = false, onChange }: Signa
       )}
     </div>
   );
-}
+});

@@ -177,8 +177,8 @@ async function main(): Promise<void> {
           assert.equal(html.includes('Upload'), true);
           assert.equal(html.includes('Ping'), true);
           assert.equal(html.includes('aria-label="Lihat foto FAT Pole ke-2"'), true);
-          assert.match(html, /^<details[^>]*id="section-evidence"[^>]*\bopen(?:=""|\s|>)/);
-          assert.equal(html.includes('<summary'), true);
+          assert.match(html, /^<section[^>]*id="section-evidence"[^>]*data-open="true"/);
+          assert.equal(html.includes('aria-expanded="true"'), true);
           assert.equal(html.includes('lucide-chevron-down'), true);
         },
       );
@@ -338,8 +338,8 @@ async function main(): Promise<void> {
           assert.equal(html.includes('wo-action-taken'), false);
           assert.equal(html.includes('Tindakan'), false);
           assert.equal(html.includes('Tarik dropcore baru'), false);
-          assert.match(html, /^<details[^>]*id="section-technical"[^>]*\bopen(?:=""|\s|>)/);
-          assert.equal(html.includes('<summary'), true);
+          assert.match(html, /^<section[^>]*id="section-technical"[^>]*data-open="true"/);
+          assert.equal(html.includes('aria-expanded="true"'), true);
           assert.equal(html.includes('lucide-chevron-down'), true);
         },
       );
@@ -372,8 +372,8 @@ async function main(): Promise<void> {
           assert.equal(html.includes('Unsuccess — Cancel'), false);
           assert.equal(html.includes('Check-Out &amp; Kirim Laporan'), false);
           assert.equal(html.includes('Kirim Laporan'), false);
-          assert.match(html, /^<details[^>]*id="section-result"[^>]*\bopen(?:=""|\s|>)/);
-          assert.equal(html.includes('<summary'), true);
+          assert.match(html, /^<section[^>]*id="section-result"[^>]*data-open="true"/);
+          assert.equal(html.includes('aria-expanded="true"'), true);
           assert.equal(html.includes('lucide-chevron-down'), true);
         },
       );

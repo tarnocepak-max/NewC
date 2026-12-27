@@ -10,7 +10,7 @@ import { OSM_ATTRIBUTION_TEXT } from '../../lib/reverseGeocode';
 import type { AttendanceRecord } from '../../types/app';
 import { AttendanceAddressText } from './AttendanceAddressText';
 import { AttendanceDetailModal } from './AttendanceDetailModal';
-import { GlowButton } from '../ui';
+import { GlowButton, CollapsiblePanel } from '../ui';
 
 interface MyAttendanceHistorySectionProps {
   /** Increment to refresh history if already loaded once. */
@@ -136,13 +136,11 @@ export function MyAttendanceHistorySection({
         </div>
       </button>
 
-      <div
+      <CollapsiblePanel
         id="my-attendance-history-panel"
-        data-open={isOpen ? 'true' : 'false'}
-        aria-hidden={!isOpen}
-        className="accordion-panel"
+        open={isOpen}
+        lazyMount
       >
-        <div className="accordion-panel-inner">
           <div className="border-t border-border">
           <div className="px-4 py-2 bg-secondary/50 border-b border-border flex items-center justify-between gap-2">
             <span className="text-[12px] text-ink-secondary">
@@ -345,9 +343,8 @@ export function MyAttendanceHistorySection({
               })
             )}
           </div>
-          </div>
         </div>
-      </div>
+      </CollapsiblePanel>
 
       {/* Lightbox selfie cepat */}
       {selfieModal && (

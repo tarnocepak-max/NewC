@@ -1,7 +1,8 @@
-import { type ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import { ArrowUpRight, ChevronDown, Phone } from 'lucide-react';
 import { StatusText } from '../StatusText';
 import { Button } from '../ui/Button';
+import { CollapsiblePanel } from '../ui/CollapsiblePanel';
 
 export interface MobileCardDetailField {
   label: string;
@@ -70,7 +71,7 @@ export function WorkOrderMobileCardSkeleton() {
   );
 }
 
-export function WorkOrderMobileCard({
+export const WorkOrderMobileCard = memo(function WorkOrderMobileCard({
   ticketCode,
   status,
   customerName,
@@ -303,13 +304,8 @@ export function WorkOrderMobileCard({
       </div>
 
       {/* Integrated Expanded Detail Extension (stays inside Layer 1 outer shell) */}
-      <div
-        data-open={expanded ? 'true' : 'false'}
-        aria-hidden={!expanded}
-        className="accordion-panel"
-      >
-        <div className="accordion-panel-inner">
-          <div className="wo-ticket-detail-tray px-4 py-3.5 space-y-3">
+      <CollapsiblePanel open={expanded} lazyMount>
+        <div className="wo-ticket-detail-tray px-4 py-3.5 space-y-3">
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5 text-[12px]">
               <div className="flex gap-2.5 sm:col-span-2">
                 <dt className="w-24 shrink-0 text-ink-muted">Alamat</dt>
@@ -381,8 +377,7 @@ export function WorkOrderMobileCard({
               </div>
             )}
           </div>
-        </div>
-      </div>
+      </CollapsiblePanel>
     </article>
   );
-}
+});

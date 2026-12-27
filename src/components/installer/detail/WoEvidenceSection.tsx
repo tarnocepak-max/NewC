@@ -5,7 +5,6 @@ import {
   Cable,
   Camera,
   CheckCircle2,
-  ChevronDown,
   Clock,
   Gauge,
   Home,
@@ -18,7 +17,7 @@ import { formatDateTimeWIB } from '../../../lib/date';
 import { EVIDENCE_SLOTS, type EvidenceSlotDefinition } from '../../../lib/installerOps';
 import type { EvidenceSlot, InstallerWoDraft, SpeedtestMeta } from '../../../types/app';
 import { SignedEvidenceImage } from '../SignedEvidenceImage';
-import { Button } from '../../ui';
+import { Button, CollapsibleCard } from '../../ui';
 import { EvidenceLightboxModal } from './EvidenceLightboxModal';
 import { PhotoUploadStatus, resolvePhotoUploadStatus } from './PhotoUploadStatus';
 import type { CheckinEntry } from './WoCheckinCard';
@@ -38,6 +37,8 @@ interface WoEvidenceSectionProps {
   onUpdateDraft: (patch: Partial<InstallerWoDraft>) => void;
   onOpenCamera: (slot: EvidenceSlot, title: string) => void;
   onScrollToCheckin?: () => void;
+  open?: boolean;
+  onToggleOpen?: (nextOpen: boolean) => void;
 }
 
 function getSlotIcon(slot: EvidenceSlot) {
@@ -90,7 +91,15 @@ export function WoEvidenceSection({
   onUpdateDraft,
   onOpenCamera,
   onScrollToCheckin,
+  open: controlledOpen,
+  onToggleOpen,
 }: WoEvidenceSectionProps) {
+  const [internalOpen, setInternalOpen] = useState(true);
+  const isOpen = controlledOpen ?? internalOpen;
+  const handleToggle = (nextOpen: boolean) => {
+    if (onToggleOpen) onToggleOpen(nextOpen);
+    else setInternalOpen(nextOpen);
+  };
   const [lightbox, setLightbox] = useState<{
     label: string;
     entries: CheckinEntry[];
@@ -433,47 +442,26 @@ export function WoEvidenceSection({
 
   return (
     <>
-      <details
+      <CollapsibleCard
         id="section-evidence"
-        aria-label="Bukti Foto Fisik"
-        open
-        className="group tactile-card rounded-[18px]"
+        ariaLabel="Bukti Foto Fisik"
+        title="Bukti Foto Fisik"
+        subtitle="Ambil foto langsung dari kamera aplikasi (watermark & GPS otomatis, tanpa galeri). Ketuk foto untuk pratinjau lightbox."
+        icon={<Camera className="w-4 h-4" strokeWidth={1.75} />}
+        metaRight={
+          <span
+            className={`font-mono text-[12px] font-bold tabular-nums shrink-0 whitespace-nowrap ${
+              mandatoryReady ? 'text-status-done' : 'text-status-pending'
+            }`}
+          >
+            {mandatoryFilled}/{mandatoryTotal} Wajib
+          </span>
+        }
+        open={isOpen}
+        onToggle={handleToggle}
+        lazyMount
+        bodyClassName="border-t border-border p-4 space-y-4"
       >
-        {/* Header */}
-        <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer select-none flex items-start justify-between gap-3 p-4 rounded-[18px] group-open:rounded-b-none hover:bg-secondary/60 transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]">
-          <div className="flex items-start gap-2.5 min-w-0">
-            <span className="w-8 h-8 rounded-[10px] bg-selected text-primary flex items-center justify-center shrink-0 mt-0.5">
-              <Camera className="w-4 h-4" strokeWidth={1.75} />
-            </span>
-            <div className="min-w-0 space-y-0.5">
-              <h2 className="text-[15px] font-bold text-ink leading-snug">
-                Bukti Foto Fisik
-              </h2>
-              <p className="text-[12px] text-ink-secondary leading-snug">
-                Ambil foto langsung dari kamera aplikasi (watermark &amp; GPS otomatis, tanpa galeri). Ketuk foto untuk pratinjau lightbox.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0 pt-0.5">
-            <span
-              className={`font-mono text-[12px] font-bold tabular-nums shrink-0 whitespace-nowrap ${
-                mandatoryReady ? 'text-status-done' : 'text-status-pending'
-              }`}
-            >
-              {mandatoryFilled}/{mandatoryTotal} Wajib
-            </span>
-            <span className="w-7 h-7 rounded-[8px] flex items-center justify-center text-primary shrink-0">
-              <ChevronDown
-                className="w-4 h-4 transition-transform duration-200 motion-reduce:transition-none group-open:rotate-180"
-                strokeWidth={2}
-                aria-hidden="true"
-              />
-            </span>
-          </div>
-        </summary>
-
-        <div className="border-t border-border p-4 space-y-4">
           {/* Progress Bar & Quick Strip */}
           <div className="space-y-3 pb-3 border-b border-border">
             {/* Progress Bar */}
@@ -591,8 +579,7 @@ export function WoEvidenceSection({
             </div>
           </div>
         )}
-        </div>
-      </details>
+      </CollapsibleCard>
 
       <EvidenceLightboxModal
         open={Boolean(lightbox)}

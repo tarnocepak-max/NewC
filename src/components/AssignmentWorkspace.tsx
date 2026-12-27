@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSingleExpanded } from '../hooks/useSingleExpanded';
 import { ArrowDown, ArrowUp, ArrowUpDown, RefreshCw, UserPlus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { formatDateWIB, getTodayIsoWIB } from '../lib/date';
@@ -99,7 +100,7 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
   const [slotSortDir, setSlotSortDir] = useState<SortDirection>('none');
   const [clusterSortDir, setClusterSortDir] = useState<SortDirection>('none');
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
-  const [expandedCardIds, setExpandedCardIds] = useState<Set<string>>(() => new Set());
+  const { expandedId: expandedCardId, toggle: toggleExpandCard } = useSingleExpanded();
 
   const [workOrders, setWorkOrders] = useState<WorkOrderRow[]>([]);
   const [installers, setInstallers] = useState<InstallerDirectoryItem[]>([]);
@@ -255,14 +256,6 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
     });
   };
 
-  const toggleExpandCard = (id: string) => {
-    setExpandedCardIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
 
   const openModalForOrders = (targetOrders: WorkOrderRow[]) => {
     setModalOrders(targetOrders);
@@ -775,7 +768,7 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
                 filteredOrders.map((wo) => {
                   const locked = !isWoAssignableStatus(wo.status);
                   const checked = selectedIds.has(wo.id);
-                  const expanded = expandedCardIds.has(wo.id);
+                  const expanded = expandedCardId === wo.id;
                   return (
                     <WorkOrderMobileCard
                       key={wo.id}

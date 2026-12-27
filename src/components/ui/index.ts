@@ -42,3 +42,9 @@ export {
   type SlidingTabsProps,
 } from './SlidingTabs';
 export { Tooltip, type TooltipProps } from './Tooltip';
+export {
+  CollapsiblePanel,
+  CollapsibleCard,
+  type CollapsiblePanelProps,
+  type CollapsibleCardProps,
+} from './CollapsiblePanel';

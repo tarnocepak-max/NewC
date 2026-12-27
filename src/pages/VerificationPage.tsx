@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useSingleExpanded } from '../hooks/useSingleExpanded';
 import { createPortal } from 'react-dom';
 import {
   AlertCircle,
@@ -266,7 +267,7 @@ export function VerificationPage({
     results: ['done', 'pending', 'reschedule', 'cancel'],
   });
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
-  const [expandedCardIds, setExpandedCardIds] = useState<Set<string>>(() => new Set());
+  const { expandedId: expandedCardId, toggle: toggleExpandCard } = useSingleExpanded();
 
   const [selectedWoId, setSelectedWoId] = useState<string | null>(initialWoId ?? null);
   const [deepLinkedItem, setDeepLinkedItem] = useState<VerificationQueueItem | null>(null);
@@ -2239,7 +2240,7 @@ export function VerificationPage({
           ) : (
             filteredQueue.map((item) => {
               const repRes = item.latestReport?.status || '';
-              const expanded = expandedCardIds.has(item.order.id);
+              const expanded = expandedCardId === item.order.id;
               return (
                 <WorkOrderMobileCard
                   key={item.order.id}
@@ -2250,14 +2251,7 @@ export function VerificationPage({
                   slotTime={item.order.slotTime}
                   area={item.order.area}
                   expanded={expanded}
-                  onToggleExpand={() =>
-                    setExpandedCardIds((prev) => {
-                      const next = new Set(prev);
-                      if (next.has(item.order.id)) next.delete(item.order.id);
-                      else next.add(item.order.id);
-                      return next;
-                    })
-                  }
+                  onToggleExpand={() => toggleExpandCard(item.order.id)}
                   address={item.order.address}
                   fdtCode={item.order.fdtCode}
                   fatCode={item.order.fatCode}

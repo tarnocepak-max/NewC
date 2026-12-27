@@ -538,7 +538,7 @@ export function WoUnsuccessModal({
                       aria-pressed={isSelected}
                       data-testid={`unsuccess-option-${key}`}
                       onClick={() => handleChooseCategory(key)}
-                      className={`w-full min-h-[54px] px-3.5 py-3 rounded-[14px] border text-left flex items-start justify-between gap-3 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                      className={`w-full min-h-[54px] px-3.5 py-3 rounded-[14px] border text-left flex items-start justify-between gap-3 transition-[background-color,border-color,color,box-shadow] duration-[150ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                         isSelected ? meta.cardSelected : meta.cardIdle
                       }`}
                     >

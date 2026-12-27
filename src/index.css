@@ -100,6 +100,10 @@
   --motion-base: 180ms;
   --motion-toast: 220ms;
   --motion-overlay: 240ms;
+  --motion-expand: 220ms;
+  --motion-collapse: 170ms;
+  --motion-nested-expand: 190ms;
+  --motion-nested-collapse: 160ms;
   --motion-kpi: 700ms;
   --motion-shimmer: 1600ms;
   --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
@@ -1878,13 +1882,32 @@
   grid-template-rows: 0fr;
   opacity: 0;
   transition:
-    grid-template-rows var(--motion-toast) var(--ease-out-soft),
-    opacity var(--motion-base) var(--ease-out-soft);
+    grid-template-rows var(--motion-collapse) var(--ease-out-soft),
+    opacity var(--motion-collapse) var(--ease-out-soft);
 }
 
 .accordion-panel[data-open='true'] {
   grid-template-rows: 1fr;
   opacity: 1;
+  transition:
+    grid-template-rows var(--motion-expand) var(--ease-out-soft),
+    opacity var(--motion-base) var(--ease-out-soft);
+}
+
+.accordion-panel-nested {
+  transition:
+    grid-template-rows var(--motion-nested-collapse) var(--ease-out-soft),
+    opacity var(--motion-nested-collapse) var(--ease-out-soft);
+}
+
+.accordion-panel-nested[data-open='true'] {
+  transition:
+    grid-template-rows var(--motion-nested-expand) var(--ease-out-soft),
+    opacity var(--motion-fast) var(--ease-out-soft);
+}
+
+.accordion-panel[data-animating='true'] {
+  will-change: grid-template-rows, opacity;
 }
 
 .accordion-panel-inner {
@@ -1896,12 +1919,47 @@
   overflow: visible;
 }
 
+/* Measured-height fallback (only used when CSS Grid is insufficient for dynamic async content) */
+.accordion-measured {
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    height var(--motion-collapse) var(--ease-out-soft),
+    opacity var(--motion-collapse) var(--ease-out-soft);
+}
+
+.accordion-measured[data-open='true'] {
+  opacity: 1;
+  transition:
+    height var(--motion-expand) var(--ease-out-soft),
+    opacity var(--motion-base) var(--ease-out-soft);
+}
+
+.accordion-measured[data-animating='true'] {
+  will-change: height, opacity;
+}
+
 .accordion-chevron {
-  transition: transform var(--motion-base) var(--ease-out-soft);
+  transition: transform var(--motion-collapse) var(--ease-out-soft);
 }
 
 .accordion-chevron[data-open='true'] {
   transform: rotate(180deg);
+  transition: transform var(--motion-expand) var(--ease-out-soft);
+}
+
+/* Collapsible card surface feedback (subtle elevation & border only — no blur transitions) */
+.collapsible-card {
+  transition:
+    border-color var(--motion-fast) var(--ease-out-soft),
+    box-shadow var(--motion-fast) var(--ease-out-soft),
+    background-color var(--motion-fast) var(--ease-out-soft);
+}
+
+.collapsible-card-header {
+  transition:
+    background-color var(--motion-fast) var(--ease-out-soft),
+    border-radius var(--motion-fast) var(--ease-out-soft);
 }
 
 /* =========================================================
@@ -2648,7 +2706,11 @@
 
   .sliding-tab-indicator,
   .accordion-panel,
+  .accordion-panel-nested,
+  .accordion-measured,
   .accordion-chevron,
+  .collapsible-card,
+  .collapsible-card-header,
   .table-row-hover,
   .tooltip-bubble,
   input,
@@ -3862,13 +3924,16 @@
   grid-template-rows: 0fr;
   opacity: 0;
   transition:
-    grid-template-rows 250ms ease-in-out,
-    opacity 250ms ease-in-out;
+    grid-template-rows var(--motion-collapse) var(--ease-out-soft),
+    opacity var(--motion-collapse) var(--ease-out-soft);
 }
 
 .mj-sidebar-accordion[data-open='true'] {
   grid-template-rows: 1fr;
   opacity: 1;
+  transition:
+    grid-template-rows var(--motion-expand) var(--ease-out-soft),
+    opacity var(--motion-base) var(--ease-out-soft);
 }
 
 .mj-sidebar-accordion-inner {
@@ -3879,7 +3944,12 @@
 }
 
 .mj-sidebar-accordion-chevron {
-  transition: transform 250ms ease-in-out;
+  transition: transform var(--motion-collapse) var(--ease-out-soft);
+}
+
+.mj-sidebar-accordion-chevron[data-open='true'],
+.mj-sidebar-accordion-chevron.rotate-90 {
+  transition: transform var(--motion-expand) var(--ease-out-soft);
 }
 
 /* Keep pushed TopBar controls cleanly visible on narrow Android viewports (360–519px) */
