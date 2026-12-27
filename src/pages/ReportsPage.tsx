@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { formatDateTimeWIB, formatDateWIB, getTodayIsoWIB } from '../lib/date';
 import { formatAccuracy, formatCoords } from '../lib/geo';
 import { MobileCardDetails, MobileDetailRow } from '../components/ui/ResponsiveTable';
-import { GlowButton } from '../components/ui';
+import { Button, GlowButton } from '../components/ui';
 import { fetchWoEvents } from '../lib/workOrderDetails';
 import {
   QC_CHECKLIST_ITEMS,
@@ -859,14 +859,14 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                       },
                     ]}
                     actions={
-                      <GlowButton
-                        type="button"
-                        outerGlowColor="#7135B5"
+                      <Button
+                        variant="primary"
+                        size="md"
+                        fullWidth
                         onClick={() => setSelectedWo(row)}
-                        className="min-h-[44px] flex-1 px-4 rounded-[10px] bg-primary hover:bg-primary-hover text-surface text-[13px] font-semibold inline-flex items-center justify-center cursor-pointer"
                       >
                         Lihat Detail
-                      </GlowButton>
+                      </Button>
                     }
                   />
                 ))

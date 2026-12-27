@@ -2269,14 +2269,14 @@ export function VerificationPage({
                     { label: 'Jadwal', value: formatDateWIB(item.order.scheduledAt), mono: true },
                   ]}
                   actions={
-                    <GlowButton
-                      type="button"
-                      outerGlowColor="#7135B5"
+                    <Button
+                      variant="primary"
+                      size="md"
+                      fullWidth
                       onClick={() => openInspect(item.order.id)}
-                      className="min-h-[44px] w-full px-4 rounded-[10px] bg-primary hover:bg-primary-hover text-[13px] font-semibold text-surface inline-flex items-center justify-center cursor-pointer"
                     >
                       Periksa WO
-                    </GlowButton>
+                    </Button>
                   }
                 />
               );

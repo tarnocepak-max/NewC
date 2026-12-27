@@ -3,7 +3,7 @@ import { RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePresence } from '../context/PresenceContext';
 import { MobileCardDetails, MobileDetailRow } from '../components/ui/ResponsiveTable';
-import { GlowButton } from '../components/ui';
+import { Button, GlowButton } from '../components/ui';
 import { ROLE_LABELS } from '../config/navigation';
 import { addDaysIsoWIB, formatDateTimeWIB, formatDateWIB, getTodayIsoWIB } from '../lib/date';
 import {
@@ -1420,17 +1420,17 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
                       { label: 'Hasil Lapor', value: item.reportResult },
                     ]}
                     actions={
-                      <GlowButton
-                        type="button"
-                        outerGlowColor="#7135B5"
+                      <Button
+                        variant="primary"
+                        size="md"
+                        fullWidth
                         onClick={() => {
                           if (onOpenVerification) onOpenVerification(item.order.id);
                           else onNavigate(`/verifikasi?wo=${encodeURIComponent(item.order.id)}`);
                         }}
-                        className="min-h-[44px] w-full px-4 rounded-[10px] bg-primary hover:bg-primary-hover text-[13px] font-semibold text-surface inline-flex items-center justify-center cursor-pointer"
                       >
                         Buka Verifikasi
-                      </GlowButton>
+                      </Button>
                     }
                   />
                 ))
@@ -1460,14 +1460,14 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
                   installer={wo.installer}
                   phone={wo.phone1}
                   actions={
-                    <GlowButton
-                      type="button"
-                      outerGlowColor="#7135B5"
+                    <Button
+                      variant="primary"
+                      size="md"
+                      fullWidth
                       onClick={() => onNavigate(`/tugas-saya?wo=${encodeURIComponent(wo.id)}`)}
-                      className="min-h-[44px] w-full px-4 rounded-[10px] bg-primary hover:bg-primary-hover text-[13px] font-semibold text-surface inline-flex items-center justify-center cursor-pointer"
                     >
                       Buka Tugas
-                    </GlowButton>
+                    </Button>
                   }
                 />
               ))

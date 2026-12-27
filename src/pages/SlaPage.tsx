@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download, RefreshCw, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { GlowButton } from '../components/ui';
+import { Button, GlowButton } from '../components/ui';
 import { formatDateTimeWIB, formatDateWIB, getTodayIsoWIB } from '../lib/date';
 import { DEFAULT_SLA_HOURS_FALLBACK, fetchAppSettings, isWoCompleted } from '../lib/leaderOps';
 import {
@@ -615,14 +615,14 @@ export function SlaPage() {
                   },
                 ]}
                 actions={
-                  <GlowButton
-                    type="button"
-                    outerGlowColor="#7135B5"
+                  <Button
+                    variant="primary"
+                    size="md"
+                    fullWidth
                     onClick={() => setSelectedRow(row)}
-                    className="min-h-[44px] flex-1 px-4 rounded-[10px] bg-primary hover:bg-primary-hover text-surface text-[13px] font-semibold inline-flex items-center justify-center cursor-pointer"
                   >
                     Rincian SLA
-                  </GlowButton>
+                  </Button>
                 }
               />
             ))

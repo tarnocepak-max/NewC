@@ -270,34 +270,34 @@ export function InstallerTasksPage() {
                           href={primaryPhone ? `tel:${primaryPhone}` : undefined}
                           onClick={(e) => e.stopPropagation()}
                           aria-disabled={!primaryPhone}
-                          className={`min-h-[44px] rounded-[10px] border border-border bg-surface flex items-center justify-center gap-1.5 ${
+                          className={`mj-btn-glass mj-btn-glass-secondary min-h-[44px] rounded-full flex items-center justify-center gap-1.5 ${
                             primaryPhone
-                              ? 'text-ink-secondary hover:bg-hover'
+                              ? 'text-ink-secondary'
                               : 'text-ink-muted pointer-events-none opacity-60'
                           }`}
                         >
-                          <Phone className="w-3.5 h-3.5" strokeWidth={1.75} />
-                          <span>Telepon</span>
+                          <Phone className="w-3.5 h-3.5 relative z-[2]" strokeWidth={1.75} />
+                          <span className="relative z-[2]">Telepon</span>
                         </a>
                         <a
                           href={waUrl}
                           target="_blank"
                           rel="noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          className="min-h-[44px] rounded-[10px] border border-status-done-border bg-status-done-bg flex items-center justify-center gap-1.5 text-status-done hover:opacity-90"
+                          className="mj-btn-glass min-h-[44px] rounded-full border border-status-done-border bg-status-done-bg flex items-center justify-center gap-1.5 text-status-done hover:opacity-90 shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.85),0_4px_12px_-6px_rgba(21,128,61,0.2)]"
                         >
-                          <MessageCircle className="w-3.5 h-3.5" strokeWidth={1.75} />
-                          <span>WhatsApp</span>
+                          <MessageCircle className="w-3.5 h-3.5 relative z-[2]" strokeWidth={1.75} />
+                          <span className="relative z-[2]">WhatsApp</span>
                         </a>
                         <a
                           href={mapsUrl}
                           target="_blank"
                           rel="noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          className="min-h-[44px] rounded-[10px] border border-lilac-soft bg-secondary flex items-center justify-center gap-1.5 text-primary hover:bg-hover"
+                          className="mj-btn-glass mj-btn-glass-soft min-h-[44px] rounded-full flex items-center justify-center gap-1.5 text-primary"
                         >
-                          <MapPin className="w-3.5 h-3.5" strokeWidth={1.75} />
-                          <span>Maps</span>
+                          <MapPin className="w-3.5 h-3.5 relative z-[2]" strokeWidth={1.75} />
+                          <span className="relative z-[2]">Maps</span>
                         </a>
                       </div>
                     </div>

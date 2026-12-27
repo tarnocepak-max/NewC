@@ -17,7 +17,7 @@ import {
   isWoUnassigned,
 } from '../lib/leaderOps';
 import { StatusText } from './StatusText';
-import { SlidingTabs } from './ui';
+import { Button, SlidingTabs } from './ui';
 import { AssignConfirmModal } from './AssignConfirmModal';
 import { AssignExcelPanel } from './AssignExcelPanel';
 import {
@@ -28,7 +28,10 @@ import {
   MobileFilterSheet,
   type ActiveFilterChip,
 } from './table/ColumnHeaderFilter';
-import { WorkOrderMobileCard } from './table/WorkOrderMobileCard';
+import {
+  WorkOrderMobileCard,
+  WorkOrderMobileCardSkeleton,
+} from './table/WorkOrderMobileCard';
 import type {
   AssignMode,
   InstallerDirectoryItem,
@@ -750,26 +753,22 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
             {/* Mobile expandable 4-row cards */}
             <div className="md:hidden space-y-2">
               {loading ? (
-                <div className="space-y-2">
+                <div className="space-y-3">
                   {[1, 2, 3, 4].map((idx) => (
-                    <div key={idx} className="h-[104px] rounded-[14px] skeleton-shimmer" />
+                    <WorkOrderMobileCardSkeleton key={idx} />
                   ))}
                 </div>
               ) : filteredOrders.length === 0 ? (
-                <div className="wo-mobile-card px-4 py-8 text-center space-y-2">
+                <div className="wo-mobile-card px-4 py-8 text-center space-y-3">
                   <p className="text-[13px] text-ink-muted">
                     {mode === 'reassign'
                       ? 'Tidak ada Work Order yang sudah ditugaskan pada tanggal dan filter ini.'
                       : 'Tidak ada Work Order yang menunggu penugasan pada tanggal dan filter ini.'}
                   </p>
                   {(contractorFilter || areaFilter || installerFilter || search) && (
-                    <button
-                      type="button"
-                      onClick={resetAllFilters}
-                      className="min-h-[44px] px-4 rounded-[10px] border border-border bg-surface text-[13px] font-semibold text-primary cursor-pointer"
-                    >
+                    <Button variant="secondary" size="md" onClick={resetAllFilters}>
                       Reset Filter
-                    </button>
+                    </Button>
                   )}
                 </div>
               ) : (
@@ -804,15 +803,16 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
                       installer={wo.installer}
                       phone={wo.phone1}
                       actions={
-                        <button
-                          type="button"
+                        <Button
+                          variant="primary"
+                          size="md"
+                          fullWidth
                           disabled={locked}
+                          leftIcon={<UserPlus className="w-4 h-4" strokeWidth={1.75} />}
                           onClick={() => openModalForOrders([wo])}
-                          className="min-h-[44px] w-full px-4 rounded-[10px] bg-primary hover:bg-primary-hover disabled:bg-secondary disabled:text-ink-muted disabled:cursor-not-allowed text-[13px] font-semibold text-surface inline-flex items-center justify-center gap-1.5 cursor-pointer"
                         >
-                          <UserPlus className="w-4 h-4" strokeWidth={1.75} />
-                          <span>{mode === 'reassign' ? 'Reassign WO' : 'Assign WO'}</span>
-                        </button>
+                          {mode === 'reassign' ? 'Reassign WO' : 'Assign WO'}
+                        </Button>
                       }
                     />
                   );

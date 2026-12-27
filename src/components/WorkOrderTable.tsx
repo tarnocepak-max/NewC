@@ -8,7 +8,6 @@ import {
   Columns3,
   Download,
   Eye,
-  Loader2,
   MapPin,
   RefreshCw,
   RotateCcw,
@@ -56,7 +55,11 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { useHorizontalOverflow } from '../lib/useHorizontalOverflow';
-import { MobileCardDetails, MobileDetailRow } from './ui';
+import { Button } from './ui';
+import {
+  WorkOrderMobileCard,
+  WorkOrderMobileCardSkeleton,
+} from './table/WorkOrderMobileCard';
 
 interface ActiveFilterChip {
   id: string;
@@ -229,7 +232,16 @@ export function WorkOrderTable({
   const [selectedOrder, setSelectedOrder] = useState<WorkOrderRow | null>(null);
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [expandedCardIds, setExpandedCardIds] = useState<Set<string>>(() => new Set());
   const [rescheduleTargets, setRescheduleTargets] = useState<WorkOrderRow[]>([]);
+  const toggleExpandCard = useCallback((id: string) => {
+    setExpandedCardIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
   const { ref: tableScrollRef } = useHorizontalOverflow<HTMLDivElement>(
     `${rows.length}-${visibleKeys.length}-${effectiveEnableReschedule}`,
   );
@@ -821,22 +833,22 @@ export function WorkOrderTable({
         <span className="font-bold tabular-nums text-[var(--wo-primary)]">
           {selectedOrders.length} tiket dipilih
         </span>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => setSelectedIds(new Set())}
-            className="wo-btn-3d-white h-[34px] px-3 text-[11px]"
           >
             Batal Pilih
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
+            leftIcon={<CalendarClock className="w-3.5 h-3.5" strokeWidth={2} />}
             onClick={() => setRescheduleTargets(selectedOrders)}
-            className="wo-btn-3d-primary min-h-[34px]"
           >
-            <CalendarClock className="w-3.5 h-3.5" strokeWidth={2} />
-            <span>Reschedule Terpilih ({selectedOrders.length})</span>
-          </button>
+            Reschedule Terpilih ({selectedOrders.length})
+          </Button>
         </div>
       </div>
     ) : null;
@@ -877,28 +889,28 @@ export function WorkOrderTable({
         <span className="font-code text-[12px] font-semibold px-2 whitespace-nowrap text-[var(--wo-text)]">
           Hal {safePage} / {totalPages}
         </span>
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           aria-label="Halaman sebelumnya"
           disabled={safePage <= 1}
+          leftIcon={<ChevronLeft className="w-3.5 h-3.5" strokeWidth={2.2} />}
           onClick={() => setFilter((prev) => ({ ...prev, page: Math.max(1, prev.page - 1) }))}
-          className="wo-btn-3d-white min-h-[36px] md:min-h-[34px] px-3 text-[12px]"
         >
-          <ChevronLeft className="w-3.5 h-3.5" strokeWidth={2.2} />
-          <span>Prev</span>
-        </button>
-        <button
-          type="button"
+          Prev
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
           aria-label="Halaman berikutnya"
           disabled={safePage >= totalPages}
+          rightIcon={<ChevronRight className="w-3.5 h-3.5" strokeWidth={2.2} />}
           onClick={() =>
             setFilter((prev) => ({ ...prev, page: Math.min(totalPages, prev.page + 1) }))
           }
-          className="wo-btn-3d-white min-h-[36px] md:min-h-[34px] px-3 text-[12px]"
         >
-          <span>Next</span>
-          <ChevronRight className="w-3.5 h-3.5" strokeWidth={2.2} />
-        </button>
+          Next
+        </Button>
       </div>
     </div>
   );
@@ -951,28 +963,28 @@ export function WorkOrderTable({
             {/* Trailing Controls */}
             <div className="flex flex-wrap items-center gap-2">
               {isTodayActiveMode && !isViewingToday && (
-                <button
-                  type="button"
+                <Button
+                  variant="primary"
+                  size="sm"
+                  leftIcon={<RotateCcw className="w-3.5 h-3.5" strokeWidth={2} />}
                   onClick={handleBackToToday}
-                  className="wo-btn-3d-primary min-h-[40px] md:min-h-[36px] px-3"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" strokeWidth={2} />
-                  <span>Kembali ke Hari Ini</span>
-                </button>
+                  Kembali ke Hari Ini
+                </Button>
               )}
 
               <TableResetFilterButton count={activeChips.length} onClick={resetFilters} />
 
               <div className="relative" ref={colMenuRef}>
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => setShowColumnsMenu((v) => !v)}
                   aria-expanded={showColumnsMenu}
-                  className="wo-btn-3d-white min-h-[36px] px-3"
+                  leftIcon={<Columns3 className="w-3.5 h-3.5" strokeWidth={2} />}
                 >
-                  <Columns3 className="w-3.5 h-3.5" strokeWidth={2} />
-                  <span>Kolom</span>
-                </button>
+                  Kolom
+                </Button>
 
                 {columnsMenu.shouldRender && (
                   <div
@@ -1007,34 +1019,32 @@ export function WorkOrderTable({
                 )}
               </div>
 
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 disabled={exporting || (isTodayActiveMode && loading)}
+                loading={exporting}
+                loadingText={
+                  exportProgress && exportProgress.total > 0
+                    ? `Mengekspor ${exportProgress.loaded}/${exportProgress.total}...`
+                    : 'Mengekspor...'
+                }
+                leftIcon={<Download className="w-3.5 h-3.5" strokeWidth={2} />}
                 onClick={() => void handleExport()}
-                className="wo-btn-3d-white min-h-[40px] md:min-h-[36px] px-3.5"
+                className="tabular-nums"
               >
-                {exporting ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={2} />
-                ) : (
-                  <Download className="w-3.5 h-3.5" strokeWidth={2} />
-                )}
-                <span className="tabular-nums">
-                  {exporting
-                    ? exportProgress && exportProgress.total > 0
-                      ? `Mengekspor ${exportProgress.loaded}/${exportProgress.total}...`
-                      : 'Mengekspor...'
-                    : 'Export Excel'}
-                </span>
-              </button>
+                Export Excel
+              </Button>
 
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="icon"
                 onClick={() => void loadData()}
                 aria-label="Muat ulang data"
-                className="wo-btn-3d-white min-h-[40px] w-[40px] md:min-h-[36px] md:w-[36px] p-0"
+                title="Muat ulang data"
               >
                 <RefreshCw className="w-3.5 h-3.5" strokeWidth={2} />
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -1201,10 +1211,10 @@ export function WorkOrderTable({
 
           {loading ? (
             Array.from({ length: 4 }).map((_, idx) => (
-              <div key={idx} className="h-[152px] rounded-[12px] skeleton-shimmer" />
+              <WorkOrderMobileCardSkeleton key={idx} />
             ))
           ) : rows.length === 0 ? (
-            <div className="px-4 py-12 text-center space-y-3 bg-white border border-[var(--wo-border)] rounded-[12px]">
+            <div className="wo-mobile-card px-4 py-12 text-center space-y-3">
               <p className="text-[14px] font-bold text-[var(--wo-text)]">
                 {resultState === 'error'
                   ? 'Terjadi kendala saat memuat data'
@@ -1213,14 +1223,14 @@ export function WorkOrderTable({
               <p className="text-[12px] text-[var(--wo-text-muted)]">{emptyMessage}</p>
               <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                 {isTodayActiveMode && !isViewingToday && (
-                  <button
-                    type="button"
+                  <Button
+                    variant="primary"
+                    size="md"
+                    leftIcon={<RotateCcw className="w-3.5 h-3.5" strokeWidth={2} />}
                     onClick={handleBackToToday}
-                    className="wo-btn-3d-primary min-h-[44px] px-4"
                   >
-                    <RotateCcw className="w-3.5 h-3.5" strokeWidth={2} />
-                    <span>Kembali ke Hari Ini</span>
-                  </button>
+                    Kembali ke Hari Ini
+                  </Button>
                 )}
                 {activeChips.length > 0 && (
                   <TableResetFilterButton
@@ -1236,106 +1246,79 @@ export function WorkOrderTable({
               const checked = selectedIds.has(row.id);
               const finalStatus = isOverdueStatusFinal(row.status);
               const overdueDays = getOverdueDaysWIB(row.scheduledAt, row.status);
+              const overdueLabel =
+                isOverdueMode && overdueDays > 0 && !finalStatus
+                  ? `Overdue ${formatOverdueDuration(overdueDays)}`
+                  : undefined;
+
               return (
-                <article
+                <WorkOrderMobileCard
                   key={row.id}
-                  className={`rounded-[12px] border p-3.5 space-y-2.5 transition-colors ${
-                    checked
-                      ? 'border-[var(--wo-primary)] bg-[var(--wo-selected-bg)]'
-                      : 'border-[var(--wo-border)] bg-white'
-                  }`}
-                >
-                  {/* Baris 1: Checkbox (opsional), Nomor WO & Status */}
-                  <div className="flex items-start justify-between gap-2 min-w-0">
-                    <div className="flex items-center gap-2 min-w-0">
-                      {effectiveEnableReschedule && !finalStatus && (
-                        <input
-                          type="checkbox"
-                          aria-label={`Pilih WO ${row.ticketCode || row.id}`}
-                          checked={checked}
-                          onChange={() => toggleSelectRow(row.id)}
-                          className="w-4 h-4 accent-[#7135b5] cursor-pointer shrink-0"
-                        />
-                      )}
-                      <span className="font-code text-[13px] font-extrabold text-[var(--wo-primary)] tabular-nums truncate">
-                        {row.ticketCode || '—'}
-                      </span>
-                    </div>
-                    <StatusText status={row.status} />
-                  </div>
-
-                  {/* Baris 2: Jadwal & Overdue */}
-                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px] text-[var(--wo-text-secondary)] tabular-nums">
-                    <Calendar
-                      className="w-3.5 h-3.5 text-[var(--wo-primary)] shrink-0"
-                      strokeWidth={2}
-                    />
-                    <span className="font-semibold">{formatDateWIB(row.scheduledAt)}</span>
-                    {row.slotTime && (
-                      <>
-                        <span className="text-[var(--wo-primary-border)]" aria-hidden="true">·</span>
-                        <span>{row.slotTime}</span>
-                      </>
-                    )}
-                    {isOverdueMode && overdueDays > 0 && !finalStatus && (
-                      <span className="text-[11px] font-bold text-status-cancel">
-                        · {formatOverdueDuration(overdueDays)}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Baris 3 & 4: Pelanggan & Alamat (maks 2 baris) */}
-                  <div className="space-y-1 min-w-0">
-                    <p className="text-[13.5px] font-bold text-[var(--wo-text)] truncate">
-                      {row.customerName || '—'}
-                    </p>
-                    <p className="text-[12px] leading-[1.4] text-[var(--wo-text-secondary)] line-clamp-2 break-words">
-                      {row.address || '—'}
-                    </p>
-                  </div>
-
-                  {/* Detail tambahan lipat agar tidak ada kolom yang hilang */}
-                  <MobileCardDetails label="Info lengkap">
-                    <MobileDetailRow label="Area" value={row.area || '—'} />
-                    <MobileDetailRow label="Kontraktor" value={row.contractor || '—'} />
-                    <MobileDetailRow label="Installer" value={row.installer || '—'} />
-                    <MobileDetailRow label="Telepon" value={row.phone1 || '—'} />
-                    <MobileDetailRow label="Kategori" value={row.serviceType || '—'} />
-                    <MobileDetailRow label="Sumber" value={row.source || '—'} />
-                    {isOverdueMode && (
-                      <MobileDetailRow
-                        label="Lama Overdue"
-                        value={overdueDays > 0 ? formatOverdueDuration(overdueDays) : '—'}
-                      />
-                    )}
-                    <MobileDetailRow
-                      label="Diperbarui"
-                      value={<span className="font-code tabular-nums">{formatDateTimeWIB(row.updatedAt)}</span>}
-                    />
-                  </MobileCardDetails>
-
-                  {/* Baris 5: Tombol Aksi */}
-                  <div className="pt-1 flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedOrder(row)}
-                      className="wo-btn-3d flex-1 min-w-[120px] min-h-[44px] text-[12px]"
-                    >
-                      <Eye className="w-3.5 h-3.5 shrink-0" strokeWidth={2.1} />
-                      <span>Detail WO</span>
-                    </button>
-                    {effectiveEnableReschedule && !finalStatus && (
-                      <button
-                        type="button"
-                        onClick={() => setRescheduleTargets([row])}
-                        className="wo-btn-3d-white flex-1 min-w-[120px] min-h-[44px] text-[12px]"
+                  ticketCode={row.ticketCode}
+                  status={row.status}
+                  customerName={row.customerName}
+                  customerId={row.customerId}
+                  scheduledDate={formatDateWIB(row.scheduledAt)}
+                  slotTime={row.slotTime}
+                  area={row.area}
+                  overdueText={overdueLabel}
+                  expanded={expandedCardIds.has(row.id)}
+                  onToggleExpand={() => toggleExpandCard(row.id)}
+                  selectable={effectiveEnableReschedule}
+                  selected={checked}
+                  selectDisabled={finalStatus}
+                  onToggleSelect={() => toggleSelectRow(row.id)}
+                  selectAriaLabel={`Pilih WO ${row.ticketCode || row.id}`}
+                  address={row.address}
+                  subtitle={row.address || '—'}
+                  fdtCode={row.fdtCode}
+                  fatCode={row.fatCode}
+                  category={row.serviceType}
+                  contractor={row.contractor}
+                  installer={row.installer}
+                  phone={row.phone1}
+                  extraDetailFields={[
+                    { label: 'Sumber', value: row.source || '—' },
+                    ...(isOverdueMode
+                      ? [
+                          {
+                            label: 'Lama Overdue',
+                            value: overdueDays > 0 ? formatOverdueDuration(overdueDays) : '—',
+                          },
+                        ]
+                      : []),
+                    {
+                      label: 'Diperbarui',
+                      value: formatDateTimeWIB(row.updatedAt),
+                      mono: true,
+                    },
+                  ]}
+                  footerActions={
+                    <>
+                      <Button
+                        variant="soft"
+                        size="md"
+                        glow={false}
+                        leftIcon={<Eye className="w-4 h-4 shrink-0" strokeWidth={2} />}
+                        onClick={() => setSelectedOrder(row)}
+                        className="flex-1 min-w-[120px]"
                       >
-                        <CalendarClock className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
-                        <span>Reschedule</span>
-                      </button>
-                    )}
-                  </div>
-                </article>
+                        Detail WO
+                      </Button>
+                      {effectiveEnableReschedule && !finalStatus && (
+                        <Button
+                          variant="secondary"
+                          size="md"
+                          leftIcon={<CalendarClock className="w-4 h-4 shrink-0" strokeWidth={2} />}
+                          onClick={() => setRescheduleTargets([row])}
+                          className="flex-1 min-w-[120px]"
+                        >
+                          Reschedule
+                        </Button>
+                      )}
+                    </>
+                  }
+                />
               );
             })
           )}
@@ -1608,14 +1591,14 @@ export function WorkOrderTable({
                       {(activeChips.length > 0 || (isTodayActiveMode && !isViewingToday)) && (
                         <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                           {isTodayActiveMode && !isViewingToday && (
-                            <button
-                              type="button"
+                            <Button
+                              variant="primary"
+                              size="sm"
+                              leftIcon={<RotateCcw className="w-3.5 h-3.5" strokeWidth={2} />}
                               onClick={handleBackToToday}
-                              className="wo-btn-3d-primary min-h-[36px] px-3"
                             >
-                              <RotateCcw className="w-3.5 h-3.5" strokeWidth={2} />
-                              <span>Kembali ke Hari Ini</span>
-                            </button>
+                              Kembali ke Hari Ini
+                            </Button>
                           )}
                           {activeChips.length > 0 && (
                             <TableResetFilterButton
@@ -1795,27 +1778,28 @@ export function WorkOrderTable({
                           onClick={(e) => e.stopPropagation()}
                         >
                           <div className="inline-flex items-center justify-end gap-1.5">
-                            <button
-                              type="button"
+                            <Button
+                              variant="soft"
+                              size="sm"
+                              glow={false}
                               onClick={() => setSelectedOrder(row)}
                               aria-label={`Detail WO ${row.ticketCode || row.id}`}
                               title="Detail WO"
-                              className="wo-btn-3d"
+                              leftIcon={<Eye className="w-3.5 h-3.5 shrink-0" strokeWidth={2.1} />}
                             >
-                              <Eye className="w-3.5 h-3.5 shrink-0" strokeWidth={2.1} />
                               <span className="hidden lg:inline">Detail WO</span>
-                            </button>
+                            </Button>
                             {effectiveEnableReschedule && !finalStatus && (
-                              <button
-                                type="button"
+                              <Button
+                                variant="secondary"
+                                size="sm"
                                 onClick={() => setRescheduleTargets([row])}
                                 aria-label={`Reschedule WO ${row.ticketCode || row.id}`}
                                 title="Reschedule"
-                                className="wo-btn-3d"
+                                leftIcon={<CalendarClock className="w-3.5 h-3.5 shrink-0 lg:hidden" strokeWidth={2} />}
                               >
-                                <CalendarClock className="w-3.5 h-3.5 shrink-0 lg:hidden" strokeWidth={2} />
                                 <span className="hidden lg:inline">Reschedule</span>
-                              </button>
+                              </Button>
                             )}
                           </div>
                         </td>

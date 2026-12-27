@@ -1,9 +1,18 @@
-import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { prefersReducedMotion } from '../../lib/kpiMotion';
 
 export interface SlidingTabItem<T extends string> {
   id: T;
   label: ReactNode;
+  icon?: ReactNode;
+  count?: number | ReactNode;
   disabled?: boolean;
 }
 
@@ -25,7 +34,8 @@ interface IndicatorMetrics {
 
 /**
  * Tab bar ringan dengan indikator aktif bergeser memakai transform/opacity.
- * Tidak bergantung pada library eksternal dan menghormati prefers-reduced-motion.
+ * Mendukung navigasi keyboard (ArrowLeft/ArrowRight/Home/End), ikon, counter,
+ * serta menghormati prefers-reduced-motion.
  */
 export function SlidingTabs<T extends string>({
   items,
@@ -67,11 +77,38 @@ export function SlidingTabs<T extends string>({
     return () => observer.disconnect();
   }, [items.length, measure]);
 
+  const handleKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const enabledItems = items.filter((item) => !item.disabled);
+    if (enabledItems.length === 0) return;
+
+    const currentIndex = enabledItems.findIndex((item) => item.id === value);
+    let nextItem: SlidingTabItem<T> | undefined;
+
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      nextItem = enabledItems[(currentIndex + 1 + enabledItems.length) % enabledItems.length];
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      nextItem = enabledItems[(currentIndex - 1 + enabledItems.length) % enabledItems.length];
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      nextItem = enabledItems[0];
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      nextItem = enabledItems[enabledItems.length - 1];
+    }
+
+    if (nextItem) {
+      onChange(nextItem.id);
+      buttonRefs.current.get(nextItem.id)?.focus();
+    }
+  };
+
   const reduceMotion = prefersReducedMotion();
 
   const isPill = variant === 'pill';
   const containerClass = isPill
-    ? 'relative inline-flex items-center gap-1 p-1 rounded-[12px] bg-secondary border border-border overflow-x-auto max-w-full'
+    ? 'sliding-tab-track-pill relative inline-flex items-center gap-1 overflow-x-auto max-w-full'
     : 'relative flex items-center gap-5 sm:gap-6 overflow-x-auto max-w-full';
 
   return (
@@ -79,6 +116,7 @@ export function SlidingTabs<T extends string>({
       ref={containerRef}
       role="tablist"
       aria-label={ariaLabel}
+      onKeyDown={handleKeyDown}
       className={`${containerClass} ${className}`}
     >
       {indicator.ready && (
@@ -101,11 +139,11 @@ export function SlidingTabs<T extends string>({
         const active = item.id === value;
         const sizeClass = isPill
           ? size === 'sm'
-            ? 'px-3.5 min-h-[40px] rounded-[10px] text-[12.5px] font-medium'
-            : 'px-3.5 min-h-[44px] rounded-[10px] text-[13px] font-medium'
+            ? 'px-3.5 min-h-[44px] sm:min-h-[38px] rounded-[12px] text-[12.5px] font-semibold gap-1.5'
+            : 'px-4 min-h-[44px] rounded-[12px] text-[13px] font-semibold gap-2'
           : size === 'sm'
-            ? 'min-h-[44px] text-[13px] font-medium'
-            : 'min-h-[44px] md:min-h-0 py-2.5 text-[13px] font-display font-semibold';
+            ? 'min-h-[44px] text-[13px] font-semibold gap-1.5'
+            : 'min-h-[44px] md:min-h-0 py-2.5 text-[13px] font-display font-semibold gap-2';
 
         return (
           <button
@@ -117,9 +155,10 @@ export function SlidingTabs<T extends string>({
             type="button"
             role="tab"
             aria-selected={active}
+            tabIndex={active ? 0 : -1}
             disabled={item.disabled}
             onClick={() => onChange(item.id)}
-            className={`relative z-10 inline-flex items-center justify-center whitespace-nowrap cursor-pointer shrink-0 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${sizeClass} ${
+            className={`relative z-10 inline-flex items-center justify-center whitespace-nowrap cursor-pointer shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary disabled:opacity-50 disabled:cursor-not-allowed ${sizeClass} ${
               active
                 ? 'text-primary'
                 : isPill
@@ -127,7 +166,19 @@ export function SlidingTabs<T extends string>({
                   : 'text-ink-muted hover:text-ink'
             }`}
           >
-            {item.label}
+            {item.icon && <span className="inline-flex shrink-0">{item.icon}</span>}
+            <span>{item.label}</span>
+            {item.count !== undefined && (
+              <span
+                className={`inline-flex items-center justify-center min-w-[20px] h-[20px] px-1.5 rounded-full text-[11px] font-bold tabular-nums leading-none ${
+                  active
+                    ? 'bg-primary-soft text-primary'
+                    : 'bg-ink/6 text-ink-secondary'
+                }`}
+              >
+                {item.count}
+              </span>
+            )}
           </button>
         );
       })}
