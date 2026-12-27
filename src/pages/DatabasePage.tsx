@@ -658,7 +658,7 @@ export function DatabasePage({
               </div>
 
               {/* Mobile expandable cards */}
-              <div className="md:hidden p-2.5 bg-background space-y-2">
+              <div className="md:hidden p-3.5 bg-canvas space-y-3.5">
                 {woRows.map((row) => (
                   <WorkOrderMobileCard
                     key={row.id}
@@ -666,6 +666,7 @@ export function DatabasePage({
                     status={row.status || '—'}
                     customerName={row.customerName}
                     customerId={row.customerId}
+                    scheduledDate={formatDateWIB(row.scheduledAt)}
                     slotTime={row.slotTime}
                     area={row.area}
                     expanded={expandedWoId === row.id}

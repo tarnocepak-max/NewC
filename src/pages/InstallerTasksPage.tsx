@@ -252,19 +252,16 @@ export function InstallerTasksPage() {
                   contractor={order.contractor}
                   installer={order.installer || installerName}
                   phone={primaryPhone}
+                  primaryAction={{
+                    label: `Buka Tugas ${order.ticketCode || order.id}`,
+                    ariaLabel: `Buka Tugas WO ${order.ticketCode || order.id}`,
+                    title: 'Buka Tugas',
+                    icon: <ArrowRight className="w-5 h-5" strokeWidth={2.2} />,
+                    onClick: () => openWo(order.id),
+                  }}
                   extraDetailFields={extraDetailFields}
                   actions={
-                    <div className="w-full space-y-2">
-                      <Button
-                        variant="primary"
-                        size="md"
-                        fullWidth
-                        onClick={() => openWo(order.id)}
-                        rightIcon={<ArrowRight className="w-4 h-4" strokeWidth={1.75} />}
-                      >
-                        Buka Tugas
-                      </Button>
-
+                    <div className="w-full">
                       <div className="grid grid-cols-3 gap-2 text-[12px] font-semibold">
                         <a
                           href={primaryPhone ? `tel:${primaryPhone}` : undefined}

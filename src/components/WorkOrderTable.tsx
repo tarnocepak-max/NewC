@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowUpRight,
   Building2,
   Calendar,
   CalendarClock,
@@ -1188,7 +1189,7 @@ export function WorkOrderTable({
         </div>
 
         {/* Mobile Direct Card View (semua mode di bawah 768px) */}
-        <div className="md:hidden p-3 space-y-2.5 bg-[#faf7ff]/60">
+        <div className="md:hidden p-3.5 space-y-3.5 bg-canvas">
           {effectiveEnableReschedule && rows.length > 0 && !loading && (
             <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-[10px] border border-[var(--wo-border)] bg-white text-[12px] text-[var(--wo-text-secondary)] cursor-pointer">
               <span className="inline-flex items-center gap-2">
@@ -1270,13 +1271,19 @@ export function WorkOrderTable({
                   onToggleSelect={() => toggleSelectRow(row.id)}
                   selectAriaLabel={`Pilih WO ${row.ticketCode || row.id}`}
                   address={row.address}
-                  subtitle={row.address || '—'}
                   fdtCode={row.fdtCode}
                   fatCode={row.fatCode}
                   category={row.serviceType}
                   contractor={row.contractor}
                   installer={row.installer}
                   phone={row.phone1}
+                  primaryAction={{
+                    label: `Detail WO ${row.ticketCode || row.id}`,
+                    ariaLabel: `Buka Detail WO ${row.ticketCode || row.id}`,
+                    title: 'Detail WO',
+                    icon: <ArrowUpRight className="w-5 h-5" strokeWidth={2.2} />,
+                    onClick: () => setSelectedOrder(row),
+                  }}
                   extraDetailFields={[
                     { label: 'Sumber', value: row.source || '—' },
                     ...(isOverdueMode
@@ -1294,29 +1301,16 @@ export function WorkOrderTable({
                     },
                   ]}
                   footerActions={
-                    <>
+                    effectiveEnableReschedule && !finalStatus ? (
                       <Button
-                        variant="soft"
-                        size="md"
-                        glow={false}
-                        leftIcon={<Eye className="w-4 h-4 shrink-0" strokeWidth={2} />}
-                        onClick={() => setSelectedOrder(row)}
-                        className="flex-1 min-w-[120px]"
+                        variant="secondary"
+                        size="sm"
+                        leftIcon={<CalendarClock className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />}
+                        onClick={() => setRescheduleTargets([row])}
                       >
-                        Detail WO
+                        Reschedule
                       </Button>
-                      {effectiveEnableReschedule && !finalStatus && (
-                        <Button
-                          variant="secondary"
-                          size="md"
-                          leftIcon={<CalendarClock className="w-4 h-4 shrink-0" strokeWidth={2} />}
-                          onClick={() => setRescheduleTargets([row])}
-                          className="flex-1 min-w-[120px]"
-                        >
-                          Reschedule
-                        </Button>
-                      )}
-                    </>
+                    ) : undefined
                   }
                 />
               );

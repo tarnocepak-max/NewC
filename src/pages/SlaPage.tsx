@@ -597,6 +597,12 @@ export function SlaPage() {
                 contractor={row.order.contractor}
                 installer={row.order.installer}
                 phone={row.order.phone1}
+                primaryAction={{
+                  label: `Rincian SLA ${row.order.ticketCode || row.order.id}`,
+                  ariaLabel: `Buka Rincian SLA ${row.order.ticketCode || row.order.id}`,
+                  title: 'Rincian SLA',
+                  onClick: () => setSelectedRow(row),
+                }}
                 extraDetailFields={[
                   {
                     label: 'Appointment',
@@ -614,16 +620,6 @@ export function SlaPage() {
                     mono: true,
                   },
                 ]}
-                actions={
-                  <Button
-                    variant="primary"
-                    size="md"
-                    fullWidth
-                    onClick={() => setSelectedRow(row)}
-                  >
-                    Rincian SLA
-                  </Button>
-                }
               />
             ))
           )}

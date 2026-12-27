@@ -72,13 +72,45 @@ async function startServer(): Promise<void> {
       server: { middlewareMode: true },
       appType: 'spa',
     });
+    const publicMediapipeDir = path.resolve(__dirname, 'public', 'mediapipe');
+    const mpWasmNodeDir = path.resolve(
+      __dirname,
+      'node_modules',
+      '@mediapipe',
+      'tasks-vision',
+      'wasm',
+    );
     app.use('/mediapipe', (req: Request, res: Response, next) => {
-      const publicAsset = path.resolve(__dirname, 'public', 'mediapipe', req.path.replace(/^\/+/, ''));
-      if (!fs.existsSync(publicAsset)) {
-        res.status(404).end();
+      const relPath = req.path.replace(/^\/+/, '');
+      const publicAsset = path.resolve(publicMediapipeDir, relPath);
+      if (
+        publicAsset.startsWith(`${publicMediapipeDir}${path.sep}`) &&
+        fs.existsSync(publicAsset) &&
+        fs.statSync(publicAsset).isFile()
+      ) {
+        next();
         return;
       }
-      next();
+
+      const wasmMatch = /^wasm\/([a-zA-Z0-9._-]+\.(?:wasm|js))$/.exec(relPath);
+      if (wasmMatch) {
+        const nodeAsset = path.resolve(mpWasmNodeDir, wasmMatch[1]);
+        if (
+          nodeAsset.startsWith(`${mpWasmNodeDir}${path.sep}`) &&
+          fs.existsSync(nodeAsset) &&
+          fs.statSync(nodeAsset).isFile()
+        ) {
+          if (nodeAsset.endsWith('.wasm')) {
+            res.setHeader('Content-Type', 'application/wasm');
+          } else {
+            res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+          }
+          res.sendFile(nodeAsset);
+          return;
+        }
+      }
+
+      res.status(404).end();
     });
     app.use(vite.middlewares);
   } else {

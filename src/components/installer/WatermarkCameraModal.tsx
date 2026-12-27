@@ -315,14 +315,16 @@ export function WatermarkCameraModal({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-camera bg-deep text-white flex flex-col"
+      className="fixed inset-0 z-camera cam-dark-shell flex flex-col"
     >
-      {/* Top Bar */}
-      <div className="pt-[env(safe-area-inset-top)] bg-ink border-b border-white/10 shrink-0">
-        <div className="h-14 px-4 flex items-center justify-between gap-3">
+      {/* Floating Deep Plum Neumorphic Header */}
+      <header className="pt-[env(safe-area-inset-top)] cam-dark-header shrink-0">
+        <div className="max-w-4xl mx-auto h-16 px-4 flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="font-display text-[14px] font-semibold truncate">{title}</p>
-            <p className="text-[12px] text-white/70 truncate tabular-nums">
+            <p className="font-display text-[15px] font-semibold text-white leading-tight truncate">
+              {title}
+            </p>
+            <p className="mt-0.5 text-[12px] text-[#DAB9FF]/80 truncate tabular-nums">
               {headerPrefix} {woNumber} · {installerName || 'Installer'}
             </p>
           </div>
@@ -330,100 +332,114 @@ export function WatermarkCameraModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup kamera"
-            className="min-w-[44px] min-h-[44px] rounded-[10px] border border-white/15 bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+            className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-full cam-dark-btn flex items-center justify-center cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-[#DAB9FF]"
           >
-            <X className="w-5 h-5" strokeWidth={1.75} />
+            <X className="w-5 h-5" strokeWidth={1.85} />
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* Camera / Preview Viewport */}
-      <div className="relative flex-1 min-h-0 bg-black flex items-center justify-center overflow-hidden">
-        {previewUrl ? (
-          <img
-            src={previewUrl}
-            alt="Pratinjau foto ber-watermark"
-            className="w-full h-full object-contain"
-          />
-        ) : (
-          <>
-            <video
-              ref={videoRef}
-              playsInline
-              muted
-              autoPlay
-              className={`w-full h-full object-cover ${facingMode === 'user' ? '-scale-x-100' : ''}`}
+      {/* Dominant Rounded Optical Camera Viewport */}
+      <main className="flex-1 min-h-0 p-2.5 sm:p-4 flex items-center justify-center overflow-hidden">
+        <div className="relative w-full h-full max-w-4xl rounded-[20px] bg-[#0D0718] overflow-hidden cam-dark-viewport flex items-center justify-center">
+          {previewUrl ? (
+            <img
+              src={previewUrl}
+              alt="Pratinjau foto ber-watermark"
+              className="w-full h-full object-contain bg-[#0D0718]"
             />
+          ) : (
+            <>
+              <video
+                ref={videoRef}
+                playsInline
+                muted
+                autoPlay
+                className={`w-full h-full object-cover ${facingMode === 'user' ? '-scale-x-100' : ''}`}
+              />
 
-            {cameraError && (
-              <div className="absolute inset-0 bg-ink flex flex-col items-center justify-center p-6 text-center gap-3">
-                <p className="text-[14px] font-medium text-white">{cameraError}</p>
-                <p className="text-[12px] text-white/70">
-                  Kamera langsung wajib digunakan (tanpa unggah dari galeri).
-                </p>
-                <GlowButton
-                  type="button"
-                  outerGlowColor="#7135B5"
-                  onClick={() => void startCamera(facingMode)}
-                  className="min-h-[44px] px-4 rounded-[10px] bg-primary hover:bg-primary-hover shadow-[var(--shadow-tactile-primary)] text-[13px] font-semibold text-white inline-flex items-center justify-center cursor-pointer transition-colors"
-                >
-                  Coba Buka Kamera Lagi
-                </GlowButton>
-              </div>
-            )}
+              {cameraError && (
+                <div className="absolute inset-0 bg-[#160D29]/95 flex flex-col items-center justify-center p-5 text-center">
+                  <div className="cam-dark-surface rounded-[20px] p-6 max-w-sm w-full flex flex-col items-center gap-3">
+                    <div className="w-12 h-12 rounded-full cam-dark-inset flex items-center justify-center text-[#DAB9FF]">
+                      <Camera className="w-5 h-5" strokeWidth={1.75} />
+                    </div>
+                    <p className="font-display text-[14px] font-semibold text-white leading-snug">
+                      {cameraError}
+                    </p>
+                    <p className="text-[12px] text-[#DAB9FF]/70 leading-relaxed">
+                      Kamera langsung wajib digunakan (tanpa unggah dari galeri).
+                    </p>
+                    <GlowButton
+                      type="button"
+                      outerGlowColor="#7135B5"
+                      onClick={() => void startCamera(facingMode)}
+                      className="mt-1 min-h-[44px] px-5 rounded-full cam-dark-shutter text-[13px] font-display font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <RefreshCw className="w-4 h-4" strokeWidth={1.85} />
+                      <span>Coba Buka Kamera Lagi</span>
+                    </GlowButton>
+                  </div>
+                </div>
+              )}
 
-            {/* Live watermark overlay */}
-            {!cameraError && (
-              <div className="absolute left-0 right-0 bottom-0 bg-ink/80 px-4 py-2.5 text-[12px] leading-5 font-mono tabular-nums backdrop-blur-[2px]">
-                <p className="font-semibold text-white truncate">
-                  {headerPrefix}: {woNumber} · {installerName || 'Installer'}
-                </p>
-                <p className="text-white/90">{formatDateTimeWIB(nowTick)}</p>
-                <p className={gpsFix ? 'text-white/90' : 'text-status-pending-border'}>
-                  {gpsFix
-                    ? `GPS: ${formatCoords(gpsFix.lat, gpsFix.lng)} · ${formatAccuracy(gpsFix.accuracyM)}`
-                    : gpsError || (gpsLoading ? 'Mengunci koordinat GPS...' : 'GPS belum tersedia')}
-                </p>
-              </div>
-            )}
-          </>
-        )}
-      </div>
+              {/* Floating Dark Translucent Watermark Overlay */}
+              {!cameraError && (
+                <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 sm:inset-x-4 sm:bottom-4 cam-dark-watermark rounded-[14px] px-3.5 py-2.5 text-[12px] leading-5 font-mono tabular-nums">
+                  <p className="font-display text-[12.5px] font-semibold text-white truncate">
+                    {headerPrefix}: {woNumber} · {installerName || 'Installer'}
+                  </p>
+                  <p className="text-[#F5EEFF]/92 text-[11.5px]">{formatDateTimeWIB(nowTick)}</p>
+                  <p
+                    className={`text-[11.5px] break-words ${
+                      gpsFix ? 'text-[#DAB9FF]/95' : 'text-[#FCD34D]'
+                    }`}
+                  >
+                    {gpsFix
+                      ? `GPS: ${formatCoords(gpsFix.lat, gpsFix.lng)} · ${formatAccuracy(gpsFix.accuracyM)}`
+                      : gpsError || (gpsLoading ? 'Mengunci koordinat GPS...' : 'GPS belum tersedia')}
+                  </p>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </main>
 
-      {/* Bottom Controls */}
-      <div className="px-4 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] bg-ink border-t border-white/10 shrink-0">
+      {/* Tactile Deep Plum Control Tray */}
+      <footer className="px-4 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] cam-dark-tray shrink-0">
         {previewBlob ? (
           <div className="max-w-lg mx-auto grid grid-cols-2 gap-3">
             <GlowButton
               type="button"
               outerGlowColor="#9D5CFF"
               onClick={handleRetake}
-              className="min-h-[48px] px-4 rounded-[12px] border border-white/25 bg-white/10 hover:bg-white/20 text-[14px] font-semibold text-white inline-flex items-center justify-center cursor-pointer transition-colors"
+              className="min-h-[50px] px-4 rounded-full cam-dark-btn text-[14px] font-display font-semibold text-[#F5EEFF] inline-flex items-center justify-center gap-2 cursor-pointer"
             >
-              <RotateCcw className="w-4 h-4" strokeWidth={1.75} />
+              <RotateCcw className="w-4 h-4" strokeWidth={1.85} />
               <span>Foto Ulang</span>
             </GlowButton>
             <GlowButton
               type="button"
               outerGlowColor="#7135B5"
               onClick={handleConfirm}
-              className="min-h-[48px] px-4 rounded-[12px] bg-primary hover:bg-primary-hover shadow-[var(--shadow-tactile-primary)] text-[14px] font-semibold text-white inline-flex items-center justify-center cursor-pointer transition-colors"
+              className="min-h-[50px] px-4 rounded-full cam-dark-shutter text-[14px] font-display font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer"
             >
-              <Check className="w-4 h-4" strokeWidth={2} />
+              <Check className="w-4 h-4" strokeWidth={2.2} />
               <span>Gunakan Foto</span>
             </GlowButton>
           </div>
         ) : (
-          <div className="max-w-lg mx-auto space-y-2.5">
+          <div className="max-w-lg mx-auto space-y-3">
             {requireGps && !gpsFix && (
-              <div className="rounded-[10px] border border-status-pending-border/40 bg-white/10 px-3 py-2 flex items-center justify-between gap-3 text-[12px]">
-                <p className="text-status-pending-border leading-snug min-w-0">
+              <div className="cam-dark-inset rounded-[14px] px-3.5 py-2 flex items-center justify-between gap-3 text-[12px] border-[#F5D8A8]/30">
+                <p className="text-[#FCD34D] leading-snug min-w-0">
                   {gpsError || (gpsLoading ? 'Menunggu koordinat GPS sebelum foto dapat diambil.' : 'Koordinat GPS wajib didapat sebelum mengambil foto.')}
                 </p>
                 <button
                   type="button"
                   onClick={startGpsWatch}
-                  className="min-h-[38px] px-3 rounded-[10px] border border-white/20 bg-white/15 hover:bg-white/25 text-white font-semibold whitespace-nowrap cursor-pointer shrink-0 transition-colors"
+                  className="min-h-[40px] px-3.5 rounded-full cam-dark-btn text-[12px] text-white font-semibold whitespace-nowrap cursor-pointer shrink-0"
                 >
                   Coba Lagi
                 </button>
@@ -434,9 +450,9 @@ export function WatermarkCameraModal({
                 type="button"
                 onClick={toggleFacingMode}
                 aria-label="Ganti kamera"
-                className="min-w-[48px] min-h-[48px] rounded-[12px] border border-white/25 bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer transition-colors"
+                className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full cam-dark-btn flex items-center justify-center cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-[#DAB9FF]"
               >
-                <RefreshCw className="w-5 h-5" strokeWidth={1.75} />
+                <RefreshCw className="w-5 h-5" strokeWidth={1.85} />
               </button>
 
               <GlowButton
@@ -444,19 +460,28 @@ export function WatermarkCameraModal({
                 outerGlowColor="#7135B5"
                 onClick={handleShutter}
                 disabled={!cameraReady || (requireGps && !gpsFix)}
-                className="flex-1 min-h-[48px] px-4 rounded-[12px] bg-primary hover:bg-primary-hover shadow-[var(--shadow-tactile-primary)] disabled:bg-white/20 disabled:shadow-none disabled:text-white/50 text-[14px] font-semibold text-white inline-flex items-center justify-center cursor-pointer disabled:cursor-not-allowed transition-colors"
+                className="flex-1 max-w-[270px] min-h-[56px] px-5 rounded-full cam-dark-shutter text-[14px] font-display font-semibold text-white inline-flex items-center justify-center gap-2.5 cursor-pointer disabled:cursor-not-allowed"
               >
-                <Camera className="w-5 h-5" strokeWidth={1.75} />
-                <span>{requireGps && !gpsFix ? 'Menunggu GPS...' : 'Ambil Foto'}</span>
+                <span className="w-8 h-8 rounded-full border border-white/40 bg-white/15 flex items-center justify-center shrink-0">
+                  <Camera className="w-4 h-4" strokeWidth={2} />
+                </span>
+                <span className="whitespace-nowrap">
+                  {requireGps && !gpsFix ? 'Menunggu GPS...' : 'Ambil Foto'}
+                </span>
               </GlowButton>
 
-              <div className="w-[48px] text-right text-[12px] text-white/75 font-mono tabular-nums shrink-0">
-                {gpsFix ? formatAccuracy(gpsFix.accuracyM) : '...'}
+              <div className="min-w-[54px] h-11 px-2 rounded-[14px] cam-dark-inset flex flex-col items-center justify-center shrink-0">
+                <span className="text-[9.5px] font-display text-[#DAB9FF]/60 leading-none">
+                  GPS
+                </span>
+                <span className="mt-0.5 text-[11px] font-mono tabular-nums text-[#F5EEFF]/90 leading-none">
+                  {gpsFix ? formatAccuracy(gpsFix.accuracyM) : '...'}
+                </span>
               </div>
             </div>
           </div>
         )}
-      </div>
+      </footer>
     </div>
   );
 }

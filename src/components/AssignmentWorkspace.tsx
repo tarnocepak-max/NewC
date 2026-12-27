@@ -802,18 +802,14 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
                       contractor={wo.contractor}
                       installer={wo.installer}
                       phone={wo.phone1}
-                      actions={
-                        <Button
-                          variant="primary"
-                          size="md"
-                          fullWidth
-                          disabled={locked}
-                          leftIcon={<UserPlus className="w-4 h-4" strokeWidth={1.75} />}
-                          onClick={() => openModalForOrders([wo])}
-                        >
-                          {mode === 'reassign' ? 'Reassign WO' : 'Assign WO'}
-                        </Button>
-                      }
+                      primaryAction={{
+                        label: mode === 'reassign' ? 'Reassign WO' : 'Assign WO',
+                        ariaLabel: `${mode === 'reassign' ? 'Reassign' : 'Assign'} WO ${wo.ticketCode || wo.id}`,
+                        title: mode === 'reassign' ? 'Reassign WO' : 'Assign WO',
+                        icon: <UserPlus className="w-5 h-5" strokeWidth={2} />,
+                        disabled: locked,
+                        onClick: () => openModalForOrders([wo]),
+                      }}
                     />
                   );
                 })

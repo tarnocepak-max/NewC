@@ -5,9 +5,15 @@ import {
   MapPin,
   RefreshCw,
   RotateCcw,
+  Sun,
   X,
 } from 'lucide-react';
 import { GlowButton } from '../ui';
+import {
+  FaceGuideOverlay,
+  mapBlazeFaceBoxToViewport,
+  type FaceTrackedBox,
+} from './FaceGuideOverlay';
 import {
   captureVideoFrameCanvas,
   computeFrameLuminance,
@@ -83,6 +89,7 @@ export function AttendanceSelfieCamera({
   onClose,
 }: AttendanceSelfieCameraProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const watchIdRef = useRef<number | null>(null);
   const detectorRef = useRef<FaceDetector | null>(null);
@@ -118,6 +125,8 @@ export function AttendanceSelfieCamera({
   const [ovalState, setOvalState] = useState<'idle' | 'warn' | 'ready'>('idle');
   const [stabilityPct, setStabilityPct] = useState(0);
   const [luminance, setLuminance] = useState<number | null>(null);
+  const [faceDetected, setFaceDetected] = useState(false);
+  const [trackedFaceBox, setTrackedFaceBox] = useState<FaceTrackedBox | null>(null);
 
   const [gpsFix, setGpsFix] = useState<GeoFix | null>(null);
   const [gpsError, setGpsError] = useState<string | null>(null);
@@ -478,6 +487,8 @@ export function AttendanceSelfieCamera({
       setStabilityPct(0);
       setOvalState('idle');
       setLuminance(null);
+      setFaceDetected(false);
+      setTrackedFaceBox(null);
       setGuidance('Menyiapkan kamera depan...');
 
       if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
@@ -566,6 +577,7 @@ export function AttendanceSelfieCamera({
           let detectionsCount = 0;
           let sizeRatio = 0;
           let centered = false;
+          let nextTrackedBox: FaceTrackedBox | null = null;
 
           try {
             const result = detector.detectForVideo(vid, videoTs);
@@ -581,11 +593,27 @@ export function AttendanceSelfieCamera({
               centered =
                 Math.abs(cx - 0.5) <= MAX_CENTER_OFFSET_X &&
                 Math.abs(cy - 0.5) <= MAX_CENTER_OFFSET_Y;
+
+              const viewportEl = viewportRef.current;
+              if (viewportEl) {
+                nextTrackedBox = mapBlazeFaceBoxToViewport(
+                  box,
+                  vid.videoWidth,
+                  vid.videoHeight,
+                  viewportEl.clientWidth,
+                  viewportEl.clientHeight,
+                  true,
+                );
+              }
             }
+            setFaceDetected(detectionsCount >= 1);
+            setTrackedFaceBox(nextTrackedBox);
           } catch {
             stableSinceRef.current = null;
             setStabilityPct(0);
             setOvalState('warn');
+            setFaceDetected(false);
+            setTrackedFaceBox(null);
             setGuidance('Mencoba mendeteksi wajah kembali...');
             rafRef.current = window.requestAnimationFrame(tick);
             return;
@@ -675,6 +703,8 @@ export function AttendanceSelfieCamera({
       setStabilityPct(0);
       setOvalState('idle');
       setLuminance(null);
+      setFaceDetected(false);
+      setTrackedFaceBox(null);
       return;
     }
 
@@ -739,50 +769,55 @@ export function AttendanceSelfieCamera({
     void startLiveSession(activeSessionId);
   };
 
-  const ovalBorderClass =
-    ovalState === 'ready'
-      ? 'border-status-done shadow-[0_0_0_9999px_#FFFFFF]'
-      : ovalState === 'warn'
-        ? 'border-status-pending shadow-[0_0_0_9999px_#FFFFFF]'
-        : 'border-primary shadow-[0_0_0_9999px_#FFFFFF]';
-
   const gpsAddressText = addressState.loading
     ? 'Memuat alamat...'
     : addressState.address || ADDRESS_UNAVAILABLE_LABEL;
+
+  const progressScale = Math.max(0, Math.min(1, stabilityPct / 100));
+  const isLightLow = luminance !== null && luminance < MIN_LUMINANCE;
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-camera bg-[#FFFFFF] text-[#21152f] flex flex-col"
+      className="fixed inset-0 z-camera cam-light-shell flex flex-col"
     >
-      {/* Top Bar (selalu putih solid) */}
-      <div className="h-14 px-4 bg-[#FFFFFF] border-b border-[#e7ddf2] flex items-center justify-between gap-3 shrink-0">
-        <div className="min-w-0">
-          <p className="font-display text-[14px] font-semibold text-[#21152f] truncate">{title}</p>
-          <p className="text-[12px] text-[#655b72] truncate tabular-nums">
-            ABSEN {modeLabel} · {staffName || 'Staf'}
-          </p>
+      {/* Compact Soft Lavender Neumorphic Header */}
+      <header className="pt-[env(safe-area-inset-top)] cam-light-header shrink-0">
+        <div className="max-w-4xl mx-auto h-[52px] px-3.5 flex items-center justify-between gap-2.5">
+          <div className="min-w-0">
+            <p className="font-display text-[14px] font-semibold text-[#21152f] leading-tight truncate">
+              {title}
+            </p>
+            <p className="text-[11px] text-[#655b72] truncate tabular-nums leading-tight mt-0.5">
+              ABSEN {modeLabel} · {staffName || 'Staf'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={phase === 'submitting' || resolvingAddress}
+            aria-label="Tutup kamera"
+            className="min-w-[44px] min-h-[44px] w-11 h-11 -mr-1 rounded-full cam-light-btn disabled:opacity-40 text-[#21152f] flex items-center justify-center cursor-pointer disabled:cursor-not-allowed shrink-0"
+          >
+            <X className="w-[18px] h-[18px]" strokeWidth={1.9} />
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={phase === 'submitting' || resolvingAddress}
-          aria-label="Tutup kamera"
-          className="min-w-[44px] min-h-[44px] rounded-[10px] border border-[#e7ddf2] bg-[#f8f6fc] hover:bg-[#f0e7ff] disabled:opacity-40 text-[#21152f] flex items-center justify-center cursor-pointer disabled:cursor-not-allowed shrink-0"
-        >
-          <X className="w-5 h-5" strokeWidth={1.75} />
-        </button>
-      </div>
+      </header>
 
-      {/* Viewport kamera & bingkai oval putih solid sebagai penerang */}
-      <div className="relative flex-1 min-h-0 bg-[#FFFFFF] flex items-center justify-center overflow-hidden">
+      {/* Full-Bleed Live Selfie Viewport (~73–80% of mobile height) */}
+      <main
+        ref={viewportRef}
+        className={`relative flex-1 min-h-[56dvh] w-full flex items-center justify-center overflow-hidden ${
+          previewUrl && phase !== 'live' ? 'bg-[#F8F6FC] p-2.5' : 'bg-[#160D29]'
+        }`}
+      >
         {previewUrl && phase !== 'live' ? (
           <img
             src={previewUrl}
             alt="Pratinjau foto selfie absensi"
-            className="w-full h-full object-contain bg-[#FFFFFF]"
+            className="w-full h-full object-contain rounded-[18px] cam-light-surface bg-[#FFFFFF]"
           />
         ) : (
           <>
@@ -794,121 +829,170 @@ export function AttendanceSelfieCamera({
               className="w-full h-full object-cover -scale-x-100"
             />
 
-            {/* Bingkai oval panduan wajah (~70% lebar layar pada HP, dikelilingi putih solid #FFFFFF) */}
-            {!cameraError && phase === 'live' && (
-              <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
-                <div
-                  className={`w-[min(70vw,340px,42dvh)] aspect-[3/4] rounded-[50%] border-[3px] transition-colors duration-150 ${ovalBorderClass}`}
-                />
+            {/* Dark translucent surround, oval focus guide, scanline & dynamic face tracking brackets */}
+            {!cameraError && detectorStatus !== 'error' && phase === 'live' && (
+              <FaceGuideOverlay
+                ovalState={ovalState}
+                trackedBox={trackedFaceBox}
+                hasFaceDetected={faceDetected}
+                showScanLine={cameraReady && detectorStatus === 'ready'}
+              />
+            )}
+
+            {/* Compact Floating Face Detection Status, Stability & Light Readout */}
+            {!cameraError && detectorStatus !== 'error' && phase === 'live' && (
+              <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 sm:inset-x-4 sm:bottom-3.5 flex justify-center">
+                <div className="w-full max-w-md cam-dark-watermark rounded-[14px] px-3 py-2 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <p
+                      className={`font-display text-[12px] font-semibold leading-tight min-w-0 truncate ${
+                        ovalState === 'ready'
+                          ? 'text-[#86EFAC]'
+                          : ovalState === 'warn'
+                            ? 'text-[#FCD34D]'
+                            : 'text-white'
+                      }`}
+                    >
+                      {guidance}
+                    </p>
+                    <span className="text-[11px] font-mono font-semibold tabular-nums text-[#DAB9FF] shrink-0">
+                      {stabilityPct}%
+                    </span>
+                  </div>
+
+                  <div
+                    className="w-full h-1.5 rounded-full bg-white/15 overflow-hidden"
+                    role="progressbar"
+                    aria-valuenow={stabilityPct}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label="Stabilitas posisi wajah"
+                  >
+                    <div
+                      className={`h-full w-full rounded-full cam-light-progress-fill ${
+                        ovalState === 'ready'
+                          ? 'bg-[#86EFAC]'
+                          : 'bg-[linear-gradient(90deg,#A380FE_0%,#DAB9FF_100%)]'
+                      }`}
+                      style={{ transform: `scaleX(${progressScale})` }}
+                    />
+                  </div>
+
+                  {luminance !== null && (
+                    <div className="flex items-center justify-between gap-2 text-[10.5px] leading-none font-mono tabular-nums text-[#F5EEFF]/82">
+                      <span
+                        className={`inline-flex items-center gap-1 min-w-0 ${
+                          isLightLow ? 'text-[#FCD34D] font-semibold' : 'text-[#DAB9FF]'
+                        }`}
+                      >
+                        <Sun className="w-3 h-3 shrink-0" strokeWidth={2} />
+                        <span className="truncate">
+                          Cahaya: {luminance} (min {MIN_LUMINANCE})
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-right">{formatDateTimeWIB(nowTick)}</span>
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
-            {/* Overlay error kamera (putih solid) */}
+            {/* Overlay error kamera (Neumorphic light surface) */}
             {cameraError && (
-              <div className="absolute inset-0 bg-[#FFFFFF] flex flex-col items-center justify-center p-6 text-center gap-3">
-                <AlertTriangle className="w-8 h-8 text-status-pending" strokeWidth={1.75} />
-                <p className="text-[14px] font-semibold text-[#21152f] max-w-sm">{cameraError}</p>
-                <p className="text-[12px] text-[#655b72] max-w-xs">
-                  Absensi wajib memakai kamera depan langsung (tanpa unggah dari galeri).
-                </p>
-                <GlowButton
-                  type="button"
-                  outerGlowColor="#7135B5"
-                  onClick={handleRetake}
-                  className="min-h-[44px] px-4 rounded-[10px] bg-primary hover:bg-primary-hover text-[13px] font-semibold text-[#FFFFFF] inline-flex items-center justify-center cursor-pointer shadow-[var(--shadow-tactile-primary)]"
-                >
-                  <RefreshCw className="w-4 h-4" strokeWidth={1.75} />
-                  <span>Coba Buka Kamera Lagi</span>
-                </GlowButton>
+              <div className="absolute inset-0 bg-[#F8F6FC] flex flex-col items-center justify-center p-5 text-center">
+                <div className="cam-light-surface rounded-[20px] p-6 max-w-sm w-full flex flex-col items-center gap-3">
+                  <div className="w-12 h-12 rounded-full cam-light-inset flex items-center justify-center text-status-pending">
+                    <AlertTriangle className="w-6 h-6" strokeWidth={1.85} />
+                  </div>
+                  <p className="font-display text-[14px] font-semibold text-[#21152f] leading-snug">
+                    {cameraError}
+                  </p>
+                  <p className="text-[12px] text-[#655b72] leading-relaxed">
+                    Absensi wajib memakai kamera depan langsung (tanpa unggah dari galeri).
+                  </p>
+                  <GlowButton
+                    type="button"
+                    outerGlowColor="#7135B5"
+                    onClick={handleRetake}
+                    className="mt-1 min-h-[44px] px-5 rounded-full cam-light-primary-btn text-[13px] font-display font-semibold text-[#FFFFFF] inline-flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <RefreshCw className="w-4 h-4" strokeWidth={1.85} />
+                    <span>Coba Buka Kamera Lagi</span>
+                  </GlowButton>
+                </div>
               </div>
             )}
 
-            {/* Overlay error detector lokal (putih solid) */}
+            {/* Overlay error detector lokal (Neumorphic light surface) */}
             {!cameraError && detectorStatus === 'error' && detectorError && (
-              <div className="absolute inset-0 bg-[#FFFFFF] flex flex-col items-center justify-center p-6 text-center gap-3">
-                <AlertTriangle className="w-8 h-8 text-status-cancel" strokeWidth={1.75} />
-                <p className="text-[13px] font-semibold text-[#21152f] max-w-sm">{detectorError}</p>
-                <GlowButton
-                  type="button"
-                  outerGlowColor="#7135B5"
-                  onClick={handleRetryDetector}
-                  className="min-h-[44px] px-4 rounded-[10px] bg-primary hover:bg-primary-hover text-[13px] font-semibold text-[#FFFFFF] inline-flex items-center justify-center cursor-pointer shadow-[var(--shadow-tactile-primary)]"
-                >
-                  <RefreshCw className="w-4 h-4" strokeWidth={1.75} />
-                  <span>Muat Ulang Deteksi Wajah</span>
-                </GlowButton>
+              <div className="absolute inset-0 bg-[#F8F6FC] flex flex-col items-center justify-center p-5 text-center">
+                <div className="cam-light-surface rounded-[20px] p-6 max-w-sm w-full flex flex-col items-center gap-3">
+                  <div className="w-12 h-12 rounded-full cam-light-inset flex items-center justify-center text-status-cancel">
+                    <AlertTriangle className="w-6 h-6" strokeWidth={1.85} />
+                  </div>
+                  <p className="font-display text-[13px] font-semibold text-[#21152f] leading-snug">
+                    {detectorError}
+                  </p>
+                  <GlowButton
+                    type="button"
+                    outerGlowColor="#7135B5"
+                    onClick={handleRetryDetector}
+                    className="mt-1 min-h-[44px] px-5 rounded-full cam-light-primary-btn text-[13px] font-display font-semibold text-[#FFFFFF] inline-flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <RefreshCw className="w-4 h-4" strokeWidth={1.85} />
+                    <span>Muat Ulang Deteksi Wajah</span>
+                  </GlowButton>
+                </div>
               </div>
             )}
           </>
         )}
 
-        {/* Overlay loading saat mengambil alamat atau menyimpan (putih solid) */}
+        {/* Overlay loading saat mengambil alamat atau menyimpan */}
         {(phase === 'submitting' || resolvingAddress) && (
-          <div className="absolute inset-0 bg-[#FFFFFF] flex flex-col items-center justify-center p-6 text-center gap-3">
-            <Loader2 className="w-8 h-8 text-primary animate-spin" strokeWidth={1.75} />
-            <p className="text-[14px] font-semibold text-[#21152f]">
-              {resolvingAddress
-                ? 'Menyiapkan foto & alamat lokasi...'
-                : `Menyimpan absen ${isOut ? 'pulang' : 'masuk'}...`}
-            </p>
-            <p className="text-[12px] text-[#655b72]">
-              Mohon jangan tutup halaman sampai selesai.
-            </p>
+          <div className="absolute inset-0 bg-[#F8F6FC]/95 flex flex-col items-center justify-center p-5 text-center">
+            <div className="cam-light-surface rounded-[20px] px-6 py-7 max-w-xs w-full flex flex-col items-center gap-3">
+              <div className="w-12 h-12 rounded-full cam-light-inset flex items-center justify-center">
+                <Loader2 className="w-6 h-6 text-primary animate-spin" strokeWidth={2} />
+              </div>
+              <p className="font-display text-[14px] font-semibold text-[#21152f]">
+                {resolvingAddress
+                  ? 'Menyiapkan foto & alamat lokasi...'
+                  : `Menyimpan absen ${isOut ? 'pulang' : 'masuk'}...`}
+              </p>
+              <p className="text-[12px] text-[#655b72]">
+                Mohon jangan tutup halaman sampai selesai.
+              </p>
+            </div>
           </div>
         )}
-      </div>
+      </main>
 
-      {/* Panel pesan panduan & cahaya di BAWAH oval (tidak menutupi wajah) */}
-      {!cameraError && phase === 'live' && (
-        <div className="px-4 py-2.5 bg-[#FFFFFF] border-t border-[#e7ddf2] shrink-0">
-          <div className="max-w-lg mx-auto text-center space-y-1.5">
-            <p className="text-[13px] font-semibold text-[#21152f] leading-snug">{guidance}</p>
-            <div className="flex items-center gap-2">
-              <div className="flex-1 h-2 rounded-full bg-[#e7ddf2] overflow-hidden">
-                <div
-                  className={`h-full transition-all duration-100 ${
-                    ovalState === 'ready' ? 'bg-status-done' : 'bg-primary'
-                  }`}
-                  style={{ width: `${stabilityPct}%` }}
-                />
-              </div>
-              <span className="text-[11px] font-mono tabular-nums text-[#655b72] w-9 text-right">
-                {stabilityPct}%
-              </span>
-            </div>
-            {luminance !== null && (
-              <p className="text-[11px] text-[#655b72] font-mono tabular-nums">
-                Cahaya: {luminance} (min {MIN_LUMINANCE}) · Waktu: {formatDateTimeWIB(nowTick)}
-              </p>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Bottom panel: Alamat GPS + aksi (selalu putih solid) */}
-      <div className="px-4 py-3.5 bg-[#FFFFFF] border-t border-[#e7ddf2] shrink-0">
-        <div className="max-w-lg mx-auto space-y-3">
-          {/* Status alamat GPS (tanpa koordinat mentah) */}
-          <div className="rounded-[10px] bg-[#f8f6fc] border border-[#e7ddf2] px-3 py-2.5 flex items-center justify-between gap-3">
-            <div className="min-w-0 flex items-start gap-2">
-              <MapPin
-                className={`w-4 h-4 shrink-0 mt-0.5 ${
+      {/* Compact Lower Light Lavender Neumorphic GPS & Controls Tray */}
+      <footer className="cam-light-tray px-3 pt-2 pb-[max(0.6rem,env(safe-area-inset-bottom))] shrink-0">
+        <div className="max-w-lg mx-auto space-y-1.5">
+          {/* Compact Nested Neumorphic GPS Address Panel (tanpa koordinat mentah) */}
+          <div className="cam-light-surface rounded-[14px] px-2.5 py-1.5 flex items-center justify-between gap-2.5">
+            <div className="min-w-0 flex items-center gap-2">
+              <div
+                className={`w-8 h-8 rounded-full cam-light-inset flex items-center justify-center shrink-0 ${
                   gpsReady ? 'text-status-done' : 'text-status-pending'
                 }`}
-                strokeWidth={1.75}
-              />
-              <div className="min-w-0 text-[12px] leading-snug space-y-0.5">
+              >
+                <MapPin className="w-3.5 h-3.5" strokeWidth={2} />
+              </div>
+              <div className="min-w-0 text-[11.5px] leading-tight space-y-0.5">
                 {gpsReady && gpsFix ? (
                   <>
-                    <p className="text-[#21152f] font-medium break-words">
+                    <p className="text-[#21152f] font-medium line-clamp-2 break-words">
                       {gpsAddressText}
                     </p>
-                    <p className="text-[11px] text-[#655b72] tabular-nums">
+                    <p className="text-[10px] text-[#655b72] tabular-nums truncate">
                       Akurasi: {formatAccuracy(gpsFix.accuracyM)} · {OSM_ATTRIBUTION_TEXT}
                     </p>
                   </>
                 ) : (
-                  <p className="text-status-pending font-medium">
+                  <p className="text-status-pending font-medium leading-tight line-clamp-2">
                     {gpsError || (gpsLoading ? 'Mengunci lokasi GPS...' : 'GPS belum tersedia')}
                   </p>
                 )}
@@ -920,47 +1004,47 @@ export function AttendanceSelfieCamera({
               outerGlowColor="#9D5CFF"
               onClick={startGpsWatch}
               disabled={phase === 'submitting' || resolvingAddress}
-              className="min-h-[44px] px-3 rounded-[10px] border border-[#d4c2f8] bg-[#FFFFFF] hover:bg-[#f0e7ff] disabled:opacity-40 text-[12px] font-semibold text-primary inline-flex items-center justify-center whitespace-nowrap cursor-pointer disabled:cursor-not-allowed shrink-0"
+              className="min-h-[44px] px-3 rounded-full cam-light-btn disabled:opacity-40 text-[11.5px] font-display font-semibold text-primary inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer disabled:cursor-not-allowed shrink-0"
             >
-              <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.85} />
               <span>Ulangi GPS</span>
             </GlowButton>
           </div>
 
           {/* Info menunggu GPS */}
           {phase === 'waiting_gps' && (
-            <div className="rounded-[10px] bg-status-pending-bg border border-status-pending-border px-3 py-2 text-[12px] text-status-pending">
+            <div className="rounded-[10px] bg-status-pending-bg border border-status-pending-border px-2.5 py-1.5 text-[11.5px] text-status-pending leading-snug">
               Foto sudah tertangkap otomatis. Pengiriman berjalan otomatis begitu GPS valid tersedia.
             </div>
           )}
 
           {/* Error submit */}
           {phase === 'submit_error' && submitError && (
-            <div className="rounded-[10px] bg-status-cancel-bg border border-status-cancel-border px-3 py-2 text-[12px] text-status-cancel break-words">
+            <div className="rounded-[10px] bg-status-cancel-bg border border-status-cancel-border px-2.5 py-1.5 text-[11.5px] text-status-cancel break-words leading-snug">
               {submitError}
             </div>
           )}
 
-          {/* Tombol aksi bawah */}
+          {/* Compact Bottom Action Row (auto-capture only, tanpa shutter manual) */}
           {phase === 'submit_error' ? (
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-2">
               <GlowButton
                 type="button"
                 isLightSurface
                 outerGlowColor="#9D5CFF"
                 onClick={handleRetake}
-                className="min-h-[44px] px-3 rounded-[10px] border border-[#d4c2f8] bg-[#FFFFFF] hover:bg-[#f0e7ff] text-[13px] font-semibold text-[#21152f] inline-flex items-center justify-center cursor-pointer"
+                className="min-h-[44px] px-3 rounded-full cam-light-btn text-[12.5px] font-display font-semibold text-[#21152f] inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <RotateCcw className="w-4 h-4" strokeWidth={1.75} />
+                <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.85} />
                 <span>Ambil Ulang Foto</span>
               </GlowButton>
               <GlowButton
                 type="button"
                 outerGlowColor="#7135B5"
                 onClick={handleRetrySubmit}
-                className="min-h-[44px] px-3 rounded-[10px] bg-primary hover:bg-primary-hover text-[13px] font-semibold text-[#FFFFFF] inline-flex items-center justify-center cursor-pointer shadow-[var(--shadow-tactile-primary)]"
+                className="min-h-[44px] px-3 rounded-full cam-light-primary-btn text-[12.5px] font-display font-semibold text-[#FFFFFF] inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <RefreshCw className="w-4 h-4" strokeWidth={1.75} />
+                <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.85} />
                 <span>Kirim Ulang</span>
               </GlowButton>
             </div>
@@ -970,14 +1054,14 @@ export function AttendanceSelfieCamera({
               isLightSurface
               outerGlowColor="#9D5CFF"
               onClick={handleRetake}
-              className="w-full min-h-[44px] px-4 rounded-[10px] border border-[#d4c2f8] bg-[#FFFFFF] hover:bg-[#f0e7ff] text-[13px] font-semibold text-[#21152f] inline-flex items-center justify-center cursor-pointer"
+              className="w-full min-h-[44px] px-4 rounded-full cam-light-btn text-[12.5px] font-display font-semibold text-[#21152f] inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <RotateCcw className="w-4 h-4" strokeWidth={1.75} />
+              <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.85} />
               <span>Ambil Ulang Foto</span>
             </GlowButton>
           ) : (
-            <div className="flex items-center justify-between gap-3 text-[12px] text-[#655b72]">
-              <span>
+            <div className="flex items-center justify-between gap-2.5 text-[11.5px] text-[#655b72]">
+              <span className="min-w-0 leading-tight truncate">
                 {!cameraReady
                   ? 'Membuka kamera depan...'
                   : detectorStatus === 'loading'
@@ -990,15 +1074,15 @@ export function AttendanceSelfieCamera({
                 outerGlowColor="#9D5CFF"
                 onClick={handleRetake}
                 disabled={phase === 'submitting' || resolvingAddress || !cameraReady}
-                className="min-h-[44px] px-3 rounded-[10px] border border-[#d4c2f8] bg-[#FFFFFF] hover:bg-[#f0e7ff] disabled:opacity-40 text-[12px] font-semibold text-[#21152f] inline-flex items-center justify-center whitespace-nowrap cursor-pointer disabled:cursor-not-allowed shrink-0"
+                className="min-h-[44px] px-3 rounded-full cam-light-btn disabled:opacity-40 text-[11.5px] font-display font-semibold text-[#21152f] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:cursor-not-allowed shrink-0"
               >
-                <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.85} />
                 <span>Ambil Ulang Foto</span>
               </GlowButton>
             </div>
           )}
         </div>
-      </div>
+      </footer>
     </div>
   );
 }

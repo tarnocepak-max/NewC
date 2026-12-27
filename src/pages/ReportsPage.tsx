@@ -851,6 +851,12 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                     contractor={row.contractor}
                     installer={row.installer}
                     phone={row.phone1}
+                    primaryAction={{
+                      label: `Lihat Detail ${row.ticketCode || row.id}`,
+                      ariaLabel: `Lihat Detail WO ${row.ticketCode || row.id}`,
+                      title: 'Lihat Detail',
+                      onClick: () => setSelectedWo(row),
+                    }}
                     extraDetailFields={[
                       {
                         label: 'Jadwal',
@@ -858,16 +864,6 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                         mono: true,
                       },
                     ]}
-                    actions={
-                      <Button
-                        variant="primary"
-                        size="md"
-                        fullWidth
-                        onClick={() => setSelectedWo(row)}
-                      >
-                        Lihat Detail
-                      </Button>
-                    }
                   />
                 ))
               )}

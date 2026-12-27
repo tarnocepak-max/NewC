@@ -2265,19 +2265,15 @@ export function VerificationPage({
                   contractor={item.order.contractor}
                   installer={item.order.installer}
                   phone={item.order.phone1}
+                  primaryAction={{
+                    label: `Periksa WO ${item.order.ticketCode || item.order.id}`,
+                    ariaLabel: `Periksa WO ${item.order.ticketCode || item.order.id}`,
+                    title: 'Periksa WO',
+                    onClick: () => openInspect(item.order.id),
+                  }}
                   extraDetailFields={[
                     { label: 'Jadwal', value: formatDateWIB(item.order.scheduledAt), mono: true },
                   ]}
-                  actions={
-                    <Button
-                      variant="primary"
-                      size="md"
-                      fullWidth
-                      onClick={() => openInspect(item.order.id)}
-                    >
-                      Periksa WO
-                    </Button>
-                  }
                 />
               );
             })

@@ -1415,23 +1415,19 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
                     contractor={item.order.contractor}
                     installer={item.order.installer}
                     phone={item.order.phone1}
+                    primaryAction={{
+                      label: `Buka Verifikasi ${item.order.ticketCode || item.order.id}`,
+                      ariaLabel: `Buka Verifikasi WO ${item.order.ticketCode || item.order.id}`,
+                      title: 'Buka Verifikasi',
+                      onClick: () => {
+                        if (onOpenVerification) onOpenVerification(item.order.id);
+                        else onNavigate(`/verifikasi?wo=${encodeURIComponent(item.order.id)}`);
+                      },
+                    }}
                     extraDetailFields={[
                       { label: 'Waktu Masuk', value: formatDateTimeWIB(item.reportAt), mono: true },
                       { label: 'Hasil Lapor', value: item.reportResult },
                     ]}
-                    actions={
-                      <Button
-                        variant="primary"
-                        size="md"
-                        fullWidth
-                        onClick={() => {
-                          if (onOpenVerification) onOpenVerification(item.order.id);
-                          else onNavigate(`/verifikasi?wo=${encodeURIComponent(item.order.id)}`);
-                        }}
-                      >
-                        Buka Verifikasi
-                      </Button>
-                    }
                   />
                 ))
               )
@@ -1459,16 +1455,12 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
                   contractor={wo.contractor}
                   installer={wo.installer}
                   phone={wo.phone1}
-                  actions={
-                    <Button
-                      variant="primary"
-                      size="md"
-                      fullWidth
-                      onClick={() => onNavigate(`/tugas-saya?wo=${encodeURIComponent(wo.id)}`)}
-                    >
-                      Buka Tugas
-                    </Button>
-                  }
+                  primaryAction={{
+                    label: `Buka Tugas ${wo.ticketCode || wo.id}`,
+                    ariaLabel: `Buka Tugas WO ${wo.ticketCode || wo.id}`,
+                    title: 'Buka Tugas',
+                    onClick: () => onNavigate(`/tugas-saya?wo=${encodeURIComponent(wo.id)}`),
+                  }}
                 />
               ))
             )}
