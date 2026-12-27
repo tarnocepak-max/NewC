@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ChevronRight,
+  ChevronsLeft,
   LogOut,
   Menu,
-  PanelLeftClose,
   PanelLeftOpen,
   User,
-  X,
 } from 'lucide-react';
 import {
   ROLE_LABELS,
@@ -27,7 +26,6 @@ import { FloatingTopBar, TopBarButton } from './FloatingTopBar';
 import { SidebarNeonButton } from './SidebarNeonButton';
 import { MenuBadge, MenuNeonDot } from './MenuBadge';
 import { Tooltip } from './ui';
-import { usePresenceTransition } from '../hooks/usePresenceTransition';
 import { getBadgeCountForMenu, useBadgeCounts } from '../hooks/useBadgeCounts';
 import type { AppRole, MenuGroupId, MenuItem } from '../types/app';
 
@@ -61,10 +59,11 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
   const { settings } = useSettings();
   const { isFullscreen, isMobileFullscreen, setBottomNavHeightPx } = useFullscreenChromeContext();
   const bottomNavRef = useRef<HTMLElement | null>(null);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    return window.matchMedia('(min-width: 1024px)').matches;
+  });
   const [openGroups, setOpenGroups] = useState<Partial<Record<MenuGroupId, boolean>>>({});
-  const mobileDrawer = usePresenceTransition(mobileMenuOpen, 300);
   const [clockText, setClockText] = useState(() => formatClockWIB());
   const badgeCounts = useBadgeCounts(user?.role ?? null);
 
@@ -85,32 +84,19 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
     setOpenGroups((prev) => (prev[activeGroupId] ? prev : { ...prev, [activeGroupId]: true }));
   }, [activeMenu.id, userRole]);
 
-  // Mobile drawer: kunci scroll latar tanpa mengubah posisi scroll, tutup via Escape atau saat beralih ke desktop
+  // Escape menutup sidebar pada mobile/tablet (<1024px) tanpa mengunci scroll latar
   useEffect(() => {
-    if (!mobileMenuOpen) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
+    if (!sidebarOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setMobileMenuOpen(false);
+      if (event.key === 'Escape' && !window.matchMedia('(min-width: 1024px)').matches) {
+        setSidebarOpen(false);
       }
     };
-    const media = window.matchMedia('(min-width: 1024px)');
-    const onMediaChange = (event: MediaQueryListEvent) => {
-      if (event.matches) {
-        setMobileMenuOpen(false);
-      }
-    };
-
     window.addEventListener('keydown', onKeyDown);
-    media.addEventListener('change', onMediaChange);
     return () => {
-      document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
-      media.removeEventListener('change', onMediaChange);
     };
-  }, [mobileMenuOpen]);
+  }, [sidebarOpen]);
 
   const isInstaller = user?.role === 'installer';
   const showInstallerBottomNav = Boolean(user && isInstaller && !isMobileFullscreen);
@@ -154,7 +140,9 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
 
   const handleSelectMenu = (path: string) => {
     onNavigate(path);
-    setMobileMenuOpen(false);
+    if (typeof window !== 'undefined' && !window.matchMedia('(min-width: 1024px)').matches) {
+      setSidebarOpen(false);
+    }
   };
 
   const toggleGroup = (groupId: MenuGroupId) => {
@@ -162,18 +150,16 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
   };
 
   const unreadChatCount = isInstaller ? badgeCounts.chat : badgeCounts.livechat;
-  const sidebarResetKey = `${sidebarOpen}-${mobileMenuOpen}`;
+  const sidebarResetKey = `${sidebarOpen}`;
 
-  const renderNavItem = (item: MenuItem, isMobile: boolean, isSubmenu = false) => {
+  const renderNavItem = (item: MenuItem, isSubmenu = false) => {
     const active = activeMenu.path === item.path;
     const Icon = item.icon;
     const badgeCount = getBadgeCountForMenu(user.role, item.id, badgeCounts);
     const showVerifDot = item.id === 'verifikasi' && badgeCount > 0;
-    const heightClass = isMobile
-      ? 'min-h-[44px] px-3.5 py-2.5'
-      : isSubmenu
-        ? 'min-h-[36px] px-3 py-2'
-        : 'min-h-[38px] px-3 py-2';
+    const heightClass = isSubmenu
+      ? 'min-h-[38px] lg:min-h-[36px] px-2.5 sm:px-3 py-2'
+      : 'min-h-[40px] lg:min-h-[38px] px-2.5 sm:px-3 py-2';
     return (
       <li key={item.id} className="overflow-visible">
         <SidebarNeonButton
@@ -181,15 +167,15 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
           resetKey={sidebarResetKey}
           onClick={() => handleSelectMenu(item.path)}
           aria-current={active ? 'page' : undefined}
-          className={`w-full ${heightClass} text-left rounded-[11px] text-[13px] flex items-center justify-between gap-2 cursor-pointer border ${
+          className={`mj-sidebar-nav-btn w-full ${heightClass} text-left rounded-[11px] text-[12.5px] sm:text-[13px] flex items-center justify-between gap-2 cursor-pointer border ${
             active
               ? 'mj-sidebar-active font-semibold'
               : 'text-[#27334D] bg-transparent border-transparent font-medium'
           }`}
         >
-          <span className="min-w-0 flex-1 flex items-center gap-2.5">
+          <span className="min-w-0 flex-1 flex items-center gap-2 sm:gap-2.5">
             <span className="relative inline-flex shrink-0 items-center justify-center">
-              <Icon className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <Icon className="w-[17px] h-[17px] sm:w-[18px] sm:h-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <MenuNeonDot visible={showVerifDot} />
             </span>
             <span className="mj-sidebar-label min-w-0 flex-1">{item.label}</span>
@@ -203,16 +189,16 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
     );
   };
 
-  const renderSidebarEntries = (isMobile: boolean) => (
+  const renderSidebarEntries = () => (
     <ul className="space-y-1.5 overflow-visible">
       {sidebarEntries.map((entry) => {
         if (entry.kind === 'item') {
-          return renderNavItem(entry.item, isMobile);
+          return renderNavItem(entry.item);
         }
         const GroupIcon = entry.icon;
         const isOpen = Boolean(openGroups[entry.id]);
         const containsActive = entry.items.some((item) => item.path === activeMenu.path);
-        const panelId = `${isMobile ? 'mobile' : 'desktop'}-nav-group-${entry.id}`;
+        const panelId = `sidebar-nav-group-${entry.id}`;
         return (
           <li key={entry.id} className="overflow-visible">
             <SidebarNeonButton
@@ -220,16 +206,14 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
               onClick={() => toggleGroup(entry.id)}
               aria-expanded={isOpen}
               aria-controls={panelId}
-              className={`w-full ${
-                isMobile ? 'min-h-[44px] px-3.5 py-2.5' : 'min-h-[38px] px-3 py-2'
-              } text-left rounded-[11px] text-[13px] flex items-center justify-between gap-2 cursor-pointer border ${
+              className={`mj-sidebar-nav-btn w-full min-h-[40px] lg:min-h-[38px] px-2.5 sm:px-3 py-2 text-left rounded-[11px] text-[12.5px] sm:text-[13px] flex items-center justify-between gap-2 cursor-pointer border ${
                 containsActive && !isOpen
                   ? 'bg-[#EEF4FF]/85 text-[#527BFF] font-semibold border-[#C9B9FF]/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]'
                   : 'text-[#27334D] bg-transparent border-transparent font-medium'
               }`}
             >
-              <span className="min-w-0 flex-1 flex items-center gap-2.5">
-                <GroupIcon className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span className="min-w-0 flex-1 flex items-center gap-2 sm:gap-2.5">
+                <GroupIcon className="w-[17px] h-[17px] sm:w-[18px] sm:h-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
                 <span className="mj-sidebar-label min-w-0 flex-1">{entry.label}</span>
               </span>
               <ChevronRight
@@ -248,8 +232,8 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
               className="mj-sidebar-accordion"
             >
               <div className="mj-sidebar-accordion-inner">
-                <ul className="mt-1.5 ml-3.5 pl-3 pr-0.5 py-1 border-l border-[#527BFF]/22 space-y-1.5 overflow-visible">
-                  {entry.items.map((subItem) => renderNavItem(subItem, isMobile, true))}
+                <ul className="mj-sidebar-submenu-list mt-1.5 ml-3 pl-2.5 pr-0.5 py-1 border-l border-[#527BFF]/22 space-y-1.5 overflow-visible">
+                  {entry.items.map((subItem) => renderNavItem(subItem, true))}
                 </ul>
               </div>
             </div>
@@ -378,134 +362,114 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
   }
 
   return (
-    <div className="mj-sidebar-shell min-h-[100dvh] mj-app-wallpaper flex">
-      {/* Desktop push-content sidebar (sticky full viewport height, Light Glassmorphism, right radius 24px) */}
+    <div
+      data-sidebar-open={sidebarOpen ? 'true' : 'false'}
+      className="mj-sidebar-shell mj-app-wallpaper"
+    >
+      {/* Universal True Push Sidebar (Desktop, Tablet & Android — Light/Dark Glassmorphism) */}
       <aside
         data-open={sidebarOpen ? 'true' : 'false'}
         aria-hidden={!sidebarOpen}
+        aria-label="Menu navigasi utama"
         inert={!sidebarOpen}
-        className="mj-sidebar-rail ios-glass-surface mj-glass-sidebar hidden lg:flex flex-row shrink-0 sticky top-0 h-[100dvh] rounded-r-[24px] z-sticky-cell"
+        className="mj-sidebar-rail ios-glass-surface mj-glass-sidebar flex flex-row sticky top-0 h-[100dvh] rounded-r-[24px] z-sticky-cell pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
       >
         <div className="mj-sidebar-rail-inner">
-          <div className="h-[68px] px-4 border-b border-[#527BFF]/14 flex items-center justify-between gap-2 shrink-0 bg-transparent">
-            <img
-              src="/brand/morajaws-logo-light.svg"
-              alt="MoraJaws"
-              className="h-7 w-auto object-contain shrink-0"
-            />
-            <span className="text-[11px] font-medium text-[#75829B] whitespace-nowrap truncate">
-              {ROLE_LABELS[user.role]}
-            </span>
+          <div className="h-[64px] md:h-[68px] px-2.5 sm:px-3.5 border-b border-[#527BFF]/14 flex items-center justify-between gap-1.5 sm:gap-2 shrink-0 bg-transparent">
+            <div className="min-w-0 flex items-center gap-1.5 sm:gap-2">
+              <span className="w-[28px] h-[28px] sm:w-[32px] sm:h-[32px] rounded-full bg-white/80 border border-white/95 shadow-[0_2px_10px_-2px_rgba(82,123,255,0.22)] inline-flex items-center justify-center shrink-0">
+                <img
+                  src="/brand/morajaws-rocket.svg"
+                  alt=""
+                  width="20"
+                  height="20"
+                  aria-hidden="true"
+                  className="w-[19px] h-[19px] sm:w-[22px] sm:h-[22px] object-contain shrink-0"
+                />
+              </span>
+              <div className="min-w-0 flex flex-col">
+                <span className="font-display text-[13.5px] sm:text-[15px] font-bold tracking-[-0.02em] text-[#27334D] leading-tight truncate">
+                  MoraJaws
+                </span>
+                <span className="hidden md:block text-[10.5px] font-medium text-[#75829B] leading-tight truncate">
+                  {ROLE_LABELS[user.role]}
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(false)}
+              aria-label="Ciutkan sidebar"
+              title="Ciutkan sidebar"
+              className="mj-sidebar-collapse-btn cursor-pointer"
+            >
+              <ChevronsLeft className="w-4 h-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+            </button>
           </div>
 
-          <nav aria-label="Menu utama" className="mj-sidebar-nav flex-1 min-h-0 py-5 px-4 bg-transparent">
-            {renderSidebarEntries(false)}
+          <nav
+            aria-label="Menu utama"
+            className="mj-sidebar-nav flex-1 min-h-0 py-4 sm:py-5 px-2.5 sm:px-3.5 lg:px-4 bg-transparent"
+          >
+            {renderSidebarEntries()}
           </nav>
 
-          <div className="px-4 py-3.5 border-t border-[#527BFF]/14 font-code text-[12px] font-medium text-[#75829B] tabular-nums shrink-0 bg-transparent">
-            {clockText}
+          <div className="px-3 sm:px-4 py-3 border-t border-[#527BFF]/14 font-code text-[11.5px] sm:text-[12px] font-medium text-[#75829B] tabular-nums shrink-0 bg-transparent flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-gradient-to-br from-[#65DDF5] to-[#527BFF] shrink-0" aria-hidden="true" />
+            <span className="truncate">{clockText}</span>
           </div>
         </div>
       </aside>
 
-      {/* Mobile slide-over sidebar */}
-      {mobileDrawer.shouldRender && (
-        <div className={`lg:hidden fixed inset-0 z-drawer flex ${mobileDrawer.isExiting ? 'pointer-events-none' : ''}`}>
-          <div
-            data-state={mobileDrawer.dataState}
-            className="mj-mobile-drawer-backdrop fixed inset-0 bg-[rgba(39,51,77,0.22)]"
-            onClick={() => setMobileMenuOpen(false)}
-            aria-hidden="true"
-          />
-          <aside
-            data-state={mobileDrawer.dataState}
-            aria-label="Menu navigasi mobile"
-            className="mj-mobile-drawer-panel ios-glass-surface mj-glass-sidebar relative z-10 w-[272px] max-w-[85vw] border-l-0 rounded-r-[24px] flex flex-col h-full pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] overflow-hidden"
-          >
-            <div className="h-[62px] px-4 border-b border-[#527BFF]/14 flex items-center justify-between gap-2 shrink-0 bg-transparent overflow-visible">
-              <div className="min-w-0 flex items-center gap-2">
-                <img
-                  src="/brand/morajaws-rocket.svg"
-                  alt=""
-                  width="26"
-                  height="26"
-                  aria-hidden="true"
-                  className="w-[26px] h-[26px] object-contain shrink-0"
-                />
-                <span className="font-display text-[14px] font-semibold text-[#27334D] truncate">
-                  MoraJaws · {ROLE_LABELS[user.role]}
-                </span>
-              </div>
-              <SidebarNeonButton
-                resetKey={sidebarResetKey}
-                aria-label="Tutup menu"
-                title="Tutup menu"
-                onClick={() => setMobileMenuOpen(false)}
-                className="w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-[14px] bg-[#F8FAFF]/82 border border-white/90 text-[#27334D] inline-flex items-center justify-center shrink-0 cursor-pointer shadow-[0_2px_8px_rgba(39,51,77,0.08)]"
-              >
-                <X className="w-[19px] h-[19px]" strokeWidth={1.85} />
-              </SidebarNeonButton>
-            </div>
-            <nav aria-label="Menu mobile" className="mj-sidebar-nav flex-1 min-h-0 py-5 px-4 bg-transparent">
-              {renderSidebarEntries(true)}
-            </nav>
-            <div className="px-4 py-3.5 border-t border-[#527BFF]/14 font-code text-[12px] font-medium text-[#75829B] tabular-nums shrink-0 bg-transparent">
-              {clockText}
-            </div>
-          </aside>
-        </div>
-      )}
-
-      {/* Main area */}
-      <div className="flex-1 min-w-0 flex flex-col">
-        <FloatingTopBar innerClassName="gap-2 sm:gap-3">
-          <div className="flex items-center gap-2 min-w-0 flex-1 overflow-visible">
-            <div className="hidden lg:block overflow-visible">
-              <Tooltip
-                label={sidebarOpen ? 'Ciutkan sidebar' : 'Buka sidebar'}
-                placement="bottom"
-                align="start"
-              >
-                <TopBarButton
-                  onClick={() => setSidebarOpen((prev) => !prev)}
-                  aria-label={sidebarOpen ? 'Ciutkan sidebar' : 'Buka sidebar'}
-                  title={sidebarOpen ? 'Ciutkan sidebar' : 'Buka sidebar'}
-                >
-                  {sidebarOpen ? (
-                    <PanelLeftClose className="w-[19px] h-[19px]" strokeWidth={1.85} />
-                  ) : (
-                    <>
+      {/* Main area — pushed horizontally in lockstep with Sidebar */}
+      <div className="mj-app-main">
+        <FloatingTopBar
+          wrapperClassName="mj-app-topbar-wrap"
+          className="mj-app-topbar-header"
+          innerClassName="gap-1.5 sm:gap-3"
+        >
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 overflow-visible">
+            {!sidebarOpen && (
+              <>
+                <div className="hidden lg:block overflow-visible shrink-0">
+                  <Tooltip label="Buka sidebar" placement="bottom" align="start">
+                    <TopBarButton
+                      onClick={() => setSidebarOpen(true)}
+                      aria-label="Buka sidebar"
+                      title="Buka sidebar"
+                    >
                       <PanelLeftOpen className="w-[19px] h-[19px]" strokeWidth={1.85} />
                       <MenuNeonDot
                         visible={unreadChatCount > 0}
                         className="!top-1.5 !right-1.5"
                       />
-                    </>
-                  )}
-                </TopBarButton>
-              </Tooltip>
-            </div>
+                    </TopBarButton>
+                  </Tooltip>
+                </div>
 
-            <div className="lg:hidden overflow-visible">
-              <TopBarButton
-                onClick={() => setMobileMenuOpen(true)}
-                aria-label={unreadChatCount > 0 ? `Buka menu (${unreadChatCount} pesan belum dibaca)` : 'Buka menu'}
-                title="Buka menu"
-              >
-                <Menu className="w-[19px] h-[19px]" strokeWidth={1.85} />
-                <MenuNeonDot
-                  visible={!mobileMenuOpen && unreadChatCount > 0}
-                  className="!top-1.5 !right-1.5"
-                />
-              </TopBarButton>
-            </div>
+                <div className="lg:hidden overflow-visible shrink-0">
+                  <TopBarButton
+                    onClick={() => setSidebarOpen(true)}
+                    aria-label={unreadChatCount > 0 ? `Buka menu (${unreadChatCount} pesan belum dibaca)` : 'Buka menu'}
+                    title="Buka menu"
+                  >
+                    <Menu className="w-[19px] h-[19px]" strokeWidth={1.85} />
+                    <MenuNeonDot
+                      visible={unreadChatCount > 0}
+                      className="!top-1.5 !right-1.5"
+                    />
+                  </TopBarButton>
+                </div>
+              </>
+            )}
 
-            <h1 className="font-display text-[15px] font-semibold text-[#27334D] truncate pl-0.5 tracking-[-0.01em]">
+            <h1 className="font-display text-[13.5px] sm:text-[15px] font-semibold text-[#27334D] truncate pl-0.5 tracking-[-0.01em] min-w-0">
               {activeMenu.label}
             </h1>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 overflow-visible">
+          <div className="mj-app-topbar-actions flex items-center gap-1.5 sm:gap-2 shrink-0 overflow-visible">
             {isPreviewMode ? (
               <select
                 aria-label="Ganti peran pratinjau"
@@ -514,7 +478,7 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
                   switchPreviewRole(e.target.value as AppRole);
                   onNavigate('/');
                 }}
-                className="min-h-[44px] px-2.5 text-[12px] font-medium bg-[#F8FAFF]/90 border border-[#C9B9FF]/60 rounded-[14px] text-[#27334D] max-w-[82px] sm:max-w-none shadow-[inset_0_1px_0_rgba(255,255,255,0.95)]"
+                className="mj-app-topbar-preview-select min-h-[44px] px-2.5 text-[12px] font-medium bg-[#F8FAFF]/90 border border-[#C9B9FF]/60 rounded-[14px] text-[#27334D] max-w-[82px] sm:max-w-none shadow-[inset_0_1px_0_rgba(255,255,255,0.95)]"
               >
                 {ALL_ROLES.map((r) => (
                   <option key={r} value={r}>
@@ -562,7 +526,7 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
           </div>
         </FloatingTopBar>
 
-        <main className="flex-1 min-w-0 p-3 sm:p-4">{children}</main>
+        <main className="flex-1 min-w-0 w-full p-3 sm:p-4">{children}</main>
       </div>
     </div>
   );

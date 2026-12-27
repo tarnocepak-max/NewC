@@ -3066,25 +3066,63 @@
 }
 
 /* ============================================================================
-   Hybrid Sidebar Responsive Layout & Motion (Strictly Scoped)
-   - Desktop: 350ms ease-in-out push content with fixed 232px inner rail
-   - Mobile:  300ms cubic-bezier(0.22, 1, 0.36, 1) overlay drawer & backdrop
+   Universal True Push Layout — Desktop, Tablet & Android (Strictly Scoped)
+   - Single CSS Grid shell: grid-template-columns [0px | --mj-sidebar-width] minmax(0, 1fr)
+   - Responsive widths: <=389px: 172px | 390-767px: 190px | 768-1023px: 220px | >=1024px: 232px
+   - Push transition: 350ms ease-in-out on all devices
    - Sidebar Accordion & Chevron: 250ms ease-in-out
+   - Zero overlay drawer, zero backdrop, zero body scroll-lock.
    Never alters body, :root, glass surfaces, colors, themes, or other drawers.
    ============================================================================ */
 
 .mj-sidebar-shell {
+  --mj-sidebar-width: 172px;
+  display: grid;
+  grid-template-columns: 0px minmax(0, 1fr);
+  width: 100%;
+  min-height: 100dvh;
   overflow-x: clip;
+  transition: grid-template-columns 350ms ease-in-out;
+}
+
+@media (min-width: 390px) {
+  .mj-sidebar-shell {
+    --mj-sidebar-width: 190px;
+  }
+}
+
+@media (min-width: 768px) {
+  .mj-sidebar-shell {
+    --mj-sidebar-width: 220px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .mj-sidebar-shell {
+    --mj-sidebar-width: 232px;
+  }
+}
+
+.mj-sidebar-shell[data-sidebar-open='true'] {
+  grid-template-columns: var(--mj-sidebar-width) minmax(0, 1fr);
+}
+
+.mj-app-main {
+  min-width: 0;
+  width: 100%;
+  position: relative;
+  display: flex;
+  flex-direction: column;
 }
 
 .mj-sidebar-rail {
-  width: 0;
+  min-width: 0;
+  width: 100%;
   opacity: 0;
   overflow: hidden;
   pointer-events: none;
   justify-content: flex-end;
   transition:
-    width 350ms ease-in-out,
     opacity 350ms ease-in-out,
     box-shadow 350ms ease-in-out;
 }
@@ -3095,19 +3133,72 @@
 }
 
 .mj-sidebar-rail[data-open='true'] {
-  width: 232px;
   opacity: 1;
   border-left-width: 0;
   pointer-events: auto;
 }
 
 .mj-sidebar-rail-inner {
-  width: 232px;
-  min-width: 232px;
+  width: var(--mj-sidebar-width);
+  min-width: var(--mj-sidebar-width);
   height: 100%;
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
+}
+
+.mj-sidebar-collapse-btn {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  color: var(--mj-hw-slate);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 2px 8px -2px rgba(39, 51, 77, 0.12),
+    0 0 0 1px rgba(201, 185, 255, 0.28);
+  transition:
+    transform 140ms var(--ease-out-soft),
+    background-color 140ms var(--ease-out-soft),
+    border-color 140ms var(--ease-out-soft),
+    color 140ms var(--ease-out-soft),
+    box-shadow 140ms var(--ease-out-soft);
+}
+
+@media (min-width: 640px) {
+  .mj-sidebar-collapse-btn {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    min-height: 34px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mj-sidebar-collapse-btn:hover {
+    background: rgba(255, 255, 255, 0.95);
+    border-color: rgba(82, 123, 255, 0.44);
+    color: var(--mj-hw-electric-blue);
+    transform: translateY(-1px);
+  }
+}
+
+.mj-sidebar-collapse-btn:active {
+  transform: scale(0.95);
+}
+
+.dark .mj-sidebar-collapse-btn,
+[data-theme="dark"] .mj-sidebar-collapse-btn {
+  background: rgba(255, 255, 255, 0.8);
+  border-color: rgba(255, 255, 255, 0.92);
+  color: #21152f;
 }
 
 .mj-sidebar-nav {
@@ -3155,73 +3246,55 @@
   transition: transform 250ms ease-in-out;
 }
 
-@keyframes mj-mobile-backdrop-in {
-  from {
-    opacity: 0;
+/* Keep pushed TopBar controls cleanly visible on narrow Android viewports (360–519px) */
+@media (max-width: 519px) {
+  .mj-sidebar-shell[data-sidebar-open='true'] .mj-app-topbar-wrap {
+    padding-inline: 6px;
   }
-  to {
-    opacity: 1;
+
+  .mj-sidebar-shell[data-sidebar-open='true'] .mj-app-topbar-header {
+    padding: 6px;
+    border-radius: 18px;
+  }
+
+  .mj-sidebar-shell[data-sidebar-open='true'] .mj-app-topbar-actions {
+    gap: 4px;
+  }
+
+  .mj-sidebar-shell[data-sidebar-open='true'] .mj-app-topbar-header .topbar-btn {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    min-height: 34px;
+    border-radius: 11px;
+  }
+
+  .mj-sidebar-shell[data-sidebar-open='true'] .mj-app-topbar-preview-select {
+    display: none;
   }
 }
 
-@keyframes mj-mobile-backdrop-out {
-  from {
-    opacity: 1;
+/* Keep Sidebar inner layout comfortable across narrow Android viewports */
+@media (max-width: 389px) {
+  .mj-sidebar-shell .mj-sidebar-nav-btn {
+    font-size: 12px;
+    padding-inline: 8px;
+    gap: 6px;
   }
-  to {
-    opacity: 0;
+
+  .mj-sidebar-shell .mj-sidebar-submenu-list {
+    margin-left: 10px;
+    padding-left: 8px;
   }
-}
-
-@keyframes mj-mobile-drawer-in {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(0);
-  }
-}
-
-@keyframes mj-mobile-drawer-out {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-100%);
-  }
-}
-
-.mj-mobile-drawer-backdrop {
-  animation: mj-mobile-backdrop-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.mj-mobile-drawer-backdrop[data-state='exiting'] {
-  pointer-events: none;
-  animation: mj-mobile-backdrop-out 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.mj-mobile-drawer-panel {
-  will-change: transform;
-  animation: mj-mobile-drawer-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.mj-mobile-drawer-panel[data-state='exiting'] {
-  pointer-events: none;
-  animation: mj-mobile-drawer-out 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .mj-sidebar-shell,
   .mj-sidebar-rail,
+  .mj-sidebar-collapse-btn,
   .mj-sidebar-accordion,
   .mj-sidebar-accordion-chevron {
     transition: none;
-  }
-
-  .mj-mobile-drawer-backdrop,
-  .mj-mobile-drawer-backdrop[data-state='exiting'],
-  .mj-mobile-drawer-panel,
-  .mj-mobile-drawer-panel[data-state='exiting'] {
-    animation: none;
   }
 }
 
