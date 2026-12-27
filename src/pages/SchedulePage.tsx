@@ -19,10 +19,19 @@ import {
   formatMonthLabelID,
   generateStaggeredOffsets,
   getMonthDatesIso,
-  getWeekdayShortID,
-  isWeekendIso,
   saveRosterSettings,
 } from '../lib/opsPrompt6';
+import {
+  buildRosterDateTooltip,
+  getLeadingWeekdayOffsetMonFirst,
+  getRosterColumnThemeClass,
+  getRosterHeaderThemeClass,
+  getRosterStatusBadgeClass,
+  hasRosterHolidayData,
+  resolveRosterDateMeta,
+  type RosterDisplayCode,
+  type RosterHolidayMap,
+} from '../lib/rosterDisplay';
 import type {
   AppRole,
   ContractorRecord,
@@ -316,236 +325,399 @@ export function SchedulePage() {
     [leaves],
   );
 
-  const renderRosterMatrix = (editable: boolean, activeRoster: RosterSettings) => (
-    <div className="bg-white border border-border rounded-[6px] overflow-hidden">
-      {/* Mobile Cards (<768px): ringkasan staf + grid tanggal dalam panel lipat */}
-      <div className="md:hidden p-2.5 space-y-2">
-        {loading && visibleStaff.length === 0 ? (
-          <div className="py-8 px-4 text-center text-[13px] text-ink-muted">
-            Memuat kalender roster...
-          </div>
-        ) : visibleStaff.length === 0 ? (
-          <div className="py-8 px-4 text-center text-[13px] text-ink-muted">
-            {isPreviewMode
-              ? 'Mode pratinjau: hubungkan Supabase untuk menampilkan jadwal roster.'
-              : 'Tidak ada data staf yang cocok.'}
-          </div>
-        ) : (
-          visibleStaff.map((staff) => {
-            let countK = 0;
-            let countL = 0;
-            let countC = 0;
-            const name = staff.fullName || staff.email || staff.id;
-            const dayCells = monthDates.map((d) => {
-              const lv = getLeaveForStaffDate(staff.id, d);
-              const isApprovedLeave = lv?.status.toLowerCase() === 'approved';
-              const isPendingLeave = lv?.status.toLowerCase() === 'requested';
-              const shift = computeShiftForDate(staff.id, d, activeRoster);
-              const isOverride = Boolean(activeRoster.manualOverrides[staff.id]?.[d]);
-              let code: string = shift;
-              let cellClass = 'text-status-done bg-white border-border';
-              if (isApprovedLeave) {
-                code = 'C';
-                cellClass = 'text-status-cancel bg-status-cancel-bg border-status-cancel-border font-semibold';
-                countC += 1;
-              } else if (isPendingLeave) {
-                code = 'P';
-                cellClass = 'text-status-pending bg-status-pending-bg border-status-pending-border font-medium';
-                countK += 1;
-              } else if (shift === 'L') {
-                cellClass = 'text-ink-secondary bg-hover border-border font-medium';
-                countL += 1;
-              } else {
-                cellClass = isOverride
-                  ? 'text-primary bg-secondary border-lilac font-semibold'
-                  : 'text-status-done bg-white border-border';
-                countK += 1;
-              }
-              return { d, dayNum: Number(d.slice(8, 10)), code, cellClass, canClick: editable && !isApprovedLeave };
-            });
+  const monthDateMetas = useMemo(
+    () => monthDates.map((d) => resolveRosterDateMeta(d, todayIso)),
+    [monthDates, todayIso],
+  );
+  const mobileLeadingBlankDays = useMemo(
+    () => (monthDates.length > 0 ? getLeadingWeekdayOffsetMonFirst(monthDates[0]) : 0),
+    [monthDates],
+  );
 
-            return (
-              <article key={staff.id} className="rounded-[12px] border border-border bg-surface p-3 space-y-2 text-[12px]">
-                <div className="flex items-start justify-between gap-2 min-w-0">
-                  <div className="min-w-0">
-                    <p className="font-semibold text-[13px] text-ink truncate">{name}</p>
-                    <p className="text-[11px] text-ink-muted truncate">
-                      {ROLE_LABELS[staff.role]}
-                      {staff.contractorName ? ` · ${staff.contractorName}` : ''}
-                    </p>
-                  </div>
-                  <span className="font-code text-[11px] tabular-nums text-ink-secondary shrink-0">
-                    {countK}/{countL}/{countC}
-                  </span>
-                </div>
-                <MobileCardDetails label="Lihat jadwal tanggal">
-                  <div className="grid grid-cols-7 gap-1 pt-1">
-                    {dayCells.map((cell) =>
-                      cell.canClick ? (
-                        <button
-                          key={cell.d}
-                          type="button"
-                          onClick={() => toggleManualOverride(staff.id, cell.d, activeRoster)}
-                          className={`min-h-[36px] rounded-[6px] border flex flex-col items-center justify-center leading-none cursor-pointer ${cell.cellClass}`}
-                        >
-                          <span className="text-[9px] text-ink-muted tabular-nums">{cell.dayNum}</span>
-                          <span className="text-[11px] font-bold">{cell.code}</span>
-                        </button>
-                      ) : (
-                        <div
-                          key={cell.d}
-                          className={`min-h-[36px] rounded-[6px] border flex flex-col items-center justify-center leading-none ${cell.cellClass}`}
-                        >
-                          <span className="text-[9px] text-ink-muted tabular-nums">{cell.dayNum}</span>
-                          <span className="text-[11px] font-bold">{cell.code}</span>
-                        </div>
-                      ),
-                    )}
-                  </div>
-                </MobileCardDetails>
-              </article>
-            );
-          })
-        )}
-      </div>
+  const renderRosterMatrix = (
+    editable: boolean,
+    activeRoster: RosterSettings,
+    holidayMap?: RosterHolidayMap,
+  ) => {
+    const hasHolidayMeta = hasRosterHolidayData(holidayMap);
+    const activeDateMetas = hasHolidayMeta
+      ? monthDates.map((d) => resolveRosterDateMeta(d, todayIso, holidayMap))
+      : monthDateMetas;
 
-      <OverflowTableContainer depsKey={`${monthDates.length}-${visibleStaff.length}`} className="hidden md:block sticky-left-scroll">
-        <table className="w-full text-left border-collapse text-[12px]">
-          <thead>
-            <tr className="bg-secondary border-b border-border text-ink-muted">
-              <th className="sticky-left-head bg-secondary px-3 py-2 font-medium min-w-[170px] border-r border-border">
-                Staf
-              </th>
-              {monthDates.map((d) => {
-                const dayNum = Number(d.slice(8, 10));
-                const isToday = d === todayIso;
-                const wknd = isWeekendIso(d);
-                return (
-                  <th
-                    key={d}
-                    className={`px-1 py-1.5 text-center font-medium min-w-[30px] border-r border-hover tabular-nums ${
-                      isToday
-                        ? 'bg-secondary text-primary'
-                        : wknd
-                          ? 'bg-hover text-ink-secondary'
-                          : ''
-                    }`}
-                  >
-                    <div className="text-[10px] leading-tight">{getWeekdayShortID(d)}</div>
-                    <div className="text-[11px] font-semibold leading-tight">{dayNum}</div>
-                  </th>
-                );
-              })}
-              <th className="px-2 py-2 text-center font-medium min-w-[60px]">K / L / C</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {loading && visibleStaff.length === 0 ? (
-              <tr>
-                <td colSpan={monthDates.length + 2} className="px-4 py-8 text-center text-ink-muted">
-                  Memuat kalender roster...
-                </td>
-              </tr>
-            ) : visibleStaff.length === 0 ? (
-              <tr>
-                <td colSpan={monthDates.length + 2} className="px-4 py-8 text-center text-ink-muted">
-                  {isPreviewMode
-                    ? 'Mode pratinjau: hubungkan Supabase untuk menampilkan jadwal roster.'
-                    : 'Tidak ada data staf yang cocok.'}
-                </td>
-              </tr>
-            ) : (
-              visibleStaff.map((staff) => {
-                let countK = 0;
-                let countL = 0;
-                let countC = 0;
-                const name = staff.fullName || staff.email || staff.id;
-                return (
-                  <tr key={staff.id} className="table-row-hover">
-                    <td className="sticky-left-cell bg-white px-3 py-2 border-r border-border">
-                      <div className="font-medium text-ink truncate max-w-[160px]">{name}</div>
-                      <div className="text-[11px] text-ink-muted truncate max-w-[160px]">
+    return (
+      <div className="roster-surface-card overflow-hidden">
+        {/* Mobile Cards (<768px): ringkasan staf + grid tanggal 7 kolom dengan sistem warna identik */}
+        <div className="md:hidden p-2.5 space-y-2">
+          {loading && visibleStaff.length === 0 ? (
+            <div className="py-8 px-4 text-center text-[13px] text-ink-muted">
+              Memuat kalender roster...
+            </div>
+          ) : visibleStaff.length === 0 ? (
+            <div className="py-8 px-4 text-center text-[13px] text-ink-muted">
+              {isPreviewMode
+                ? 'Mode pratinjau: hubungkan Supabase untuk menampilkan jadwal roster.'
+                : 'Tidak ada data staf yang cocok.'}
+            </div>
+          ) : (
+            visibleStaff.map((staff) => {
+              let countK = 0;
+              let countL = 0;
+              let countC = 0;
+              const name = staff.fullName || staff.email || staff.id;
+              const dayCells = activeDateMetas.map((meta) => {
+                const lv = getLeaveForStaffDate(staff.id, meta.dateIso);
+                const isApprovedLeave = lv?.status.toLowerCase() === 'approved';
+                const isPendingLeave = lv?.status.toLowerCase() === 'requested';
+                const shift = computeShiftForDate(staff.id, meta.dateIso, activeRoster);
+                const isOverride = Boolean(activeRoster.manualOverrides[staff.id]?.[meta.dateIso]);
+
+                let code: RosterDisplayCode = shift;
+                let statusTitle = 'Kerja';
+                if (isApprovedLeave) {
+                  code = 'C';
+                  statusTitle = `Cuti Disetujui (${lv?.kind ?? 'Cuti'})`;
+                  countC += 1;
+                } else if (isPendingLeave) {
+                  code = 'P';
+                  statusTitle = `Menunggu Approval (${lv?.kind ?? 'Cuti'})`;
+                  countK += 1;
+                } else if (shift === 'L') {
+                  code = 'L';
+                  statusTitle = isOverride ? 'Libur (Jadwal manual)' : 'Libur (Siklus)';
+                  countL += 1;
+                } else {
+                  code = 'K';
+                  statusTitle = isOverride ? 'Kerja (Jadwal manual)' : 'Kerja (Siklus)';
+                  countK += 1;
+                }
+
+                const showManualMarker = isOverride && !isApprovedLeave && !isPendingLeave;
+                const canClick = editable && !isApprovedLeave;
+                const tooltip = buildRosterDateTooltip(meta, statusTitle, canClick);
+                return { meta, code, showManualMarker, canClick, tooltip };
+              });
+
+              return (
+                <article
+                  key={staff.id}
+                  className="rounded-[12px] border border-border bg-white p-3 space-y-2 text-[12px]"
+                >
+                  <div className="flex items-start justify-between gap-2 min-w-0">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[13px] text-ink truncate">{name}</p>
+                      <p className="text-[11px] text-ink-muted truncate">
                         {ROLE_LABELS[staff.role]}
                         {staff.contractorName ? ` · ${staff.contractorName}` : ''}
+                      </p>
+                    </div>
+                    <span
+                      title="Ringkasan K / L / C"
+                      className="font-code text-[11px] tabular-nums text-ink-secondary shrink-0"
+                    >
+                      {countK}/{countL}/{countC}
+                    </span>
+                  </div>
+                  <MobileCardDetails label="Lihat jadwal tanggal">
+                    <div className="space-y-1 pt-1">
+                      <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold">
+                        {(['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'] as const).map((label, idx) => (
+                          <div
+                            key={label}
+                            className={`rounded-[4px] py-0.5 leading-tight ${
+                              idx >= 5
+                                ? 'roster-head-weekend roster-day-label'
+                                : 'roster-head-weekday roster-day-label'
+                            }`}
+                          >
+                            {label}
+                          </div>
+                        ))}
                       </div>
-                    </td>
-                    {monthDates.map((d) => {
-                      const lv = getLeaveForStaffDate(staff.id, d);
-                      const isApprovedLeave = lv?.status.toLowerCase() === 'approved';
-                      const isPendingLeave = lv?.status.toLowerCase() === 'requested';
-                      const shift = computeShiftForDate(staff.id, d, activeRoster);
-                      const isOverride = Boolean(activeRoster.manualOverrides[staff.id]?.[d]);
+                      <div className="grid grid-cols-7 gap-1">
+                        {Array.from({ length: mobileLeadingBlankDays }, (_, idx) => (
+                          <div key={`blank-${idx}`} aria-hidden="true" className="min-h-[42px]" />
+                        ))}
+                        {dayCells.map(({ meta, code, showManualMarker, canClick, tooltip }) => {
+                          const headCls = getRosterHeaderThemeClass(meta.category);
+                          const colCls = getRosterColumnThemeClass(meta.category);
+                          const chipCls = getRosterStatusBadgeClass(code, showManualMarker);
+                          const cardCls = `roster-mobile-day ${
+                            meta.isToday
+                              ? 'roster-mobile-day-today'
+                              : meta.holiday
+                                ? 'roster-mobile-day-holiday'
+                                : ''
+                          }`;
 
-                      let code = shift;
-                      let cellClass = 'text-status-done bg-white';
-                      let title = 'Kerja';
-                      if (isApprovedLeave) {
-                        code = 'C' as RosterShiftCode;
-                        cellClass = 'text-status-cancel bg-status-cancel-bg font-semibold';
-                        title = `Cuti Disetujui (${lv?.kind ?? 'Cuti'})`;
-                        countC += 1;
-                      } else if (isPendingLeave) {
-                        code = 'P' as RosterShiftCode;
-                        cellClass = 'text-status-pending bg-status-pending-bg font-medium';
-                        title = `Menunggu Approval (${lv?.kind ?? 'Cuti'})`;
-                        countK += 1;
-                      } else if (shift === 'L') {
-                        cellClass = 'text-ink-secondary bg-hover font-medium';
-                        title = isOverride ? 'Libur (Manual)' : 'Libur (Siklus)';
-                        countL += 1;
-                      } else {
-                        cellClass = isOverride
-                          ? 'text-primary bg-secondary font-semibold'
-                          : 'text-status-done bg-white';
-                        title = isOverride ? 'Kerja (Manual)' : 'Kerja (Siklus)';
-                        countK += 1;
-                      }
+                          const inner = (
+                            <>
+                              <span
+                                className={`w-full px-1 py-0.5 flex items-center justify-center gap-0.5 leading-none ${headCls}`}
+                              >
+                                <span className="roster-date-num text-[9.5px] font-semibold tabular-nums">
+                                  {meta.dayNum}
+                                </span>
+                                {meta.holiday && (
+                                  <span
+                                    aria-hidden="true"
+                                    className="w-1 h-1 rounded-full bg-[#A45B16] shrink-0"
+                                  />
+                                )}
+                                {meta.isToday && !meta.holiday && (
+                                  <span
+                                    aria-hidden="true"
+                                    className="w-1 h-1 rounded-full bg-white shrink-0"
+                                  />
+                                )}
+                              </span>
+                              <span className={`w-full flex-1 py-1 flex items-center justify-center ${colCls}`}>
+                                <span className={`roster-status-chip w-[22px] h-[20px] text-[10.5px] ${chipCls}`}>
+                                  {code}
+                                </span>
+                              </span>
+                            </>
+                          );
 
-                      const canClick = editable && !isApprovedLeave;
-                      return (
-                        <td
-                          key={d}
-                          className={`p-0 text-center border-r border-hover ${cellClass}`}
-                        >
-                          {canClick ? (
+                          return canClick ? (
                             <button
+                              key={meta.dateIso}
                               type="button"
-                              title={`${title} · Klik untuk ubah`}
-                              onClick={() => toggleManualOverride(staff.id, d, activeRoster)}
-                              className="w-full h-9 text-[11px] hover:bg-hover cursor-pointer"
+                              title={tooltip}
+                              aria-label={`${meta.weekdayShort} ${meta.dayNum}: ${tooltip}`}
+                              onClick={() => toggleManualOverride(staff.id, meta.dateIso, activeRoster)}
+                              className={`${cardCls} min-h-[42px] p-0 cursor-pointer roster-cell-btn`}
                             >
-                              {code}
+                              {inner}
                             </button>
                           ) : (
                             <div
-                              title={title}
-                              className="h-9 flex items-center justify-center text-[11px]"
+                              key={meta.dateIso}
+                              title={tooltip}
+                              aria-label={`${meta.weekdayShort} ${meta.dayNum}: ${tooltip}`}
+                              className={`${cardCls} min-h-[42px]`}
                             >
-                              {code}
+                              {inner}
                             </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </MobileCardDetails>
+                </article>
+              );
+            })
+          )}
+        </div>
+
+        <OverflowTableContainer
+          depsKey={`${monthDates.length}-${visibleStaff.length}`}
+          className="hidden md:block roster-matrix-scroll"
+        >
+          <table className="roster-table text-left text-[12px]">
+            <thead>
+              <tr>
+                <th className="roster-sticky-left-head px-3 py-2 font-semibold text-ink min-w-[180px] text-[12px]">
+                  Staf
+                </th>
+                {activeDateMetas.map((meta) => {
+                  const headCls = getRosterHeaderThemeClass(meta.category);
+                  const headerTitle = meta.holiday
+                    ? `${meta.weekdayShort} ${meta.dayNum} · Libur Nasional: ${meta.holiday.name}${meta.isToday ? ' · Hari ini (WIB)' : ''}`
+                    : meta.isToday
+                      ? `${meta.weekdayShort} ${meta.dayNum} · Hari ini (WIB)`
+                      : meta.isWeekend
+                        ? `${meta.weekdayShort} ${meta.dayNum} · Akhir pekan`
+                        : `${meta.weekdayShort} ${meta.dayNum}`;
+
+                  return (
+                    <th
+                      key={meta.dateIso}
+                      title={headerTitle}
+                      aria-current={meta.isToday ? 'date' : undefined}
+                      className={`px-1 py-1.5 text-center font-medium min-w-[34px] tabular-nums select-none ${headCls}`}
+                    >
+                      <div className="flex flex-col items-center justify-center gap-0.5 leading-none">
+                        <span className="roster-day-label text-[10px] font-semibold">
+                          {meta.weekdayShort}
+                        </span>
+                        <span className="roster-date-num text-[11px] font-bold">
+                          {meta.dayNum}
+                        </span>
+                        <span className="h-[4px] flex items-center justify-center gap-0.5">
+                          {meta.isToday && (
+                            <span
+                              aria-hidden="true"
+                              className="w-2.5 h-[2.5px] rounded-full bg-white/95"
+                            />
                           )}
-                        </td>
-                      );
-                    })}
-                    <td className="px-2 py-2 text-center whitespace-nowrap tabular-nums text-[11px] text-ink-secondary">
-                      {countK}/{countL}/{countC}
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </OverflowTableContainer>
-      <div className="px-4 py-2 border-t border-border bg-secondary flex flex-wrap items-center gap-x-5 gap-y-1 text-[11px] text-ink-secondary">
-        <span><strong className="text-status-done">K</strong> = Kerja</span>
-        <span><strong className="text-ink-secondary">L</strong> = Libur</span>
-        <span><strong className="text-status-cancel">C</strong> = Cuti Disetujui</span>
-        <span><strong className="text-status-pending">P</strong> = Pengajuan Cuti (Menunggu)</span>
-        {editable && <span>Klik sel K/L untuk mengubah jadwal manual</span>}
+                          {meta.holiday && (
+                            <span
+                              aria-hidden="true"
+                              className="w-1.5 h-1.5 rounded-full bg-[#A45B16]"
+                            />
+                          )}
+                        </span>
+                      </div>
+                    </th>
+                  );
+                })}
+                <th className="roster-sticky-right-head px-2.5 py-2 text-center font-semibold text-ink min-w-[74px] whitespace-nowrap text-[11.5px]">
+                  K / L / C
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading && visibleStaff.length === 0 ? (
+                <tr>
+                  <td colSpan={monthDates.length + 2} className="px-4 py-8 text-center text-ink-muted">
+                    Memuat kalender roster...
+                  </td>
+                </tr>
+              ) : visibleStaff.length === 0 ? (
+                <tr>
+                  <td colSpan={monthDates.length + 2} className="px-4 py-8 text-center text-ink-muted">
+                    {isPreviewMode
+                      ? 'Mode pratinjau: hubungkan Supabase untuk menampilkan jadwal roster.'
+                      : 'Tidak ada data staf yang cocok.'}
+                  </td>
+                </tr>
+              ) : (
+                visibleStaff.map((staff) => {
+                  let countK = 0;
+                  let countL = 0;
+                  let countC = 0;
+                  const name = staff.fullName || staff.email || staff.id;
+                  return (
+                    <tr key={staff.id}>
+                      <td className="roster-sticky-left-cell px-3 py-2">
+                        <div className="font-semibold text-ink truncate max-w-[164px] leading-snug">
+                          {name}
+                        </div>
+                        <div className="text-[11px] text-ink-muted truncate max-w-[164px] leading-snug">
+                          {ROLE_LABELS[staff.role]}
+                          {staff.contractorName ? ` · ${staff.contractorName}` : ''}
+                        </div>
+                      </td>
+                      {activeDateMetas.map((meta) => {
+                        const lv = getLeaveForStaffDate(staff.id, meta.dateIso);
+                        const isApprovedLeave = lv?.status.toLowerCase() === 'approved';
+                        const isPendingLeave = lv?.status.toLowerCase() === 'requested';
+                        const shift = computeShiftForDate(staff.id, meta.dateIso, activeRoster);
+                        const isOverride = Boolean(activeRoster.manualOverrides[staff.id]?.[meta.dateIso]);
+
+                        let code: RosterDisplayCode = shift;
+                        let statusTitle = 'Kerja';
+                        if (isApprovedLeave) {
+                          code = 'C';
+                          statusTitle = `Cuti Disetujui (${lv?.kind ?? 'Cuti'})`;
+                          countC += 1;
+                        } else if (isPendingLeave) {
+                          code = 'P';
+                          statusTitle = `Menunggu Approval (${lv?.kind ?? 'Cuti'})`;
+                          countK += 1;
+                        } else if (shift === 'L') {
+                          code = 'L';
+                          statusTitle = isOverride ? 'Libur (Jadwal manual)' : 'Libur (Siklus)';
+                          countL += 1;
+                        } else {
+                          code = 'K';
+                          statusTitle = isOverride ? 'Kerja (Jadwal manual)' : 'Kerja (Siklus)';
+                          countK += 1;
+                        }
+
+                        const showManualMarker = isOverride && !isApprovedLeave && !isPendingLeave;
+                        const canClick = editable && !isApprovedLeave;
+                        const tooltip = buildRosterDateTooltip(meta, statusTitle, canClick);
+                        const colCls = getRosterColumnThemeClass(meta.category);
+                        const chipCls = getRosterStatusBadgeClass(code, showManualMarker);
+
+                        return (
+                          <td
+                            key={meta.dateIso}
+                            className={`p-0 text-center align-middle ${colCls}`}
+                          >
+                            {canClick ? (
+                              <button
+                                type="button"
+                                title={tooltip}
+                                aria-label={`${name}, ${meta.weekdayShort} ${meta.dayNum}: ${tooltip}`}
+                                onClick={() => toggleManualOverride(staff.id, meta.dateIso, activeRoster)}
+                                className="roster-cell-btn w-full h-10 flex items-center justify-center cursor-pointer"
+                              >
+                                <span className={`roster-status-chip w-[24px] h-[24px] text-[11px] ${chipCls}`}>
+                                  {code}
+                                </span>
+                              </button>
+                            ) : (
+                              <div
+                                title={tooltip}
+                                aria-label={`${name}, ${meta.weekdayShort} ${meta.dayNum}: ${tooltip}`}
+                                className="h-10 flex items-center justify-center"
+                              >
+                                <span className={`roster-status-chip w-[24px] h-[24px] text-[11px] ${chipCls}`}>
+                                  {code}
+                                </span>
+                              </div>
+                            )}
+                          </td>
+                        );
+                      })}
+                      <td className="roster-sticky-right-cell px-2.5 py-2 text-center whitespace-nowrap tabular-nums text-[11px] font-semibold text-ink-secondary">
+                        {countK}/{countL}/{countC}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </OverflowTableContainer>
+
+        <div className="px-4 py-2.5 border-t border-border bg-[#f8f5fc] flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-ink-secondary">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="roster-status-chip roster-status-k w-[18px] h-[18px] text-[10px]">K</span>
+            <span>Kerja</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="roster-status-chip roster-status-l w-[18px] h-[18px] text-[10px]">L</span>
+            <span>Libur</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="roster-status-chip roster-status-c w-[18px] h-[18px] text-[10px]">C</span>
+            <span>Cuti Disetujui</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="roster-status-chip roster-status-p w-[18px] h-[18px] text-[10px]">P</span>
+            <span>Pengajuan Cuti</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="roster-status-chip roster-status-k roster-status-manual w-[18px] h-[18px] text-[10px]">K</span>
+            <span>Jadwal manual</span>
+          </span>
+          <span className="text-border hidden sm:inline" aria-hidden="true">|</span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded-[3px] border border-[#d8ccf0] bg-[#F0E9FC]" aria-hidden="true" />
+            <span>Hari Kerja</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded-[3px] border border-[#cfd4e0] bg-[#E8EAF1]" aria-hidden="true" />
+            <span>Akhir Pekan</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded-[3px] bg-[#7135B5]" aria-hidden="true" />
+            <span>Hari Ini (WIB)</span>
+          </span>
+          {hasHolidayMeta && (
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-3 h-3 rounded-[3px] border border-[#eccca3] bg-[#FFF0DD]" aria-hidden="true" />
+              <span>Libur Nasional</span>
+            </span>
+          )}
+          {editable && <span className="text-ink-muted">Klik sel K/L untuk mengubah jadwal manual</span>}
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <div className="space-y-4">
