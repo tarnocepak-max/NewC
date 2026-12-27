@@ -2,6 +2,8 @@ import type { SessionStage } from '../context/AuthContext';
 
 export const LOADING_TIMEOUT_MS = 15_000;
 
+export const MIN_LOADING_MS = 3000;
+
 export const OFFLINE_STATUS_TEXT =
   'Tidak ada koneksi internet. Periksa jaringan Anda lalu coba lagi.';
 
