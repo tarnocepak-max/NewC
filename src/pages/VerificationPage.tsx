@@ -2219,12 +2219,12 @@ export function VerificationPage({
           </div>
         </div>
 
-        {/* Mobile / tablet expandable 4-row cards */}
-        <div className="xl:hidden space-y-2">
+        {/* Mobile / tablet expandable cards */}
+        <div className="xl:hidden neu-card-list">
           {loadingQueue ? (
-            <div className="space-y-2">
+            <div className="neu-card-list">
               {[1, 2, 3].map((n) => (
-                <div key={n} className="h-[104px] rounded-[14px] skeleton-shimmer" />
+                <div key={n} className="wo-mobile-card h-[160px] skeleton-shimmer" />
               ))}
             </div>
           ) : queueState !== 'ready' ? (

@@ -1182,7 +1182,7 @@ export function WorkOrderTable({
         </div>
 
         {/* Mobile Direct Card View (semua mode di bawah 768px) */}
-        <div className="md:hidden p-3.5 space-y-3.5 bg-canvas">
+        <div className="md:hidden py-3 px-0.5 neu-card-list bg-transparent">
           {effectiveEnableReschedule && rows.length > 0 && !loading && (
             <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-[10px] border border-[var(--wo-border)] bg-white text-[12px] text-[var(--wo-text-secondary)] cursor-pointer">
               <span className="inline-flex items-center gap-2">

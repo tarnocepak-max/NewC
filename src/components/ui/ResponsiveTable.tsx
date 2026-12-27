@@ -43,22 +43,24 @@ export function MobileCardDetails({
 }: MobileCardDetailsProps) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className="border-t border-border pt-2">
+    <div className="pt-2.5">
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
-        className="w-full min-h-[36px] flex items-center justify-between gap-2 text-[12px] font-semibold text-primary hover:text-primary-hover cursor-pointer"
+        className="neu-expand-btn"
       >
         <span>{open ? 'Sembunyikan detail' : label}</span>
         <ChevronDown
           data-open={open ? 'true' : 'false'}
           className="accordion-chevron w-4 h-4 shrink-0"
-          strokeWidth={2}
+          strokeWidth={2.2}
         />
       </button>
       <CollapsiblePanel open={open} variant="nested" lazyMount>
-        <div className="pt-2 space-y-1.5 text-[12px] text-ink-secondary">{children}</div>
+        <div className="mt-2.5 rounded-[12px] border-[1.5px] border-[var(--neu-border)] bg-[var(--neu-surface)] p-3 space-y-2 text-[12px] text-ink-secondary shadow-[var(--neu-shadow-inset-sm)]">
+          {children}
+        </div>
       </CollapsiblePanel>
     </div>
   );
@@ -72,3 +74,4 @@ export function MobileDetailRow({ label, value }: { label: string; value: ReactN
     </div>
   );
 }
+

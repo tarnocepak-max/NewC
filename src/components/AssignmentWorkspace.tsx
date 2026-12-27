@@ -743,10 +743,10 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
               </div>
             </div>
 
-            {/* Mobile expandable 4-row cards */}
-            <div className="md:hidden space-y-2">
+            {/* Mobile expandable cards */}
+            <div className="md:hidden neu-card-list">
               {loading ? (
-                <div className="space-y-3">
+                <div className="neu-card-list">
                   {[1, 2, 3, 4].map((idx) => (
                     <WorkOrderMobileCardSkeleton key={idx} />
                   ))}

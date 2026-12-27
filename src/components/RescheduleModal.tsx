@@ -210,10 +210,10 @@ export function RescheduleModal({
                 <h3 className="text-[12px] font-semibold text-ink-secondary tabular-nums">
                   Pratinjau Perubahan (Siap: {eligibleOrders.length} · Dilewati: {skippedItems.length})
                 </h3>
-                <div className="border border-border rounded-[6px] overflow-x-auto max-h-[260px] overflow-y-auto">
+                <div className="neu-modal-table-wrap max-h-[260px] overflow-y-auto">
                   <table className="w-full border-collapse text-[12px]">
                     <thead>
-                      <tr className="bg-secondary border-b border-border">
+                      <tr>
                         <th className="px-3 py-1.5 text-left font-semibold text-ink-secondary">
                           WO Number
                         </th>
@@ -324,10 +324,10 @@ export function RescheduleModal({
                 </div>
               )}
 
-              <div className="border border-border rounded-[6px] overflow-x-auto max-h-[260px] overflow-y-auto">
+              <div className="neu-modal-table-wrap max-h-[260px] overflow-y-auto">
                 <table className="w-full border-collapse text-[12px]">
                   <thead>
-                    <tr className="bg-secondary border-b border-border">
+                    <tr>
                       <th className="px-3 py-1.5 text-left font-semibold text-ink-secondary">
                         WO Number
                       </th>

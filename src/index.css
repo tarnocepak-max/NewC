@@ -2743,15 +2743,35 @@
 }
 
 .wo-card {
-  background-color: #ffffff;
-  border: 1px solid #d4c2f8;
-  border-radius: 8px;
-  box-shadow: none;
+  background-color: var(--neu-surface);
+  border: 1.5px solid var(--neu-border);
+  border-radius: 22px;
+  box-shadow: var(--neu-shadow-raised);
+  overflow: hidden;
 }
 
 .wo-toolbar {
-  background-color: #ffffff;
-  border-radius: 7px 7px 0 0;
+  background-color: var(--neu-surface);
+  border-radius: 20px 20px 0 0;
+  border-bottom: 1.5px solid var(--neu-border);
+}
+
+@media (max-width: 767px) {
+  .wo-card {
+    background-color: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .wo-toolbar {
+    background-color: var(--neu-surface);
+    border: 1.5px solid var(--neu-border);
+    border-radius: 18px;
+    box-shadow: var(--neu-shadow-raised-sm);
+    margin-bottom: 8px;
+  }
 }
 
 .wo-toolbar-attached {
@@ -4377,4 +4397,675 @@
   }
 }
 
+/* ============================================================================
+   PREMIUM NEUMORPHIC SYSTEM — Shared across all data cards & tables
+   Scoped strictly to content canvas, cards, and tables.
+   Excluded: sidebar, top bar, bottom nav, LiveChat bubbles, inputs, maps, modal shells.
+   ============================================================================ */
+:root {
+  --neu-bg: #ECE9F6;
+  --neu-surface: #ECE9F6;
+  --neu-surface-header: #E2DCF1;
+  --neu-surface-hover: #E4DDF3;
+  --neu-surface-selected: #E4DBF9;
+  --neu-border: #A996D6;
+  --neu-border-strong: #A996D6;
+  --neu-accent: #6D28D9;
+  --neu-shadow-raised: 8px 8px 18px #C3BDDB, -8px -8px 18px #FFFFFF;
+  --neu-shadow-raised-sm: 4px 4px 10px #C3BDDB, -4px -4px 10px #FFFFFF;
+  --neu-shadow-inset: inset 4px 4px 8px #C3BDDB, inset -4px -4px 8px #FFFFFF;
+  --neu-shadow-inset-sm: inset 3px 3px 6px #C3BDDB, inset -3px -3px 6px #FFFFFF;
+  --neu-shadow-selected:
+    8px 8px 18px #C3BDDB,
+    -8px -8px 18px #FFFFFF,
+    0 0 0 1px rgba(109, 40, 217, 0.14);
+}
 
+.dark,
+[data-theme="dark"] {
+  --neu-bg: #1B1629;
+  --neu-surface: #1B1629;
+  --neu-surface-header: #231C35;
+  --neu-surface-hover: #241D37;
+  --neu-surface-selected: #281D42;
+  --neu-border: #6B57A0;
+  --neu-border-strong: #6B57A0;
+  --neu-accent: #6D28D9;
+  --neu-shadow-raised: 8px 8px 18px #0E0B17, -8px -8px 18px #29213C;
+  --neu-shadow-raised-sm: 4px 4px 10px #0E0B17, -4px -4px 10px #29213C;
+  --neu-shadow-inset: inset 4px 4px 8px #0E0B17, inset -4px -4px 8px #29213C;
+  --neu-shadow-inset-sm: inset 3px 3px 6px #0E0B17, inset -3px -3px 6px #29213C;
+  --neu-shadow-selected:
+    8px 8px 18px #0E0B17,
+    -8px -8px 18px #29213C,
+    0 0 0 1px rgba(109, 40, 217, 0.45);
+}
+
+/* Main content area surface (replaces wallpaper behind tables & cards) */
+.neu-page-canvas {
+  background-color: var(--neu-bg);
+  background-image: none;
+  position: relative;
+  z-index: 0;
+}
+
+/* Mobile card list spacing (22px gap) & smooth scrolling */
+.neu-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.neu-card {
+  background-color: var(--neu-surface);
+  border: 1.5px solid var(--neu-border);
+  border-radius: 22px;
+  padding: 16px;
+  box-shadow: var(--neu-shadow-raised);
+  transition:
+    border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 190px;
+}
+
+.neu-card-compact {
+  padding: 16px;
+  border-radius: 22px;
+}
+
+.neu-card-interactive {
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .neu-card-interactive:hover {
+    background-color: var(--neu-surface-hover);
+  }
+}
+
+.neu-card-selected,
+.neu-card[data-selected='true'] {
+  background-color: var(--neu-surface-selected);
+  border: 2.5px solid var(--neu-accent);
+  box-shadow: var(--neu-shadow-selected);
+}
+
+/* WorkOrderMobileCard identity accent: 4px purple strip on left edge */
+.neu-card-wo {
+  position: relative;
+  overflow: hidden;
+  padding-left: 20px;
+}
+
+.neu-card-wo::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 4px;
+  background-color: var(--neu-accent);
+  pointer-events: none;
+}
+
+/* Header row + 2px #A996D6 divider */
+.neu-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--neu-border-strong);
+}
+
+.neu-card-divider {
+  border-top: 2px solid var(--neu-border-strong);
+}
+
+.neu-card-divider-thin {
+  border-top: 1.5px solid var(--neu-border);
+}
+
+/* Inset status badge wrapper — keeps original semantic colors intact */
+.neu-inset-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  flex-shrink: 0;
+  padding: 3px 6px;
+  border-radius: 10px;
+  background-color: var(--neu-surface);
+  border: 1px solid var(--neu-border);
+  box-shadow: var(--neu-shadow-inset-sm);
+}
+
+/* Framed recessed summary box with 1.5px column dividers */
+.neu-summary-box {
+  background-color: var(--neu-surface);
+  border: 1.5px solid var(--neu-border);
+  border-radius: 14px;
+  box-shadow: var(--neu-shadow-inset);
+  overflow: hidden;
+  display: grid;
+}
+
+.neu-summary-cell {
+  min-width: 0;
+  padding: 10px 8px;
+}
+
+.neu-summary-box > .neu-summary-cell + .neu-summary-cell {
+  border-left: 1.5px solid var(--neu-border);
+}
+
+.neu-summary-box-grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.neu-summary-box-grid-2 > .neu-summary-cell:nth-child(n + 3) {
+  border-top: 1.5px solid var(--neu-border);
+}
+
+.neu-summary-box-grid-2 > .neu-summary-cell:nth-child(odd) {
+  border-left: 0;
+}
+
+.neu-summary-box-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.neu-summary-box-grid-3 > .neu-summary-cell:nth-child(n + 4) {
+  border-top: 1.5px solid var(--neu-border);
+}
+
+.neu-summary-box-grid-3 > .neu-summary-cell:nth-child(3n + 1) {
+  border-left: 0;
+}
+
+.neu-summary-box-grid-4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.neu-summary-box-grid-4 > .neu-summary-cell:nth-child(odd) {
+  border-left: 0;
+}
+
+.neu-summary-box-grid-4 > .neu-summary-cell:nth-child(n + 3) {
+  border-top: 1.5px solid var(--neu-border);
+}
+
+@media (min-width: 420px) {
+  .neu-summary-box-grid-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .neu-summary-box-grid-4 > .neu-summary-cell:nth-child(odd) {
+    border-left: 1.5px solid var(--neu-border);
+  }
+
+  .neu-summary-box-grid-4 > .neu-summary-cell:first-child {
+    border-left: 0;
+  }
+
+  .neu-summary-box-grid-4 > .neu-summary-cell:nth-child(n + 3) {
+    border-top: 0;
+  }
+}
+
+/* Info lainnya toggle button — 44px height, raised when closed, inset when open */
+.neu-expand-btn {
+  width: 100%;
+  min-height: 44px;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background-color: var(--neu-surface);
+  border: 1.5px solid var(--neu-border);
+  box-shadow: var(--neu-shadow-raised-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--neu-accent);
+  cursor: pointer;
+  transition:
+    box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 120ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.neu-expand-btn:hover {
+  background-color: var(--neu-surface-hover);
+}
+
+.neu-expand-btn:active {
+  box-shadow: var(--neu-shadow-inset-sm);
+  transform: scale(0.99);
+}
+
+.neu-expand-btn[aria-expanded='true'] {
+  box-shadow: var(--neu-shadow-inset);
+  background-color: var(--neu-surface-hover);
+}
+
+.dark .neu-expand-btn,
+[data-theme="dark"] .neu-expand-btn {
+  color: #C4B5FD;
+}
+
+/* Desktop Table Panel — single raised neumorphic container with 1.5px grid lines */
+.neu-table-panel,
+.wo-table-shell:not(.kpi-lift-strip) {
+  background-color: var(--neu-surface);
+  border: 1.5px solid var(--neu-border);
+  border-radius: 22px;
+  box-shadow: var(--neu-shadow-raised);
+  overflow: hidden;
+}
+
+.neu-table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+/* Desktop grid table lines — 1.5px #A996D6 (dark #6B57A0) */
+.neu-table-panel table,
+.wo-table-shell:not(.kpi-lift-strip) table:not(.wo-table) {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: var(--neu-surface);
+}
+
+.neu-table-panel table thead,
+.neu-table-panel table thead th,
+.wo-table-shell:not(.kpi-lift-strip) table:not(.wo-table) thead th {
+  background-color: var(--neu-surface-header);
+  color: var(--color-ink);
+  font-weight: 700;
+  border-bottom: 2px solid var(--neu-border-strong);
+}
+
+.neu-table-panel table th,
+.neu-table-panel table td,
+.wo-table-shell:not(.kpi-lift-strip) table:not(.wo-table) th,
+.wo-table-shell:not(.kpi-lift-strip) table:not(.wo-table) td {
+  border: 1.5px solid var(--neu-border);
+}
+
+.neu-table-panel table thead tr:first-child th,
+.wo-table-shell:not(.kpi-lift-strip) table:not(.wo-table) thead tr:first-child th {
+  border-top: 0;
+}
+
+.neu-table-panel table th:first-child,
+.neu-table-panel table td:first-child,
+.wo-table-shell:not(.kpi-lift-strip) table:not(.wo-table) th:first-child,
+.wo-table-shell:not(.kpi-lift-strip) table:not(.wo-table) td:first-child {
+  border-left: 0;
+}
+
+.neu-table-panel table th:last-child,
+.neu-table-panel table td:last-child,
+.wo-table-shell:not(.kpi-lift-strip) table:not(.wo-table) th:last-child,
+.wo-table-shell:not(.kpi-lift-strip) table:not(.wo-table) td:last-child {
+  border-right: 0;
+}
+
+.neu-table-panel table tbody tr:last-child td,
+.wo-table-shell:not(.kpi-lift-strip) table:not(.wo-table) tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.neu-table-panel table tbody tr,
+.wo-table-shell:not(.kpi-lift-strip) table:not(.wo-table) tbody tr {
+  background-color: var(--neu-surface);
+}
+
+@media (hover: hover) {
+  .neu-table-panel table tbody tr:hover,
+  .wo-table-shell:not(.kpi-lift-strip) table:not(.wo-table) tbody tr:hover {
+    background-color: var(--neu-surface-hover);
+  }
+}
+
+/* Override wo-table (border-collapse: separate for sticky action col) */
+.wo-table {
+  background-color: var(--neu-surface);
+}
+
+.wo-thead th {
+  background-color: var(--neu-surface-header);
+  color: var(--color-ink);
+  border-bottom: 2px solid var(--neu-border-strong);
+  border-right: 1.5px solid var(--neu-border);
+}
+
+.wo-thead th:last-child {
+  border-right: 0;
+}
+
+.wo-thead th.wo-sticky-action {
+  background-color: var(--neu-surface-header);
+  border-left: 1.5px solid var(--neu-border);
+}
+
+.wo-row {
+  background-color: var(--neu-surface);
+}
+
+.wo-row td {
+  background-color: inherit;
+  border-bottom: 1.5px solid var(--neu-border);
+  border-right: 1.5px solid var(--neu-border);
+}
+
+.wo-row td:last-child {
+  border-right: 0;
+}
+
+.wo-row td.wo-sticky-action {
+  background-color: var(--neu-surface);
+  border-left: 1.5px solid var(--neu-border);
+}
+
+@media (hover: hover) {
+  .wo-row:hover {
+    background-color: var(--neu-surface-hover);
+  }
+
+  .wo-row:hover td.wo-sticky-action {
+    background-color: var(--neu-surface-hover);
+  }
+}
+
+.wo-row-selected,
+.wo-row-selected:hover {
+  background-color: var(--neu-surface-selected);
+  box-shadow: inset 3px 0 0 0 var(--neu-accent);
+}
+
+.wo-row-selected td.wo-sticky-action,
+.wo-row-selected:hover td.wo-sticky-action {
+  background-color: var(--neu-surface-selected);
+}
+
+.wo-table-thead th {
+  background-color: var(--neu-surface-header);
+  color: var(--color-ink);
+  border-bottom: 2px solid var(--neu-border-strong);
+}
+
+.wo-table-row {
+  background-color: var(--neu-surface);
+}
+
+@media (hover: hover) {
+  .wo-table-row:hover {
+    background-color: var(--neu-surface-hover);
+  }
+}
+
+.wo-table-row-selected,
+.wo-table-row-selected:hover {
+  background-color: var(--neu-surface-selected);
+  box-shadow: inset 3px 0 0 0 var(--neu-accent);
+}
+
+/* Lighter secondary list panel (SyncStatus, WA history, Import, DB, Settings)
+   One neumorphic panel + 1.5px row dividers, NO shadow per row */
+.neu-panel-light {
+  background-color: var(--neu-surface);
+  border: 1.5px solid var(--neu-border);
+  border-radius: 22px;
+  box-shadow: var(--neu-shadow-raised);
+  overflow: hidden;
+}
+
+.neu-list-light > * + * {
+  border-top: 1.5px solid var(--neu-border);
+}
+
+/* Modal tables: NO neumorphic shadow — only 1.5px border + clear header */
+.neu-modal-table-wrap {
+  border: 1.5px solid var(--neu-border);
+  border-radius: 14px;
+  overflow-x: auto;
+  background-color: var(--neu-surface);
+  box-shadow: none;
+}
+
+.neu-modal-table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  box-shadow: none;
+}
+
+.neu-modal-table-wrap table thead th {
+  background-color: var(--neu-surface-header);
+  color: var(--color-ink);
+  font-weight: 700;
+  border-bottom: 2px solid var(--neu-border-strong);
+}
+
+.neu-modal-table-wrap table th,
+.neu-modal-table-wrap table td {
+  border: 1.5px solid var(--neu-border);
+}
+
+.neu-modal-table-wrap table thead tr:first-child th {
+  border-top: 0;
+}
+
+.neu-modal-table-wrap table th:first-child,
+.neu-modal-table-wrap table td:first-child {
+  border-left: 0;
+}
+
+.neu-modal-table-wrap table th:last-child,
+.neu-modal-table-wrap table td:last-child {
+  border-right: 0;
+}
+
+.neu-modal-table-wrap table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Unify legacy .wo-mobile-card to exact Premium Neumorphic card spec */
+.wo-mobile-card {
+  background: var(--neu-surface);
+  background-color: var(--neu-surface);
+  border: 1.5px solid var(--neu-border);
+  border-radius: 22px;
+  padding: 16px;
+  box-shadow: var(--neu-shadow-raised);
+  transition:
+    box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
+}
+
+.wo-mobile-card-selected {
+  background: var(--neu-surface-selected);
+  background-color: var(--neu-surface-selected);
+  border: 2.5px solid var(--neu-accent);
+  box-shadow: var(--neu-shadow-selected);
+}
+
+.dark .wo-mobile-card,
+[data-theme="dark"] .wo-mobile-card {
+  background: var(--neu-surface);
+  background-color: var(--neu-surface);
+  border-color: var(--neu-border);
+  box-shadow: var(--neu-shadow-raised);
+}
+
+.dark .wo-mobile-card-selected,
+[data-theme="dark"] .wo-mobile-card-selected {
+  background: var(--neu-surface-selected);
+  background-color: var(--neu-surface-selected);
+  border: 2.5px solid var(--neu-accent);
+  box-shadow: var(--neu-shadow-selected);
+}
+
+/* Unified WorkOrderMobileCard inner surfaces (no dark gradient hero) */
+.wo-ticket-hero {
+  position: relative;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  border-bottom: 2px solid var(--neu-border-strong);
+}
+
+.wo-ticket-tray {
+  border-radius: 14px;
+  background: var(--neu-surface);
+  border: 1.5px solid var(--neu-border);
+  box-shadow: var(--neu-shadow-inset);
+}
+
+.wo-ticket-detail-tray {
+  border-radius: 14px;
+  background: var(--neu-surface);
+  border: 1.5px solid var(--neu-border);
+  box-shadow: var(--neu-shadow-inset-sm);
+}
+
+.wo-ticket-action-circle {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 9999px;
+  background: var(--neu-surface);
+  border: 1.5px solid var(--neu-border);
+  color: var(--neu-accent);
+  box-shadow: var(--neu-shadow-raised-sm);
+  transition:
+    transform var(--motion-press) var(--ease-out-soft),
+    box-shadow var(--motion-fast) var(--ease-out-soft),
+    background-color var(--motion-fast) var(--ease-out-soft);
+}
+
+@media (hover: hover) {
+  .wo-ticket-action-circle:hover:not(:disabled) {
+    background: var(--neu-surface-hover);
+    transform: translateY(-1px);
+  }
+}
+
+.wo-ticket-action-circle:active:not(:disabled) {
+  transform: scale(0.96);
+  box-shadow: var(--neu-shadow-inset-sm);
+}
+
+.wo-ticket-status-glass {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background-color: var(--neu-surface);
+  border: 1px solid var(--neu-border);
+  box-shadow: var(--neu-shadow-inset-sm);
+}
+
+.dark .wo-ticket-hero,
+[data-theme="dark"] .wo-ticket-hero {
+  background: transparent;
+  box-shadow: none;
+  border-bottom: 2px solid var(--neu-border-strong);
+}
+
+.dark .wo-ticket-tray,
+[data-theme="dark"] .wo-ticket-tray {
+  background: var(--neu-surface);
+  border-color: var(--neu-border);
+  box-shadow: var(--neu-shadow-inset);
+}
+
+.dark .wo-ticket-detail-tray,
+[data-theme="dark"] .wo-ticket-detail-tray {
+  background: var(--neu-surface);
+  border-color: var(--neu-border);
+  box-shadow: var(--neu-shadow-inset-sm);
+}
+
+.dark .wo-ticket-action-circle,
+[data-theme="dark"] .wo-ticket-action-circle {
+  background: var(--neu-surface);
+  border-color: var(--neu-border);
+  color: #C4B5FD;
+  box-shadow: var(--neu-shadow-raised-sm);
+}
+
+/* Remove dark-mode contrast issues inside neumorphic surfaces */
+.dark .neu-page-canvas .text-ink,
+[data-theme="dark"] .neu-page-canvas .text-ink {
+  color: #F3EFFD;
+}
+
+.dark .neu-page-canvas .text-ink-secondary,
+[data-theme="dark"] .neu-page-canvas .text-ink-secondary {
+  color: #C9BFE3;
+}
+
+.dark .neu-page-canvas .text-ink-muted,
+[data-theme="dark"] .neu-page-canvas .text-ink-muted {
+  color: #A092C4;
+}
+
+.dark .neu-page-canvas .wo-mobile-card,
+[data-theme="dark"] .neu-page-canvas .wo-mobile-card,
+.dark .neu-table-panel,
+[data-theme="dark"] .neu-table-panel,
+.dark .neu-panel-light,
+[data-theme="dark"] .neu-panel-light {
+  color: #F3EFFD;
+}
+
+/* Keep sticky-left matrix borders crisp in SchedulePage */
+.roster-matrix-scroll .roster-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.roster-matrix-scroll .roster-table th,
+.roster-matrix-scroll .roster-table td {
+  border-top: 0;
+  border-left: 0;
+  border-right: 1.5px solid var(--neu-border);
+  border-bottom: 1.5px solid var(--neu-border);
+}
+
+.roster-matrix-scroll .roster-table thead th {
+  border-bottom: 2px solid var(--neu-border-strong);
+}
+
+/* Ensure mobile card containers inside .wo-table-shell or .neu-table-panel don't double-box */
+@media (max-width: 767px) {
+  .wo-table-shell.neu-mobile-seamless,
+  .neu-table-panel.neu-mobile-seamless {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+}
+
+@media (max-width: 1279px) {
+  .wo-table-shell.neu-xl-seamless,
+  .neu-table-panel.neu-xl-seamless {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+}

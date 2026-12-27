@@ -299,15 +299,15 @@ export function QuotaPage() {
       </div>
 
       {/* Table */}
-      <div className="bg-white border border-border rounded-[6px] overflow-hidden">
+      <div className="neu-table-panel neu-mobile-seamless overflow-hidden">
         {/* Mobile Cards (<768px) */}
-        <div className="md:hidden p-2.5 space-y-2">
+        <div className="md:hidden py-2 px-0.5 neu-card-list">
           {loading ? (
-            <div className="py-8 px-4 text-center text-[13px] text-ink-muted">
+            <div className="neu-card py-8 px-4 text-center text-[13px] text-ink-muted">
               Memuat data kuota installer...
             </div>
           ) : filteredInstallers.length === 0 ? (
-            <div className="py-8 px-4 text-center text-[13px] text-ink-muted">
+            <div className="neu-card py-8 px-4 text-center text-[13px] text-ink-muted">
               Tidak ada installer ditemukan.
             </div>
           ) : (
@@ -322,42 +322,50 @@ export function QuotaPage() {
               return (
                 <article
                   key={inst.id}
-                  className="rounded-[12px] border border-border bg-surface p-3 space-y-2 text-[12px]"
+                  className="neu-card space-y-3 text-[12px]"
                 >
-                  <div className="flex items-start justify-between gap-2 min-w-0">
+                  <div className="neu-card-header">
                     <div className="min-w-0">
-                      <p className="font-semibold text-[13px] text-ink truncate">
+                      <p className="font-bold text-[13.5px] text-ink truncate">
                         {inst.fullName || inst.email || inst.id}
                       </p>
                       <p className="text-[11.5px] text-ink-muted truncate">{inst.contractorName || '—'}</p>
                     </div>
-                    <span className={`shrink-0 text-[11px] font-semibold ${inst.active ? 'text-status-done' : 'text-ink-muted'}`}>
+                    <span className={`neu-inset-badge shrink-0 text-[11px] font-bold ${inst.active ? 'text-status-done' : 'text-ink-muted'}`}>
                       {inst.active ? 'Aktif' : 'Nonaktif'}
                     </span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums text-[12px]">
-                    <span>Efektif: <strong className="text-ink">{effQuota}</strong></span>
-                    <span>Beban: <strong className="text-ink">{load}</strong></span>
-                    <span>
-                      Sisa:{' '}
-                      <strong
-                        className={
+                  <div className="neu-summary-box neu-summary-box-grid-3 tabular-nums text-[12px]">
+                    <div className="neu-summary-cell">
+                      <div className="text-[10.5px] font-medium text-ink-muted truncate">Efektif</div>
+                      <div className="mt-0.5 font-bold text-ink">{effQuota}</div>
+                    </div>
+                    <div className="neu-summary-cell">
+                      <div className="text-[10.5px] font-medium text-ink-muted truncate">Beban</div>
+                      <div className="mt-0.5 font-bold text-ink">{load}</div>
+                    </div>
+                    <div className="neu-summary-cell">
+                      <div className="text-[10.5px] font-medium text-ink-muted truncate">Sisa</div>
+                      <div
+                        className={`mt-0.5 font-bold ${
                           remaining <= 0
                             ? 'text-status-cancel'
                             : remaining === 1
                               ? 'text-status-pending'
                               : 'text-status-done'
-                        }
+                        }`}
                       >
                         {Math.max(0, remaining)}
                         {remaining < 0 ? ` (+${Math.abs(remaining)})` : ''}
-                      </strong>
-                    </span>
-                    {leave && <span className="text-status-pending font-medium">Cuti ({leave.kind})</span>}
+                      </div>
+                    </div>
                   </div>
-                  <p className="text-[11px] text-ink-muted truncate">{inst.email || '—'}</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
+                    <p className="text-ink-muted truncate">{inst.email || '—'}</p>
+                    {leave && <span className="text-status-pending font-semibold">Cuti ({leave.kind})</span>}
+                  </div>
                   {isSuperadmin && (
-                    <div className="pt-1 flex flex-wrap items-center gap-2 border-t border-border">
+                    <div className="pt-2 flex flex-wrap items-center gap-2 border-t-[1.5px] border-[var(--neu-border)]">
                       <input
                         type="number"
                         min={0}

@@ -993,14 +993,14 @@ export function InstallersPage() {
       </div>
 
       {activeTab === 'accounts' ? (
-        <div className="wo-table-shell overflow-hidden">
-          <div className="md:hidden divide-y divide-border">
+        <div className="wo-table-shell neu-mobile-seamless overflow-hidden">
+          <div className="md:hidden py-2 px-0.5 neu-card-list">
             {accountsLoading && accounts.length === 0 ? (
-              <div className="py-10 px-4 text-center text-[13px] text-ink-muted">
+              <div className="neu-card py-10 px-4 text-center text-[13px] text-ink-muted">
                 Memuat daftar akun installer...
               </div>
             ) : filteredAccounts.length === 0 ? (
-              <div className="py-10 px-4 text-center text-[13px] text-ink-muted">
+              <div className="neu-card py-10 px-4 text-center text-[13px] text-ink-muted">
                 Belum ada installer dalam cakupan atau tidak sesuai filter.
               </div>
             ) : (
@@ -1008,28 +1008,28 @@ export function InstallersPage() {
                 const busy = busyUserId === acc.id;
                 const waUrl = acc.phone ? buildWhatsAppUrl(acc.phone, '') : '';
                 return (
-                  <article key={acc.id} className="p-3.5 space-y-2.5 bg-white">
-                    <div className="flex items-start justify-between gap-2 min-w-0">
+                  <article key={acc.id} className="neu-card space-y-3">
+                    <div className="neu-card-header">
                       <div className="min-w-0">
-                        <div className="text-[13px] font-semibold text-ink truncate">{acc.fullName || '—'}</div>
+                        <div className="text-[13.5px] font-bold text-ink truncate">{acc.fullName || '—'}</div>
                         <div className="text-[12px] text-ink-secondary font-code truncate">{acc.username || '—'}</div>
                       </div>
-                      <div className="shrink-0 flex items-center gap-1">
+                      <span className="neu-inset-badge shrink-0">
                         <Badge variant={acc.active ? 'neon-success' : 'neon-neutral'} size="compact">
                           {acc.active ? 'Aktif' : 'Nonaktif'}
                         </Badge>
-                      </div>
+                      </span>
                     </div>
-                    <div className="grid grid-cols-2 gap-2 text-[12px]">
-                      <div className="min-w-0">
-                        <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Kontraktor / Area</div>
-                        <div className="text-ink truncate">{acc.contractorName || '—'}</div>
-                        <div className="text-ink-muted truncate">{acc.area || '—'}</div>
+                    <div className="neu-summary-box neu-summary-box-grid-2 text-[12px]">
+                      <div className="neu-summary-cell min-w-0">
+                        <div className="text-[10.5px] font-medium text-ink-muted truncate">Kontraktor / Area</div>
+                        <div className="mt-0.5 font-semibold text-ink truncate">{acc.contractorName || '—'}</div>
+                        <div className="text-[11px] text-ink-muted truncate">{acc.area || '—'}</div>
                       </div>
-                      <div className="min-w-0">
-                        <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Kuota & Sandi</div>
-                        <div className="text-ink tabular-nums">Kuota: {acc.quota !== null && acc.quota !== undefined ? acc.quota : '—'}</div>
-                        <div className="text-ink-muted">{acc.mustChangePassword ? 'Wajib ganti sandi' : 'Normal'}</div>
+                      <div className="neu-summary-cell min-w-0">
+                        <div className="text-[10.5px] font-medium text-ink-muted truncate">Kuota & Sandi</div>
+                        <div className="mt-0.5 font-semibold text-ink tabular-nums">Kuota: {acc.quota !== null && acc.quota !== undefined ? acc.quota : '—'}</div>
+                        <div className="text-[11px] text-ink-muted truncate">{acc.mustChangePassword ? 'Wajib ganti sandi' : 'Normal'}</div>
                       </div>
                     </div>
                     <MobileCardDetails>
@@ -1245,14 +1245,14 @@ export function InstallersPage() {
           </div>
         </div>
       ) : (
-        <div className="wo-table-shell overflow-hidden">
-          <div className="md:hidden divide-y divide-border">
+        <div className="wo-table-shell neu-mobile-seamless overflow-hidden">
+          <div className="md:hidden py-2 px-0.5 neu-card-list">
             {opsLoading ? (
-              <div className="py-10 px-4 text-center text-[13px] text-ink-muted">
+              <div className="neu-card py-10 px-4 text-center text-[13px] text-ink-muted">
                 Memuat daftar installer dan catatan absensi...
               </div>
             ) : filteredOpsRows.length === 0 ? (
-              <div className="py-10 px-4 text-center text-[13px] text-ink-muted">
+              <div className="neu-card py-10 px-4 text-center text-[13px] text-ink-muted">
                 Tidak ada installer yang sesuai filter.
               </div>
             ) : (
@@ -1270,43 +1270,43 @@ export function InstallersPage() {
                   <article
                     key={row.installer.id}
                     onClick={() => setDetailRow(row)}
-                    className="p-3.5 space-y-2.5 bg-white hover:bg-hover cursor-pointer"
+                    className="neu-card neu-card-interactive space-y-3"
                   >
-                    <div className="flex items-start justify-between gap-2 min-w-0">
+                    <div className="neu-card-header">
                       <div className="min-w-0">
-                        <div className="text-[13px] font-semibold text-ink truncate">
+                        <div className="text-[13.5px] font-bold text-ink truncate">
                           {row.installer.fullName || row.installer.email || row.installer.id}
                         </div>
                         <div className="text-[12px] text-ink-secondary truncate">
                           {row.installer.contractorName || '—'}
                         </div>
                       </div>
-                      <div className="shrink-0">
+                      <span className="neu-inset-badge shrink-0">
                         <Badge variant={row.installer.active ? 'neon-success' : 'neon-neutral'} size="compact">
                           {row.installer.active ? 'Aktif' : 'Nonaktif'}
                         </Badge>
-                      </div>
+                      </span>
                     </div>
-                    <div className="grid grid-cols-3 gap-2 text-[12px]">
-                      <div>
-                        <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Beban</div>
-                        <div className="font-semibold text-ink tabular-nums">{row.loadToday} / {row.effectiveQuota}</div>
+                    <div className="neu-summary-box neu-summary-box-grid-3 text-[12px]">
+                      <div className="neu-summary-cell">
+                        <div className="text-[10.5px] font-medium text-ink-muted truncate">Beban</div>
+                        <div className="mt-0.5 font-bold text-ink tabular-nums">{row.loadToday} / {row.effectiveQuota}</div>
                         <div className={`text-[11px] tabular-nums ${full ? 'text-status-cancel' : low ? 'text-status-pending' : 'text-status-done'}`}>
                           Sisa {Math.max(0, row.remainingQuota)}
                         </div>
                       </div>
-                      <div>
-                        <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Selesai</div>
-                        <div className="font-semibold text-ink tabular-nums">
+                      <div className="neu-summary-cell">
+                        <div className="text-[10.5px] font-medium text-ink-muted truncate">Selesai</div>
+                        <div className="mt-0.5 font-bold text-ink tabular-nums">
                           {row.selesai} / {Math.max(0, row.totalWo - row.batal)}
                         </div>
                         {row.overdue > 0 && (
                           <div className="text-[11px] text-status-cancel font-semibold">{row.overdue} overdue</div>
                         )}
                       </div>
-                      <div className="min-w-0">
-                        <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Absensi</div>
-                        <div className="text-[12px] text-ink truncate">
+                      <div className="neu-summary-cell min-w-0">
+                        <div className="text-[10.5px] font-medium text-ink-muted truncate">Absensi</div>
+                        <div className="mt-0.5 text-[11.5px] font-semibold text-ink truncate">
                           {row.activeLeave
                             ? `Cuti (${row.activeLeave.kind})`
                             : row.attendance?.inAt

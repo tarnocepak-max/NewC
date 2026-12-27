@@ -99,7 +99,7 @@ export function MonitoringInstallerTable({
   const colSpan = tab === 'progress' ? 11 : 10;
 
   return (
-    <section className="wo-table-shell overflow-hidden">
+    <section className="wo-table-shell neu-mobile-seamless">
       <div className="px-4 py-2.5 border-b border-border flex flex-wrap items-center justify-between gap-2 text-[12px] text-ink-secondary">
         <span className="font-display font-semibold text-ink">
           {tab === 'progress'
@@ -342,13 +342,13 @@ export function MonitoringInstallerTable({
       </div>
 
       {/* Mobile Cards (< md) */}
-      <div className="md:hidden p-2.5 bg-background space-y-2.5">
+      <div className="md:hidden py-1 neu-card-list">
         {loading && rows.length === 0 ? (
           Array.from({ length: 3 }).map((_, idx) => (
-            <div key={`mskel-${idx}`} className="wo-mobile-card p-3.5 space-y-2">
+            <div key={`mskel-${idx}`} className="wo-mobile-card space-y-3">
               <div className="h-4 w-2/3 rounded skeleton-shimmer" />
               <div className="h-3 w-1/2 rounded skeleton-shimmer" />
-              <div className="h-8 w-full rounded skeleton-shimmer" />
+              <div className="h-12 w-full rounded-[12px] skeleton-shimmer" />
             </div>
           ))
         ) : rows.length === 0 ? (
@@ -379,58 +379,58 @@ export function MonitoringInstallerTable({
             const waUrl = buildWhatsAppUrl(row.installer.phone, waMessage);
 
             return (
-              <article key={row.installer.id} className="wo-mobile-card p-3.5 space-y-3">
+              <article key={row.installer.id} className="wo-mobile-card space-y-3">
                 <button
                   type="button"
                   onClick={() => onSelectRow(row)}
-                  className="w-full text-left cursor-pointer space-y-2"
+                  className="w-full text-left cursor-pointer space-y-3"
                 >
-                  <div className="flex items-start justify-between gap-2">
+                  <div className="neu-card-header">
                     {renderInstallerIdentity(row)}
-                    <span className="text-[13px] font-semibold text-ink tabular-nums shrink-0">
+                    <span className="neu-inset-badge text-[12.5px] font-bold text-ink tabular-nums">
                       {row.completionPct}%
                     </span>
                   </div>
 
                   {tab === 'progress' ? (
-                    <div className="grid grid-cols-3 gap-2 pt-2 border-t border-border text-[12px]">
-                      <div>
-                        <div className="text-ink-muted text-[11px]">Absensi</div>
-                        <div className="font-medium text-ink truncate">
+                    <div className="neu-summary-box neu-summary-box-grid-3 text-[12px]">
+                      <div className="neu-summary-cell">
+                        <div className="text-ink-muted text-[10.5px] truncate">Absensi</div>
+                        <div className="mt-0.5 font-bold text-ink truncate">
                           {getAttendanceStatusLabel(row)}
                         </div>
                       </div>
-                      <div>
-                        <div className="text-ink-muted text-[11px]">Beban / Kuota</div>
-                        <div className="tabular-nums font-medium text-ink">
+                      <div className="neu-summary-cell">
+                        <div className="text-ink-muted text-[10.5px] truncate">Beban / Kuota</div>
+                        <div className="mt-0.5 tabular-nums font-bold text-ink">
                           {row.loadToday} / {row.effectiveQuota}
                         </div>
                       </div>
-                      <div>
-                        <div className="text-ink-muted text-[11px]">WO</div>
-                        <div className="tabular-nums text-ink">
+                      <div className="neu-summary-cell">
+                        <div className="text-ink-muted text-[10.5px] truncate">WO</div>
+                        <div className="mt-0.5 tabular-nums font-semibold text-ink">
                           {row.selesai} selesai
                           {row.overdue > 0 ? ` · ${row.overdue} ovd` : ''}
                         </div>
                       </div>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-3 gap-2 pt-2 border-t border-border text-[12px]">
-                      <div>
-                        <div className="text-ink-muted text-[11px]">Hadir / Cuti</div>
-                        <div className="tabular-nums font-medium text-ink">
+                    <div className="neu-summary-box neu-summary-box-grid-3 text-[12px]">
+                      <div className="neu-summary-cell">
+                        <div className="text-ink-muted text-[10.5px] truncate">Hadir / Cuti</div>
+                        <div className="mt-0.5 tabular-nums font-bold text-ink">
                           {row.presentDays} / {row.leaveDays} hr
                         </div>
                       </div>
-                      <div>
-                        <div className="text-ink-muted text-[11px]">Avg Masuk</div>
-                        <div className="tabular-nums text-ink">
+                      <div className="neu-summary-cell">
+                        <div className="text-ink-muted text-[10.5px] truncate">Avg Masuk</div>
+                        <div className="mt-0.5 tabular-nums font-semibold text-ink">
                           {formatMinutesAsClockWIB(row.avgClockInMinutes)}
                         </div>
                       </div>
-                      <div>
-                        <div className="text-ink-muted text-[11px]">Jam Kerja</div>
-                        <div className="tabular-nums font-medium text-ink">
+                      <div className="neu-summary-cell">
+                        <div className="text-ink-muted text-[10.5px] truncate">Jam Kerja</div>
+                        <div className="mt-0.5 tabular-nums font-bold text-ink">
                           {formatMinutesAsDuration(row.totalWorkMinutes)}
                         </div>
                       </div>
@@ -438,7 +438,7 @@ export function MonitoringInstallerTable({
                   )}
                 </button>
 
-                <div className="flex items-center gap-2 pt-2 border-t border-border">
+                <div className="flex items-center gap-2 pt-2.5 neu-card-divider-thin">
                   <GlowButton
                     type="button"
                     isLightSurface

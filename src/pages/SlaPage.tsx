@@ -263,8 +263,8 @@ export function SlaPage() {
       )}
 
       {/* Tabel Rekap SLA per Kontraktor (klik untuk menyaring tabel detail) */}
-      <section className="wo-table-shell">
-        <div className="px-4 py-2.5 border-b border-border flex items-center justify-between gap-2">
+      <section className="wo-table-shell neu-mobile-seamless">
+        <div className="px-4 py-2.5 border-b-[1.5px] border-[var(--neu-border)] flex items-center justify-between gap-2">
           <h2 className="font-display text-[14px] font-semibold text-ink">
             Rekap SLA per Kontraktor
           </h2>
@@ -281,13 +281,13 @@ export function SlaPage() {
             </button>
           )}
         </div>
-        <div className="md:hidden divide-y divide-border">
+        <div className="md:hidden py-2 px-0.5 neu-card-list">
           {loading ? (
-            <div className="py-6 text-center text-[13px] text-ink-secondary">
+            <div className="neu-card py-6 text-center text-[13px] text-ink-secondary">
               Menghitung SLA per kontraktor...
             </div>
           ) : recaps.length === 0 ? (
-            <div className="py-6 text-center text-[13px] text-ink-secondary px-4">
+            <div className="neu-card py-6 text-center text-[13px] text-ink-secondary px-4">
               Tidak ada WO non-cancelled pada rentang tanggal ini.
             </div>
           ) : (
@@ -296,30 +296,31 @@ export function SlaPage() {
               return (
                 <article
                   key={r.contractor}
+                  data-selected={active ? 'true' : undefined}
                   onClick={() => {
                     setContractorFilter(active ? '' : r.contractor);
                     setPage(1);
                   }}
-                  className={`p-3.5 space-y-2.5 cursor-pointer ${active ? 'bg-primary-tint/50' : 'bg-white hover:bg-hover'}`}
+                  className={`neu-card neu-card-interactive space-y-3 ${active ? 'neu-card-selected' : ''}`}
                 >
-                  <div className="flex items-start justify-between gap-2 min-w-0">
-                    <div className="text-[13px] font-semibold text-ink truncate">{r.contractor}</div>
-                    <span className="shrink-0 inline-flex items-center rounded-md bg-secondary px-2 py-0.5 text-[11px] font-semibold tabular-nums text-ink">
+                  <div className="neu-card-header">
+                    <div className="text-[13.5px] font-bold text-ink truncate">{r.contractor}</div>
+                    <span className="neu-inset-badge text-[11px] font-bold tabular-nums text-ink">
                       {r.compliancePct}% SLA
                     </span>
                   </div>
-                  <div className="grid grid-cols-3 gap-2 text-[12px]">
-                    <div>
-                      <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Dinilai</div>
-                      <div className="font-semibold text-ink tabular-nums">{r.total}</div>
+                  <div className="neu-summary-box neu-summary-box-grid-3 text-[12px]">
+                    <div className="neu-summary-cell">
+                      <div className="text-[10.5px] font-medium text-ink-muted truncate">Dinilai</div>
+                      <div className="mt-0.5 font-bold text-ink tabular-nums">{r.total}</div>
                     </div>
-                    <div>
-                      <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Tepat Waktu</div>
-                      <div className="font-semibold text-status-done tabular-nums">{r.tepatWaktu}</div>
+                    <div className="neu-summary-cell">
+                      <div className="text-[10.5px] font-medium text-ink-muted truncate">Tepat Waktu</div>
+                      <div className="mt-0.5 font-bold text-status-done tabular-nums">{r.tepatWaktu}</div>
                     </div>
-                    <div>
-                      <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Terlambat</div>
-                      <div className="font-semibold text-status-cancel tabular-nums">{r.terlambat}</div>
+                    <div className="neu-summary-cell">
+                      <div className="text-[10.5px] font-medium text-ink-muted truncate">Terlambat</div>
+                      <div className="mt-0.5 font-bold text-status-cancel tabular-nums">{r.terlambat}</div>
                     </div>
                   </div>
                   <div onClick={(e) => e.stopPropagation()}>
@@ -402,7 +403,7 @@ export function SlaPage() {
       </section>
 
       {/* Tabel Detail WO SLA */}
-      <section className="wo-table-shell">
+      <section className="wo-table-shell neu-mobile-seamless">
         <ActiveFilterChipsBar
           title="Detail Umur & Status SLA WO"
           chips={filterChips}
@@ -566,7 +567,7 @@ export function SlaPage() {
         </div>
 
         {/* Mobile expandable cards */}
-        <div className="md:hidden p-2.5 bg-background space-y-2">
+        <div className="md:hidden py-3 px-0.5 neu-card-list">
           {loading ? (
             <div className="py-8 text-center text-[13px] text-ink-secondary">
               Memuat detail SLA Work Order...

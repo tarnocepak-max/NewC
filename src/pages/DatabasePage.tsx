@@ -381,14 +381,14 @@ export function DatabasePage({
             </KpiLiftBox>
           </div>
 
-          <div className="wo-table-shell">
+          <div className="neu-panel-light overflow-hidden">
             {loadingSummary ? (
               <div className="p-6 text-center text-[13px] text-ink-secondary">Menghitung baris tabel...</div>
             ) : (
               <>
-                <div className="md:hidden divide-y divide-border">
+                <div className="md:hidden neu-list-light">
                   {summaries.map((item) => (
-                    <article key={item.table} className="p-3.5 space-y-1.5 bg-white">
+                    <article key={item.table} className="p-3.5 space-y-1.5">
                       <div className="flex items-start justify-between gap-2 min-w-0">
                         <div className="min-w-0">
                           <div className="text-[13px] font-semibold text-ink truncate">{item.label}</div>
@@ -415,7 +415,7 @@ export function DatabasePage({
                     </article>
                   ))}
                 </div>
-                <div className="hidden md:block overflow-x-auto">
+                <div className="hidden md:block overflow-x-auto neu-table-panel rounded-none border-0 shadow-none">
                   <table className="w-full text-left border-collapse">
                     <thead className="wo-table-thead border-b border-border text-[12px] font-semibold text-ink-secondary">
                       <tr>
@@ -460,7 +460,7 @@ export function DatabasePage({
 
       {/* TAB 2: Hapus / Pulihkan WO */}
       {tab === 'wo_delete' && (
-        <section className="wo-table-shell">
+        <section className="wo-table-shell neu-mobile-seamless">
           <ActiveFilterChipsBar
             chips={woFilterChips}
             onResetAll={() => {
@@ -658,7 +658,7 @@ export function DatabasePage({
               </div>
 
               {/* Mobile expandable cards */}
-              <div className="md:hidden p-3.5 bg-canvas space-y-3.5">
+              <div className="md:hidden py-2 px-0.5 neu-card-list bg-transparent">
                 {woRows.map((row) => (
                   <WorkOrderMobileCard
                     key={row.id}
@@ -887,7 +887,7 @@ export function DatabasePage({
                 </KpiLiftBox>
               </div>
 
-              <div className="wo-table-shell">
+              <div className="neu-table-panel overflow-hidden">
                 {qualitySubTab === 'duplicates' &&
                   (qualityReport.duplicateCustomers.length === 0 ? (
                     <div className="p-6 text-center text-[13px] text-status-done">
@@ -895,9 +895,9 @@ export function DatabasePage({
                     </div>
                   ) : (
                     <>
-                      <div className="md:hidden divide-y divide-border">
+                      <div className="md:hidden neu-list-light">
                         {qualityReport.duplicateCustomers.map((d) => (
-                          <article key={d.key} className="p-3.5 space-y-1.5 bg-white">
+                          <article key={d.key} className="p-3.5 space-y-1.5">
                             <div className="flex items-start justify-between gap-2 min-w-0">
                               <div className="min-w-0">
                                 <div className="text-[13px] font-semibold text-ink truncate">{d.customerName}</div>
@@ -973,9 +973,9 @@ export function DatabasePage({
                     </div>
                   ) : (
                     <>
-                      <div className="md:hidden divide-y divide-border">
+                      <div className="md:hidden neu-list-light">
                         {qualityReport.invalidPhones.slice(0, 300).map((p, idx) => (
-                          <article key={`${p.woId}-${p.field}-${idx}`} className="p-3.5 space-y-1.5 bg-white">
+                          <article key={`${p.woId}-${p.field}-${idx}`} className="p-3.5 space-y-1.5">
                             <div className="flex items-start justify-between gap-2 min-w-0">
                               <div className="min-w-0">
                                 <div className="font-code text-[13px] font-semibold text-ink truncate">{p.woNumber}</div>
@@ -1032,9 +1032,9 @@ export function DatabasePage({
                     </div>
                   ) : (
                     <>
-                      <div className="md:hidden divide-y divide-border">
+                      <div className="md:hidden neu-list-light">
                         {qualityReport.contractorsWithoutLeader.map((c) => (
-                          <article key={c.contractorId} className="p-3.5 bg-white flex items-center justify-between gap-3">
+                          <article key={c.contractorId} className="p-3.5 flex items-center justify-between gap-3">
                             <div className="min-w-0">
                               <div className="text-[13px] font-semibold text-ink truncate">{c.contractorName}</div>
                               <div className="text-[12px] text-ink-secondary tabular-nums">

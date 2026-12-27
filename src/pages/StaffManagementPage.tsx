@@ -1073,8 +1073,8 @@ export function StaffManagementPage({ onNavigateInstallers }: StaffManagementPag
       )}
 
       {activeTab === 'staff' ? (
-        <section className="wo-table-shell overflow-hidden">
-          <div className="p-3 border-b border-border flex flex-wrap items-center justify-between gap-2">
+        <section className="wo-table-shell neu-mobile-seamless overflow-hidden">
+          <div className="p-3 border-b-[1.5px] border-[var(--neu-border)] flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative">
                 <Search
@@ -1134,9 +1134,9 @@ export function StaffManagementPage({ onNavigateInstallers }: StaffManagementPag
             )}
           </div>
 
-          <div className="md:hidden divide-y divide-border">
+          <div className="md:hidden py-2 px-0.5 neu-card-list">
             {isSuperadmin && filteredStaff.length > 0 && (
-              <div className="px-3.5 py-2 bg-secondary/50 flex items-center justify-between gap-2 text-[12px]">
+              <div className="px-3.5 py-2.5 rounded-[14px] border-[1.5px] border-[var(--neu-border)] bg-[var(--neu-surface)] flex items-center justify-between gap-2 text-[12px]">
                 <label className="inline-flex items-center gap-2 cursor-pointer text-ink-secondary font-medium">
                   <input
                     type="checkbox"
@@ -1153,33 +1153,38 @@ export function StaffManagementPage({ onNavigateInstallers }: StaffManagementPag
               </div>
             )}
             {loading && staff.length === 0 ? (
-              <div className="py-8 px-4 text-center text-[13px] text-ink-muted">
+              <div className="neu-card py-8 px-4 text-center text-[13px] text-ink-muted">
                 Memuat daftar akun...
               </div>
             ) : filteredStaff.length === 0 ? (
-              <div className="py-8 px-4 text-center text-[13px] text-ink-muted">
+              <div className="neu-card py-8 px-4 text-center text-[13px] text-ink-muted">
                 Tidak ada akun yang sesuai filter.
               </div>
             ) : (
               filteredStaff.map((member) => {
                 const isSelf = member.id === selfId;
                 const busy = busyUserId === member.id;
+                const isSelected = selectedIds.has(member.id);
                 return (
-                  <article key={member.id} className="p-3.5 space-y-2.5 bg-white">
-                    <div className="flex items-start justify-between gap-2 min-w-0">
+                  <article
+                    key={member.id}
+                    data-selected={isSelected ? 'true' : undefined}
+                    className={`neu-card space-y-3 ${isSelected ? 'neu-card-selected' : ''}`}
+                  >
+                    <div className="neu-card-header">
                       <div className="flex items-start gap-2.5 min-w-0">
                         {isSuperadmin && (
                           <input
                             type="checkbox"
                             disabled={isSelf}
                             aria-label={`Pilih ${member.email}`}
-                            checked={selectedIds.has(member.id)}
+                            checked={isSelected}
                             onChange={() => toggleSelectOne(member.id)}
                             className="mt-0.5 rounded border-border disabled:opacity-40 shrink-0"
                           />
                         )}
                         <div className="min-w-0">
-                          <div className="text-[13px] font-semibold text-ink truncate">
+                          <div className="text-[13.5px] font-bold text-ink truncate">
                             {member.fullName || '—'}
                             {isSelf && (
                               <span className="ml-1 text-[11px] font-normal text-ink-muted">(Anda)</span>
@@ -1191,11 +1196,11 @@ export function StaffManagementPage({ onNavigateInstallers }: StaffManagementPag
                           </div>
                         </div>
                       </div>
-                      <div className="shrink-0">
+                      <span className="neu-inset-badge shrink-0">
                         <Badge variant={member.active ? 'neon-success' : 'neon-neutral'} size="compact">
                           {member.active ? 'Aktif' : 'Nonaktif'}
                         </Badge>
-                      </div>
+                      </span>
                     </div>
                     <div className="text-[12px] text-ink-secondary truncate">
                       {member.contractorName || member.contractorId || '—'}
@@ -1462,8 +1467,8 @@ export function StaffManagementPage({ onNavigateInstallers }: StaffManagementPag
           </div>
         </section>
       ) : (
-        <section className="wo-table-shell overflow-hidden">
-          <div className="p-4 border-b border-border flex flex-wrap items-center justify-between gap-2">
+        <section className="wo-table-shell neu-mobile-seamless overflow-hidden">
+          <div className="p-4 border-b-[1.5px] border-[var(--neu-border)] flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-display text-[14px] font-semibold text-ink">
                 Ringkasan leader_scopes
@@ -1473,18 +1478,18 @@ export function StaffManagementPage({ onNavigateInstallers }: StaffManagementPag
               </p>
             </div>
           </div>
-          <div className="md:hidden divide-y divide-border">
+          <div className="md:hidden py-2 px-0.5 neu-card-list">
             {allScopes.length === 0 ? (
-              <div className="py-8 px-4 text-center text-[13px] text-ink-muted">
+              <div className="neu-card py-8 px-4 text-center text-[13px] text-ink-muted">
                 Belum ada cakupan leader_scopes yang diatur.
               </div>
             ) : (
               allScopes.map((scope) => {
                 const leaderObj = staff.find((s) => s.id === scope.leaderId);
                 return (
-                  <article key={`${scope.contractorId}-${scope.area}`} className="p-3.5 bg-white flex items-center justify-between gap-3">
+                  <article key={`${scope.contractorId}-${scope.area}`} className="neu-card flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="text-[13px] font-semibold text-ink truncate">
+                      <div className="text-[13.5px] font-bold text-ink truncate">
                         {scope.contractorName || contractorNameById.get(scope.contractorId) || scope.contractorId}
                       </div>
                       <div className="text-[12px] text-ink-secondary truncate">
@@ -2214,9 +2219,9 @@ export function StaffManagementPage({ onNavigateInstallers }: StaffManagementPag
                 ))
               )}
             </div>
-            <div className="hidden md:block overflow-y-auto border border-border rounded-[12px] min-h-[120px]">
+            <div className="hidden md:block neu-modal-table-wrap overflow-y-auto min-h-[120px]">
               <table className="w-full text-left text-[13px] border-collapse">
-                <thead className="bg-secondary border-b border-border text-ink-secondary">
+                <thead className="text-ink-secondary">
                   <tr>
                     <th className="py-2 px-3 font-medium">Kontraktor</th>
                     <th className="py-2 px-3 font-medium">Area</th>

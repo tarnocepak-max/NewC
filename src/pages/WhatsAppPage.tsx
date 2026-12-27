@@ -603,8 +603,8 @@ export function WhatsAppPage({ initialOrder }: WhatsAppPageProps) {
       {tab === 'manage' && canManageTemplates && (
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] gap-4 items-start">
           {/* Daftar Template */}
-          <section className="border border-border bg-white rounded-[6px] overflow-hidden">
-            <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-2 bg-secondary">
+          <section className="neu-panel-light overflow-hidden">
+            <div className="px-4 py-3 border-b-[1.5px] border-[var(--neu-border)] flex items-center justify-between gap-2 bg-[var(--neu-surface-header)]">
               <h3 className="text-[13px] font-semibold text-ink">
                 Daftar Template (settings.wa_templates)
               </h3>
@@ -637,9 +637,9 @@ export function WhatsAppPage({ initialOrder }: WhatsAppPageProps) {
                 Belum ada template WhatsApp. Buat template pertama di panel kanan.
               </div>
             ) : (
-              <div className="divide-y divide-border mt-2">
+              <div className="neu-list-light">
                 {templates.map((tpl) => (
-                  <div key={tpl.id} className="p-4 space-y-2 hover:bg-hover">
+                  <div key={tpl.id} className="p-4 space-y-2 hover:bg-[var(--neu-surface-hover)]">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="text-[13px] font-semibold text-ink truncate">

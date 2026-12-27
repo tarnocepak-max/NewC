@@ -434,7 +434,7 @@ export function AssignExcelPanel({
       </div>
 
       {previewRows && !results && (
-        <div className="bg-white border border-border rounded-[6px] overflow-hidden">
+        <div className="neu-table-panel">
           <div className="px-4 py-3 border-b border-border flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1 p-1 bg-hover rounded-[6px] text-[12px]">
               {(
@@ -600,7 +600,7 @@ export function AssignExcelPanel({
       )}
 
       {results && (
-        <div className="bg-white border border-border rounded-[6px] overflow-hidden">
+        <div className="neu-table-panel">
           <div className="px-4 py-3 border-b border-border flex flex-wrap items-center justify-between gap-3">
             <div className="text-[13px] tabular-nums">
               <span className="font-semibold text-status-done">

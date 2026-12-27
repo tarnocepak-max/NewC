@@ -532,13 +532,13 @@ export function ImportWoPage() {
             </div>
           </div>
 
-          <div className="md:hidden divide-y divide-border border border-border rounded-[6px] overflow-hidden">
+          <div className="md:hidden neu-panel-light neu-list-light overflow-hidden">
             {visiblePreviewRows.map((row) => {
               const hasErr = row.errors.length > 0;
               return (
                 <article
                   key={row.rowNumber}
-                  className={`p-3 space-y-1.5 ${hasErr ? 'bg-status-cancel-bg/60' : 'bg-white'}`}
+                  className={`p-3 space-y-1.5 ${hasErr ? 'bg-status-cancel-bg/60' : ''}`}
                 >
                   <div className="flex items-start justify-between gap-2 min-w-0">
                     <div className="min-w-0">
@@ -569,9 +569,9 @@ export function ImportWoPage() {
               );
             })}
           </div>
-          <div className="hidden md:block overflow-x-auto border border-border rounded-[6px]">
+          <div className="hidden md:block neu-table-panel overflow-x-auto">
             <table className="w-full text-left text-[12px] border-collapse">
-              <thead className="bg-secondary border-b border-border text-ink-secondary">
+              <thead className="text-ink-secondary">
                 <tr>
                   <th className="py-2 px-3 font-medium">Baris</th>
                   <th className="py-2 px-3 font-medium">Status</th>
@@ -755,9 +755,9 @@ export function ImportWoPage() {
             </button>
           </div>
 
-          <div className="md:hidden divide-y divide-border border border-border rounded-[6px] max-h-[340px] overflow-y-auto">
+          <div className="md:hidden neu-panel-light neu-list-light max-h-[340px] overflow-y-auto">
             {failedRows.map((row, idx) => (
-              <article key={`${row.rowNumber}-${row.woNumber}-${idx}`} className="p-3 space-y-1 bg-white">
+              <article key={`${row.rowNumber}-${row.woNumber}-${idx}`} className="p-3 space-y-1">
                 <div className="flex items-start justify-between gap-2 min-w-0">
                   <div className="font-mono text-[12px] font-semibold text-ink truncate">
                     {row.woNumber || '—'}
@@ -769,9 +769,9 @@ export function ImportWoPage() {
               </article>
             ))}
           </div>
-          <div className="hidden md:block overflow-x-auto border border-border rounded-[6px] max-h-[340px]">
+          <div className="hidden md:block neu-table-panel overflow-x-auto max-h-[340px]">
             <table className="w-full text-left text-[12px] border-collapse">
-              <thead className="bg-secondary border-b border-border text-ink-secondary sticky top-0 z-sticky-header">
+              <thead className="text-ink-secondary sticky top-0 z-sticky-header">
                 <tr>
                   <th className="py-2 px-3 font-medium">Baris</th>
                   <th className="py-2 px-3 font-medium">WO Number</th>

@@ -290,7 +290,7 @@ export function AttendancePage() {
           </section>
 
           {/* Filter & Tabel Monitoring Absensi */}
-          <section className="tactile-card rounded-[18px] overflow-hidden">
+          <section className="neu-table-panel neu-mobile-seamless">
             <div className="px-4 py-3 border-b border-border flex flex-wrap items-center gap-2.5">
               <input
                 type="date"
@@ -372,13 +372,13 @@ export function AttendancePage() {
               </GlowButton>
             </div>
 
-            <div className="md:hidden divide-y divide-border">
+            <div className="md:hidden py-2 px-1 neu-card-list">
               {loading && filteredRows.length === 0 ? (
-                <div className="px-4 py-8 text-center text-[12px] text-ink-muted">
+                <div className="neu-card px-4 py-8 text-center text-[12px] text-ink-muted">
                   Memuat data absensi...
                 </div>
               ) : filteredRows.length === 0 ? (
-                <div className="px-4 py-8 text-center text-[12px] text-ink-muted">
+                <div className="neu-card px-4 py-8 text-center text-[12px] text-ink-muted">
                   {isPreviewMode
                     ? 'Mode pratinjau: hubungkan Supabase untuk menampilkan data absensi.'
                     : 'Tidak ada data staf yang cocok dengan filter.'}
@@ -408,30 +408,30 @@ export function AttendancePage() {
                     : '—';
 
                   return (
-                    <article key={row.staff.id} className="p-3.5 space-y-2.5 bg-white">
-                      <div className="flex items-start justify-between gap-2 min-w-0">
+                    <article key={row.staff.id} className="neu-card space-y-3">
+                      <div className="neu-card-header">
                         <div className="min-w-0">
-                          <div className="text-[13px] font-semibold text-ink truncate">{staffName}</div>
-                          <div className="text-[12px] text-ink-secondary truncate">
+                          <div className="text-[13.5px] font-bold text-ink truncate">{staffName}</div>
+                          <div className="text-[11.5px] text-ink-secondary truncate">
                             {ROLE_LABELS[row.staff.role]} · {row.staff.contractorName || 'Internal'}
                           </div>
                         </div>
-                        <span className={`shrink-0 inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold ${statusClass}`}>
+                        <span className={`neu-inset-badge text-[11px] font-semibold ${statusClass}`}>
                           {statusText}
                         </span>
                       </div>
-                      <div className="grid grid-cols-3 gap-2 text-[12px]">
-                        <div>
-                          <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Masuk</div>
-                          <div className="text-ink tabular-nums truncate">{att?.inAt ? formatDateTimeWIB(att.inAt) : '—'}</div>
+                      <div className="neu-summary-box neu-summary-box-grid-3 text-[12px]">
+                        <div className="neu-summary-cell">
+                          <div className="text-[10.5px] text-ink-muted truncate">Masuk</div>
+                          <div className="mt-0.5 font-bold text-ink tabular-nums truncate">{att?.inAt ? formatDateTimeWIB(att.inAt) : '—'}</div>
                         </div>
-                        <div>
-                          <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Pulang</div>
-                          <div className="text-ink tabular-nums truncate">{att?.outAt ? formatDateTimeWIB(att.outAt) : '—'}</div>
+                        <div className="neu-summary-cell">
+                          <div className="text-[10.5px] text-ink-muted truncate">Pulang</div>
+                          <div className="mt-0.5 font-bold text-ink tabular-nums truncate">{att?.outAt ? formatDateTimeWIB(att.outAt) : '—'}</div>
                         </div>
-                        <div>
-                          <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Durasi</div>
-                          <div className="text-ink tabular-nums truncate">{duration}</div>
+                        <div className="neu-summary-cell">
+                          <div className="text-[10.5px] text-ink-muted truncate">Durasi</div>
+                          <div className="mt-0.5 font-bold text-ink tabular-nums truncate">{duration}</div>
                         </div>
                       </div>
                       <MobileCardDetails>
@@ -715,37 +715,37 @@ export function AttendancePage() {
       )}
 
       {/* Riwayat Pribadi (14 hari terakhir) */}
-      <section className="tactile-card rounded-[18px] overflow-hidden">
-        <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+      <section className="neu-table-panel neu-mobile-seamless">
+        <div className="px-4 py-3 border-b border-[var(--neu-border)] flex items-center justify-between">
           <h2 className="font-display text-[13px] font-semibold text-ink">
             Riwayat Absensi Saya (14 Hari Terakhir)
           </h2>
           <span className="text-[12px] text-ink-muted tabular-nums">{myHistory.length} baris</span>
         </div>
-        <div className="md:hidden divide-y divide-border">
+        <div className="md:hidden py-2 px-1 neu-card-list">
           {myHistory.length === 0 ? (
-            <div className="px-4 py-6 text-center text-[12px] text-ink-muted">
+            <div className="neu-card px-4 py-6 text-center text-[12px] text-ink-muted">
               Belum ada riwayat absensi tercatat.
             </div>
           ) : (
             myHistory.map((item) => (
-              <article key={`${item.staffId}-${item.workDate}`} className="p-3.5 space-y-2 bg-white">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="text-[13px] font-semibold text-ink tabular-nums">
+              <article key={`${item.staffId}-${item.workDate}`} className="neu-card space-y-3">
+                <div className="neu-card-header">
+                  <div className="text-[13.5px] font-bold text-ink tabular-nums">
                     {formatDateWIB(item.workDate)}
                   </div>
-                  <span className="text-[11px] font-semibold text-ink-secondary">
+                  <span className="neu-inset-badge text-[11px] font-semibold text-ink-secondary">
                     {item.outAt ? 'Selesai' : item.inAt ? 'Masuk' : '—'}
                   </span>
                 </div>
-                <div className="grid grid-cols-2 gap-2 text-[12px]">
-                  <div>
-                    <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Masuk</div>
-                    <div className="text-ink tabular-nums">{item.inAt ? formatDateTimeWIB(item.inAt) : '—'}</div>
+                <div className="neu-summary-box neu-summary-box-grid-2 text-[12px]">
+                  <div className="neu-summary-cell">
+                    <div className="text-[10.5px] text-ink-muted truncate">Masuk</div>
+                    <div className="mt-0.5 font-bold text-ink tabular-nums">{item.inAt ? formatDateTimeWIB(item.inAt) : '—'}</div>
                   </div>
-                  <div>
-                    <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Pulang</div>
-                    <div className="text-ink tabular-nums">{item.outAt ? formatDateTimeWIB(item.outAt) : '—'}</div>
+                  <div className="neu-summary-cell">
+                    <div className="text-[10.5px] text-ink-muted truncate">Pulang</div>
+                    <div className="mt-0.5 font-bold text-ink tabular-nums">{item.outAt ? formatDateTimeWIB(item.outAt) : '—'}</div>
                   </div>
                 </div>
                 {item.lat !== null && item.lng !== null && (

@@ -345,15 +345,15 @@ export function SchedulePage() {
       : monthDateMetas;
 
     return (
-      <div className="roster-surface-card overflow-hidden">
+      <div className="roster-surface-card neu-table-panel neu-mobile-seamless overflow-hidden">
         {/* Mobile Cards (<768px): ringkasan staf + grid tanggal 7 kolom dengan sistem warna identik */}
-        <div className="md:hidden p-2.5 space-y-2">
+        <div className="md:hidden py-2 px-0.5 neu-card-list">
           {loading && visibleStaff.length === 0 ? (
-            <div className="py-8 px-4 text-center text-[13px] text-ink-muted">
+            <div className="neu-card py-8 px-4 text-center text-[13px] text-ink-muted">
               Memuat kalender roster...
             </div>
           ) : visibleStaff.length === 0 ? (
-            <div className="py-8 px-4 text-center text-[13px] text-ink-muted">
+            <div className="neu-card py-8 px-4 text-center text-[13px] text-ink-muted">
               {isPreviewMode
                 ? 'Mode pratinjau: hubungkan Supabase untuk menampilkan jadwal roster.'
                 : 'Tidak ada data staf yang cocok.'}
@@ -400,22 +400,36 @@ export function SchedulePage() {
               return (
                 <article
                   key={staff.id}
-                  className="rounded-[12px] border border-border bg-white p-3 space-y-2 text-[12px]"
+                  className="neu-card space-y-3 text-[12px]"
                 >
-                  <div className="flex items-start justify-between gap-2 min-w-0">
+                  <div className="neu-card-header">
                     <div className="min-w-0">
-                      <p className="font-semibold text-[13px] text-ink truncate">{name}</p>
-                      <p className="text-[11px] text-ink-muted truncate">
+                      <p className="font-bold text-[13.5px] text-ink truncate">{name}</p>
+                      <p className="text-[11.5px] text-ink-muted truncate">
                         {ROLE_LABELS[staff.role]}
                         {staff.contractorName ? ` · ${staff.contractorName}` : ''}
                       </p>
                     </div>
                     <span
                       title="Ringkasan K / L / C"
-                      className="font-code text-[11px] tabular-nums text-ink-secondary shrink-0"
+                      className="neu-inset-badge font-code text-[11px] font-bold tabular-nums text-ink-secondary shrink-0"
                     >
                       {countK}/{countL}/{countC}
                     </span>
+                  </div>
+                  <div className="neu-summary-box neu-summary-box-grid-3 text-[12px]">
+                    <div className="neu-summary-cell">
+                      <div className="text-[10.5px] font-medium text-ink-muted truncate">Kerja</div>
+                      <div className="mt-0.5 font-bold text-ink tabular-nums">{countK}</div>
+                    </div>
+                    <div className="neu-summary-cell">
+                      <div className="text-[10.5px] font-medium text-ink-muted truncate">Libur</div>
+                      <div className="mt-0.5 font-bold text-ink-secondary tabular-nums">{countL}</div>
+                    </div>
+                    <div className="neu-summary-cell">
+                      <div className="text-[10.5px] font-medium text-ink-muted truncate">Cuti</div>
+                      <div className="mt-0.5 font-bold text-status-pending tabular-nums">{countC}</div>
+                    </div>
                   </div>
                   <MobileCardDetails label="Lihat jadwal tanggal">
                     <div className="space-y-1 pt-1">
@@ -950,8 +964,8 @@ export function SchedulePage() {
             </GlowButton>
           </form>
 
-          <section className="lg:col-span-2 bg-white border border-border rounded-[6px] overflow-hidden">
-            <div className="px-4 py-2.5 border-b border-border flex flex-wrap items-center justify-between gap-2">
+          <section className="lg:col-span-2 neu-table-panel neu-mobile-seamless overflow-hidden">
+            <div className="px-4 py-2.5 border-b-[1.5px] border-[var(--neu-border)] flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-[13px] font-semibold text-ink">
                 {canManageRoster ? 'Antrean Approval & Riwayat Cuti' : 'Riwayat Pengajuan Cuti Saya'}
               </h2>
@@ -981,9 +995,9 @@ export function SchedulePage() {
             </div>
 
             {/* Mobile Cards (<768px) */}
-            <div className="md:hidden p-2.5 space-y-2">
+            <div className="md:hidden py-2 px-0.5 neu-card-list">
               {visibleLeaves.length === 0 ? (
-                <div className="py-8 px-4 text-center text-[13px] text-ink-muted">
+                <div className="neu-card py-8 px-4 text-center text-[13px] text-ink-muted">
                   Tidak ada pengajuan cuti pada bulan dan filter ini.
                 </div>
               ) : (
@@ -996,21 +1010,23 @@ export function SchedulePage() {
                   const statusLabel =
                     st === 'approved' ? 'Disetujui' : st === 'rejected' ? 'Ditolak' : 'Menunggu';
                   return (
-                    <article key={lv.id} className="rounded-[12px] border border-border bg-surface p-3 space-y-2 text-[12px]">
-                      <div className="flex items-start justify-between gap-2 min-w-0">
+                    <article key={lv.id} className="neu-card space-y-3 text-[12px]">
+                      <div className="neu-card-header">
                         <div className="min-w-0">
-                          <p className="font-semibold text-[13px] text-ink truncate">{staffName}</p>
+                          <p className="font-bold text-[13.5px] text-ink truncate">{staffName}</p>
                           {staffInfo && (
-                            <p className="text-[11px] text-ink-muted truncate">
+                            <p className="text-[11.5px] text-ink-muted truncate">
                               {ROLE_LABELS[staffInfo.role]}
                               {staffInfo.contractorName ? ` · ${staffInfo.contractorName}` : ''}
                             </p>
                           )}
                         </div>
-                        <StatusText
-                          status={st === 'approved' ? 'approved' : st === 'rejected' ? 'rejected' : 'pending'}
-                          labelOverride={statusLabel}
-                        />
+                        <span className="neu-inset-badge shrink-0">
+                          <StatusText
+                            status={st === 'approved' ? 'approved' : st === 'rejected' ? 'rejected' : 'pending'}
+                            labelOverride={statusLabel}
+                          />
+                        </span>
                       </div>
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 tabular-nums text-ink-secondary">
                         <span>{formatDateWIB(lv.dateFrom)} – {formatDateWIB(lv.dateTo)}</span>

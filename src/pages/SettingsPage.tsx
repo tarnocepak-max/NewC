@@ -451,8 +451,8 @@ export function SettingsPage() {
             </section>
           )}
 
-          <section className="bg-white border border-border rounded-[6px] overflow-hidden">
-            <div className="px-4 py-3 border-b border-border flex flex-wrap items-center justify-between gap-2">
+          <section className="neu-table-panel overflow-hidden">
+            <div className="px-4 py-3 border-b-[1.5px] border-[var(--neu-border)] flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
                 <span className="text-[12px] text-ink-secondary">Filter hasil:</span>
                 {(['SEMUA', ...RESULT_OPTIONS.map((o) => o.value)] as string[]).map((key) => (
@@ -485,11 +485,11 @@ export function SettingsPage() {
               </div>
             ) : (
               <>
-                <div className="md:hidden divide-y divide-border">
+                <div className="md:hidden neu-list-light">
                   {filteredDroplists.map((item) => {
                     const isEditing = editingDropId === item.id && editingDropDraft;
                     return (
-                      <article key={item.id} className="p-3.5 space-y-2.5 bg-white">
+                      <article key={item.id} className="p-3.5 space-y-2.5">
                         {isEditing ? (
                           <div className="space-y-2">
                             <select

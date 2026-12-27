@@ -150,8 +150,8 @@ export function SyncStatusPage() {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <section className="bg-white border border-border rounded-[6px] overflow-hidden">
-          <div className="px-4 py-2.5 border-b border-border text-[13px] font-semibold text-ink">
+        <section className="neu-panel-light overflow-hidden">
+          <div className="px-4 py-3 border-b-[1.5px] border-[var(--neu-border)] bg-[var(--neu-surface-header)] text-[13px] font-bold text-ink">
             Antrean Offline Perangkat Ini
           </div>
           {pendingCount === 0 && recentlySent.length === 0 ? (
@@ -159,7 +159,7 @@ export function SyncStatusPage() {
               Tidak ada antrean upload atau laporan tertunda di perangkat ini.
             </div>
           ) : (
-            <div className="divide-y divide-secondary text-[13px] max-h-[320px] overflow-y-auto">
+            <div className="neu-list-light text-[13px] max-h-[320px] overflow-y-auto">
               {recentlySent.map((item) => (
                 <div key={`sent-${item.id}`} className="success-mark-pop px-4 py-2.5 flex items-center justify-between gap-2">
                   <div className="min-w-0">
@@ -231,11 +231,11 @@ export function SyncStatusPage() {
           )}
         </section>
 
-        <section className="bg-white border border-border rounded-[6px] overflow-hidden">
-          <div className="px-4 py-2.5 border-b border-border text-[13px] font-semibold text-ink">
+        <section className="neu-panel-light overflow-hidden">
+          <div className="px-4 py-3 border-b-[1.5px] border-[var(--neu-border)] bg-[var(--neu-surface-header)] text-[13px] font-bold text-ink">
             Ketersediaan Tabel Sinkronisasi
           </div>
-          <div className="max-h-[320px] overflow-y-auto divide-y divide-secondary text-[13px]">
+          <div className="max-h-[320px] overflow-y-auto neu-list-light text-[13px]">
             {tables.length === 0 ? (
               <div className="p-6 text-center text-ink-secondary">Memeriksa tabel...</div>
             ) : (

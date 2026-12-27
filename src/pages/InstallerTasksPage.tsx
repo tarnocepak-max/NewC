@@ -188,7 +188,7 @@ export function InstallerTasksPage() {
         )}
 
         {!loading && tasks.length > 0 && (
-          <div className="space-y-2.5">
+          <div className="neu-card-list">
             {tasks.map((order) => {
               const revision = isRevisionWorkOrder(order);
               const checkinIso = checkinMap.get(order.id) ?? null;

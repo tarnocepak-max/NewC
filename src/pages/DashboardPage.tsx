@@ -864,7 +864,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
 
       {/* Satu tabel utama sesuai peran */}
       <section className="space-y-2 md:space-y-0">
-        <div className="wo-table-shell overflow-hidden">
+        <div className="wo-table-shell neu-mobile-seamless">
           <div className="px-4 py-3 border-b border-border flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-[14px] font-semibold text-ink">
               {role === 'superadmin' &&
@@ -1209,16 +1209,16 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
 
           {/* Mobile cards for superadmin & leader views */}
           {(role === 'superadmin' || role === 'leader') && (
-            <div className="md:hidden divide-y divide-border">
+            <div className="md:hidden py-2 neu-card-list">
               {role === 'superadmin' && superadminView === 'kontraktor' && (
                 showMainSkeleton ? (
-                  <div className="p-3 space-y-2">
+                  <div className="neu-card-list">
                     {[1, 2, 3].map((idx) => (
-                      <div key={idx} className="h-[92px] rounded-[12px] skeleton-shimmer" />
+                      <div key={idx} className="neu-card h-[140px] skeleton-shimmer" />
                     ))}
                   </div>
                 ) : superadminRecaps.length === 0 ? (
-                  <div className="py-10 px-4 text-center text-[13px] text-ink-secondary">
+                  <div className="neu-card py-10 px-4 text-center text-[13px] text-ink-secondary">
                     Belum ada Work Order untuk hari ini ({formatDateWIB(todayIso)}).
                   </div>
                 ) : (
@@ -1230,26 +1230,26 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
                           `/tiket-wo?date=${todayIso}&contractor=${encodeURIComponent(row.contractor)}`,
                         )
                       }
-                      className="p-3.5 space-y-2.5 bg-white hover:bg-hover cursor-pointer"
+                      className="neu-card neu-card-interactive space-y-3"
                     >
-                      <div className="flex items-start justify-between gap-2 min-w-0">
-                        <div className="text-[13px] font-semibold text-ink truncate">{row.contractor}</div>
-                        <span className="shrink-0 inline-flex items-center rounded-md bg-secondary px-2 py-0.5 text-[11px] font-semibold tabular-nums text-ink">
+                      <div className="neu-card-header">
+                        <div className="text-[13.5px] font-bold text-ink truncate">{row.contractor}</div>
+                        <span className="neu-inset-badge text-[11px] font-bold tabular-nums text-ink">
                           {row.completionPct}% Selesai
                         </span>
                       </div>
-                      <div className="grid grid-cols-3 gap-2 text-[12px]">
-                        <div>
-                          <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Total</div>
-                          <div className="font-semibold text-ink tabular-nums">{row.total}</div>
+                      <div className="neu-summary-box neu-summary-box-grid-3 text-[12px]">
+                        <div className="neu-summary-cell">
+                          <div className="text-[10.5px] text-ink-muted truncate">Total</div>
+                          <div className="mt-0.5 font-bold text-ink tabular-nums">{row.total}</div>
                         </div>
-                        <div>
-                          <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Approved</div>
-                          <div className="font-semibold text-status-done tabular-nums">{row.approved}</div>
+                        <div className="neu-summary-cell">
+                          <div className="text-[10.5px] text-ink-muted truncate">Approved</div>
+                          <div className="mt-0.5 font-bold text-status-done tabular-nums">{row.approved}</div>
                         </div>
-                        <div>
-                          <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Belum Assign</div>
-                          <div className="font-semibold text-status-pending tabular-nums">{row.belumAssign}</div>
+                        <div className="neu-summary-cell">
+                          <div className="text-[10.5px] text-ink-muted truncate">Belum Assign</div>
+                          <div className="mt-0.5 font-bold text-status-pending tabular-nums">{row.belumAssign}</div>
                         </div>
                       </div>
                       <div onClick={(e) => e.stopPropagation()}>
@@ -1265,7 +1265,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
 
               {role === 'superadmin' && superadminView === 'online' && (
                 onlineUsers.length === 0 ? (
-                  <div className="py-10 px-4 text-center text-[13px] text-ink-secondary">
+                  <div className="neu-card py-10 px-4 text-center text-[13px] text-ink-secondary">
                     Tidak ada staf lain yang terdeteksi online saat ini.
                   </div>
                 ) : (
@@ -1273,18 +1273,18 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
                     <article
                       key={u.userId}
                       onClick={() => onNavigate('/progress?tab=recap&subtab=staff&status=online')}
-                      className="p-3.5 space-y-1.5 bg-white hover:bg-hover cursor-pointer"
+                      className="neu-card neu-card-interactive space-y-2.5"
                     >
-                      <div className="flex items-start justify-between gap-2 min-w-0">
+                      <div className="neu-card-header">
                         <div className="min-w-0">
-                          <div className="text-[13px] font-semibold text-ink truncate">{u.fullName}</div>
-                          <div className="text-[12px] text-ink-secondary truncate">{u.email || '—'}</div>
+                          <div className="text-[13.5px] font-bold text-ink truncate">{u.fullName}</div>
+                          <div className="text-[11.5px] text-ink-secondary truncate">{u.email || '—'}</div>
                         </div>
-                        <span className="shrink-0 inline-flex items-center rounded-md bg-secondary px-2 py-0.5 text-[11px] font-semibold text-ink">
+                        <span className="neu-inset-badge text-[11px] font-bold text-ink">
                           {ROLE_LABELS[u.role]}
                         </span>
                       </div>
-                      <div className="text-[11px] text-ink-muted tabular-nums">
+                      <div className="text-[11.5px] text-ink-muted tabular-nums">
                         Aktif sejak {formatDateTimeWIB(u.onlineAt)}
                       </div>
                     </article>
@@ -1294,13 +1294,13 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
 
               {role === 'leader' && (
                 showMainSkeleton ? (
-                  <div className="p-3 space-y-2">
+                  <div className="neu-card-list">
                     {[1, 2, 3].map((idx) => (
-                      <div key={idx} className="h-[92px] rounded-[12px] skeleton-shimmer" />
+                      <div key={idx} className="neu-card h-[140px] skeleton-shimmer" />
                     ))}
                   </div>
                 ) : leaderProgressRows.length === 0 ? (
-                  <div className="py-10 px-4 text-center text-[13px] text-ink-secondary">
+                  <div className="neu-card py-10 px-4 text-center text-[13px] text-ink-secondary">
                     Belum ada data installer dalam cakupan Anda.
                   </div>
                 ) : (
@@ -1308,41 +1308,41 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
                     <article
                       key={row.installer.id}
                       onClick={() => onNavigate('/progress')}
-                      className="p-3.5 space-y-2.5 bg-white hover:bg-hover cursor-pointer"
+                      className="neu-card neu-card-interactive space-y-3"
                     >
-                      <div className="flex items-start justify-between gap-2 min-w-0">
+                      <div className="neu-card-header">
                         <div className="min-w-0">
-                          <div className="text-[13px] font-semibold text-ink truncate">
+                          <div className="text-[13.5px] font-bold text-ink truncate">
                             {row.installer.fullName || row.installer.email || row.installer.id}
                           </div>
-                          <div className="text-[12px] text-ink-secondary truncate">
+                          <div className="text-[11.5px] text-ink-secondary truncate">
                             {row.installer.contractorName || '—'}
                           </div>
                         </div>
                         <span
-                          className={`shrink-0 inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+                          className={`neu-inset-badge text-[11px] font-bold tabular-nums ${
                             row.remainingQuota <= 0
-                              ? 'bg-status-cancel-bg text-status-cancel'
-                              : 'bg-status-done-bg text-status-done'
+                              ? 'text-status-cancel'
+                              : 'text-status-done'
                           }`}
                         >
                           Sisa {Math.max(0, row.remainingQuota)}
                         </span>
                       </div>
-                      <div className="grid grid-cols-3 gap-2 text-[12px]">
-                        <div>
-                          <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Beban</div>
-                          <div className="font-semibold text-ink tabular-nums">
+                      <div className="neu-summary-box neu-summary-box-grid-3 text-[12px]">
+                        <div className="neu-summary-cell">
+                          <div className="text-[10.5px] text-ink-muted truncate">Beban</div>
+                          <div className="mt-0.5 font-bold text-ink tabular-nums">
                             {row.loadToday} / {row.effectiveQuota}
                           </div>
                         </div>
-                        <div>
-                          <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Proses</div>
-                          <div className="font-semibold text-status-info tabular-nums">{row.proses}</div>
+                        <div className="neu-summary-cell">
+                          <div className="text-[10.5px] text-ink-muted truncate">Proses</div>
+                          <div className="mt-0.5 font-bold text-status-info tabular-nums">{row.proses}</div>
                         </div>
-                        <div>
-                          <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Selesai</div>
-                          <div className="font-semibold text-status-done tabular-nums">{row.selesai}</div>
+                        <div className="neu-summary-cell">
+                          <div className="text-[10.5px] text-ink-muted truncate">Selesai</div>
+                          <div className="mt-0.5 font-bold text-status-done tabular-nums">{row.selesai}</div>
                         </div>
                       </div>
                       <div onClick={(e) => e.stopPropagation()}>
@@ -1377,11 +1377,11 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
 
         {/* Mobile WO cards for dispatch & installer roles */}
         {(role === 'dispatch' || role === 'installer') && (
-          <div className="md:hidden space-y-2">
+          <div className="md:hidden neu-card-list">
             {showMainSkeleton ? (
-              <div className="space-y-2">
+              <div className="neu-card-list">
                 {[1, 2, 3].map((idx) => (
-                  <div key={idx} className="h-[104px] rounded-[14px] skeleton-shimmer" />
+                  <div key={idx} className="wo-mobile-card h-[160px] skeleton-shimmer" />
                 ))}
               </div>
             ) : role === 'dispatch' ? (

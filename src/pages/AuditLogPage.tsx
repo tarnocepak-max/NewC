@@ -142,8 +142,8 @@ export function AuditLogPage() {
         </div>
       </section>
 
-      <section className="bg-white border border-border rounded-[6px] overflow-hidden">
-        <div className="px-4 py-2 border-b border-border text-[12px] text-ink-secondary tabular-nums flex flex-wrap items-center justify-between gap-2">
+      <section className="neu-table-panel neu-mobile-seamless overflow-hidden">
+        <div className="px-4 py-2.5 border-b-[1.5px] border-[var(--neu-border)] text-[12px] text-ink-secondary tabular-nums flex flex-wrap items-center justify-between gap-2">
           <span>Menampilkan {entries.length} entri audit log</span>
           {truncated && (
             <span className="text-status-pending font-medium">
@@ -163,17 +163,17 @@ export function AuditLogPage() {
         ) : (
           <>
             {/* Mobile Cards (<768px) */}
-            <div className="md:hidden p-2.5 space-y-2">
+            <div className="md:hidden py-2 px-0.5 neu-card-list">
               {entries.map((entry) => (
                 <article
                   key={entry.id}
-                  className="rounded-[12px] border border-border bg-surface p-3 space-y-2 text-[12px]"
+                  className="neu-card space-y-3 text-[12px]"
                 >
-                  <div className="flex items-start justify-between gap-2 min-w-0">
-                    <span className="font-mono text-[12px] font-semibold text-primary break-all min-w-0">
+                  <div className="neu-card-header">
+                    <span className="font-mono text-[12.5px] font-bold text-primary break-all min-w-0">
                       {entry.action}
                     </span>
-                    <span className="text-[11px] text-ink-secondary tabular-nums shrink-0">
+                    <span className="neu-inset-badge text-[10.5px] font-semibold text-ink-secondary tabular-nums shrink-0">
                       {formatDateTimeWIB(entry.createdAt)}
                     </span>
                   </div>

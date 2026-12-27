@@ -153,9 +153,9 @@ export function LoginLogPage() {
         </div>
       </section>
 
-      <section className="bg-white border border-border rounded-[6px] overflow-hidden">
+      <section className="neu-table-panel neu-mobile-seamless overflow-hidden">
         {truncated && (
-          <div className="px-4 py-2 border-b border-status-pending-border bg-status-pending-bg text-[12px] text-status-pending font-medium">
+          <div className="px-4 py-2 border-b-[1.5px] border-status-pending-border bg-status-pending-bg text-[12px] text-status-pending font-medium">
             Menampilkan 500 entri terbaru — persempit rentang tanggal untuk melihat seluruh data.
           </div>
         )}
@@ -170,15 +170,15 @@ export function LoginLogPage() {
         ) : (
           <>
             {/* Mobile Cards (<768px) */}
-            <div className="md:hidden p-2.5 space-y-2">
+            <div className="md:hidden py-2 px-0.5 neu-card-list">
               {entries.map((entry) => (
                 <article
                   key={entry.id}
-                  className="rounded-[12px] border border-border bg-surface p-3 space-y-1.5 text-[12px]"
+                  className="neu-card space-y-2.5 text-[12px]"
                 >
-                  <div className="flex items-start justify-between gap-2 min-w-0">
+                  <div className="neu-card-header">
                     <span
-                      className={`font-semibold ${
+                      className={`font-bold text-[13px] ${
                         entry.action === 'force_logout' || entry.action === 'sign_out_all'
                           ? 'text-status-cancel'
                           : entry.action === 'login'
@@ -188,7 +188,7 @@ export function LoginLogPage() {
                     >
                       {ACTION_LABEL_MAP[entry.action] || entry.action}
                     </span>
-                    <span className="text-[11px] text-ink-secondary tabular-nums shrink-0">
+                    <span className="neu-inset-badge text-[10.5px] font-semibold text-ink-secondary tabular-nums shrink-0">
                       {formatDateTimeWIB(entry.createdAt)}
                     </span>
                   </div>

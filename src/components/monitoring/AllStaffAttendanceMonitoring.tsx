@@ -412,7 +412,7 @@ export function AllStaffAttendanceMonitoring({
       </section>
 
       {/* Filter & Monitoring Absensi */}
-      <section className="tactile-card rounded-[18px] overflow-hidden">
+      <section className="neu-table-panel neu-mobile-seamless">
         <div className="px-4 py-3 border-b border-border space-y-2.5">
           {/* Preset rentang tanggal + tanggal custom */}
           <div className="flex flex-wrap items-center gap-2">
@@ -716,17 +716,17 @@ export function AllStaffAttendanceMonitoring({
         </div>
 
         {/* Mobile Cards (< md) */}
-        <div className="md:hidden p-2.5 bg-background space-y-2.5">
+        <div className="md:hidden py-1 neu-card-list">
           {loading && filteredRows.length === 0 ? (
             Array.from({ length: 3 }).map((_, idx) => (
-              <div key={`att-skel-${idx}`} className="tactile-card rounded-[14px] p-3.5 space-y-2">
+              <div key={`att-skel-${idx}`} className="neu-card space-y-3">
                 <div className="h-4 w-2/3 rounded-[8px] skeleton-shimmer" />
                 <div className="h-3 w-1/2 rounded-[8px] skeleton-shimmer" />
-                <div className="h-10 w-full rounded-[10px] skeleton-shimmer" />
+                <div className="h-12 w-full rounded-[10px] skeleton-shimmer" />
               </div>
             ))
           ) : filteredRows.length === 0 ? (
-            <div className="tactile-card rounded-[14px] p-6 text-center text-[12.5px] text-ink-muted">
+            <div className="neu-card p-6 text-center text-[12.5px] text-ink-muted">
               {isPreviewMode
                 ? 'Mode pratinjau: hubungkan Supabase untuk menampilkan data absensi.'
                 : 'Tidak ada data staf yang cocok dengan filter.'}
@@ -749,18 +749,18 @@ export function AllStaffAttendanceMonitoring({
               return (
                 <article
                   key={row.staff.id}
-                  className="tactile-card rounded-[14px] p-3.5 space-y-3"
+                  className="neu-card space-y-3"
                 >
-                  <div className="flex items-start justify-between gap-2">
+                  <div className="neu-card-header">
                     <div className="min-w-0">
-                      <div className="font-medium text-[13.5px] text-ink truncate">
+                      <div className="font-bold text-[13.5px] text-ink truncate">
                         {staffName}
                       </div>
                       <div className="text-[11.5px] text-ink-muted truncate mt-0.5">
                         {ROLE_LABELS[row.staff.role]} · {row.staff.contractorName || 'Internal'}
                       </div>
                     </div>
-                    <div className="flex flex-wrap justify-end gap-1 shrink-0">
+                    <div className="neu-inset-badge flex-wrap justify-end gap-1">
                       <Badge variant={badge.variant} size="compact" dot={badge.showDot}>
                         {badge.label}
                       </Badge>
@@ -772,12 +772,12 @@ export function AllStaffAttendanceMonitoring({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-border text-[12px]">
-                    <div>
-                      <div className="text-[11px] text-ink-muted">
+                  <div className="neu-summary-box neu-summary-box-grid-3 text-[12px]">
+                    <div className="neu-summary-cell">
+                      <div className="text-[10.5px] text-ink-muted truncate">
                         {isRange ? 'Hadir' : 'Masuk'}
                       </div>
-                      <div className="font-medium text-ink tabular-nums mt-0.5">
+                      <div className="mt-0.5 font-bold text-ink tabular-nums truncate">
                         {isRange
                           ? `${row.daysInRange} hr`
                           : att?.inAt
@@ -785,19 +785,19 @@ export function AllStaffAttendanceMonitoring({
                             : '—'}
                       </div>
                     </div>
-                    <div>
-                      <div className="text-[11px] text-ink-muted">Pulang</div>
-                      <div className="text-ink-secondary tabular-nums mt-0.5">
+                    <div className="neu-summary-cell">
+                      <div className="text-[10.5px] text-ink-muted truncate">Pulang</div>
+                      <div className="mt-0.5 font-semibold text-ink-secondary tabular-nums truncate">
                         {att?.outAt ? formatDateTimeWIB(att.outAt) : '—'}
                       </div>
                     </div>
-                    <div>
-                      <div className="text-[11px] text-ink-muted">Durasi</div>
-                      <div className="text-ink-secondary tabular-nums mt-0.5">{duration}</div>
+                    <div className="neu-summary-cell">
+                      <div className="text-[10.5px] text-ink-muted truncate">Durasi</div>
+                      <div className="mt-0.5 font-semibold text-ink-secondary tabular-nums truncate">{duration}</div>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border">
+                  <div className="grid grid-cols-2 gap-2 pt-2.5 neu-card-divider-thin">
                     <GlowButton
                       type="button"
                       isLightSurface

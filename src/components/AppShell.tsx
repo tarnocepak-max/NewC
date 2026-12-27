@@ -310,13 +310,13 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
         )}
 
         <main
-          className={
+          className={`${activeMenu.id !== 'livechat' && activeMenu.id !== 'peta' ? 'neu-page-canvas ' : ''}${
             isMobileFullscreen
               ? 'flex-1 min-w-0 w-full'
               : isWoDetailDesktop
                 ? 'flex-1 min-w-0 w-full mx-auto px-3 sm:px-4 pt-3 pb-[calc(4.5rem+env(safe-area-inset-bottom))]'
                 : 'flex-1 min-w-0 w-full max-w-2xl mx-auto px-3 sm:px-4 py-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))]'
-          }
+          }`}
         >
           {children}
         </main>
@@ -526,7 +526,13 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
           </div>
         </FloatingTopBar>
 
-        <main className="flex-1 min-w-0 w-full p-3 sm:p-4">{children}</main>
+        <main
+          className={`flex-1 min-w-0 w-full p-3 sm:p-4${
+            activeMenu.id !== 'livechat' && activeMenu.id !== 'peta' ? ' neu-page-canvas' : ''
+          }`}
+        >
+          {children}
+        </main>
       </div>
     </div>
   );

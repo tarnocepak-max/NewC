@@ -164,44 +164,56 @@ export function ContractorRecapPage() {
         </div>
       )}
 
-      <div className="bg-white border border-border rounded-[6px] overflow-hidden">
+      <div className="neu-table-panel neu-mobile-seamless">
         {/* Mobile Cards (<768px) */}
-        <div className="md:hidden p-2.5 space-y-2">
+        <div className="md:hidden py-1 neu-card-list">
           {loading ? (
-            <div className="py-8 px-4 text-center text-[13px] text-ink-muted">
+            <div className="neu-card py-8 px-4 text-center text-[13px] text-ink-muted">
               Menghitung rekap kontraktor dan area...
             </div>
           ) : recapRows.length === 0 ? (
-            <div className="py-8 px-4 text-center text-[13px] text-ink-muted">
+            <div className="neu-card py-8 px-4 text-center text-[13px] text-ink-muted">
               Belum ada data Work Order pada rentang tanggal ini.
             </div>
           ) : (
             recapRows.map((row) => (
               <article
                 key={row.contractor}
-                className="rounded-[12px] border border-border bg-surface p-3 space-y-2 text-[12px]"
+                className="neu-card space-y-3 text-[12px]"
               >
-                <div className="flex items-start justify-between gap-2 min-w-0">
-                  <span className="font-semibold text-[13px] text-ink truncate">{row.contractor}</span>
-                  <span className="font-code text-[11.5px] font-bold text-primary tabular-nums shrink-0">
+                <div className="neu-card-header">
+                  <span className="font-bold text-[13.5px] text-ink truncate">{row.contractor}</span>
+                  <span className="neu-inset-badge font-code text-[11.5px] font-bold text-primary tabular-nums">
                     {row.totalWo} WO
                   </span>
                 </div>
-                <div className="grid grid-cols-2 gap-x-3 gap-y-1 tabular-nums">
-                  <MobileDetailRow label="Proses" value={<span className="text-primary font-semibold">{row.proses}</span>} />
-                  <MobileDetailRow label="Verifikasi" value={<span className="text-primary font-semibold">{row.waitingVerification}</span>} />
-                  <MobileDetailRow label="Selesai" value={<span className="text-status-done font-semibold">{row.selesai}</span>} />
-                  <MobileDetailRow label="Overdue" value={<span className="text-status-cancel font-semibold">{row.overdue}</span>} />
+                <div className="neu-summary-box neu-summary-box-grid-4 tabular-nums">
+                  <div className="neu-summary-cell">
+                    <div className="text-[10.5px] text-ink-muted truncate">Proses</div>
+                    <div className="mt-0.5 text-primary font-bold">{row.proses}</div>
+                  </div>
+                  <div className="neu-summary-cell">
+                    <div className="text-[10.5px] text-ink-muted truncate">Verifikasi</div>
+                    <div className="mt-0.5 text-primary font-bold">{row.waitingVerification}</div>
+                  </div>
+                  <div className="neu-summary-cell">
+                    <div className="text-[10.5px] text-ink-muted truncate">Selesai</div>
+                    <div className="mt-0.5 text-status-done font-bold">{row.selesai}</div>
+                  </div>
+                  <div className="neu-summary-cell">
+                    <div className="text-[10.5px] text-ink-muted truncate">Overdue</div>
+                    <div className="mt-0.5 text-status-cancel font-bold">{row.overdue}</div>
+                  </div>
                 </div>
-                <MobileCardDetails label={`Detail & ${row.areas.length} area`}>
+                <MobileCardDetails label={`Info lainnya (${row.areas.length} area)`}>
                   <MobileDetailRow label="Installer Aktif" value={row.activeInstallers} />
                   <MobileDetailRow label="Kapasitas/Hari" value={row.totalDailyQuota} />
                   <MobileDetailRow label="Belum Assign" value={row.unassigned} />
                   <MobileDetailRow label="Batal" value={row.batal} />
                   {row.areas.length > 0 && (
-                    <div className="pt-2 space-y-1.5 border-t border-border">
+                    <div className="pt-2 space-y-1.5 neu-card-divider-thin">
                       {row.areas.map((area) => (
-                        <div key={`${row.contractor}-${area.area}`} className="rounded-[8px] bg-secondary/40 p-2 space-y-1">
+                        <div key={`${row.contractor}-${area.area}`} className="rounded-[10px] border-[1.5px] border-[var(--neu-border)] bg-[var(--neu-surface)] p-2.5 space-y-1">
                           <div className="flex items-center justify-between gap-2 font-semibold text-ink">
                             <span className="truncate">{area.area}</span>
                             <span className="tabular-nums shrink-0">{area.totalWo} WO</span>

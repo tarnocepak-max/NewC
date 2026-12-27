@@ -133,8 +133,8 @@ export function SessionPanel({
       </section>
 
       {isSuperadmin && (
-        <section className="bg-white border border-border rounded-[6px] overflow-hidden">
-          <div className="px-4 py-3 border-b border-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <section className="neu-table-panel overflow-hidden">
+          <div className="px-4 py-3 border-b-[1.5px] border-[var(--neu-border)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <h3 className="text-[14px] font-semibold text-ink">
                 Force Logout Pengguna (Superadmin)
@@ -172,9 +172,9 @@ export function SessionPanel({
             </div>
           ) : (
             <>
-              <div className="md:hidden divide-y divide-border">
+              <div className="md:hidden neu-list-light">
                 {filteredStaff.map((member) => (
-                  <article key={member.id} className="p-3.5 space-y-2 bg-white">
+                  <article key={member.id} className="p-3.5 space-y-2">
                     <div className="flex items-start justify-between gap-2 min-w-0">
                       <div className="min-w-0">
                         <div className="text-[13px] font-semibold text-ink truncate">
@@ -422,11 +422,11 @@ export function SystemHealthPanel() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <section className="bg-white border border-border rounded-[6px] overflow-hidden">
-              <div className="px-4 py-2.5 border-b border-border text-[13px] font-semibold text-ink">
+            <section className="neu-panel-light overflow-hidden">
+              <div className="px-4 py-3 border-b-[1.5px] border-[var(--neu-border)] bg-[var(--neu-surface-header)] text-[13px] font-bold text-ink">
                 Konfigurasi Server & Bucket
               </div>
-              <div className="divide-y divide-secondary text-[13px]">
+              <div className="neu-list-light text-[13px]">
                 <div className="px-4 py-2 flex items-center justify-between gap-2">
                   <span className="text-ink-secondary">SUPABASE_URL</span>
                   {statusText(snapshot.supabaseUrlConfigured)}
@@ -453,11 +453,11 @@ export function SystemHealthPanel() {
               </div>
             </section>
 
-            <section className="bg-white border border-border rounded-[6px] overflow-hidden">
-              <div className="px-4 py-2.5 border-b border-border text-[13px] font-semibold text-ink">
+            <section className="neu-panel-light overflow-hidden">
+              <div className="px-4 py-3 border-b-[1.5px] border-[var(--neu-border)] bg-[var(--neu-surface-header)] text-[13px] font-bold text-ink">
                 Ringkasan Tabel Inti
               </div>
-              <div className="max-h-[280px] overflow-y-auto divide-y divide-secondary text-[13px]">
+              <div className="max-h-[280px] overflow-y-auto neu-list-light text-[13px]">
                 {snapshot.tables.map((t) => (
                   <div key={t.table} className="px-4 py-2 flex items-center justify-between gap-2">
                     <span className="text-ink">

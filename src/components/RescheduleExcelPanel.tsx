@@ -413,7 +413,7 @@ export function RescheduleExcelPanel({ onExecuted, onNavigate }: RescheduleExcel
 
       {/* Tabel Pratinjau */}
       {previewRows && (
-        <section className="bg-white border border-border rounded-[6px]">
+        <section className="neu-table-panel">
           <div className="px-4 py-3 border-b border-border flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-0.5">
               <h3 className="text-[14px] font-semibold text-ink">

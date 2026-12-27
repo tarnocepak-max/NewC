@@ -399,9 +399,9 @@ export function AssignConfirmModal({
                 </button>
               </div>
 
-              <div className="overflow-x-auto border border-border rounded-[6px]">
+              <div className="neu-modal-table-wrap">
                 <table className="w-full text-left border-collapse text-[12px]">
-                  <thead className="bg-secondary border-b border-border text-ink-secondary">
+                  <thead className="text-ink-secondary">
                     <tr>
                       <th className="py-2 px-3 font-medium">WO Number</th>
                       <th className="py-2 px-3 font-medium">Tanggal</th>
@@ -584,9 +584,9 @@ export function AssignConfirmModal({
                     </span>
                   </div>
 
-                  <div className="overflow-x-auto border border-border rounded-[6px] max-h-56 overflow-y-auto">
+                  <div className="neu-modal-table-wrap max-h-56 overflow-y-auto">
                     <table className="w-full text-left border-collapse text-[12px]">
-                      <thead className="bg-secondary border-b border-border text-ink-secondary sticky top-0 z-sticky-header">
+                      <thead className="text-ink-secondary sticky top-0 z-sticky-header">
                         <tr>
                           <th className="py-2 px-3 font-medium">WO Number</th>
                           <th className="py-2 px-3 font-medium">Jadwal</th>

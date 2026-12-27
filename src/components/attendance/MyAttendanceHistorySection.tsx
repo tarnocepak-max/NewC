@@ -103,7 +103,7 @@ export function MyAttendanceHistorySection({
   };
 
   return (
-    <section className="tactile-card rounded-[18px] overflow-hidden">
+    <section className="neu-table-panel neu-mobile-seamless">
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
@@ -282,13 +282,13 @@ export function MyAttendanceHistorySection({
           </div>
 
           {/* Mobile Cards */}
-          <div className="md:hidden p-2.5 bg-background space-y-2.5">
+          <div className="md:hidden py-2 px-1 neu-card-list">
             {loading && records.length === 0 ? (
-              <div className="tactile-card rounded-[14px] p-5 text-center text-[12px] text-ink-muted">
+              <div className="neu-card p-5 text-center text-[12px] text-ink-muted">
                 Memuat riwayat absensi...
               </div>
             ) : records.length === 0 ? (
-              <div className="tactile-card rounded-[14px] p-5 text-center text-[12px] text-ink-muted">
+              <div className="neu-card p-5 text-center text-[12px] text-ink-muted">
                 Belum ada riwayat absensi tercatat.
               </div>
             ) : (
@@ -306,24 +306,26 @@ export function MyAttendanceHistorySection({
                 return (
                   <article
                     key={`${item.staffId}-${item.workDate}`}
-                    className="tactile-card rounded-[14px] p-3.5 space-y-2.5"
+                    className="neu-card space-y-3"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-medium text-[13px] text-ink tabular-nums">
+                    <div className="neu-card-header">
+                      <span className="font-bold text-[13.5px] text-ink tabular-nums">
                         {formatDateWIB(item.workDate)}
                       </span>
-                      <span className="text-[12px] text-ink-secondary tabular-nums">{duration}</span>
+                      <span className="neu-inset-badge text-[11.5px] font-semibold text-ink-secondary tabular-nums">
+                        {duration}
+                      </span>
                     </div>
-                    <div className="grid grid-cols-2 gap-2 text-[12px] pt-2 border-t border-border tabular-nums">
-                      <div>
-                        <div className="text-[11px] text-ink-muted">Masuk</div>
-                        <div className="text-ink">
+                    <div className="neu-summary-box neu-summary-box-grid-2 text-[12px] tabular-nums">
+                      <div className="neu-summary-cell">
+                        <div className="text-[10.5px] text-ink-muted truncate">Masuk</div>
+                        <div className="mt-0.5 font-bold text-ink">
                           {item.inAt ? formatDateTimeWIB(item.inAt) : '—'}
                         </div>
                       </div>
-                      <div>
-                        <div className="text-[11px] text-ink-muted">Pulang</div>
-                        <div className="text-ink">
+                      <div className="neu-summary-cell">
+                        <div className="text-[10.5px] text-ink-muted truncate">Pulang</div>
+                        <div className="mt-0.5 font-bold text-ink">
                           {item.outAt ? formatDateTimeWIB(item.outAt) : '—'}
                         </div>
                       </div>

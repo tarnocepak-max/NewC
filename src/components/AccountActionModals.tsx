@@ -101,9 +101,9 @@ export function OnceCredentialsModal({
           </button>
         </div>
 
-        <div className="overflow-y-auto border border-border rounded-[12px]">
+        <div className="neu-modal-table-wrap overflow-y-auto">
           <table className="w-full text-left text-[13px] border-collapse">
-            <thead className="bg-secondary border-b border-border text-ink-secondary">
+            <thead className="text-ink-secondary">
               <tr>
                 <th className="py-2.5 px-3 font-medium">Akun</th>
                 <th className="py-2.5 px-3 font-medium">Peran</th>

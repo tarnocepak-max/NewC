@@ -275,8 +275,8 @@ export function ContractorsBasecampsPage({
 
       {/* Bagian Kontraktor */}
       {!basecampOnly && (
-        <section className="bg-white border border-border rounded-[6px] overflow-hidden">
-          <div className="px-4 py-3 border-b border-border flex flex-wrap items-center justify-between gap-3">
+        <section className="neu-table-panel neu-mobile-seamless overflow-hidden">
+          <div className="px-4 py-3 border-b-[1.5px] border-[var(--neu-border)] flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-[13px] font-semibold text-ink">Mitra Kontraktor</h2>
               <p className="text-[12px] text-ink-muted">
@@ -304,9 +304,9 @@ export function ContractorsBasecampsPage({
             )}
           </div>
 
-          <div className="md:hidden divide-y divide-border">
+          <div className="md:hidden py-2 px-0.5 neu-card-list">
             {contractors.length === 0 ? (
-              <div className="px-4 py-6 text-center text-[12px] text-ink-muted">
+              <div className="neu-card px-4 py-6 text-center text-[12px] text-ink-muted">
                 {isPreviewMode
                   ? 'Mode pratinjau: hubungkan Supabase untuk mengelola kontraktor.'
                   : 'Belum ada data kontraktor.'}
@@ -315,7 +315,7 @@ export function ContractorsBasecampsPage({
               contractors.map((ct) => {
                 const isEditing = editingContractor?.id === ct.id;
                 return (
-                  <article key={ct.id} className="p-3.5 space-y-2 bg-white">
+                  <article key={ct.id} className="neu-card space-y-3">
                     {isEditing ? (
                       <div className="flex flex-wrap items-center gap-2">
                         <input
@@ -343,14 +343,14 @@ export function ContractorsBasecampsPage({
                       </div>
                     ) : (
                       <>
-                        <div className="flex items-start justify-between gap-2 min-w-0">
-                          <div className="text-[13px] font-semibold text-ink truncate">{ct.name}</div>
+                        <div className="neu-card-header">
+                          <div className="text-[13.5px] font-bold text-ink truncate">{ct.name}</div>
                           {canEditContractors && (
                             <div className="shrink-0 inline-flex items-center gap-1.5">
                               <button
                                 type="button"
                                 onClick={() => setEditingContractor({ id: ct.id, name: ct.name })}
-                                className="w-8 h-8 inline-flex items-center justify-center rounded-[6px] border border-border text-ink-secondary hover:text-primary cursor-pointer"
+                                className="w-8 h-8 inline-flex items-center justify-center rounded-[8px] border border-[var(--neu-border)] bg-[var(--neu-surface)] text-ink-secondary hover:text-primary cursor-pointer"
                                 aria-label={`Ubah ${ct.name}`}
                               >
                                 <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -358,7 +358,7 @@ export function ContractorsBasecampsPage({
                               <button
                                 type="button"
                                 onClick={() => void handleDeleteContractor(ct)}
-                                className="w-8 h-8 inline-flex items-center justify-center rounded-[6px] border border-border text-ink-muted hover:text-status-cancel cursor-pointer"
+                                className="w-8 h-8 inline-flex items-center justify-center rounded-[8px] border border-[var(--neu-border)] bg-[var(--neu-surface)] text-ink-muted hover:text-status-cancel cursor-pointer"
                                 aria-label={`Hapus ${ct.name}`}
                               >
                                 <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -366,9 +366,15 @@ export function ContractorsBasecampsPage({
                             </div>
                           )}
                         </div>
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-ink-secondary tabular-nums">
-                          <span>Installer aktif: <strong className="text-ink">{statsByContractor.installersCount.get(ct.id) ?? 0}</strong></span>
-                          <span>Basecamp: <strong className="text-ink">{statsByContractor.basecampCount.get(ct.id) ?? 0}</strong></span>
+                        <div className="neu-summary-box neu-summary-box-grid-2 text-[12px] tabular-nums">
+                          <div className="neu-summary-cell">
+                            <div className="text-[10.5px] font-medium text-ink-muted truncate">Installer Aktif</div>
+                            <div className="mt-0.5 font-bold text-ink">{statsByContractor.installersCount.get(ct.id) ?? 0}</div>
+                          </div>
+                          <div className="neu-summary-cell">
+                            <div className="text-[10.5px] font-medium text-ink-muted truncate">Basecamp</div>
+                            <div className="mt-0.5 font-bold text-ink">{statsByContractor.basecampCount.get(ct.id) ?? 0}</div>
+                          </div>
                         </div>
                       </>
                     )}
@@ -473,8 +479,8 @@ export function ContractorsBasecampsPage({
       )}
 
       {/* Bagian Basecamp */}
-      <section className="bg-white border border-border rounded-[6px] overflow-hidden">
-        <div className="px-4 py-3 border-b border-border flex flex-wrap items-center justify-between gap-3">
+      <section className="neu-table-panel neu-mobile-seamless overflow-hidden">
+        <div className="px-4 py-3 border-b-[1.5px] border-[var(--neu-border)] flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-[13px] font-semibold text-ink">
               Daftar Basecamp (tabel basecamps)
@@ -541,32 +547,32 @@ export function ContractorsBasecampsPage({
           />
         </div>
 
-        <div className="md:hidden divide-y divide-border">
+        <div className="md:hidden py-2 px-0.5 neu-card-list">
           {loading && filteredBasecamps.length === 0 ? (
-            <div className="px-4 py-8 text-center text-[12px] text-ink-muted">
+            <div className="neu-card px-4 py-8 text-center text-[12px] text-ink-muted">
               Memuat data basecamp...
             </div>
           ) : filteredBasecamps.length === 0 ? (
-            <div className="px-4 py-8 text-center text-[12px] text-ink-muted">
+            <div className="neu-card px-4 py-8 text-center text-[12px] text-ink-muted">
               {isPreviewMode
                 ? 'Mode pratinjau: hubungkan Supabase untuk mengelola titik basecamp.'
                 : 'Belum ada data basecamp tercatat.'}
             </div>
           ) : (
             filteredBasecamps.map((bc) => (
-              <article key={bc.id} className="p-3.5 space-y-2.5 bg-white">
-                <div className="flex items-start justify-between gap-2 min-w-0">
+              <article key={bc.id} className="neu-card space-y-3">
+                <div className="neu-card-header">
                   <div className="min-w-0">
-                    <div className="text-[13px] font-semibold text-ink truncate">{bc.name}</div>
+                    <div className="text-[13.5px] font-bold text-ink truncate">{bc.name}</div>
                     <div className="text-[12px] text-ink-secondary truncate">
                       {bc.contractorName || 'Umum'} · {bc.area || '—'}
                     </div>
                   </div>
-                  <div className="shrink-0">
+                  <span className="neu-inset-badge shrink-0">
                     <Badge variant={bc.active ? 'neon-success' : 'neon-neutral'} size="compact">
                       {bc.active ? 'Aktif' : 'Nonaktif'}
                     </Badge>
-                  </div>
+                  </span>
                 </div>
                 <div className="text-[12px] text-ink-secondary break-words">
                   {bc.address || '—'}

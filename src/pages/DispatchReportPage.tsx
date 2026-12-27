@@ -333,7 +333,7 @@ export function DispatchReportPage() {
       </section>
 
       {/* Tabel Laporan Dispatch */}
-      <section className="border border-border bg-white rounded-[6px] overflow-hidden">
+      <section className="neu-table-panel neu-mobile-seamless">
         {loading ? (
           <div className="p-4 space-y-2">
             {[1, 2, 3, 4, 5].map((n) => (
@@ -353,42 +353,42 @@ export function DispatchReportPage() {
           </div>
         ) : (
           <>
-            <div className="md:hidden divide-y divide-border">
+            <div className="md:hidden py-1 neu-card-list">
               {filteredRows.map((row) => (
                 <article
                   key={row.verificationId}
                   onClick={() => setSelectedRow(row)}
-                  className="p-3.5 space-y-2.5 bg-white hover:bg-hover active:bg-hover cursor-pointer"
+                  className="neu-card neu-card-interactive space-y-3"
                 >
-                  <div className="flex items-start justify-between gap-2 min-w-0">
+                  <div className="neu-card-header">
                     <div className="min-w-0">
-                      <div className="font-code text-[13px] font-semibold text-primary tabular-nums truncate">
+                      <div className="font-code text-[13.5px] font-bold text-[#6D28D9] dark:text-[#C4B5FD] tabular-nums truncate">
                         {row.woNumber}
                       </div>
                       <div className="text-[13px] font-semibold text-ink truncate">
                         {row.customerName}
                       </div>
                     </div>
-                    <div className="shrink-0">
+                    <div className="neu-inset-badge">
                       <StatusText status={row.decision === 'approve' ? 'approve' : 'revision'} />
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[12px]">
-                    <div className="min-w-0">
-                      <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Waktu</div>
-                      <div className="text-ink tabular-nums truncate">{formatDateTimeWIB(row.verifiedAt)}</div>
+                  <div className="neu-summary-box neu-summary-box-grid-2 text-[12px]">
+                    <div className="neu-summary-cell">
+                      <div className="text-[10.5px] text-ink-muted truncate">Waktu</div>
+                      <div className="mt-0.5 font-semibold text-ink tabular-nums truncate">{formatDateTimeWIB(row.verifiedAt)}</div>
                     </div>
-                    <div className="min-w-0">
-                      <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Hasil</div>
-                      <div className="text-ink truncate">{row.reportResult}</div>
+                    <div className="neu-summary-cell">
+                      <div className="text-[10.5px] text-ink-muted truncate">Hasil</div>
+                      <div className="mt-0.5 font-semibold text-ink truncate">{row.reportResult}</div>
                     </div>
-                    <div className="min-w-0">
-                      <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Installer</div>
-                      <div className="text-ink truncate">{row.installer}</div>
+                    <div className="neu-summary-cell">
+                      <div className="text-[10.5px] text-ink-muted truncate">Installer</div>
+                      <div className="mt-0.5 font-semibold text-ink truncate">{row.installer}</div>
                     </div>
-                    <div className="min-w-0">
-                      <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Dispatch</div>
-                      <div className="text-ink truncate">{row.dispatchName}</div>
+                    <div className="neu-summary-cell">
+                      <div className="text-[10.5px] text-ink-muted truncate">Dispatch</div>
+                      <div className="mt-0.5 font-semibold text-ink truncate">{row.dispatchName}</div>
                     </div>
                   </div>
                   <div onClick={(e) => e.stopPropagation()}>

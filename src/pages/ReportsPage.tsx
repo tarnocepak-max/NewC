@@ -653,7 +653,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
             </div>
           )}
 
-          <section className="wo-table-shell">
+          <section className="wo-table-shell neu-mobile-seamless">
             <ActiveFilterChipsBar
               title="Laporan Work Order"
               chips={woFilterChips}
@@ -820,7 +820,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
             </div>
 
             {/* Mobile expandable cards */}
-            <div className="md:hidden p-2.5 bg-background space-y-2">
+            <div className="md:hidden py-3 px-0.5 neu-card-list">
               {woLoading ? (
                 <div className="py-8 text-center text-[13px] text-ink-secondary">
                   Memuat laporan WO...
@@ -1043,14 +1043,14 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
             </div>
           )}
 
-          <section className="wo-table-shell">
-            <div className="md:hidden divide-y divide-border">
+          <section className="wo-table-shell neu-mobile-seamless">
+            <div className="md:hidden py-1 neu-card-list">
               {dispLoading ? (
-                <div className="py-8 text-center text-[13px] text-ink-secondary">
+                <div className="neu-card py-8 text-center text-[13px] text-ink-secondary">
                   Memuat laporan dispatch...
                 </div>
               ) : filteredDispRows.length === 0 ? (
-                <div className="py-8 text-center text-[13px] text-ink-secondary px-4">
+                <div className="neu-card py-8 text-center text-[13px] text-ink-secondary px-4">
                   Tidak ada catatan verifikasi pada filter ini.
                 </div>
               ) : (
@@ -1059,34 +1059,35 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                   return (
                     <article
                       key={row.verificationId}
+                      data-selected={isSelected ? 'true' : undefined}
                       onClick={() => setSelectedDispatch(row)}
-                      className={`p-3.5 space-y-2.5 cursor-pointer ${isSelected ? 'bg-primary-tint/50' : 'bg-white hover:bg-hover'}`}
+                      className={`neu-card neu-card-interactive space-y-3 ${isSelected ? 'neu-card-selected' : ''}`}
                     >
-                      <div className="flex items-start justify-between gap-2 min-w-0">
+                      <div className="neu-card-header">
                         <div className="min-w-0">
-                          <div className="font-code text-[13px] font-semibold text-primary tabular-nums truncate">
+                          <div className="font-code text-[13.5px] font-bold text-[#6D28D9] dark:text-[#C4B5FD] tabular-nums truncate">
                             {row.woNumber}
                           </div>
-                          <div className="text-[12px] text-ink-secondary tabular-nums truncate">
+                          <div className="text-[11.5px] text-ink-secondary tabular-nums truncate">
                             {formatDateTimeWIB(row.verifiedAt)}
                           </div>
                         </div>
-                        <div className="shrink-0">
+                        <div className="neu-inset-badge">
                           <StatusText status={row.decision === 'approve' ? 'approve' : 'revision'} />
                         </div>
                       </div>
-                      <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[12px]">
-                        <div className="min-w-0">
-                          <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Installer</div>
-                          <div className="text-ink truncate">{row.installer}</div>
+                      <div className="neu-summary-box neu-summary-box-grid-3 text-[12px]">
+                        <div className="neu-summary-cell">
+                          <div className="text-[10.5px] text-ink-muted truncate">Installer</div>
+                          <div className="mt-0.5 font-semibold text-ink truncate">{row.installer}</div>
                         </div>
-                        <div className="min-w-0">
-                          <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Hasil</div>
-                          <div className="text-ink truncate">{row.reportResult}</div>
+                        <div className="neu-summary-cell">
+                          <div className="text-[10.5px] text-ink-muted truncate">Hasil</div>
+                          <div className="mt-0.5 font-semibold text-ink truncate">{row.reportResult}</div>
                         </div>
-                        <div className="min-w-0">
-                          <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Dispatcher</div>
-                          <div className="text-ink truncate">{row.dispatchName}</div>
+                        <div className="neu-summary-cell">
+                          <div className="text-[10.5px] text-ink-muted truncate">Dispatcher</div>
+                          <div className="mt-0.5 font-semibold text-ink truncate">{row.dispatchName}</div>
                         </div>
                       </div>
                       <div onClick={(e) => e.stopPropagation()}>
@@ -1261,14 +1262,14 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
             </div>
           )}
 
-          <section className="wo-table-shell">
-            <div className="md:hidden divide-y divide-border">
+          <section className="wo-table-shell neu-mobile-seamless">
+            <div className="md:hidden py-1 neu-card-list">
               {recapLoading ? (
-                <div className="py-8 text-center text-[13px] text-ink-secondary">
+                <div className="neu-card py-8 text-center text-[13px] text-ink-secondary">
                   Menghitung rekap per kontraktor dan area...
                 </div>
               ) : recapSlice.length === 0 ? (
-                <div className="py-8 text-center text-[13px] text-ink-secondary px-4">
+                <div className="neu-card py-8 text-center text-[13px] text-ink-secondary px-4">
                   Belum ada data Work Order pada rentang tanggal ini.
                 </div>
               ) : (
@@ -1277,30 +1278,31 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                   return (
                     <article
                       key={row.key}
+                      data-selected={isSelected ? 'true' : undefined}
                       onClick={() => setSelectedRecap(row)}
-                      className={`p-3.5 space-y-2.5 cursor-pointer ${isSelected ? 'bg-primary-tint/50' : 'bg-white hover:bg-hover'}`}
+                      className={`neu-card neu-card-interactive space-y-3 ${isSelected ? 'neu-card-selected' : ''}`}
                     >
-                      <div className="flex items-start justify-between gap-2 min-w-0">
+                      <div className="neu-card-header">
                         <div className="min-w-0">
-                          <div className="text-[13px] font-semibold text-ink truncate">{row.contractor}</div>
-                          <div className="text-[12px] text-ink-secondary truncate">{row.area}</div>
+                          <div className="text-[13.5px] font-bold text-ink truncate">{row.contractor}</div>
+                          <div className="text-[11.5px] text-ink-secondary truncate">{row.area}</div>
                         </div>
-                        <span className="shrink-0 inline-flex items-center rounded-md bg-secondary px-2 py-0.5 text-[11px] font-semibold tabular-nums text-ink">
+                        <span className="neu-inset-badge text-[11px] font-bold tabular-nums text-ink">
                           {row.completionPct}% Selesai
                         </span>
                       </div>
-                      <div className="grid grid-cols-3 gap-2 text-[12px]">
-                        <div>
-                          <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Total</div>
-                          <div className="font-semibold text-ink tabular-nums">{row.total}</div>
+                      <div className="neu-summary-box neu-summary-box-grid-3 text-[12px]">
+                        <div className="neu-summary-cell">
+                          <div className="text-[10.5px] text-ink-muted truncate">Total</div>
+                          <div className="mt-0.5 font-bold text-ink tabular-nums">{row.total}</div>
                         </div>
-                        <div>
-                          <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Approved</div>
-                          <div className="font-semibold text-status-done tabular-nums">{row.approved}</div>
+                        <div className="neu-summary-cell">
+                          <div className="text-[10.5px] text-ink-muted truncate">Approved</div>
+                          <div className="mt-0.5 font-bold text-status-done tabular-nums">{row.approved}</div>
                         </div>
-                        <div>
-                          <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Overdue</div>
-                          <div className={`font-semibold tabular-nums ${row.overdue > 0 ? 'text-status-cancel' : 'text-ink-secondary'}`}>
+                        <div className="neu-summary-cell">
+                          <div className="text-[10.5px] text-ink-muted truncate">Overdue</div>
+                          <div className={`mt-0.5 font-bold tabular-nums ${row.overdue > 0 ? 'text-status-cancel' : 'text-ink-secondary'}`}>
                             {row.overdue}
                           </div>
                         </div>
