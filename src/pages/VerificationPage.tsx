@@ -2017,13 +2017,13 @@ export function VerificationPage({
       )}
 
       {/* Daftar Antrean Penuh (tanpa panel Pemeriksaan WO di bawah/samping) */}
-      <div className="space-y-2 xl:space-y-0">
-        <div className="wo-table-shell overflow-hidden">
+      <div className="space-y-2 lg:space-y-0">
+        <div className="wo-table-shell neu-mobile-seamless overflow-hidden">
           <div className="p-3 border-b border-border bg-secondary/45 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative flex-1 min-w-[200px]">
                 <Search
-                  className="w-4 h-4 md:w-3.5 md:h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-4 h-4 lg:w-3.5 lg:h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                   strokeWidth={1.75}
                 />
                 <input
@@ -2031,14 +2031,14 @@ export function VerificationPage({
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Cari WO, nama, Customer ID..."
-                  className="w-full min-h-[44px] xl:min-h-0 xl:h-8 pl-9 xl:pl-8 pr-2.5 text-[13px] xl:text-[12px] bg-surface border border-border rounded-[10px] text-ink placeholder:text-ink-muted"
+                  className="w-full min-h-[44px] lg:min-h-0 lg:h-8 pl-9 lg:pl-8 pr-2.5 text-[13px] lg:text-[12px] bg-surface border border-border rounded-[10px] text-ink placeholder:text-ink-muted"
                 />
               </div>
 
               <button
                 type="button"
                 onClick={() => setMobileFilterOpen(true)}
-                className={`xl:hidden min-h-[44px] px-3.5 rounded-[10px] border text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`lg:hidden min-h-[44px] px-3.5 rounded-[10px] border text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                   contractorFilter || areaFilter || resultFilter || includeAllStatuses
                     ? 'bg-selected border-lilac text-primary'
                     : 'bg-surface border-border text-ink hover:bg-hover'
@@ -2049,7 +2049,7 @@ export function VerificationPage({
               </button>
 
               {/* Desktop inline queue filters */}
-              <div className="hidden xl:flex items-center gap-2 shrink-0">
+              <div className="hidden lg:flex items-center gap-2 shrink-0">
                 <select
                   aria-label="Filter kontraktor"
                   value={contractorFilter}
@@ -2123,92 +2123,109 @@ export function VerificationPage({
             )}
           </div>
 
-          {/* Desktop queue list — diperluas memenuhi lebar area konten */}
-          <div className="hidden xl:block divide-y divide-border">
-            {loadingQueue ? (
-              <div className="p-3 space-y-2">
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <div key={n} className="h-[68px] rounded-[10px] skeleton-shimmer" />
-                ))}
-              </div>
-            ) : queueState !== 'ready' ? (
-              <div className="p-4 text-[12px] text-status-cancel">
-                {queueMessage || 'Gagal memuat antrean verifikasi.'}
-              </div>
-            ) : filteredQueue.length === 0 ? (
-              <div className="p-8 text-center text-[13px] text-ink-muted">
-                {includeAllStatuses
-                  ? 'Tidak ada Work Order yang cocok dengan filter.'
-                  : 'Tidak ada Work Order yang menunggu verifikasi saat ini.'}
-              </div>
-            ) : (
-              filteredQueue.map((item) => {
-                const repRes = item.latestReport?.status || '';
-                return (
-                  <div
-                    key={item.order.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => openInspect(item.order.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        openInspect(item.order.id);
-                      }
-                    }}
-                    className="w-full text-left px-4 py-3 transition-colors cursor-pointer bg-surface hover:bg-hover flex items-center justify-between gap-4"
-                  >
-                    <div className="min-w-0 flex-1 grid grid-cols-[190px_minmax(0,1fr)_minmax(0,1fr)] gap-4 items-center">
-                      <div className="min-w-0">
-                        <span className="font-code text-[13px] font-semibold text-primary truncate block tabular-nums">
-                          {item.order.ticketCode}
-                        </span>
-                        <span className="font-code text-[11px] text-ink-muted truncate block tabular-nums">
-                          {item.order.customerId || '—'}
-                        </span>
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-[13px] font-medium text-ink truncate">
-                          {item.order.customerName || '—'}
-                        </p>
-                        <p className="text-[11px] text-ink-secondary truncate mt-0.5 tabular-nums">
-                          {[
-                            item.order.slotTime || 'Slot —',
-                            item.order.area || 'Tanpa area',
-                            formatDateWIB(item.order.scheduledAt),
-                          ].join(' · ')}
-                        </p>
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-[12px] text-ink truncate">
-                          {item.order.contractor || '—'}
-                        </p>
-                        <p className="text-[11px] text-ink-muted truncate mt-0.5">
-                          {item.order.installer || 'Tanpa installer'}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-3 shrink-0">
-                      <StatusText status={repRes || item.order.status} />
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openInspect(item.order.id);
+          {/* Desktop queue table (>= 1024px) */}
+          <div className="hidden lg:block overflow-x-auto">
+            <table className="w-full text-left border-collapse text-[13px]">
+              <thead className="wo-table-thead text-[12px] text-ink-secondary">
+                <tr>
+                  <th className="p-3 font-semibold whitespace-nowrap">WO / Customer ID</th>
+                  <th className="p-3 font-semibold whitespace-nowrap">Pelanggan / Jadwal</th>
+                  <th className="p-3 font-semibold whitespace-nowrap">Kontraktor / Installer</th>
+                  <th className="p-3 font-semibold whitespace-nowrap">Status</th>
+                  <th className="p-3 font-semibold text-right whitespace-nowrap">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {loadingQueue ? (
+                  [1, 2, 3, 4, 5].map((n) => (
+                    <tr key={n} className="wo-table-row">
+                      <td colSpan={5} className="p-2.5">
+                        <div className="h-[46px] rounded-[8px] skeleton-shimmer" />
+                      </td>
+                    </tr>
+                  ))
+                ) : queueState !== 'ready' ? (
+                  <tr>
+                    <td colSpan={5} className="p-4 text-[12px] text-status-cancel">
+                      {queueMessage || 'Gagal memuat antrean verifikasi.'}
+                    </td>
+                  </tr>
+                ) : filteredQueue.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="p-8 text-center text-[13px] text-ink-muted">
+                      {includeAllStatuses
+                        ? 'Tidak ada Work Order yang cocok dengan filter.'
+                        : 'Tidak ada Work Order yang menunggu verifikasi saat ini.'}
+                    </td>
+                  </tr>
+                ) : (
+                  filteredQueue.map((item) => {
+                    const repRes = item.latestReport?.status || '';
+                    return (
+                      <tr
+                        key={item.order.id}
+                        tabIndex={0}
+                        onClick={() => openInspect(item.order.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            openInspect(item.order.id);
+                          }
                         }}
-                        className="h-8 px-3 rounded-[6px] bg-primary hover:bg-primary-hover text-[12px] font-semibold text-surface whitespace-nowrap cursor-pointer"
+                        className="wo-table-row cursor-pointer"
                       >
-                        Periksa WO
-                      </button>
-                    </div>
-                  </div>
-                );
-              })
-            )}
+                        <td className="wo-table-cell align-middle min-w-[180px] whitespace-nowrap">
+                          <span className="font-code text-[13px] font-semibold text-primary truncate block tabular-nums">
+                            {item.order.ticketCode}
+                          </span>
+                          <span className="font-code text-[11px] text-ink-muted truncate block tabular-nums">
+                            {item.order.customerId || '—'}
+                          </span>
+                        </td>
+                        <td className="wo-table-cell align-middle min-w-[240px]">
+                          <p className="text-[13px] font-medium text-ink truncate max-w-[320px]">
+                            {item.order.customerName || '—'}
+                          </p>
+                          <p className="text-[11px] text-ink-secondary truncate max-w-[320px] mt-0.5 tabular-nums">
+                            {[
+                              item.order.slotTime || 'Slot —',
+                              item.order.area || 'Tanpa area',
+                              formatDateWIB(item.order.scheduledAt),
+                            ].join(' · ')}
+                          </p>
+                        </td>
+                        <td className="wo-table-cell align-middle min-w-[180px]">
+                          <p className="text-[12px] text-ink truncate max-w-[240px]">
+                            {item.order.contractor || '—'}
+                          </p>
+                          <p className="text-[11px] text-ink-muted truncate max-w-[240px] mt-0.5">
+                            {item.order.installer || 'Tanpa installer'}
+                          </p>
+                        </td>
+                        <td className="wo-table-cell align-middle whitespace-nowrap">
+                          <StatusText status={repRes || item.order.status} />
+                        </td>
+                        <td className="wo-table-cell align-middle text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openInspect(item.order.id);
+                            }}
+                            className="h-8 px-3 rounded-[6px] bg-primary hover:bg-primary-hover text-[12px] font-semibold text-surface whitespace-nowrap cursor-pointer"
+                          >
+                            Periksa WO
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
           </div>
 
-          <div className="hidden xl:block">
+          <div className="hidden lg:block">
             <PaginationBar
               page={queuePage}
               pageSize={QUEUE_PAGE_SIZE}
@@ -2219,8 +2236,8 @@ export function VerificationPage({
           </div>
         </div>
 
-        {/* Mobile / tablet expandable cards */}
-        <div className="xl:hidden neu-card-list">
+        {/* Mobile / tablet expandable cards (< 1024px) */}
+        <div className="lg:hidden neu-card-list">
           {loadingQueue ? (
             <div className="neu-card-list">
               {[1, 2, 3].map((n) => (
@@ -2274,7 +2291,7 @@ export function VerificationPage({
           )}
         </div>
 
-        <div className="xl:hidden wo-table-shell overflow-hidden">
+        <div className="lg:hidden wo-table-shell overflow-hidden">
           <PaginationBar
             page={queuePage}
             pageSize={QUEUE_PAGE_SIZE}

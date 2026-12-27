@@ -711,6 +711,43 @@
     -webkit-backdrop-filter: blur(8px);
   }
 
+  /* Glossy glass pill strictly for WO status badges (via StatusText -> Badge glossy) */
+  .wo-status-glass-pill {
+    position: relative;
+    border-radius: 9999px;
+    border-width: 1px;
+    border-style: solid;
+    backdrop-filter: blur(10px) saturate(140%);
+    -webkit-backdrop-filter: blur(10px) saturate(140%);
+    background-image: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.72) 0%,
+      rgba(255, 255, 255, 0.24) 48%,
+      rgba(255, 255, 255, 0.04) 52%,
+      rgba(255, 255, 255, 0.14) 100%
+    );
+    text-shadow: none;
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.9),
+      inset 0 -1px 0 0 rgba(255, 255, 255, 0.28),
+      0 2px 6px -2px var(--nb-glow);
+  }
+
+  .dark .wo-status-glass-pill,
+  [data-theme="dark"] .wo-status-glass-pill {
+    background-image: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.22) 0%,
+      rgba(255, 255, 255, 0.07) 48%,
+      rgba(0, 0, 0, 0.08) 52%,
+      rgba(255, 255, 255, 0.05) 100%
+    );
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.34),
+      inset 0 -1px 0 0 rgba(0, 0, 0, 0.22),
+      0 2px 8px -2px var(--nb-glow);
+  }
+
   /* Navigation Menu Indicator: 3D Neon Blue (scoped strictly to sidebar, bottom nav & menu button dot) */
   .menu-neon-badge {
     display: inline-flex;
@@ -2744,19 +2781,19 @@
 
 .wo-card {
   background-color: var(--neu-surface);
-  border: 1.5px solid var(--neu-border);
-  border-radius: 22px;
-  box-shadow: var(--neu-shadow-raised);
+  border: 1px solid var(--table-panel-border);
+  border-radius: 16px;
+  box-shadow: var(--table-panel-shadow);
   overflow: hidden;
 }
 
 .wo-toolbar {
   background-color: var(--neu-surface);
-  border-radius: 20px 20px 0 0;
-  border-bottom: 1.5px solid var(--neu-border);
+  border-radius: 15px 15px 0 0;
+  border-bottom: 1px solid var(--table-panel-border);
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .wo-card {
     background-color: transparent;
     border: 0;
@@ -4419,6 +4456,10 @@
     8px 8px 18px #C3BDDB,
     -8px -8px 18px #FFFFFF,
     0 0 0 1px rgba(109, 40, 217, 0.14);
+  --table-panel-border: rgba(124, 92, 190, 0.16);
+  --table-panel-border-strong: rgba(124, 92, 190, 0.24);
+  --table-panel-shadow: 0 2px 10px -2px rgba(45, 31, 86, 0.06), 0 1px 2px 0 rgba(45, 31, 86, 0.04);
+  --table-grid-line: rgba(124, 92, 190, 0.14);
 }
 
 .dark,
@@ -4439,6 +4480,10 @@
     8px 8px 18px #0E0B17,
     -8px -8px 18px #29213C,
     0 0 0 1px rgba(109, 40, 217, 0.45);
+  --table-panel-border: rgba(167, 139, 250, 0.18);
+  --table-panel-border-strong: rgba(167, 139, 250, 0.28);
+  --table-panel-shadow: 0 4px 14px -4px rgba(0, 0, 0, 0.35), 0 1px 2px 0 rgba(0, 0, 0, 0.24);
+  --table-grid-line: rgba(167, 139, 250, 0.16);
 }
 
 /* Main content area surface (replaces wallpaper behind tables & cards) */
@@ -4659,13 +4704,13 @@
   color: #C4B5FD;
 }
 
-/* Desktop Table Panel — single raised neumorphic container with 1.5px grid lines */
+/* Desktop Table Panel — flat hairline container with subtle shadow, no neumorphic bounce */
 .neu-table-panel,
 .wo-table-shell:not(.kpi-lift-strip) {
   background-color: var(--neu-surface);
-  border: 1.5px solid var(--neu-border);
-  border-radius: 22px;
-  box-shadow: var(--neu-shadow-raised);
+  border: 1px solid var(--table-panel-border);
+  border-radius: 16px;
+  box-shadow: var(--table-panel-shadow);
   overflow: hidden;
 }
 
@@ -4675,7 +4720,7 @@
   overscroll-behavior-x: contain;
 }
 
-/* Desktop grid table lines — 1.5px #A996D6 (dark #6B57A0) */
+/* Desktop grid table lines — thin hairline border */
 .neu-table-panel table,
 .wo-table-shell:not(.kpi-lift-strip) table:not(.wo-table) {
   width: 100%;
@@ -4689,14 +4734,14 @@
   background-color: var(--neu-surface-header);
   color: var(--color-ink);
   font-weight: 700;
-  border-bottom: 2px solid var(--neu-border-strong);
+  border-bottom: 1px solid var(--table-panel-border-strong);
 }
 
 .neu-table-panel table th,
 .neu-table-panel table td,
 .wo-table-shell:not(.kpi-lift-strip) table:not(.wo-table) th,
 .wo-table-shell:not(.kpi-lift-strip) table:not(.wo-table) td {
-  border: 1.5px solid var(--neu-border);
+  border: 1px solid var(--table-grid-line);
 }
 
 .neu-table-panel table thead tr:first-child th,
@@ -4743,8 +4788,8 @@
 .wo-thead th {
   background-color: var(--neu-surface-header);
   color: var(--color-ink);
-  border-bottom: 2px solid var(--neu-border-strong);
-  border-right: 1.5px solid var(--neu-border);
+  border-bottom: 1px solid var(--table-panel-border-strong);
+  border-right: 1px solid var(--table-grid-line);
 }
 
 .wo-thead th:last-child {
@@ -4753,7 +4798,7 @@
 
 .wo-thead th.wo-sticky-action {
   background-color: var(--neu-surface-header);
-  border-left: 1.5px solid var(--neu-border);
+  border-left: 1px solid var(--table-grid-line);
 }
 
 .wo-row {
@@ -4762,8 +4807,8 @@
 
 .wo-row td {
   background-color: inherit;
-  border-bottom: 1.5px solid var(--neu-border);
-  border-right: 1.5px solid var(--neu-border);
+  border-bottom: 1px solid var(--table-grid-line);
+  border-right: 1px solid var(--table-grid-line);
 }
 
 .wo-row td:last-child {
@@ -4772,7 +4817,7 @@
 
 .wo-row td.wo-sticky-action {
   background-color: var(--neu-surface);
-  border-left: 1.5px solid var(--neu-border);
+  border-left: 1px solid var(--table-grid-line);
 }
 
 @media (hover: hover) {
@@ -4799,7 +4844,7 @@
 .wo-table-thead th {
   background-color: var(--neu-surface-header);
   color: var(--color-ink);
-  border-bottom: 2px solid var(--neu-border-strong);
+  border-bottom: 1px solid var(--table-panel-border-strong);
 }
 
 .wo-table-row {
@@ -4832,9 +4877,9 @@
   border-top: 1.5px solid var(--neu-border);
 }
 
-/* Modal tables: NO neumorphic shadow — only 1.5px border + clear header */
+/* Modal tables: hairline border + clear header, no shadow */
 .neu-modal-table-wrap {
-  border: 1.5px solid var(--neu-border);
+  border: 1px solid var(--table-panel-border);
   border-radius: 14px;
   overflow-x: auto;
   background-color: var(--neu-surface);
@@ -4851,12 +4896,12 @@
   background-color: var(--neu-surface-header);
   color: var(--color-ink);
   font-weight: 700;
-  border-bottom: 2px solid var(--neu-border-strong);
+  border-bottom: 1px solid var(--table-panel-border-strong);
 }
 
 .neu-modal-table-wrap table th,
 .neu-modal-table-wrap table td {
-  border: 1.5px solid var(--neu-border);
+  border: 1px solid var(--table-grid-line);
 }
 
 .neu-modal-table-wrap table thead tr:first-child th {
@@ -5039,16 +5084,16 @@
 .roster-matrix-scroll .roster-table td {
   border-top: 0;
   border-left: 0;
-  border-right: 1.5px solid var(--neu-border);
-  border-bottom: 1.5px solid var(--neu-border);
+  border-right: 1px solid var(--table-grid-line);
+  border-bottom: 1px solid var(--table-grid-line);
 }
 
 .roster-matrix-scroll .roster-table thead th {
-  border-bottom: 2px solid var(--neu-border-strong);
+  border-bottom: 1px solid var(--table-panel-border-strong);
 }
 
-/* Ensure mobile card containers inside .wo-table-shell or .neu-table-panel don't double-box */
-@media (max-width: 767px) {
+/* Ensure mobile/tablet card containers inside .wo-table-shell or .neu-table-panel don't double-box below lg (1024px) */
+@media (max-width: 1023px) {
   .wo-table-shell.neu-mobile-seamless,
   .neu-table-panel.neu-mobile-seamless {
     background: transparent;
@@ -5057,9 +5102,7 @@
     box-shadow: none;
     overflow: visible;
   }
-}
 
-@media (max-width: 1279px) {
   .wo-table-shell.neu-xl-seamless,
   .neu-table-panel.neu-xl-seamless {
     background: transparent;

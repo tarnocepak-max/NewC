@@ -281,7 +281,7 @@ export function SlaPage() {
             </button>
           )}
         </div>
-        <div className="md:hidden py-2 px-0.5 neu-card-list">
+        <div className="lg:hidden py-2 px-0.5 neu-card-list">
           {loading ? (
             <div className="neu-card py-6 text-center text-[13px] text-ink-secondary">
               Menghitung SLA per kontraktor...
@@ -334,7 +334,7 @@ export function SlaPage() {
             })
           )}
         </div>
-        <div className="hidden md:block overflow-x-auto">
+        <div className="hidden lg:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead className="wo-table-thead border-b border-border text-[12px] text-ink-secondary">
               <tr>
@@ -421,7 +421,7 @@ export function SlaPage() {
         />
 
         {/* Desktop table with column-header filters */}
-        <div className="hidden md:block overflow-x-auto">
+        <div className="hidden lg:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead className="wo-table-thead border-b border-border text-[12px] text-ink-secondary">
               <tr>
@@ -567,7 +567,7 @@ export function SlaPage() {
         </div>
 
         {/* Mobile expandable cards */}
-        <div className="md:hidden py-3 px-0.5 neu-card-list">
+        <div className="lg:hidden py-3 px-0.5 neu-card-list">
           {loading ? (
             <div className="py-8 text-center text-[13px] text-ink-secondary">
               Memuat detail SLA Work Order...

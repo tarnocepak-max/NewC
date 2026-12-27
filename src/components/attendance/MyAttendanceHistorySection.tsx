@@ -167,7 +167,7 @@ export function MyAttendanceHistorySection({
           )}
 
           {/* Desktop Table */}
-          <div className="hidden md:block overflow-x-auto">
+          <div className="hidden lg:block overflow-x-auto">
             <table className="w-full text-left border-collapse text-[12px]">
               <thead>
                 <tr className="bg-secondary border-b border-border text-ink-muted">
@@ -282,7 +282,7 @@ export function MyAttendanceHistorySection({
           </div>
 
           {/* Mobile Cards */}
-          <div className="md:hidden py-2 px-1 neu-card-list">
+          <div className="lg:hidden py-2 px-1 neu-card-list">
             {loading && records.length === 0 ? (
               <div className="neu-card p-5 text-center text-[12px] text-ink-muted">
                 Memuat riwayat absensi...

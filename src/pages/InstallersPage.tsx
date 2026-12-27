@@ -994,7 +994,7 @@ export function InstallersPage() {
 
       {activeTab === 'accounts' ? (
         <div className="wo-table-shell neu-mobile-seamless overflow-hidden">
-          <div className="md:hidden py-2 px-0.5 neu-card-list">
+          <div className="lg:hidden py-2 px-0.5 neu-card-list">
             {accountsLoading && accounts.length === 0 ? (
               <div className="neu-card py-10 px-4 text-center text-[13px] text-ink-muted">
                 Memuat daftar akun installer...
@@ -1106,7 +1106,7 @@ export function InstallersPage() {
               })
             )}
           </div>
-          <div className="hidden md:block overflow-x-auto">
+          <div className="hidden lg:block overflow-x-auto">
             <table className="w-full text-left border-collapse text-[13px]">
               <thead className="wo-table-thead text-[12px] text-ink-secondary">
                 <tr>
@@ -1246,7 +1246,7 @@ export function InstallersPage() {
         </div>
       ) : (
         <div className="wo-table-shell neu-mobile-seamless overflow-hidden">
-          <div className="md:hidden py-2 px-0.5 neu-card-list">
+          <div className="lg:hidden py-2 px-0.5 neu-card-list">
             {opsLoading ? (
               <div className="neu-card py-10 px-4 text-center text-[13px] text-ink-muted">
                 Memuat daftar installer dan catatan absensi...
@@ -1340,7 +1340,7 @@ export function InstallersPage() {
               })
             )}
           </div>
-          <div className="hidden md:block overflow-x-auto">
+          <div className="hidden lg:block overflow-x-auto">
             <table className="w-full text-left border-collapse text-[13px]">
               <thead className="wo-table-thead text-[12px] text-ink-secondary">
                 <tr>

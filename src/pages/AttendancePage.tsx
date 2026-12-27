@@ -372,7 +372,7 @@ export function AttendancePage() {
               </GlowButton>
             </div>
 
-            <div className="md:hidden py-2 px-1 neu-card-list">
+            <div className="lg:hidden py-2 px-1 neu-card-list">
               {loading && filteredRows.length === 0 ? (
                 <div className="neu-card px-4 py-8 text-center text-[12px] text-ink-muted">
                   Memuat data absensi...
@@ -528,7 +528,7 @@ export function AttendancePage() {
                 })
               )}
             </div>
-            <div className="hidden md:block overflow-x-auto">
+            <div className="hidden lg:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-[12px]">
                 <thead>
                   <tr className="bg-secondary border-b border-border text-ink-muted">
@@ -722,7 +722,7 @@ export function AttendancePage() {
           </h2>
           <span className="text-[12px] text-ink-muted tabular-nums">{myHistory.length} baris</span>
         </div>
-        <div className="md:hidden py-2 px-1 neu-card-list">
+        <div className="lg:hidden py-2 px-1 neu-card-list">
           {myHistory.length === 0 ? (
             <div className="neu-card px-4 py-6 text-center text-[12px] text-ink-muted">
               Belum ada riwayat absensi tercatat.
@@ -793,7 +793,7 @@ export function AttendancePage() {
             ))
           )}
         </div>
-        <div className="hidden md:block overflow-x-auto">
+        <div className="hidden lg:block overflow-x-auto">
           <table className="w-full text-left border-collapse text-[12px]">
             <thead>
               <tr className="bg-secondary border-b border-border text-ink-muted">

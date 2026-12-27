@@ -112,7 +112,7 @@ export function MonitoringInstallerTable({
       </div>
 
       {/* Desktop Table */}
-      <div className="hidden md:block overflow-x-auto">
+      <div className="hidden lg:block overflow-x-auto">
         <table className="w-full text-left border-collapse text-[12.5px]">
           <thead className="wo-table-thead text-[11.5px] text-ink-secondary">
             {tab === 'progress' ? (
@@ -342,7 +342,7 @@ export function MonitoringInstallerTable({
       </div>
 
       {/* Mobile Cards (< md) */}
-      <div className="md:hidden py-1 neu-card-list">
+      <div className="lg:hidden py-1 neu-card-list">
         {loading && rows.length === 0 ? (
           Array.from({ length: 3 }).map((_, idx) => (
             <div key={`mskel-${idx}`} className="wo-mobile-card space-y-3">

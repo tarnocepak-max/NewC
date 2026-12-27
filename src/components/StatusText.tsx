@@ -22,6 +22,7 @@ export function StatusText({
       variant={resolved.variant}
       size={size}
       dot={dot ?? resolved.showDot}
+      glossy
       className={className}
     >
       {labelOverride ?? resolved.label}

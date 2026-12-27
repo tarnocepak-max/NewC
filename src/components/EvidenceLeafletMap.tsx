@@ -207,7 +207,7 @@ export function EvidenceLeafletMap({ points, onSelectPointPhoto }: EvidenceLeafl
         )}
 
         {/* Tampilan kartu mobile (<768px) */}
-        <div className="md:hidden p-2.5 space-y-2">
+        <div className="lg:hidden p-2.5 space-y-2">
           {points.map((pt) => {
             const palette = MARKER_COLORS[pt.label];
             return (
@@ -254,7 +254,7 @@ export function EvidenceLeafletMap({ points, onSelectPointPhoto }: EvidenceLeafl
           })}
         </div>
 
-        <div className="hidden md:block overflow-x-auto">
+        <div className="hidden lg:block overflow-x-auto">
           <table className="w-full text-left border-collapse text-[12px]">
             <thead>
               <tr className="border-b border-border bg-secondary/30 text-ink-muted">

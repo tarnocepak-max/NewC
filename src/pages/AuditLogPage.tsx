@@ -163,7 +163,7 @@ export function AuditLogPage() {
         ) : (
           <>
             {/* Mobile Cards (<768px) */}
-            <div className="md:hidden py-2 px-0.5 neu-card-list">
+            <div className="lg:hidden py-2 px-0.5 neu-card-list">
               {entries.map((entry) => (
                 <article
                   key={entry.id}
@@ -200,7 +200,7 @@ export function AuditLogPage() {
               ))}
             </div>
 
-            <div className="hidden md:block overflow-x-auto">
+            <div className="hidden lg:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-border bg-background text-[12px] font-semibold text-ink-secondary">

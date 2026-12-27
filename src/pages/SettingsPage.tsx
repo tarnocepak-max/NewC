@@ -485,7 +485,7 @@ export function SettingsPage() {
               </div>
             ) : (
               <>
-                <div className="md:hidden neu-list-light">
+                <div className="lg:hidden neu-list-light">
                   {filteredDroplists.map((item) => {
                     const isEditing = editingDropId === item.id && editingDropDraft;
                     return (
@@ -609,7 +609,7 @@ export function SettingsPage() {
                     );
                   })}
                 </div>
-                <div className="hidden md:block overflow-x-auto">
+                <div className="hidden lg:block overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-border bg-background text-[12px] font-semibold text-ink-secondary">

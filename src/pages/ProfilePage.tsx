@@ -130,7 +130,7 @@ export function ProfilePage() {
             <h3 className="text-[13px] font-semibold text-ink">Cakupan Leader (leader_scopes)</h3>
             {user.leaderScopes && user.leaderScopes.length > 0 ? (
               <>
-                <div className="mt-2 md:hidden neu-panel-light neu-list-light overflow-hidden">
+                <div className="mt-2 lg:hidden neu-panel-light neu-list-light overflow-hidden">
                   {user.leaderScopes.map((scope) => (
                     <div key={`${scope.contractorId}-${scope.area}`} className="p-3 flex items-center justify-between gap-2 text-[13px]">
                       <span className="font-medium text-ink truncate">{scope.contractorName || scope.contractorId}</span>
@@ -138,7 +138,7 @@ export function ProfilePage() {
                     </div>
                   ))}
                 </div>
-                <div className="hidden md:block mt-2 neu-table-panel overflow-x-auto">
+                <div className="hidden lg:block mt-2 neu-table-panel overflow-x-auto">
                   <table className="w-full text-left text-[13px]">
                     <thead className="text-ink-secondary">
                       <tr>

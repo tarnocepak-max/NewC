@@ -166,7 +166,7 @@ export function ContractorRecapPage() {
 
       <div className="neu-table-panel neu-mobile-seamless">
         {/* Mobile Cards (<768px) */}
-        <div className="md:hidden py-1 neu-card-list">
+        <div className="lg:hidden py-1 neu-card-list">
           {loading ? (
             <div className="neu-card py-8 px-4 text-center text-[13px] text-ink-muted">
               Menghitung rekap kontraktor dan area...
@@ -236,7 +236,7 @@ export function ContractorRecapPage() {
           )}
         </div>
 
-        <div className="hidden md:block overflow-x-auto">
+        <div className="hidden lg:block overflow-x-auto">
           <table className="w-full text-left border-collapse text-[13px]">
             <thead className="bg-secondary border-b border-border text-[12px] text-ink-secondary">
               <tr>

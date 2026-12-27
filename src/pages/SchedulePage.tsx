@@ -347,7 +347,7 @@ export function SchedulePage() {
     return (
       <div className="roster-surface-card neu-table-panel neu-mobile-seamless overflow-hidden">
         {/* Mobile Cards (<768px): ringkasan staf + grid tanggal 7 kolom dengan sistem warna identik */}
-        <div className="md:hidden py-2 px-0.5 neu-card-list">
+        <div className="lg:hidden py-2 px-0.5 neu-card-list">
           {loading && visibleStaff.length === 0 ? (
             <div className="neu-card py-8 px-4 text-center text-[13px] text-ink-muted">
               Memuat kalender roster...
@@ -525,7 +525,7 @@ export function SchedulePage() {
 
         <OverflowTableContainer
           depsKey={`${monthDates.length}-${visibleStaff.length}`}
-          className="hidden md:block roster-matrix-scroll"
+          className="hidden lg:block roster-matrix-scroll"
         >
           <table className="roster-table text-left text-[12px]">
             <thead>
@@ -995,7 +995,7 @@ export function SchedulePage() {
             </div>
 
             {/* Mobile Cards (<768px) */}
-            <div className="md:hidden py-2 px-0.5 neu-card-list">
+            <div className="lg:hidden py-2 px-0.5 neu-card-list">
               {visibleLeaves.length === 0 ? (
                 <div className="neu-card py-8 px-4 text-center text-[13px] text-ink-muted">
                   Tidak ada pengajuan cuti pada bulan dan filter ini.
@@ -1075,7 +1075,7 @@ export function SchedulePage() {
               )}
             </div>
 
-            <div className="hidden md:block overflow-x-auto">
+            <div className="hidden lg:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-[12px]">
                 <thead>
                   <tr className="bg-secondary border-b border-border text-ink-muted">

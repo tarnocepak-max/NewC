@@ -1090,7 +1090,7 @@ export function WorkOrderTable({
                   </label>
                 )}
 
-                <label className="md:hidden inline-flex items-center gap-1.5 text-[12px] text-[var(--wo-text-secondary)] flex-1 min-w-[160px]">
+                <label className="lg:hidden inline-flex items-center gap-1.5 text-[12px] text-[var(--wo-text-secondary)] flex-1 min-w-[160px]">
                   <span className="font-medium whitespace-nowrap">Status:</span>
                   <select
                     aria-label="Filter status Work Order"
@@ -1181,8 +1181,8 @@ export function WorkOrderTable({
           {bulkBar}
         </div>
 
-        {/* Mobile Direct Card View (semua mode di bawah 768px) */}
-        <div className="md:hidden py-3 px-0.5 neu-card-list bg-transparent">
+        {/* Mobile/Tablet Direct Card View (semua mode di bawah 1024px) */}
+        <div className="lg:hidden py-3 px-0.5 neu-card-list bg-transparent">
           {effectiveEnableReschedule && rows.length > 0 && !loading && (
             <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-[10px] border border-[var(--wo-border)] bg-white text-[12px] text-[var(--wo-text-secondary)] cursor-pointer">
               <span className="inline-flex items-center gap-2">
@@ -1312,7 +1312,7 @@ export function WorkOrderTable({
         </div>
 
         {/* Grouped Table (always renders thead across loading, error, empty, and ready states) */}
-        <div ref={tableScrollRef} className="hidden md:block wo-table-scroll">
+        <div ref={tableScrollRef} className="hidden lg:block wo-table-scroll">
           <table className="wo-table">
             <thead className="wo-thead">
               <tr>

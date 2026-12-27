@@ -563,7 +563,7 @@ export function AllStaffAttendanceMonitoring({
         </div>
 
         {/* Desktop Table */}
-        <div className="hidden md:block overflow-x-auto">
+        <div className="hidden lg:block overflow-x-auto">
           <table className="w-full text-left border-collapse text-[12px]">
             <thead>
               <tr className="bg-secondary border-b border-border text-ink-muted">
@@ -716,7 +716,7 @@ export function AllStaffAttendanceMonitoring({
         </div>
 
         {/* Mobile Cards (< md) */}
-        <div className="md:hidden py-1 neu-card-list">
+        <div className="lg:hidden py-1 neu-card-list">
           {loading && filteredRows.length === 0 ? (
             Array.from({ length: 3 }).map((_, idx) => (
               <div key={`att-skel-${idx}`} className="neu-card space-y-3">

@@ -353,7 +353,7 @@ export function DispatchReportPage() {
           </div>
         ) : (
           <>
-            <div className="md:hidden py-1 neu-card-list">
+            <div className="lg:hidden py-1 neu-card-list">
               {filteredRows.map((row) => (
                 <article
                   key={row.verificationId}
@@ -411,7 +411,7 @@ export function DispatchReportPage() {
                 </article>
               ))}
             </div>
-            <div className="hidden md:block overflow-x-auto">
+            <div className="hidden lg:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-[12px]">
                 <thead>
                   <tr className="bg-secondary border-b border-border text-ink-secondary">

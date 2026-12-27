@@ -446,8 +446,8 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
           </div>
 
           {/* Wrapper Tabel WO (Desktop 52px + Header Filter) & Kartu Mobile */}
-          <section className="space-y-2 md:space-y-0">
-            <div className="wo-table-shell overflow-hidden">
+          <section className="space-y-2 lg:space-y-0">
+            <div className="wo-table-shell neu-mobile-seamless overflow-hidden">
               <ActiveFilterChipsBar
                 title={`${filteredOrders.length} Work Order`}
                 chips={activeChips}
@@ -512,7 +512,7 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
               />
 
               {/* Helper caption */}
-              <div className="hidden md:flex items-center justify-between px-3.5 py-1.5 border-b border-border bg-canvas/50 text-[11px] text-ink-muted">
+              <div className="hidden lg:flex items-center justify-between px-3.5 py-1.5 border-b border-border bg-canvas/50 text-[11px] text-ink-muted">
                 <span>
                   Status approved, cancelled, dan waiting_verification tidak dapat diubah.
                 </span>
@@ -522,7 +522,7 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
               </div>
 
               {/* Desktop table 52px */}
-              <div className="hidden md:block overflow-x-auto max-h-[65dvh]">
+              <div className="hidden lg:block overflow-x-auto max-h-[65dvh]">
                 <table className="w-full text-left border-collapse text-[13px]">
                   <thead className="wo-table-thead text-[12px] text-ink-secondary">
                     <tr>
@@ -743,8 +743,8 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
               </div>
             </div>
 
-            {/* Mobile expandable cards */}
-            <div className="md:hidden neu-card-list">
+            {/* Mobile/tablet expandable cards (< 1024px) */}
+            <div className="lg:hidden neu-card-list">
               {loading ? (
                 <div className="neu-card-list">
                   {[1, 2, 3, 4].map((idx) => (

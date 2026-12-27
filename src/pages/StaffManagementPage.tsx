@@ -1134,7 +1134,7 @@ export function StaffManagementPage({ onNavigateInstallers }: StaffManagementPag
             )}
           </div>
 
-          <div className="md:hidden py-2 px-0.5 neu-card-list">
+          <div className="lg:hidden py-2 px-0.5 neu-card-list">
             {isSuperadmin && filteredStaff.length > 0 && (
               <div className="px-3.5 py-2.5 rounded-[14px] border-[1.5px] border-[var(--neu-border)] bg-[var(--neu-surface)] flex items-center justify-between gap-2 text-[12px]">
                 <label className="inline-flex items-center gap-2 cursor-pointer text-ink-secondary font-medium">
@@ -1283,7 +1283,7 @@ export function StaffManagementPage({ onNavigateInstallers }: StaffManagementPag
               })
             )}
           </div>
-          <div className="hidden md:block overflow-x-auto">
+          <div className="hidden lg:block overflow-x-auto">
             <table className="w-full text-left text-[13px] border-collapse">
               <thead className="wo-table-thead text-[12px] text-ink-secondary">
                 <tr>
@@ -1478,7 +1478,7 @@ export function StaffManagementPage({ onNavigateInstallers }: StaffManagementPag
               </p>
             </div>
           </div>
-          <div className="md:hidden py-2 px-0.5 neu-card-list">
+          <div className="lg:hidden py-2 px-0.5 neu-card-list">
             {allScopes.length === 0 ? (
               <div className="neu-card py-8 px-4 text-center text-[13px] text-ink-muted">
                 Belum ada cakupan leader_scopes yang diatur.
@@ -1510,7 +1510,7 @@ export function StaffManagementPage({ onNavigateInstallers }: StaffManagementPag
               })
             )}
           </div>
-          <div className="hidden md:block overflow-x-auto">
+          <div className="hidden lg:block overflow-x-auto">
             <table className="w-full text-left text-[13px] border-collapse">
               <thead className="wo-table-thead text-[12px] text-ink-secondary">
                 <tr>
@@ -2193,7 +2193,7 @@ export function StaffManagementPage({ onNavigateInstallers }: StaffManagementPag
               </button>
             </div>
 
-            <div className="md:hidden divide-y divide-border border border-border rounded-[12px] overflow-y-auto min-h-[80px]">
+            <div className="lg:hidden divide-y divide-border border border-border rounded-[12px] overflow-y-auto min-h-[80px]">
               {scopeDraft.length === 0 ? (
                 <div className="py-6 px-3 text-center text-[13px] text-ink-muted">
                   Belum ada scope dalam daftar ini.
@@ -2219,7 +2219,7 @@ export function StaffManagementPage({ onNavigateInstallers }: StaffManagementPag
                 ))
               )}
             </div>
-            <div className="hidden md:block neu-modal-table-wrap overflow-y-auto min-h-[120px]">
+            <div className="hidden lg:block neu-modal-table-wrap overflow-y-auto min-h-[120px]">
               <table className="w-full text-left text-[13px] border-collapse">
                 <thead className="text-ink-secondary">
                   <tr>

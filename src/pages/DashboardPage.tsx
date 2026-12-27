@@ -897,7 +897,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
             </div>
           </div>
 
-          <div className="hidden md:block overflow-x-auto max-h-[65dvh]">
+          <div className="hidden lg:block overflow-x-auto max-h-[65dvh]">
             {role === 'superadmin' && superadminView === 'kontraktor' && (
               <table className="w-full text-left border-collapse text-[13px]">
                 <thead className="wo-table-thead text-[12px] text-ink-secondary">
@@ -1209,7 +1209,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
 
           {/* Mobile cards for superadmin & leader views */}
           {(role === 'superadmin' || role === 'leader') && (
-            <div className="md:hidden py-2 neu-card-list">
+            <div className="lg:hidden py-2 neu-card-list">
               {role === 'superadmin' && superadminView === 'kontraktor' && (
                 showMainSkeleton ? (
                   <div className="neu-card-list">
@@ -1360,7 +1360,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
             </div>
           )}
 
-          <div className={role === 'dispatch' || role === 'installer' ? 'hidden md:block' : 'block'}>
+          <div className={role === 'dispatch' || role === 'installer' ? 'hidden lg:block' : 'block'}>
             <PaginationBar
               page={page}
               pageSize={pageSize}
@@ -1377,7 +1377,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
 
         {/* Mobile WO cards for dispatch & installer roles */}
         {(role === 'dispatch' || role === 'installer') && (
-          <div className="md:hidden neu-card-list">
+          <div className="lg:hidden neu-card-list">
             {showMainSkeleton ? (
               <div className="neu-card-list">
                 {[1, 2, 3].map((idx) => (

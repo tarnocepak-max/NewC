@@ -229,6 +229,7 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   dot?: boolean;
   wrap?: boolean;
   onDark?: boolean;
+  glossy?: boolean;
   icon?: ReactNode;
   children: ReactNode;
 }
@@ -240,6 +241,7 @@ export function Badge({
   dot = false,
   wrap = false,
   onDark = false,
+  glossy = false,
   icon,
   className = '',
   children,
@@ -250,7 +252,9 @@ export function Badge({
 
   return (
     <span
-      className={`neon-badge ${sizeClass} ${resolvedVariant} ${wrap ? 'neon-badge-wrap' : ''} ${
+      className={`neon-badge ${sizeClass} ${resolvedVariant} ${
+        glossy ? 'wo-status-glass-pill' : ''
+      } ${wrap ? 'neon-badge-wrap' : ''} ${
         onDark ? 'neon-badge-on-dark' : ''
       } tabular-nums ${className}`}
       {...rest}

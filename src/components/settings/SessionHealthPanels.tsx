@@ -172,7 +172,7 @@ export function SessionPanel({
             </div>
           ) : (
             <>
-              <div className="md:hidden neu-list-light">
+              <div className="lg:hidden neu-list-light">
                 {filteredStaff.map((member) => (
                   <article key={member.id} className="p-3.5 space-y-2">
                     <div className="flex items-start justify-between gap-2 min-w-0">
@@ -203,7 +203,7 @@ export function SessionPanel({
                   </article>
                 ))}
               </div>
-              <div className="hidden md:block overflow-x-auto">
+              <div className="hidden lg:block overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-border bg-background text-[12px] font-semibold text-ink-secondary">
