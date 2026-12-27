@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#190E32" />
+      <stop offset="55%" stop-color="#3B1A78" />
+      <stop offset="100%" stop-color="#1D4ED8" />
+    </linearGradient>
+    <linearGradient id="orb" x1="6" y1="50" x2="58" y2="16" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F5B8FF" />
+      <stop offset="50%" stop-color="#A380FE" />
+      <stop offset="100%" stop-color="#67E8F9" />
+    </linearGradient>
+    <linearGradient id="flm" x1="26" y1="38" x2="11" y2="53" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF5C2" />
+      <stop offset="45%" stop-color="#FF9B54" />
+      <stop offset="100%" stop-color="#EC4899" stop-opacity="0.1" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#bg)" />
+  <path d="M12 46C7 39 14 27 28 20C39 15 50 13 55 18" stroke="url(#orb)" stroke-width="1.8" stroke-linecap="round" opacity="0.7" />
+  <path d="M25 36.5C20 37.5 14.5 42 9.5 52C19.5 47.5 25.5 42 27.5 39Z" fill="url(#flm)" />
+  <g transform="translate(32 32) rotate(45) translate(-32 -32)">
+    <path d="M26 35L18 44C17.6 46 19 47.3 20.8 46.6L26.5 41.5Z" fill="#7C3AED" />
+    <path d="M38 35L46 44C46.4 46 45 47.3 43.2 46.6L37.5 41.5Z" fill="#7C3AED" />
+    <path d="M32 10C26 16.5 24.5 26 25.5 38.5C26 40.5 27.5 41.5 29.8 41.5H34.2C36.5 41.5 38 40.5 38.5 38.5C39.5 26 38 16.5 32 10Z" fill="#F5F0FF" />
+    <path d="M32 10C29.6 12.6 27.9 15.8 26.9 19.2C30.1 17.9 33.9 17.9 37.1 19.2C36.1 15.8 34.4 12.6 32 10Z" fill="#7136C8" />
+    <circle cx="32" cy="27.5" r="4.8" fill="#5B34C7" />
+    <circle cx="32" cy="27.5" r="3.4" fill="#398BFF" />
+    <circle cx="30.8" cy="26.3" r="1.2" fill="#E0F2FE" />
+  </g>
+  <path d="M55 18C61 23 55 35 41 42C26 50 13 52 9.5 47" stroke="url(#orb)" stroke-width="2.1" stroke-linecap="round" />
+</svg>

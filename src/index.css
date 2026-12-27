@@ -2399,13 +2399,13 @@
    ============================================================================ */
 
 [data-livechat-theme="light"] {
-  --lc-header-bg: #FFA3A3;
+  --lc-header-bg: #FFB49F;
   --lc-header-fg: #1F102B;
-  --lc-header-muted: #4A2338;
-  --lc-header-btn-bg: rgba(255, 255, 255, 0.44);
-  --lc-header-btn-hover: rgba(255, 255, 255, 0.72);
-  --lc-header-btn-border: rgba(74, 35, 56, 0.14);
-  --lc-header-divider: rgba(74, 35, 56, 0.08);
+  --lc-header-muted: #4C2336;
+  --lc-header-btn-bg: rgba(255, 255, 255, 0.46);
+  --lc-header-btn-hover: rgba(255, 255, 255, 0.74);
+  --lc-header-btn-border: rgba(76, 35, 54, 0.14);
+  --lc-header-divider: rgba(76, 35, 54, 0.08);
   --lc-avatar-bg: #8A0CFF;
   --lc-avatar-fg: #FFFFFF;
 
@@ -2425,40 +2425,40 @@
   --lc-accent-hover: #7307DB;
   --lc-accent-fg: #FFFFFF;
 
-  --lc-canvas-bg: linear-gradient(178deg, #FFA3A3 0%, #FFB78F 30%, #F5B5D6 64%, #CFA9F2 100%);
-  --lc-canvas-scrim: rgba(255, 245, 248, 0.08);
-  --lc-arch-opacity: 0.48;
+  --lc-canvas-bg: linear-gradient(180deg, #FFB49F 0%, #FFA28D 28%, #FFAD42 62%, #E6B7F5 100%);
+  --lc-canvas-scrim: transparent;
+  --lc-arch-opacity: 1;
 
-  --lc-bubble-in-bg: #FFEAF0;
-  --lc-bubble-in-fg: #111111;
-  --lc-bubble-in-meta: #4E3449;
-  --lc-bubble-in-sender: #6E11C4;
-  --lc-bubble-in-border: rgba(255, 255, 255, 0.72);
+  --lc-bubble-in-bg: #FFF2F6;
+  --lc-bubble-in-fg: #180E22;
+  --lc-bubble-in-meta: #533B59;
+  --lc-bubble-in-sender: #7221B8;
+  --lc-bubble-in-border: rgba(255, 255, 255, 0.82);
   --lc-bubble-out-bg: #8A0CFF;
   --lc-bubble-out-fg: #FFFFFF;
-  --lc-bubble-out-meta: rgba(255, 255, 255, 0.9);
+  --lc-bubble-out-meta: rgba(255, 255, 255, 0.92);
   --lc-bubble-out-read: #F3E8FF;
 
-  --lc-bubble-avatar-bg: #FFEAF0;
+  --lc-bubble-avatar-bg: #FFF2F6;
   --lc-bubble-avatar-fg: #5F12A6;
-  --lc-bubble-avatar-border: rgba(255, 255, 255, 0.9);
+  --lc-bubble-avatar-border: rgba(255, 255, 255, 0.92);
 
-  --lc-divider-bg: rgba(255, 255, 255, 0.82);
-  --lc-divider-fg: #3B204A;
-  --lc-divider-border: rgba(138, 12, 255, 0.12);
+  --lc-divider-bg: rgba(255, 248, 252, 0.88);
+  --lc-divider-fg: #2E1340;
+  --lc-divider-border: rgba(129, 80, 213, 0.18);
 
-  --lc-composer-bg: #B576E0;
+  --lc-composer-bg: #C591E6;
   --lc-composer-fg: #1A0A26;
   --lc-composer-placeholder: rgba(26, 10, 38, 0.72);
   --lc-composer-action-fg: #1A0A26;
   --lc-composer-action-hover: rgba(255, 255, 255, 0.34);
-  --lc-composer-shadow: 0 10px 28px -8px rgba(74, 24, 120, 0.35), 0 1px 0 0 rgba(255, 255, 255, 0.35) inset;
+  --lc-composer-shadow: 0 10px 28px -8px rgba(74, 24, 120, 0.32), 0 1px 0 0 rgba(255, 255, 255, 0.4) inset;
 
-  --lc-typing-bg: rgba(255, 255, 255, 0.8);
-  --lc-typing-fg: #3B204A;
+  --lc-typing-bg: rgba(255, 248, 252, 0.86);
+  --lc-typing-fg: #2E1340;
 
-  --lc-state-bg: rgba(255, 255, 255, 0.88);
-  --lc-state-border: rgba(138, 12, 255, 0.16);
+  --lc-state-bg: rgba(255, 250, 253, 0.9);
+  --lc-state-border: rgba(129, 80, 213, 0.18);
   --lc-state-fg: #1F102B;
   --lc-state-muted: #584166;
 
@@ -2556,6 +2556,19 @@
   background: var(--lc-canvas-scrim);
 }
 
+.lc-bg-layer {
+  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity;
+}
+
+.lc-cakrawala-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.52'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 180px 180px;
+  opacity: 0.22;
+  mix-blend-mode: soft-light;
+}
+
 .lc-retro-arches {
   opacity: var(--lc-arch-opacity);
   transition: opacity 200ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -2601,10 +2614,94 @@
 
 @media (prefers-reduced-motion: reduce) {
   .lc-theme-icon,
-  .lc-retro-arches {
+  .lc-retro-arches,
+  .lc-bg-layer {
     transition: none;
   }
   .lc-skeleton-light {
     animation: none;
   }
 }
+
+/* ============================================================================
+   MoraJaws Responsive Application & Auth Wallpaper
+   Uses GPU-friendly fixed pseudo-layers so desktop, tablet, and Android
+   render smoothly without jitter or layout changes. Scoped strictly to shell
+   and auth wrappers — never alters LiveChat, cards, tables, or theme config.
+   ============================================================================ */
+
+@layer components {
+.mj-app-wallpaper,
+.mj-auth-wallpaper {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--color-background);
+}
+
+.mj-app-wallpaper::before,
+.mj-auth-wallpaper::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background-image: url('/brand/wallpaper-mobile.jpg');
+  background-size: cover;
+  background-position: center 45%;
+  background-repeat: no-repeat;
+}
+
+.mj-app-wallpaper::after,
+.mj-auth-wallpaper::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+@media (min-width: 768px), (orientation: landscape) and (min-width: 640px) {
+  .mj-app-wallpaper::before,
+  .mj-auth-wallpaper::before {
+    background-image: url('/brand/wallpaper-desktop.jpg');
+    background-position: center 40%;
+  }
+}
+
+/* Workspace readability overlay: preserves MoraJaws sky, sunset & rocket hues while keeping AA contrast */
+.mj-app-wallpaper::after {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(248, 246, 252, 0.72) 0%,
+      rgba(244, 240, 255, 0.62) 48%,
+      rgba(248, 246, 252, 0.74) 100%
+    );
+}
+
+.dark .mj-app-wallpaper::after,
+[data-theme="dark"] .mj-app-wallpaper::after {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(16, 10, 34, 0.72) 0%,
+      rgba(22, 13, 41, 0.58) 50%,
+      rgba(12, 8, 26, 0.78) 100%
+    );
+}
+
+/* Auth / Gate showcase overlay: vivid cinematic MoraJaws skyline & rocket behind opaque cards */
+.mj-auth-wallpaper::after {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(22, 13, 41, 0.14) 0%, rgba(16, 10, 36, 0.42) 100%),
+    linear-gradient(180deg, rgba(16, 10, 36, 0.24) 0%, rgba(16, 10, 36, 0.08) 50%, rgba(16, 10, 36, 0.34) 100%);
+}
+
+.dark .mj-auth-wallpaper::after,
+[data-theme="dark"] .mj-auth-wallpaper::after {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(10, 6, 24, 0.26) 0%, rgba(8, 6, 20, 0.58) 100%),
+    linear-gradient(180deg, rgba(10, 6, 24, 0.38) 0%, rgba(10, 6, 24, 0.18) 50%, rgba(10, 6, 24, 0.48) 100%);
+}
+}
+

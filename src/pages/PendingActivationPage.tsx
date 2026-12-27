@@ -13,10 +13,14 @@ export function PendingActivationPage() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-background flex flex-col justify-center items-center px-4 py-8">
+    <div className="min-h-[100dvh] mj-auth-wallpaper flex flex-col justify-center items-center px-4 py-8">
       <div className="w-full max-w-[420px] bg-white border border-border rounded-[6px] p-6 space-y-4">
         <div>
-          <p className="text-[12px] text-ink-muted">MoraJaws</p>
+          <img
+            src="/brand/morajaws-logo-light.svg"
+            alt="MoraJaws"
+            className="h-7 w-auto object-contain mb-1.5"
+          />
           <h1 className="mt-1 text-[18px] font-semibold text-ink leading-6">
             Menunggu aktivasi
           </h1>

@@ -36,12 +36,22 @@ export function ForcePasswordChangePage() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-background flex flex-col justify-center items-center px-4 py-8">
+    <div className="min-h-[100dvh] mj-auth-wallpaper flex flex-col justify-center items-center px-4 py-8">
       <div className="w-full max-w-[420px] tactile-card rounded-[18px] p-6">
         <div className="mb-5">
-          <p className="text-[12px] text-ink-muted">
-            MoraJaws · {user ? ROLE_LABELS[user.role] : ''}
-          </p>
+          <div className="flex items-center gap-2 mb-1">
+            <img
+              src="/brand/morajaws-rocket.svg"
+              alt=""
+              width="24"
+              height="24"
+              aria-hidden="true"
+              className="w-6 h-6 object-contain shrink-0"
+            />
+            <p className="text-[12px] text-ink-muted">
+              MoraJaws · {user ? ROLE_LABELS[user.role] : ''}
+            </p>
+          </div>
           <h1 className="mt-1 font-display text-[18px] font-semibold text-ink leading-6">
             Wajib ganti kata sandi
           </h1>

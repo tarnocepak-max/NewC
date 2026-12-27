@@ -80,9 +80,18 @@ export function LiveChatThread({
         onOpenWoInfo={handleOpenWoInfo}
       />
 
-      {/* Area obrolan dengan latar gradien + lengkungan pelangi retro yang diam saat pesan digulir */}
+      {/* Latar diam saat pesan digulir: Light = Cakrawala Baru, Dark = Doodle Wallpaper lama (.mj-livechat-wallpaper) */}
       <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
-        <ChatRetroBackground isDark={isDark} />
+        <ChatRetroBackground active={!isDark} />
+        <div
+          aria-hidden="true"
+          data-testid="livechat-doodle-bg"
+          data-theme="dark"
+          data-active={isDark ? 'true' : 'false'}
+          className={`mj-livechat-wallpaper lc-bg-layer pointer-events-none absolute inset-0 select-none ${
+            isDark ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
 
         <ChatMessages
           scrollContainerRef={thread.scrollContainerRef}

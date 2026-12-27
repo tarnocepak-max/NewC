@@ -129,13 +129,17 @@ export function AttendanceGate({ children }: AttendanceGateProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="attendance-gate-title"
-        className="fixed inset-0 z-modal bg-canvas flex items-center justify-center p-4 overflow-y-auto"
+        className="fixed inset-0 z-modal mj-auth-wallpaper flex items-center justify-center p-4 overflow-y-auto"
       >
         <div className="tactile-card rounded-[18px] w-full max-w-md p-6 space-y-5">
           {/* Header identitas */}
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="font-display text-[13px] font-semibold text-primary">MoraJaws</p>
+              <img
+                src="/brand/morajaws-logo-light.svg"
+                alt="MoraJaws"
+                className="h-7 w-auto object-contain mb-1"
+              />
               <h1
                 id="attendance-gate-title"
                 className="font-display text-[18px] font-semibold text-ink mt-0.5"

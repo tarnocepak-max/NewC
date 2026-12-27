@@ -169,8 +169,15 @@ function MoraJawsWorkspace() {
 
   if (loading) {
     return (
-      <div className="min-h-[100dvh] bg-background flex items-center justify-center text-[13px] text-ink-secondary">
-        Memeriksa sesi pengguna...
+      <div className="min-h-[100dvh] mj-auth-wallpaper flex flex-col items-center justify-center gap-3 px-4">
+        <img
+          src="/brand/morajaws-logo-dark.svg"
+          alt="MoraJaws"
+          className="h-10 w-auto object-contain drop-shadow-[0_4px_18px_rgba(16,10,36,0.65)]"
+        />
+        <span className="text-[13px] font-medium text-white/90 drop-shadow-[0_2px_8px_rgba(16,10,36,0.85)]">
+          Memeriksa sesi pengguna...
+        </span>
       </div>
     );
   }
@@ -188,7 +195,7 @@ function MoraJawsWorkspace() {
   }
 
   if (isForbiddenRoute) {
-    return <div className="min-h-[100dvh] bg-background" />;
+    return <div className="min-h-[100dvh] mj-auth-wallpaper" />;
   }
 
   const activeMenu = matchedMenu ?? ROLE_MENUS[user.role][0];

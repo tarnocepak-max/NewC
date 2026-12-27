@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 84" fill="none" role="img" aria-label="MoraJaws">
+  <defs>
+    <linearGradient id="mj-d-body" x1="22" y1="60" x2="62" y2="16" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D9CCFF" />
+      <stop offset="48%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#F2ECFF" />
+    </linearGradient>
+    <linearGradient id="mj-d-shade" x1="38" y1="42" x2="64" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C4B0FF" stop-opacity="0" />
+      <stop offset="100%" stop-color="#7B4CE0" stop-opacity="0.48" />
+    </linearGradient>
+    <linearGradient id="mj-d-nose" x1="48" y1="18" x2="66" y2="15" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7136C8" />
+      <stop offset="55%" stop-color="#8B5CF6" />
+      <stop offset="100%" stop-color="#398BFF" />
+    </linearGradient>
+    <linearGradient id="mj-d-fin" x1="20" y1="56" x2="46" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4A1F91" />
+      <stop offset="60%" stop-color="#7136C8" />
+      <stop offset="100%" stop-color="#A380FE" />
+    </linearGradient>
+    <linearGradient id="mj-d-port" x1="40" y1="30" x2="54" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#398BFF" />
+      <stop offset="55%" stop-color="#4B2FB8" />
+      <stop offset="100%" stop-color="#1E1148" />
+    </linearGradient>
+    <linearGradient id="mj-d-flame" x1="32" y1="50" x2="10" y2="72" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF6D6" />
+      <stop offset="32%" stop-color="#FFAE52" />
+      <stop offset="68%" stop-color="#FF6B9E" />
+      <stop offset="100%" stop-color="#8B5CF6" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="mj-d-orbit" x1="4" y1="64" x2="80" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F5B8FF" />
+      <stop offset="28%" stop-color="#B69AFF" />
+      <stop offset="62%" stop-color="#7136C8" />
+      <stop offset="88%" stop-color="#398BFF" />
+      <stop offset="100%" stop-color="#6EE7FF" />
+    </linearGradient>
+    <filter id="mj-d-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="1.9" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <g transform="translate(2 -5) scale(0.95)">
+    <path d="M16 70C9 60 19 42 40 31C56 23 73 20 82 26" stroke="url(#mj-d-orbit)" stroke-width="2.1" stroke-linecap="round" opacity="0.72" />
+    <path d="M36.5 55.5C30 57 22 63 14.5 79.5C29 73 37.5 64 40 59Z" fill="url(#mj-d-flame)" filter="url(#mj-d-glow)" />
+    <path d="M37.5 56.5C32.5 58 27 62.5 22.5 71.5C31.5 67 36.5 61.5 39 58.2Z" fill="#FFF8DF" opacity="0.95" />
+    <g transform="rotate(45 48 48)">
+      <path d="M39 51L28 63C27.5 66 29.5 68 32 67L40 60Z" fill="url(#mj-d-fin)" />
+      <path d="M57 51L68 63C68.5 66 66.5 68 64 67L56 60Z" fill="url(#mj-d-fin)" />
+      <rect x="41.5" y="59.5" width="13" height="5" rx="2" fill="#2B145B" />
+      <path d="M48 16C39.5 25 37 39 38.5 56.5C39 59.5 41.2 61 44.5 61H51.5C54.8 61 57 59.5 57.5 56.5C59 39 56.5 25 48 16Z" fill="url(#mj-d-body)" />
+      <path d="M48 16C39.5 25 37 39 38.5 56.5C39 59.5 41.2 61 44.5 61H51.5C54.8 61 57 59.5 57.5 56.5C59 39 56.5 25 48 16Z" fill="url(#mj-d-shade)" />
+      <path d="M48 16C44.5 19.8 42.1 24.4 40.7 29.5C45.3 27.6 50.7 27.6 55.3 29.5C53.9 24.4 51.5 19.8 48 16Z" fill="url(#mj-d-nose)" />
+      <circle cx="48" cy="40.5" r="6.8" fill="#5B34C7" opacity="0.92" />
+      <circle cx="48" cy="40.5" r="5.1" fill="url(#mj-d-port)" />
+      <ellipse cx="46.2" cy="38.7" rx="2" ry="1.15" transform="rotate(-25 46.2 38.7)" fill="#C9EEFF" opacity="0.88" />
+      <path d="M48 51C46.3 53.5 46 60 48 66C50 60 49.7 53.5 48 51Z" fill="#7136C8" />
+    </g>
+    <path d="M82 26C91 33 83 51 61 63C38 75 18 78 13 71C11 68 12.5 64 16 60" stroke="url(#mj-d-orbit)" stroke-width="2.5" stroke-linecap="round" filter="url(#mj-d-glow)" />
+    <circle cx="15" cy="72" r="2.1" fill="#FFFFFF" filter="url(#mj-d-glow)" />
+  </g>
+
+  <text
+    x="98"
+    y="54"
+    fill="#FFFFFF"
+    font-family="Poppins, 'Space Grotesk', system-ui, -apple-system, sans-serif"
+    font-size="40"
+    font-weight="700"
+    letter-spacing="-0.6"
+  >MoraJaws</text>
+</svg>

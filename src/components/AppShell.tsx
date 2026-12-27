@@ -230,10 +230,17 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
   if (isInstaller) {
     const isWoDetailDesktop = !isMobileFullscreen && isFullscreen && activeMenu.id === 'tugas_saya';
     return (
-      <div className="min-h-[100dvh] bg-background flex flex-col">
+      <div className="min-h-[100dvh] mj-app-wallpaper flex flex-col">
         {!isMobileFullscreen && (
           <FloatingTopBar innerClassName="px-1 sm:px-2">
             <div className="min-w-0 flex items-center gap-2 flex-1 pl-1 sm:pl-1.5">
+              <img
+                src="/brand/morajaws-rocket.svg"
+                alt="MoraJaws"
+                width="26"
+                height="26"
+                className="w-[26px] h-[26px] object-contain shrink-0"
+              />
               <span className="hidden sm:inline font-display text-[14px] font-semibold text-primary whitespace-nowrap shrink-0">
                 MoraJaws
               </span>
@@ -339,7 +346,7 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
   }
 
   return (
-    <div className="min-h-[100dvh] bg-background flex">
+    <div className="min-h-[100dvh] mj-app-wallpaper flex">
       {/* Desktop collapsible sidebar (sticky full viewport height, iOS glassmorphism, right radius 24px) */}
       <aside
         className={`hidden lg:flex flex-col shrink-0 sticky top-0 h-[100dvh] rounded-r-[24px] transition-[width] duration-150 z-sticky-cell ${
@@ -349,10 +356,12 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
         }`}
       >
         <div className="h-[68px] px-4 border-b border-[#7135b5]/12 flex items-center justify-between gap-2 shrink-0 bg-transparent">
-          <span className="font-display text-[15px] font-semibold text-primary whitespace-nowrap">
-            MoraJaws
-          </span>
-          <span className="text-[12px] font-medium text-ink-secondary whitespace-nowrap truncate">
+          <img
+            src="/brand/morajaws-logo-light.svg"
+            alt="MoraJaws"
+            className="h-7 w-auto object-contain shrink-0"
+          />
+          <span className="text-[11px] font-medium text-ink-secondary whitespace-nowrap truncate">
             {ROLE_LABELS[user.role]}
           </span>
         </div>
@@ -380,9 +389,19 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
             className="drawer-panel-left ios-glass-surface relative z-10 w-[272px] max-w-[85vw] border-l-0 rounded-r-[24px] flex flex-col h-full pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] overflow-visible"
           >
             <div className="h-[62px] px-4 border-b border-[#7135b5]/12 flex items-center justify-between gap-2 shrink-0 bg-transparent overflow-visible">
-              <span className="font-display text-[14px] font-semibold text-primary truncate">
-                MoraJaws · {ROLE_LABELS[user.role]}
-              </span>
+              <div className="min-w-0 flex items-center gap-2">
+                <img
+                  src="/brand/morajaws-rocket.svg"
+                  alt=""
+                  width="26"
+                  height="26"
+                  aria-hidden="true"
+                  className="w-[26px] h-[26px] object-contain shrink-0"
+                />
+                <span className="font-display text-[14px] font-semibold text-primary truncate">
+                  MoraJaws · {ROLE_LABELS[user.role]}
+                </span>
+              </div>
               <SidebarNeonButton
                 resetKey={sidebarResetKey}
                 aria-label="Tutup menu"

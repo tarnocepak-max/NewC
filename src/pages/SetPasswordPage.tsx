@@ -209,10 +209,14 @@ export function SetPasswordPage({ onBackToLogin }: SetPasswordPageProps) {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-background flex flex-col justify-center items-center px-4 py-8">
+    <div className="min-h-[100dvh] mj-auth-wallpaper flex flex-col justify-center items-center px-4 py-8">
       <div className="w-full max-w-[440px] tactile-card rounded-[18px] p-6 space-y-4">
         <div>
-          <p className="font-display text-[13px] font-semibold text-primary">MoraJaws</p>
+          <img
+            src="/brand/morajaws-logo-light.svg"
+            alt="MoraJaws"
+            className="h-8 w-auto object-contain mb-1.5"
+          />
           <h1 className="mt-1 font-display text-[19px] font-semibold text-ink leading-6">
             Atur Kata Sandi
           </h1>
