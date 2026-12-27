@@ -4495,11 +4495,14 @@
   z-index: 0;
 }
 
-/* Mobile card list spacing (22px gap) & smooth scrolling */
-.neu-card-list {
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
+/* Mobile card list spacing (22px gap) & smooth scrolling.
+   Wrapped in @layer components so @layer utilities (md:hidden) overrides display cleanly without !important. */
+@layer components {
+  .neu-card-list {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
 }
 
 .neu-card {
