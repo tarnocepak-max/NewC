@@ -477,6 +477,12 @@ export interface EvidenceRecord {
   createdAt: string | null;
 }
 
+export type CheckinWorkflowStatus =
+  | 'NOT_CHECKED_IN'
+  | 'CHECKIN_PENDING'
+  | 'CHECKIN_CONFIRMED'
+  | 'CHECKIN_FAILED';
+
 export interface DroplistItem {
   id: string;
   result: ReportResultType | string;

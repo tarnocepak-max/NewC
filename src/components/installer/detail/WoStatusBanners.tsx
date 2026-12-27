@@ -1,10 +1,11 @@
-import { CheckCircle2, Clock, Lock, RotateCcw } from 'lucide-react';
-import type { QueuedReportItem } from '../../../types/app';
+import { AlertCircle, CheckCircle2, Clock, Lock, RotateCcw } from 'lucide-react';
+import type { CheckinWorkflowStatus, QueuedReportItem } from '../../../types/app';
 import { Badge, SuccessMark } from '../../ui';
 import { SyncStatusBanner } from '../SyncStatusBanner';
 
 interface WoStatusBannersProps {
   hasCheckin: boolean;
+  checkinStatus?: CheckinWorkflowStatus;
   locked: boolean;
   revision: boolean;
   statusLabel: string;
@@ -14,27 +15,54 @@ interface WoStatusBannersProps {
 
 export function WoStatusBanners({
   hasCheckin,
+  checkinStatus,
   locked,
   revision,
   statusLabel,
   queuedReport,
   feedback,
 }: WoStatusBannersProps) {
+  const effectiveStatus: CheckinWorkflowStatus =
+    checkinStatus ?? (hasCheckin ? 'CHECKIN_CONFIRMED' : 'NOT_CHECKED_IN');
+
+  const badgeMeta =
+    effectiveStatus === 'CHECKIN_CONFIRMED'
+      ? {
+          variant: 'neon-success' as const,
+          dot: true,
+          label: 'Check-In Aktif',
+          icon: <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={2} />,
+        }
+      : effectiveStatus === 'CHECKIN_PENDING'
+        ? {
+            variant: 'neon-pending' as const,
+            dot: true,
+            label: 'Check-In Menunggu Konfirmasi',
+            icon: <Clock className="w-3.5 h-3.5" strokeWidth={2} />,
+          }
+        : effectiveStatus === 'CHECKIN_FAILED'
+          ? {
+              variant: 'neon-danger' as const,
+              dot: false,
+              label: 'Check-In Gagal',
+              icon: <AlertCircle className="w-3.5 h-3.5" strokeWidth={2} />,
+            }
+          : {
+              variant: 'neon-pending' as const,
+              dot: false,
+              label: 'Belum Check-In',
+              icon: <Clock className="w-3.5 h-3.5" strokeWidth={2} />,
+            };
+
   return (
     <div className="space-y-2.5">
       <div className="flex items-center gap-2 flex-wrap">
         <Badge
-          variant={hasCheckin ? 'neon-success' : 'neon-pending'}
-          dot={hasCheckin}
-          icon={
-            hasCheckin ? (
-              <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={2} />
-            ) : (
-              <Clock className="w-3.5 h-3.5" strokeWidth={2} />
-            )
-          }
+          variant={badgeMeta.variant}
+          dot={badgeMeta.dot}
+          icon={badgeMeta.icon}
         >
-          {hasCheckin ? 'Check-In Aktif' : 'Belum Check-In'}
+          {badgeMeta.label}
         </Badge>
       </div>
 

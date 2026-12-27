@@ -107,33 +107,207 @@ export function drawAttendanceWatermarkLines(
   });
 }
 
+export const ATTENDANCE_CAPTURE_MAX_DIM = 1920;
+export const ATTENDANCE_JPEG_QUALITY = 0.92;
+export const ATTENDANCE_PREVIEW_JPEG_QUALITY = 0.88;
+
+export const ATTENDANCE_VIDEO_CONSTRAINTS_PRIMARY: MediaTrackConstraints = {
+  facingMode: { ideal: 'user' },
+  width: { ideal: 1920 },
+  height: { ideal: 1080 },
+};
+
+export const ATTENDANCE_VIDEO_CONSTRAINTS_FALLBACK: MediaTrackConstraints = {
+  facingMode: { ideal: 'user' },
+  width: { ideal: 1280 },
+  height: { ideal: 960 },
+};
+
+export interface CameraTrackCapabilitiesSummary {
+  width: number | null;
+  height: number | null;
+  frameRate: number | null;
+  supportedFocusModes: string[];
+  supportedExposureModes: string[];
+  supportedWhiteBalanceModes: string[];
+  focusModeApplied: boolean;
+  exposureModeApplied: boolean;
+  whiteBalanceModeApplied: boolean;
+}
+
+type ExtendedMediaTrackCapabilities = MediaTrackCapabilities & {
+  focusMode?: string[];
+  exposureMode?: string[];
+  whiteBalanceMode?: string[];
+};
+
+type ExtendedMediaTrackSettings = MediaTrackSettings & {
+  focusMode?: string;
+  exposureMode?: string;
+  whiteBalanceMode?: string;
+};
+
+type ExtendedConstraintSet = MediaTrackConstraintSet & {
+  focusMode?: string;
+  exposureMode?: string;
+  whiteBalanceMode?: string;
+};
+
+export function computeOutputDimensions(
+  srcW: number,
+  srcH: number,
+  maxDim = ATTENDANCE_CAPTURE_MAX_DIM,
+): { width: number; height: number; scaled: boolean } {
+  if (!Number.isFinite(srcW) || !Number.isFinite(srcH) || srcW <= 0 || srcH <= 0) {
+    return { width: 0, height: 0, scaled: false };
+  }
+  const safeMax = Math.max(1, maxDim);
+  const needsScale = srcW > safeMax || srcH > safeMax;
+  if (!needsScale) {
+    return { width: Math.round(srcW), height: Math.round(srcH), scaled: false };
+  }
+  const scale = safeMax / Math.max(srcW, srcH);
+  return {
+    width: Math.max(1, Math.round(srcW * scale)),
+    height: Math.max(1, Math.round(srcH * scale)),
+    scaled: true,
+  };
+}
+
+export function validateEncodedImageBlob(
+  blob: Blob | null | undefined,
+  expectedMime = 'image/jpeg',
+): blob is Blob {
+  if (!blob) return false;
+  if (!Number.isFinite(blob.size) || blob.size <= 0) return false;
+  if (expectedMime && blob.type && blob.type !== expectedMime) return false;
+  return true;
+}
+
+/**
+ * Inspects browser-exposed capabilities/settings and applies continuous
+ * autofocus, exposure, and white balance only when explicitly supported.
+ * Never throws or restarts the stream on unsupported devices/drivers.
+ */
+export async function applyOptimalCameraTrackConstraints(
+  track: MediaStreamTrack,
+): Promise<CameraTrackCapabilitiesSummary> {
+  const settings = (
+    typeof track.getSettings === 'function' ? track.getSettings() : {}
+  ) as ExtendedMediaTrackSettings;
+  const capabilities = (
+    typeof track.getCapabilities === 'function' ? track.getCapabilities() : {}
+  ) as ExtendedMediaTrackCapabilities;
+
+  const supportedFocusModes = Array.isArray(capabilities.focusMode) ? capabilities.focusMode : [];
+  const supportedExposureModes = Array.isArray(capabilities.exposureMode)
+    ? capabilities.exposureMode
+    : [];
+  const supportedWhiteBalanceModes = Array.isArray(capabilities.whiteBalanceMode)
+    ? capabilities.whiteBalanceMode
+    : [];
+
+  const desired: ExtendedConstraintSet = {};
+  let wantFocus = false;
+  let wantExposure = false;
+  let wantWb = false;
+
+  if (supportedFocusModes.includes('continuous') && settings.focusMode !== 'continuous') {
+    desired.focusMode = 'continuous';
+    wantFocus = true;
+  }
+  if (supportedExposureModes.includes('continuous') && settings.exposureMode !== 'continuous') {
+    desired.exposureMode = 'continuous';
+    wantExposure = true;
+  }
+  if (
+    supportedWhiteBalanceModes.includes('continuous') &&
+    settings.whiteBalanceMode !== 'continuous'
+  ) {
+    desired.whiteBalanceMode = 'continuous';
+    wantWb = true;
+  }
+
+  let focusModeApplied = settings.focusMode === 'continuous';
+  let exposureModeApplied = settings.exposureMode === 'continuous';
+  let whiteBalanceModeApplied = settings.whiteBalanceMode === 'continuous';
+
+  if ((wantFocus || wantExposure || wantWb) && typeof track.applyConstraints === 'function') {
+    try {
+      await track.applyConstraints({ advanced: [desired] });
+      const updated = (
+        typeof track.getSettings === 'function' ? track.getSettings() : {}
+      ) as ExtendedMediaTrackSettings;
+      if (wantFocus) focusModeApplied = updated.focusMode === 'continuous';
+      if (wantExposure) exposureModeApplied = updated.exposureMode === 'continuous';
+      if (wantWb) whiteBalanceModeApplied = updated.whiteBalanceMode === 'continuous';
+    } catch {
+      // Fallback: leave device-default AF/AE/AWB untouched without failing camera startup
+      focusModeApplied = settings.focusMode === 'continuous';
+      exposureModeApplied = settings.exposureMode === 'continuous';
+      whiteBalanceModeApplied = settings.whiteBalanceMode === 'continuous';
+    }
+  }
+
+  return {
+    width: Number.isFinite(settings.width) ? (settings.width ?? null) : null,
+    height: Number.isFinite(settings.height) ? (settings.height ?? null) : null,
+    frameRate: Number.isFinite(settings.frameRate) ? (settings.frameRate ?? null) : null,
+    supportedFocusModes,
+    supportedExposureModes,
+    supportedWhiteBalanceModes,
+    focusModeApplied,
+    exposureModeApplied,
+    whiteBalanceModeApplied,
+  };
+}
+
+export function releaseCanvasMemory(canvas: HTMLCanvasElement | null | undefined): void {
+  if (!canvas) return;
+  try {
+    canvas.width = 0;
+    canvas.height = 0;
+  } catch {
+    // Ignore release errors on detached canvases
+  }
+}
+
 export function captureVideoFrameCanvas(
   video: HTMLVideoElement,
   mirror: boolean,
-  maxDim = 1280,
+  maxDim = ATTENDANCE_CAPTURE_MAX_DIM,
 ): HTMLCanvasElement | null {
+  if (video.ended || video.readyState < 2) return null;
   const srcW = video.videoWidth || 0;
   const srcH = video.videoHeight || 0;
-  if (srcW <= 0 || srcH <= 0) return null;
-
-  const scale = srcW > maxDim || srcH > maxDim ? maxDim / Math.max(srcW, srcH) : 1;
-  const outW = Math.round(srcW * scale);
-  const outH = Math.round(srcH * scale);
+  const dims = computeOutputDimensions(srcW, srcH, maxDim);
+  if (dims.width <= 0 || dims.height <= 0) return null;
 
   const canvas = document.createElement('canvas');
-  canvas.width = outW;
-  canvas.height = outH;
+  canvas.width = dims.width;
+  canvas.height = dims.height;
   const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
+  if (!ctx) {
+    releaseCanvasMemory(canvas);
+    return null;
+  }
 
-  if (mirror) {
-    ctx.save();
-    ctx.translate(outW, 0);
-    ctx.scale(-1, 1);
-    ctx.drawImage(video, 0, 0, outW, outH);
-    ctx.restore();
-  } else {
-    ctx.drawImage(video, 0, 0, outW, outH);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+
+  try {
+    if (mirror) {
+      ctx.save();
+      ctx.translate(dims.width, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(video, 0, 0, srcW, srcH, 0, 0, dims.width, dims.height);
+      ctx.restore();
+    } else {
+      ctx.drawImage(video, 0, 0, srcW, srcH, 0, 0, dims.width, dims.height);
+    }
+  } catch {
+    releaseCanvasMemory(canvas);
+    return null;
   }
 
   return canvas;
@@ -146,32 +320,56 @@ export async function stampWatermarkToJpegBlob(params: {
   fix: GeoFix;
   address?: string | null;
   capturedAtIso?: string;
+  quality?: number;
 }): Promise<Blob | null> {
+  if (params.sourceCanvas.width <= 0 || params.sourceCanvas.height <= 0) {
+    return null;
+  }
+
   const out = document.createElement('canvas');
   out.width = params.sourceCanvas.width;
   out.height = params.sourceCanvas.height;
   const ctx = out.getContext('2d');
-  if (!ctx) return null;
+  if (!ctx) {
+    releaseCanvasMemory(out);
+    return null;
+  }
 
-  ctx.drawImage(params.sourceCanvas, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
 
-  const stampIso = params.capturedAtIso || new Date().toISOString();
-  const lines = buildAttendanceWatermarkLines({
-    mode: params.mode,
-    staffName: params.staffName,
-    address: params.address,
-    accuracyM: params.fix.accuracyM,
-    capturedAtIso: stampIso,
-  });
-  drawAttendanceWatermarkLines(ctx, out.width, out.height, lines);
+  try {
+    ctx.drawImage(params.sourceCanvas, 0, 0);
 
-  return new Promise<Blob | null>((resolve) => {
-    out.toBlob(
-      (blob) => resolve(blob),
-      'image/jpeg',
-      0.86,
-    );
-  });
+    const stampIso = params.capturedAtIso || new Date().toISOString();
+    const lines = buildAttendanceWatermarkLines({
+      mode: params.mode,
+      staffName: params.staffName,
+      address: params.address,
+      accuracyM: params.fix.accuracyM,
+      capturedAtIso: stampIso,
+    });
+    drawAttendanceWatermarkLines(ctx, out.width, out.height, lines);
+
+    const quality =
+      typeof params.quality === 'number' && Number.isFinite(params.quality)
+        ? Math.max(0.5, Math.min(0.98, params.quality))
+        : ATTENDANCE_JPEG_QUALITY;
+
+    const blob = await new Promise<Blob | null>((resolve) => {
+      try {
+        out.toBlob((encoded) => resolve(encoded), 'image/jpeg', quality);
+      } catch {
+        resolve(null);
+      }
+    });
+
+    return validateEncodedImageBlob(blob, 'image/jpeg') ? blob : null;
+  } catch {
+    return null;
+  } finally {
+    releaseCanvasMemory(out);
+  }
 }
 
 export function computeFrameLuminance(

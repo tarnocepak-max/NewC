@@ -6,6 +6,7 @@ import {
   EVIDENCE_SLOTS,
   fetchDroplists,
   fetchEvidenceForWo,
+  isNetworkLikeError,
   queueEvidencePhoto,
   submitOrQueueReport,
 } from '../../../lib/installerOps';
@@ -19,7 +20,7 @@ import type {
 } from '../../../types/app';
 import type { WatermarkCameraResult } from '../WatermarkCameraModal';
 import type { CheckinEntry } from './WoCheckinCard';
-import { validateReportSubmission } from './woDetailUtils';
+import { resolveCheckinWorkflowStatus, validateReportSubmission } from './woDetailUtils';
 
 function createEmptyDraft(woId: string): InstallerWoDraft {
   return {
@@ -75,6 +76,12 @@ export function useInstallerWoState(params: {
   const [droplists, setDroplists] = useState<DroplistItem[]>([]);
   const [droplistFromCache, setDroplistFromCache] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [checkinSubmitting, setCheckinSubmitting] = useState(false);
+  const [reconcilingCheckin, setReconcilingCheckin] = useState(false);
+  const checkinInFlightRef = useRef(false);
+  const loadSeqRef = useRef(0);
+  const activeWoIdRef = useRef(order.id);
+  activeWoIdRef.current = order.id;
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'error' | 'info'; text: string } | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -124,22 +131,40 @@ export function useInstallerWoState(params: {
     };
   }, [draft, draftLoaded]);
 
-  const loadEvidence = useCallback(async () => {
+  const loadEvidence = useCallback(async (opts?: { silent?: boolean }): Promise<EvidenceRecord[]> => {
     const targetWoId = order.id;
-    setEvidenceLoading(true);
+    const seq = ++loadSeqRef.current;
+    if (!opts?.silent) setEvidenceLoading(true);
     const res = await fetchEvidenceForWo(targetWoId);
-    setRemoteEvidence(res.items);
+    // Abaikan respons lama jika pengguna sudah berpindah ke WO lain atau ada request yang lebih baru
+    if (seq !== loadSeqRef.current || activeWoIdRef.current !== targetWoId) {
+      return [];
+    }
+    const scopedItems = res.items.filter((r) => r.woId === targetWoId);
+    if (!res.error) {
+      setRemoteEvidence(scopedItems);
+    }
     setEvidenceError(res.error);
     setLoadedEvidenceWoId(targetWoId);
-    setEvidenceLoading(false);
+    if (!opts?.silent) setEvidenceLoading(false);
+    return scopedItems;
   }, [order.id]);
+
+  // Reset state evidence saat berpindah WO agar Check-in satu WO tidak pernah bocor ke WO lain
+  useEffect(() => {
+    loadSeqRef.current += 1;
+    setRemoteEvidence([]);
+    setEvidenceError(null);
+    setLoadedEvidenceWoId(null);
+    setEvidenceLoading(true);
+    setReconcilingCheckin(false);
+    void loadEvidence();
+  }, [order.id, loadEvidence]);
 
   const initialEvidenceLoading = loadedEvidenceWoId !== order.id;
 
-  useEffect(() => { void loadEvidence(); }, [loadEvidence]);
-
   useEffect(() => {
-    if (!syncSnapshot.syncing && syncSnapshot.lastSyncAt) void loadEvidence();
+    if (!syncSnapshot.syncing && syncSnapshot.lastSyncAt) void loadEvidence({ silent: true });
   }, [loadEvidence, syncSnapshot.lastSyncAt, syncSnapshot.syncing]);
 
   useEffect(() => {
@@ -161,6 +186,11 @@ export function useInstallerWoState(params: {
     [order.id, syncSnapshot.reports],
   );
 
+  const activeRemoteEvidence = useMemo(
+    () => (loadedEvidenceWoId === order.id ? remoteEvidence.filter((r) => r.woId === order.id) : []),
+    [loadedEvidenceWoId, order.id, remoteEvidence],
+  );
+
   const slotItemsMap = useMemo(() => {
     const map = new Map<string, CheckinEntry[]>();
     const add = (key: string, entry: CheckinEntry) => {
@@ -169,20 +199,32 @@ export function useInstallerWoState(params: {
       map.set(key, list);
     };
     for (const q of queuedForThisWo) add(q.kind === 'checkin' ? CHECKIN_SLOT : String(q.slot || ''), { source: 'queue', item: q });
-    for (const r of remoteEvidence) add(r.kind === 'checkin' ? CHECKIN_SLOT : String(r.slot || ''), { source: 'remote', record: r });
+    for (const r of activeRemoteEvidence) add(r.kind === 'checkin' ? CHECKIN_SLOT : String(r.slot || ''), { source: 'remote', record: r });
     return map;
-  }, [queuedForThisWo, remoteEvidence]);
+  }, [queuedForThisWo, activeRemoteEvidence]);
 
-  const hasCheckin = useMemo(
-    () => (slotItemsMap.get(CHECKIN_SLOT)?.length ?? 0) > 0 || remoteEvidence.some((r) => r.kind === 'checkin') || queuedForThisWo.some((q) => q.kind === 'checkin'),
-    [queuedForThisWo, remoteEvidence, slotItemsMap],
+  const checkinWorkflow = useMemo(
+    () =>
+      resolveCheckinWorkflowStatus({
+        woId: order.id,
+        remoteEvidence: activeRemoteEvidence,
+        queuedUploads: syncSnapshot.uploads,
+        reconciling: checkinSubmitting || reconcilingCheckin,
+      }),
+    [order.id, activeRemoteEvidence, syncSnapshot.uploads, checkinSubmitting, reconcilingCheckin],
   );
 
+  // Authoritative: hanya bernilai true jika backend sudah mengonfirmasi Check-in untuk WO ini
+  const checkinStatus = checkinWorkflow.status;
+  const hasCheckin = checkinWorkflow.confirmed;
+
   const checkinStartIso = useMemo(() => {
-    const fromRemote = remoteEvidence.filter((r) => r.kind === 'checkin').map((r) => (typeof r.meta?.captured_at_iso === 'string' ? r.meta.captured_at_iso : r.createdAt));
-    const fromQueue = queuedForThisWo.filter((q) => q.kind === 'checkin').map((q) => (typeof q.meta?.captured_at_iso === 'string' ? q.meta.captured_at_iso : q.createdAt));
-    return [...fromRemote, ...fromQueue].filter((v): v is string => Boolean(v)).sort()[0] ?? null;
-  }, [queuedForThisWo, remoteEvidence]);
+    if (!hasCheckin) return null;
+    const fromRemote = activeRemoteEvidence
+      .filter((r) => r.kind === 'checkin')
+      .map((r) => (typeof r.meta?.captured_at_iso === 'string' ? r.meta.captured_at_iso : r.createdAt));
+    return fromRemote.filter((v): v is string => Boolean(v)).sort()[0] ?? null;
+  }, [activeRemoteEvidence, hasCheckin]);
 
   const hasSlot = useCallback((slot: EvidenceSlot) => (slotItemsMap.get(slot)?.length ?? 0) > 0, [slotItemsMap]);
 
@@ -252,6 +294,72 @@ export function useInstallerWoState(params: {
   }, [draft, draftSaving]);
 
   const capturePhoto = async (target: { kind: 'checkin' | 'evidence'; slot: EvidenceSlot; title: string }, result: WatermarkCameraResult) => {
+    if (target.kind === 'checkin') {
+      if (checkinInFlightRef.current) {
+        setFeedback({ type: 'info', text: 'Check-in sedang diproses. Mohon tunggu konfirmasi server.' });
+        return;
+      }
+      checkinInFlightRef.current = true;
+      setCheckinSubmitting(true);
+      setFeedback({ type: 'info', text: 'Mengunggah & memverifikasi Check-in ke server...' });
+      try {
+        const res = await queueEvidencePhoto({
+          woId: order.id,
+          woNumber: order.ticketCode,
+          kind: target.kind,
+          slot: target.slot,
+          blob: result.blob,
+          fix: result.fix,
+          installerName,
+        });
+        if (res.duplicateBlocked) {
+          setFeedback({ type: 'info', text: 'Check-in sudah dalam antrean / sedang diproses.' });
+          return;
+        }
+        if (res.syncedImmediately && res.reconciledConfirmed) {
+          const items = await loadEvidence({ silent: true });
+          const confirmedNow = items.some((r) => r.woId === order.id && r.kind === 'checkin');
+          if (confirmedNow) {
+            setFeedback({ type: 'ok', text: `Check-in berhasil dikonfirmasi server.` });
+          } else {
+            setFeedback({ type: 'info', text: 'Upload selesai, menunggu konfirmasi data Check-in dari server.' });
+          }
+          return;
+        }
+        if (res.error) {
+          if (isNetworkLikeError(res.error)) {
+            setReconcilingCheckin(true);
+            try {
+              const items = await loadEvidence({ silent: true });
+              if (items.some((r) => r.woId === order.id && r.kind === 'checkin')) {
+                setFeedback({ type: 'ok', text: 'Check-in ditemukan tersimpan di server dan dikonfirmasi.' });
+                return;
+              }
+            } finally {
+              setReconcilingCheckin(false);
+            }
+          }
+          setFeedback({
+            type: 'error',
+            text: `Check-in belum terkonfirmasi server. Foto tersimpan di antrean offline. (${res.error})`,
+          });
+          return;
+        }
+        setFeedback({
+          type: 'info',
+          text: 'Offline: Foto Check-in disimpan di antrean lokal. UNSUCCESS akan terbuka setelah dikonfirmasi server.',
+        });
+      } finally {
+        checkinInFlightRef.current = false;
+        setCheckinSubmitting(false);
+      }
+      return;
+    }
+
+    if (!hasCheckin) {
+      setFeedback({ type: 'error', text: 'Check-in harus dikonfirmasi server terlebih dahulu sebelum mengunggah foto bukti.' });
+      return;
+    }
     const speedtest: SpeedtestMeta | undefined = target.slot === 'speedtest'
       ? { download_mbps: parseOptionalNumber(draft.speedtestDownload), upload_mbps: parseOptionalNumber(draft.speedtestUpload), ping_ms: parseOptionalNumber(draft.speedtestPing) }
       : undefined;
@@ -285,6 +393,13 @@ export function useInstallerWoState(params: {
       rescheduleDate: effectiveRescheduleDate,
       note: effectiveNote,
     });
+    if (!hasCheckin) {
+      setFeedback({
+        type: 'error',
+        text: 'Check-in wajib dikonfirmasi oleh server terlebih dahulu sebelum mengirim laporan.',
+      });
+      return false;
+    }
     if (currentErrors.length > 0 || !effectiveResult || submitting || queuedReportForThisWo) return false;
     if (effectiveResult === 'done') {
       const hasActiveDoneReasons = droplists.some(
@@ -347,7 +462,8 @@ export function useInstallerWoState(params: {
   return {
     draft, updateDraft, saveDraftNow, draftSaving, draftSavedAt, draftError,
     nowMs, evidenceLoading, initialEvidenceLoading, evidenceError, slotItemsMap,
-    hasCheckin, hasFatPole, hasFatAttenuation, checkinStartIso, photoCounts,
+    hasCheckin, checkinStatus, checkinSubmitting, checkinError: checkinWorkflow.latestError,
+    hasFatPole, hasFatAttenuation, checkinStartIso, photoCounts,
     missingRequiredForDone, validationErrors,
     droplists, filteredDroplists, droplistFromCache, selectedReason, queuedReportForThisWo,
     submitting, feedback, setFeedback, capturePhoto, submitFinal,

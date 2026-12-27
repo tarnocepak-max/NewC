@@ -1,10 +1,13 @@
 import type { RefObject } from 'react';
 import { Camera, CheckCircle2, Clock, Lock, ScanBarcode, XCircle } from 'lucide-react';
+import type { CheckinWorkflowStatus } from '../../../types/app';
 import { Button } from '../../ui';
 import { GLOW_TOUCH_ON_DARK, GlowButton } from '../../ui/GlowButton';
 
 interface WoActionFooterProps {
   hasCheckin: boolean;
+  checkinStatus?: CheckinWorkflowStatus;
+  checkinSubmitting?: boolean;
   hasFatPole?: boolean;
   hasFatAttenuation?: boolean;
   evidenceLoading?: boolean;
@@ -28,6 +31,8 @@ interface WoActionFooterProps {
 
 export function WoActionFooter({
   hasCheckin,
+  checkinStatus,
+  checkinSubmitting = false,
   hasFatPole,
   hasFatAttenuation,
   evidenceLoading = false,
@@ -44,11 +49,16 @@ export function WoActionFooter({
   mobileFullscreen = false,
   bottomOffsetPx = 0,
 }: WoActionFooterProps) {
+  const effectiveCheckinStatus: CheckinWorkflowStatus =
+    checkinStatus ?? (hasCheckin ? 'CHECKIN_CONFIRMED' : 'NOT_CHECKED_IN');
+  const isCheckinConfirmed = effectiveCheckinStatus === 'CHECKIN_CONFIRMED';
+  const isCheckinPending = effectiveCheckinStatus === 'CHECKIN_PENDING';
+  const isCheckinBusy = Boolean(evidenceLoading || checkinSubmitting || isCheckinPending);
   const mandatoryReady =
     typeof hasFatPole === 'boolean' && typeof hasFatAttenuation === 'boolean'
-      ? hasCheckin && hasFatPole && hasFatAttenuation
+      ? isCheckinConfirmed && hasFatPole && hasFatAttenuation
       : mandatoryFilled >= mandatoryTotal;
-  const completedEnabled = !evidenceLoading && hasCheckin && mandatoryReady;
+  const completedEnabled = !evidenceLoading && isCheckinConfirmed && mandatoryReady;
   const safeBottomOffset = Math.max(0, Math.round(bottomOffsetPx));
 
   const footerClass = mobileFullscreen
@@ -131,27 +141,37 @@ export function WoActionFooter({
           </div>
         ) : hasQueuedReport ? (
           <div className="flex items-center gap-2 min-h-[44px]">
-            {hasCheckin && scanButton}
+            {isCheckinConfirmed && scanButton}
             <p className="text-[12px] font-semibold text-primary flex items-center gap-1.5 min-w-0">
               <Clock className="w-4 h-4 shrink-0" strokeWidth={1.75} />
               <span className="truncate">Laporan menunggu sinkron</span>
             </p>
           </div>
-        ) : !evidenceLoading && !hasCheckin ? (
-          <div className="flex items-center gap-2">
+        ) : !isCheckinConfirmed ? (
+          <div className="flex items-center" aria-busy={isCheckinBusy || undefined}>
             <Button
               variant="primary"
               size="md"
+              fullWidth
+              loading={isCheckinBusy}
+              loadingText={
+                evidenceLoading
+                  ? 'Memeriksa Check-In…'
+                  : checkinSubmitting
+                    ? 'Memverifikasi Check-In…'
+                    : 'Menunggu Konfirmasi…'
+              }
+              disabled={isCheckinBusy}
               onClick={onCheckin}
-              className="flex-[1.5] h-[44px] text-[14px] rounded-[12px]"
+              data-testid="footer-checkin-btn"
+              className="w-full h-[44px] text-[14px] rounded-[12px]"
               leftIcon={<Camera className="w-[18px] h-[18px]" strokeWidth={1.75} />}
             >
               CHECK IN
             </Button>
-            {unsuccessButton}
           </div>
         ) : (
-          <div className="flex items-center gap-2" aria-busy={evidenceLoading || undefined}>
+          <div className="flex items-center gap-2">
             {scanButton}
             {completedButton}
             {unsuccessButton}

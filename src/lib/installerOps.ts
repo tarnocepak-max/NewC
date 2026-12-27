@@ -966,10 +966,40 @@ export function subscribeSyncQueue(listener: SyncListener): () => void {
   };
 }
 
-function isNetworkLikeError(err: unknown): boolean {
-  if (typeof navigator !== 'undefined' && !navigator.onLine) return true;
+export function isNetworkLikeError(err: unknown): boolean {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
   const msg = err instanceof Error ? err.message : String(err ?? '');
-  return /network|fetch|offline|timeout|failed to fetch|load failed/i.test(msg);
+  return /network|fetch|offline|timeout|timed out|abort|failed to fetch|load failed/i.test(msg);
+}
+
+const inFlightCheckinByWo = new Map<
+  string,
+  Promise<{
+    item: QueuedUploadItem;
+    syncedImmediately: boolean;
+    error: string | null;
+    duplicateBlocked?: boolean;
+    reconciledConfirmed?: boolean;
+  }>
+>();
+
+export async function reconcileCheckinEvidenceForWo(
+  woId: string,
+  storagePath?: string | null,
+): Promise<{ confirmed: boolean; items: EvidenceRecord[]; error: string | null }> {
+  const res = await fetchEvidenceForWo(woId);
+  if (res.error) {
+    return { confirmed: false, items: [], error: res.error };
+  }
+  const checkinRows = res.items.filter((r) => r.woId === woId && r.kind === CHECKIN_KIND);
+  const matched = storagePath
+    ? checkinRows.some((r) => r.storagePath === storagePath)
+    : checkinRows.length > 0;
+  return {
+    confirmed: matched || checkinRows.length > 0,
+    items: res.items,
+    error: null,
+  };
 }
 
 export async function queueEvidencePhoto(params: {
@@ -981,58 +1011,143 @@ export async function queueEvidencePhoto(params: {
   fix: GeoFix | null;
   installerName: string;
   speedtest?: SpeedtestMeta;
-}): Promise<{ item: QueuedUploadItem; syncedImmediately: boolean; error: string | null }> {
-  const capturedIso = params.fix?.capturedAtIso ?? new Date().toISOString();
-  const offlineCaptured = typeof navigator !== 'undefined' ? !navigator.onLine : false;
-
-  const meta: EvidenceMeta = {
-    captured_at_iso: capturedIso,
-    captured_at_wib: formatDateTimeWIB(capturedIso),
-    wo_number: params.woNumber,
-    installer_name: params.installerName,
-    lat: params.fix?.lat ?? null,
-    lng: params.fix?.lng ?? null,
-    accuracy_m: params.fix?.accuracyM ?? null,
-    offline_captured: offlineCaptured,
-  };
-  if (params.speedtest) {
-    meta.speedtest = params.speedtest;
-  }
-
-  const item: QueuedUploadItem = {
-    id: makeUniqueId('up'),
-    woId: params.woId,
-    woNumber: params.woNumber,
-    itemType: 'evidence',
-    kind: params.kind,
-    slot: params.slot,
-    storagePath: buildEvidenceStoragePath(params.woId, params.slot, 'jpg'),
-    contentType: 'image/jpeg',
-    blob: params.blob,
-    lat: params.fix?.lat ?? null,
-    lng: params.fix?.lng ?? null,
-    accuracyM: params.fix?.accuracyM ?? null,
-    meta: meta as unknown as Record<string, unknown>,
-    status: 'pending',
-    attempts: 0,
-    lastError: null,
-    createdAt: new Date().toISOString(),
-  };
-
-  await putQueuedUpload(item);
-  await emitSyncSnapshot();
-
-  // Coba kirim langsung bila online
-  if (isSupabaseConfigured && (typeof navigator === 'undefined' || navigator.onLine)) {
-    const res = await processUploadItem(item);
-    await emitSyncSnapshot();
-    if (res.ok) {
-      return { item, syncedImmediately: true, error: null };
+}): Promise<{
+  item: QueuedUploadItem;
+  syncedImmediately: boolean;
+  error: string | null;
+  duplicateBlocked?: boolean;
+  reconciledConfirmed?: boolean;
+}> {
+  // Prevent duplicate concurrent Check-in uploads for the same WO
+  if (params.kind === CHECKIN_KIND) {
+    const inFlight = inFlightCheckinByWo.get(params.woId);
+    if (inFlight) {
+      const existing = await inFlight;
+      return { ...existing, duplicateBlocked: true };
     }
-    return { item: { ...item, status: 'error', lastError: res.error }, syncedImmediately: false, error: res.error };
+    const existingUploads = await getAllQueuedUploads();
+    const activeQueuedCheckin = existingUploads.find(
+      (u) =>
+        u.woId === params.woId &&
+        u.itemType === 'evidence' &&
+        u.kind === CHECKIN_KIND &&
+        (u.status === 'pending' || u.status === 'uploading'),
+    );
+    if (activeQueuedCheckin) {
+      return {
+        item: activeQueuedCheckin,
+        syncedImmediately: false,
+        error: null,
+        duplicateBlocked: true,
+      };
+    }
   }
 
-  return { item, syncedImmediately: false, error: null };
+  const runCapture = async (): Promise<{
+    item: QueuedUploadItem;
+    syncedImmediately: boolean;
+    error: string | null;
+    duplicateBlocked?: boolean;
+    reconciledConfirmed?: boolean;
+  }> => {
+    const capturedIso = params.fix?.capturedAtIso ?? new Date().toISOString();
+    const offlineCaptured = typeof navigator !== 'undefined' ? !navigator.onLine : false;
+
+    const meta: EvidenceMeta = {
+      captured_at_iso: capturedIso,
+      captured_at_wib: formatDateTimeWIB(capturedIso),
+      wo_number: params.woNumber,
+      installer_name: params.installerName,
+      lat: params.fix?.lat ?? null,
+      lng: params.fix?.lng ?? null,
+      accuracy_m: params.fix?.accuracyM ?? null,
+      offline_captured: offlineCaptured,
+    };
+    if (params.speedtest) {
+      meta.speedtest = params.speedtest;
+    }
+
+    const item: QueuedUploadItem = {
+      id: makeUniqueId('up'),
+      woId: params.woId,
+      woNumber: params.woNumber,
+      itemType: 'evidence',
+      kind: params.kind,
+      slot: params.slot,
+      storagePath: buildEvidenceStoragePath(params.woId, params.slot, 'jpg'),
+      contentType: 'image/jpeg',
+      blob: params.blob,
+      lat: params.fix?.lat ?? null,
+      lng: params.fix?.lng ?? null,
+      accuracyM: params.fix?.accuracyM ?? null,
+      meta: meta as unknown as Record<string, unknown>,
+      status: 'pending',
+      attempts: 0,
+      lastError: null,
+      createdAt: new Date().toISOString(),
+    };
+
+    await putQueuedUpload(item);
+    await emitSyncSnapshot();
+
+    // Coba kirim langsung bila online
+    if (isSupabaseConfigured && (typeof navigator === 'undefined' || navigator.onLine)) {
+      const res = await processUploadItem(item);
+      if (res.ok) {
+        if (params.kind === CHECKIN_KIND) {
+          const reconciled = await reconcileCheckinEvidenceForWo(params.woId, item.storagePath);
+          await emitSyncSnapshot();
+          if (reconciled.confirmed) {
+            return { item, syncedImmediately: true, error: null, reconciledConfirmed: true };
+          }
+          return {
+            item: { ...item, status: 'pending' },
+            syncedImmediately: false,
+            error: reconciled.error || 'Menunggu konfirmasi Check-in dari server.',
+            reconciledConfirmed: false,
+          };
+        }
+        await emitSyncSnapshot();
+        return { item, syncedImmediately: true, error: null };
+      }
+
+      // Pada timeout / gangguan jaringan saat Check-in, rekonsiliasi status server sebelum menyatakan gagal
+      if (params.kind === CHECKIN_KIND && isNetworkLikeError(res.error)) {
+        const reconciled = await reconcileCheckinEvidenceForWo(params.woId, item.storagePath);
+        if (reconciled.confirmed && reconciled.items.some((r) => r.storagePath === item.storagePath)) {
+          await deleteQueuedUpload(item.id);
+          await emitSyncSnapshot();
+          return { item, syncedImmediately: true, error: null, reconciledConfirmed: true };
+        }
+        await emitSyncSnapshot();
+        return {
+          item: { ...item, status: 'error', lastError: res.error },
+          syncedImmediately: false,
+          error: res.error,
+          reconciledConfirmed: reconciled.confirmed,
+        };
+      }
+
+      await emitSyncSnapshot();
+      return {
+        item: { ...item, status: 'error', lastError: res.error },
+        syncedImmediately: false,
+        error: res.error,
+      };
+    }
+
+    return { item, syncedImmediately: false, error: null };
+  };
+
+  if (params.kind !== CHECKIN_KIND) {
+    return runCapture();
+  }
+
+  const promise = runCapture().finally(() => {
+    inFlightCheckinByWo.delete(params.woId);
+  });
+  inFlightCheckinByWo.set(params.woId, promise);
+  return promise;
 }
 
 export function isStorageDuplicateError(error: unknown): boolean {
@@ -1304,16 +1419,23 @@ export async function submitOrQueueReport(
   const queuedEvidenceForWo = queuedUploads.filter(
     (u) => u.woId === params.woId && u.itemType === 'evidence',
   );
-  const hasCheckinReady =
-    Boolean(params.hasCheckin) || queuedEvidenceForWo.some((u) => u.kind === 'checkin');
+  // Check-in WAJIB terkonfirmasi backend (tidak boleh mengandalkan foto antrean offline).
+  const hasCheckinReady = Boolean(params.hasCheckin);
   const hasFatPoleReady =
     Boolean(params.hasFatPole) || queuedEvidenceForWo.some((u) => u.slot === 'fat_pole');
   const hasFatAttenuationReady =
     Boolean(params.hasFatAttenuation) ||
     queuedEvidenceForWo.some((u) => u.slot === 'fat_attenuation');
 
+  if (!hasCheckinReady) {
+    return {
+      ok: false,
+      queuedOffline: false,
+      error: 'Check-in wajib dikonfirmasi oleh server terlebih dahulu sebelum mengirim laporan.',
+    };
+  }
+
   const missingPhotos: string[] = [];
-  if (!hasCheckinReady) missingPhotos.push('Foto Rumah');
   if (!hasFatPoleReady) missingPhotos.push('FAT Pole');
   if (!hasFatAttenuationReady) missingPhotos.push('Redaman FAT');
   if (missingPhotos.length > 0) {

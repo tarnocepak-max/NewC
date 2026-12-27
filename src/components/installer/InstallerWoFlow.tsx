@@ -147,6 +147,8 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
   }, [
     isMobileFullscreen,
     state.hasCheckin,
+    state.checkinStatus,
+    state.checkinSubmitting,
     state.hasFatPole,
     state.hasFatAttenuation,
     state.initialEvidenceLoading,
@@ -166,13 +168,33 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
     .join(', ');
 
   const openCheckinCamera = () => {
+    if (state.checkinSubmitting || state.checkinStatus === 'CHECKIN_PENDING') {
+      showToast({
+        type: 'info',
+        title: 'Info',
+        description: 'Check-in sedang diproses atau menunggu konfirmasi server.',
+      });
+      return;
+    }
     setCameraTarget({ kind: CHECKIN_KIND, slot: CHECKIN_SLOT, title: 'Check-In Foto Rumah' });
   };
 
   const hasQueuedReport = Boolean(state.queuedReportForThisWo);
+  const postCheckinReadOnly = statusMeta.locked || !state.hasCheckin;
+  const showPostCheckinSections =
+    state.hasCheckin ||
+    state.checkinStatus === 'CHECKIN_PENDING' ||
+    state.checkinStatus === 'CHECKIN_FAILED';
+
+  // Tutup modal Unsuccess otomatis bila Check-in tidak lagi berstatus terkonfirmasi (mis. berpindah WO)
+  useEffect(() => {
+    if (activeModal === 'unsuccess' && !state.hasCheckin) {
+      setActiveModal(null);
+    }
+  }, [activeModal, state.hasCheckin]);
 
   const handleFooterCompleted = () => {
-    if (statusMeta.locked || hasQueuedReport) return;
+    if (statusMeta.locked || hasQueuedReport || !state.hasCheckin) return;
     const keepsValidDoneReason = state.droplists.some(
       (item) =>
         item.active &&
@@ -204,7 +226,14 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
   };
 
   const handleFooterUnsuccess = () => {
-    if (statusMeta.locked || hasQueuedReport) return;
+    if (
+      statusMeta.locked ||
+      hasQueuedReport ||
+      !state.hasCheckin ||
+      state.checkinStatus !== 'CHECKIN_CONFIRMED'
+    ) {
+      return;
+    }
     setActiveModal('unsuccess');
   };
 
@@ -245,6 +274,7 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
     <>
       <WoStatusBanners
         hasCheckin={state.hasCheckin}
+        checkinStatus={state.checkinStatus}
         locked={statusMeta.locked}
         revision={statusMeta.revision}
         statusLabel={statusMeta.label}
@@ -270,6 +300,8 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
       <div id="section-checkin">
         <WoCheckinCard
           hasCheckin={state.hasCheckin}
+          checkinStatus={state.checkinStatus}
+          checkinSubmitting={state.checkinSubmitting}
           checkinStartIso={state.checkinStartIso}
           nowMs={state.nowMs}
           entries={state.slotItemsMap.get(CHECKIN_SLOT) ?? []}
@@ -283,7 +315,7 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
         />
       </div>
 
-      {state.hasCheckin && (
+      {showPostCheckinSections && (
         <>
           <WoEvidenceSection
             slotItemsMap={state.slotItemsMap}
@@ -293,7 +325,7 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
             totalFilled={state.photoCounts.totalFilled}
             totalSlots={state.photoCounts.totalSlots}
             draft={state.draft}
-            locked={statusMeta.locked}
+            locked={postCheckinReadOnly}
             isOnline={isOnline}
             syncing={syncSnapshot.syncing}
             onRetrySync={() => void triggerSync()}
@@ -303,7 +335,7 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
           />
           <WoTechnicalSection
             draft={state.draft}
-            locked={statusMeta.locked}
+            locked={postCheckinReadOnly}
             draftSaving={state.draftSaving}
             draftSavedAt={state.draftSavedAt}
             draftError={state.draftError}
@@ -317,7 +349,7 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
             nowMs={state.nowMs}
             mandatoryFilled={state.photoCounts.mandatoryFilled}
             mandatoryTotal={state.photoCounts.mandatoryTotal}
-            locked={statusMeta.locked}
+            locked={postCheckinReadOnly}
             hasQueuedReport={hasQueuedReport}
             submitting={state.submitting}
             draftSaving={state.draftSaving}
@@ -341,6 +373,8 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
     <WoActionFooter
       footerRef={footerRef}
       hasCheckin={state.hasCheckin}
+      checkinStatus={state.checkinStatus}
+      checkinSubmitting={state.checkinSubmitting}
       hasFatPole={state.hasFatPole}
       hasFatAttenuation={state.hasFatAttenuation}
       evidenceLoading={state.initialEvidenceLoading}

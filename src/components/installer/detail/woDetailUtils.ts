@@ -1,6 +1,11 @@
 import { isWoCancelled, isWoCompleted, isWoWaitingVerification } from '../../../lib/leaderOps';
 import { isRevisionWorkOrder } from '../../../lib/installerOps';
-import type { WorkOrderRow } from '../../../types/app';
+import type {
+  CheckinWorkflowStatus,
+  EvidenceRecord,
+  QueuedUploadItem,
+  WorkOrderRow,
+} from '../../../types/app';
 import { resolveStatusBadge, type NeonBadgeVariant } from '../../ui';
 
 export async function copyTextSafe(text: string): Promise<boolean> {
@@ -211,4 +216,75 @@ export function validateReportSubmission(params: {
     errs.push('Catatan laporan wajib diisi.');
   }
   return errs;
+}
+
+export interface CheckinWorkflowSummary {
+  status: CheckinWorkflowStatus;
+  confirmed: boolean;
+  pending: boolean;
+  failed: boolean;
+  latestError: string | null;
+}
+
+/**
+ * Resolves the authoritative four-state Check-in workflow for a single Work Order.
+ * Only persisted backend evidence (`kind === 'checkin'`) scoped to `woId` yields CHECKIN_CONFIRMED.
+ * Locally queued offline photos never count as confirmed Check-in.
+ */
+export function resolveCheckinWorkflowStatus(params: {
+  woId: string;
+  remoteEvidence: EvidenceRecord[];
+  queuedUploads: QueuedUploadItem[];
+  reconciling?: boolean;
+}): CheckinWorkflowSummary {
+  const { woId, remoteEvidence, queuedUploads, reconciling = false } = params;
+  const hasRemoteCheckin = remoteEvidence.some(
+    (r) => r.woId === woId && r.kind === 'checkin',
+  );
+  if (hasRemoteCheckin) {
+    return {
+      status: 'CHECKIN_CONFIRMED',
+      confirmed: true,
+      pending: false,
+      failed: false,
+      latestError: null,
+    };
+  }
+
+  const queuedCheckins = queuedUploads.filter(
+    (u) => u.woId === woId && u.itemType === 'evidence' && u.kind === 'checkin',
+  );
+  const hasActiveQueue = queuedCheckins.some(
+    (u) => u.status === 'pending' || u.status === 'uploading',
+  );
+  if (reconciling || hasActiveQueue) {
+    return {
+      status: 'CHECKIN_PENDING',
+      confirmed: false,
+      pending: true,
+      failed: false,
+      latestError: null,
+    };
+  }
+
+  const failedCheckin = queuedCheckins
+    .filter((u) => u.status === 'error')
+    .sort((a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || ''))[0];
+  if (failedCheckin) {
+    return {
+      status: 'CHECKIN_FAILED',
+      confirmed: false,
+      pending: false,
+      failed: true,
+      latestError: failedCheckin.lastError || 'Check-in gagal dikonfirmasi server.',
+    };
+  }
+
+  return {
+    status: 'NOT_CHECKED_IN',
+    confirmed: false,
+    pending: false,
+    failed: false,
+    latestError: null,
+  };
 }

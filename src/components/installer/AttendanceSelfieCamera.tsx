@@ -15,9 +15,15 @@ import {
   type FaceTrackedBox,
 } from './FaceGuideOverlay';
 import {
+  ATTENDANCE_CAPTURE_MAX_DIM,
+  ATTENDANCE_PREVIEW_JPEG_QUALITY,
+  ATTENDANCE_VIDEO_CONSTRAINTS_FALLBACK,
+  ATTENDANCE_VIDEO_CONSTRAINTS_PRIMARY,
+  applyOptimalCameraTrackConstraints,
   captureVideoFrameCanvas,
   computeFrameLuminance,
   isValidAttendanceGeoFix,
+  releaseCanvasMemory,
   stampWatermarkToJpegBlob,
 } from '../../lib/attendanceWatermark';
 import { formatDateTimeWIB } from '../../lib/date';
@@ -107,6 +113,10 @@ export function AttendanceSelfieCamera({
   const stampedAddressRef = useRef<string | null>(null);
   const lastGeocodeKeyRef = useRef<string | null>(null);
   const submitInFlightRef = useRef(false);
+  const captureInFlightRef = useRef(false);
+  const videoFrameCallbackRef = useRef<number | null>(null);
+  const captureFallbackTimerRef = useRef<number | null>(null);
+  const trackEndedCleanupRef = useRef<(() => void) | null>(null);
   const phaseRef = useRef<CameraPhase>('live');
   const gpsFixRef = useRef<GeoFix | null>(null);
   const onSubmitRef = useRef(onSubmit);
@@ -159,16 +169,44 @@ export function AttendanceSelfieCamera({
     });
   }, []);
 
+  const cancelPendingCapture = useCallback(() => {
+    if (captureFallbackTimerRef.current !== null) {
+      window.clearTimeout(captureFallbackTimerRef.current);
+      captureFallbackTimerRef.current = null;
+    }
+    const video = videoRef.current as
+      | (HTMLVideoElement & { cancelVideoFrameCallback?: (handle: number) => void })
+      | null;
+    if (
+      videoFrameCallbackRef.current !== null &&
+      video &&
+      typeof video.cancelVideoFrameCallback === 'function'
+    ) {
+      try {
+        video.cancelVideoFrameCallback(videoFrameCallbackRef.current);
+      } catch {
+        // Abaikan jika frame callback sudah selesai
+      }
+    }
+    videoFrameCallbackRef.current = null;
+    captureInFlightRef.current = false;
+  }, []);
+
   const stopLoop = useCallback(() => {
+    cancelPendingCapture();
     if (rafRef.current !== null) {
       window.cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     }
     stableSinceRef.current = null;
-  }, []);
+  }, [cancelPendingCapture]);
 
   const stopCamera = useCallback(() => {
     stopLoop();
+    if (trackEndedCleanupRef.current) {
+      trackEndedCleanupRef.current();
+      trackEndedCleanupRef.current = null;
+    }
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
@@ -198,12 +236,14 @@ export function AttendanceSelfieCamera({
   }, []);
 
   const resetCapturedMedia = useCallback(() => {
+    releaseCanvasMemory(capturedCanvasRef.current);
     capturedCanvasRef.current = null;
     capturedAtIsoRef.current = null;
     stampedBlobRef.current = null;
     stampedFixRef.current = null;
     stampedAddressRef.current = null;
     submitInFlightRef.current = false;
+    captureInFlightRef.current = false;
     setResolvingAddress(false);
     setPreviewObjectUrl(null);
     setSubmitError(null);
@@ -447,32 +487,120 @@ export function AttendanceSelfieCamera({
 
   const handleAutoSnap = useCallback(
     (activeSessionId: number) => {
-      const video = videoRef.current;
-      if (!video || phaseRef.current !== 'live') return;
-
-      const rawCanvas = captureVideoFrameCanvas(video, true, 1280);
-      if (!rawCanvas) {
-        stableSinceRef.current = null;
-        setStabilityPct(0);
-        setGuidance('Gagal menangkap gambar dari kamera. Coba lagi.');
+      const video = videoRef.current as
+        | (HTMLVideoElement & {
+            requestVideoFrameCallback?: (cb: () => void) => number;
+            cancelVideoFrameCallback?: (handle: number) => void;
+          })
+        | null;
+      if (!video || phaseRef.current !== 'live' || captureInFlightRef.current) return;
+      if (video.ended || video.readyState < 2 || video.videoWidth <= 0 || video.videoHeight <= 0) {
         return;
       }
 
-      capturedCanvasRef.current = rawCanvas;
-      capturedAtIsoRef.current = new Date().toISOString();
-      stampedBlobRef.current = null;
-      stampedFixRef.current = null;
-      setPreviewObjectUrl(rawCanvas.toDataURL('image/jpeg', 0.85));
-      stopCamera();
-
-      const currentFix = gpsFixRef.current;
-      if (isValidAttendanceGeoFix(currentFix)) {
-        void finalizePhotoWithFix(currentFix, activeSessionId);
-      } else {
-        setPhase('waiting_gps');
-        phaseRef.current = 'waiting_gps';
-        setGuidance('Foto siap. Menunggu koordinat GPS valid untuk mengirim otomatis...');
+      // Stop detection loop immediately and wait for the next freshly decoded frame
+      // (bounded fallback prevents stalls on browsers without requestVideoFrameCallback).
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
       }
+      captureInFlightRef.current = true;
+
+      let settled = false;
+      const extractCurrentFrame = () => {
+        if (settled) return;
+        settled = true;
+
+        if (captureFallbackTimerRef.current !== null) {
+          window.clearTimeout(captureFallbackTimerRef.current);
+          captureFallbackTimerRef.current = null;
+        }
+        videoFrameCallbackRef.current = null;
+
+        if (activeSessionId !== sessionIdRef.current || phaseRef.current !== 'live') {
+          captureInFlightRef.current = false;
+          return;
+        }
+
+        const currentVideo = videoRef.current;
+        if (
+          !currentVideo ||
+          currentVideo.ended ||
+          currentVideo.readyState < 2 ||
+          currentVideo.videoWidth <= 0 ||
+          currentVideo.videoHeight <= 0
+        ) {
+          captureInFlightRef.current = false;
+          stableSinceRef.current = null;
+          setStabilityPct(0);
+          setGuidance('Gagal menangkap gambar dari kamera. Coba lagi.');
+          return;
+        }
+
+        const rawCanvas = captureVideoFrameCanvas(currentVideo, true, ATTENDANCE_CAPTURE_MAX_DIM);
+        if (!rawCanvas) {
+          captureInFlightRef.current = false;
+          stableSinceRef.current = null;
+          setStabilityPct(0);
+          setGuidance('Gagal menangkap gambar dari kamera. Coba lagi.');
+          return;
+        }
+
+        releaseCanvasMemory(capturedCanvasRef.current);
+        capturedCanvasRef.current = rawCanvas;
+        capturedAtIsoRef.current = new Date().toISOString();
+        stampedBlobRef.current = null;
+        stampedFixRef.current = null;
+        stopCamera();
+
+        // Encode non-blocking preview blob asynchronously; the final submitted JPEG
+        // is still encoded directly from rawCanvas in a single pass inside finalizePhotoWithFix.
+        try {
+          rawCanvas.toBlob(
+            (previewBlob) => {
+              if (
+                activeSessionId !== sessionIdRef.current ||
+                capturedCanvasRef.current !== rawCanvas ||
+                stampedBlobRef.current !== null
+              ) {
+                return;
+              }
+              if (previewBlob && previewBlob.size > 0) {
+                setPreviewObjectUrl(URL.createObjectURL(previewBlob));
+              }
+            },
+            'image/jpeg',
+            ATTENDANCE_PREVIEW_JPEG_QUALITY,
+          );
+        } catch {
+          // Non-fatal: final stamped JPEG blob will still supply the preview URL
+        }
+
+        const currentFix = gpsFixRef.current;
+        if (isValidAttendanceGeoFix(currentFix)) {
+          void finalizePhotoWithFix(currentFix, activeSessionId);
+        } else {
+          setPhase('waiting_gps');
+          phaseRef.current = 'waiting_gps';
+          setGuidance('Foto siap. Menunggu koordinat GPS valid untuk mengirim otomatis...');
+        }
+      };
+
+      if (typeof video.requestVideoFrameCallback === 'function') {
+        try {
+          videoFrameCallbackRef.current = video.requestVideoFrameCallback(() => {
+            extractCurrentFrame();
+          });
+          captureFallbackTimerRef.current = window.setTimeout(() => {
+            extractCurrentFrame();
+          }, 220);
+          return;
+        } catch {
+          // Fall through to immediate extraction if scheduling fails
+        }
+      }
+
+      extractCurrentFrame();
     },
     [finalizePhotoWithFix, setPreviewObjectUrl, stopCamera],
   );
@@ -496,19 +624,37 @@ export function AttendanceSelfieCamera({
         return;
       }
 
-      let stream: MediaStream;
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: { ideal: 'user' },
-            width: { ideal: 1280 },
-            height: { ideal: 960 },
-          },
-          audio: false,
-        });
-      } catch (err) {
+      const constraintTiers: MediaTrackConstraints[] = [
+        ATTENDANCE_VIDEO_CONSTRAINTS_PRIMARY,
+        ATTENDANCE_VIDEO_CONSTRAINTS_FALLBACK,
+        { facingMode: { ideal: 'user' } },
+      ];
+
+      let stream: MediaStream | null = null;
+      let lastErr: unknown = null;
+      for (const videoConstraints of constraintTiers) {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: videoConstraints,
+            audio: false,
+          });
+          break;
+        } catch (err) {
+          lastErr = err;
+          const errName = err instanceof Error ? err.name : '';
+          if (
+            errName === 'OverconstrainedError' ||
+            errName === 'ConstraintNotSatisfiedError'
+          ) {
+            continue;
+          }
+          break;
+        }
+      }
+
+      if (!stream) {
         if (activeSessionId !== sessionIdRef.current) return;
-        setCameraError(classifyCameraError(err));
+        setCameraError(classifyCameraError(lastErr));
         return;
       }
 
@@ -518,6 +664,20 @@ export function AttendanceSelfieCamera({
       }
 
       streamRef.current = stream;
+      const primaryTrack = stream.getVideoTracks()[0];
+      if (primaryTrack) {
+        const handleTrackEnded = () => {
+          if (activeSessionId !== sessionIdRef.current || phaseRef.current !== 'live') return;
+          if (captureInFlightRef.current) return;
+          stopCamera();
+          setCameraError('Sinyal kamera terputus. Tekan Coba Buka Kamera Lagi.');
+        };
+        primaryTrack.addEventListener('ended', handleTrackEnded);
+        trackEndedCleanupRef.current = () => {
+          primaryTrack.removeEventListener('ended', handleTrackEnded);
+        };
+      }
+
       const video = videoRef.current;
       if (!video) {
         stream.getTracks().forEach((t) => t.stop());
@@ -537,6 +697,15 @@ export function AttendanceSelfieCamera({
       if (activeSessionId !== sessionIdRef.current) {
         stopCamera();
         return;
+      }
+
+      // Apply browser-exposed continuous AF/AE/AWB constraints when supported
+      if (primaryTrack) {
+        await applyOptimalCameraTrackConstraints(primaryTrack);
+        if (activeSessionId !== sessionIdRef.current) {
+          stopCamera();
+          return;
+        }
       }
 
       setCameraReady(true);

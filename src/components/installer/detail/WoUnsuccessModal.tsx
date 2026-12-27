@@ -235,7 +235,8 @@ export function WoUnsuccessModal({
   const latestFatPole = getLatestCheckinEntry(fatPoleEntries);
   const latestFatAttenuation = getLatestCheckinEntry(fatAttenuationEntries);
 
-  const effectiveHasCheckin = Boolean(hasCheckin || checkinEntries.length > 0);
+  // Only backend-confirmed Check-in (hasCheckin) counts; queued local entries never unlock Unsuccess
+  const effectiveHasCheckin = Boolean(hasCheckin);
   const effectiveHasFatPole = Boolean(hasFatPole || fatPoleEntries.length > 0);
   const effectiveHasFatAttenuation = Boolean(hasFatAttenuation || fatAttenuationEntries.length > 0);
 
@@ -281,6 +282,10 @@ export function WoUnsuccessModal({
 
   const handleSave = () => {
     if (locked || submitting || hasQueuedReport) return;
+    if (!effectiveHasCheckin) {
+      setFormError('Check-in wajib dikonfirmasi oleh server terlebih dahulu sebelum mengirim laporan.');
+      return;
+    }
     if (!selectedCategoryKey || !activeCategoryMeta) {
       setFormError('Pilih kategori Unsuccess terlebih dahulu (Pending, Reschedule, atau Cancel).');
       return;
@@ -334,7 +339,7 @@ export function WoUnsuccessModal({
   };
 
   const saveDisabled =
-    locked || submitting || hasQueuedReport || !selectedCategoryKey || !allPhotosReady;
+    locked || submitting || hasQueuedReport || !effectiveHasCheckin || !selectedCategoryKey || !allPhotosReady;
 
   const isDirty = Boolean((selectedCategoryKey || selectedReasonId || hasUserEdited) && !locked && !hasQueuedReport);
 

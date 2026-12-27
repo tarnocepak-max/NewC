@@ -1,7 +1,11 @@
-import { Camera, CheckCircle2, Clock } from 'lucide-react';
+import { AlertCircle, Camera, CheckCircle2, Clock } from 'lucide-react';
 import { formatDateTimeWIB } from '../../../lib/date';
 import { formatAccuracy, formatCoords, formatWorkDuration } from '../../../lib/geo';
-import type { EvidenceRecord, QueuedUploadItem } from '../../../types/app';
+import type {
+  CheckinWorkflowStatus,
+  EvidenceRecord,
+  QueuedUploadItem,
+} from '../../../types/app';
 import { Button, Card, LoadingSkeleton } from '../../ui';
 import { SignedEvidenceImage } from '../SignedEvidenceImage';
 import { getLatestCheckinEntry } from './woDetailUtils';
@@ -13,6 +17,8 @@ export type CheckinEntry =
 
 interface WoCheckinCardProps {
   hasCheckin: boolean;
+  checkinStatus?: CheckinWorkflowStatus;
+  checkinSubmitting?: boolean;
   checkinStartIso: string | null;
   nowMs: number;
   entries: CheckinEntry[];
@@ -27,6 +33,8 @@ interface WoCheckinCardProps {
 
 export function WoCheckinCard({
   hasCheckin,
+  checkinStatus,
+  checkinSubmitting = false,
   checkinStartIso,
   nowMs,
   entries,
@@ -39,6 +47,12 @@ export function WoCheckinCard({
   onOpenCheckinCamera,
 }: WoCheckinCardProps) {
   const latestEntry = getLatestCheckinEntry(entries);
+  const effectiveStatus: CheckinWorkflowStatus =
+    checkinStatus ?? (hasCheckin ? 'CHECKIN_CONFIRMED' : 'NOT_CHECKED_IN');
+  const isConfirmed = effectiveStatus === 'CHECKIN_CONFIRMED';
+  const isPending = effectiveStatus === 'CHECKIN_PENDING';
+  const isFailed = effectiveStatus === 'CHECKIN_FAILED';
+  const buttonBusy = Boolean(checkinSubmitting || isPending);
 
   return (
     <Card
@@ -57,14 +71,16 @@ export function WoCheckinCard({
             Ambil foto tampak depan rumah pelanggan langsung dari kamera aplikasi (watermark &amp; GPS otomatis, tanpa galeri).
           </p>
         </div>
-        {hasCheckin ? (
+        {isConfirmed ? (
           <CheckCircle2 className="w-5 h-5 text-status-done shrink-0 mt-0.5" strokeWidth={2} />
+        ) : isFailed ? (
+          <AlertCircle className="w-5 h-5 text-status-cancel shrink-0 mt-0.5" strokeWidth={2} />
         ) : (
           <Clock className="w-5 h-5 text-status-pending shrink-0 mt-0.5" strokeWidth={2} />
         )}
       </div>
 
-      {hasCheckin && (
+      {isConfirmed && (
         <div className="rounded-[12px] bg-status-done-bg border border-status-done-border px-3 py-2 flex items-center justify-between gap-2 text-[12.5px] text-status-done">
           <span className="font-semibold">Check-In aktif</span>
           <span className="font-code font-bold tabular-nums">
@@ -73,15 +89,36 @@ export function WoCheckinCard({
         </div>
       )}
 
+      {isPending && (
+        <div
+          data-testid="checkin-pending-banner"
+          className="rounded-[12px] bg-status-pending-bg border border-status-pending-border px-3 py-2 text-[12.5px] text-status-pending font-medium"
+        >
+          Check-in sedang diunggah atau menunggu konfirmasi server. Bagian laporan tetap terkunci sampai terkonfirmasi.
+        </div>
+      )}
+
+      {isFailed && (
+        <div
+          data-testid="checkin-failed-banner"
+          className="rounded-[12px] bg-status-cancel-bg border border-status-cancel-border px-3 py-2 text-[12.5px] text-status-cancel font-medium"
+        >
+          Check-in gagal dikonfirmasi server. Coba kirim ulang foto antrean atau ambil ulang foto Check-in.
+        </div>
+      )}
+
       {!locked && (
         <Button
-          variant={hasCheckin ? 'secondary' : 'primary'}
+          variant={isConfirmed ? 'secondary' : 'primary'}
           size="lg"
           fullWidth
+          loading={buttonBusy}
+          loadingText={checkinSubmitting ? 'Memverifikasi Check-In…' : 'Menunggu Konfirmasi…'}
+          disabled={buttonBusy}
           onClick={onOpenCheckinCamera}
           leftIcon={<Camera className="w-4.5 h-4.5" strokeWidth={1.75} />}
         >
-          {hasCheckin ? 'Ambil Ulang Foto Check-In' : 'CHECK IN Sekarang'}
+          {isConfirmed ? 'Ambil Ulang Foto Check-In' : isFailed ? 'Ambil Ulang Foto Check-In' : 'CHECK IN Sekarang'}
         </Button>
       )}
 

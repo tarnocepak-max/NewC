@@ -635,7 +635,7 @@ async function runTests(): Promise<void> {
     assert.equal(html.includes('UNSUCCESS'), false);
   });
 
-  await testCase('WoActionFooter: selama data foto masih dimuat, COMPLETED tampil abu-abu disabled dan UNSUCCESS tetap aktif', () => {
+  await testCase('WoActionFooter: selama data foto masih dimuat, UNSUCCESS disembunyikan bila Check-in belum terkonfirmasi dan hanya CHECK IN penuh tampil', () => {
     const htmlPre = renderToStaticMarkup(
       React.createElement(WoActionFooter, {
         ...baseFooterProps,
@@ -643,17 +643,16 @@ async function runTests(): Promise<void> {
         evidenceLoading: true,
       }),
     );
-    const preCompletedTag = extractButtonOpeningTag(htmlPre, 'COMPLETED');
-    assert.equal(hasDisabledAttribute(preCompletedTag), true);
-    assert.equal(preCompletedTag.includes('bg-[#D1D5DB]'), true);
-    assert.equal(preCompletedTag.includes('text-[#6B7280]'), true);
-    assert.equal(hasDisabledAttribute(extractButtonOpeningTag(htmlPre, 'UNSUCCESS')), false);
-    assert.equal(htmlPre.includes('Scan barcode SN ONT'), true);
+    assert.equal(htmlPre.includes('UNSUCCESS'), false);
+    assert.equal(htmlPre.includes('COMPLETED'), false);
+    assert.equal(htmlPre.includes('data-testid="footer-checkin-btn"'), true);
+    assert.equal(htmlPre.includes('w-full'), true);
 
     const htmlPost = renderToStaticMarkup(
       React.createElement(WoActionFooter, {
         ...baseFooterProps,
         hasCheckin: true,
+        checkinStatus: 'CHECKIN_CONFIRMED',
         hasFatPole: true,
         hasFatAttenuation: true,
         evidenceLoading: true,
