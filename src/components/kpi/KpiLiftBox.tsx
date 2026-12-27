@@ -347,6 +347,7 @@ export const KpiLiftBox = forwardRef<HTMLElement, KpiLiftBoxProps>(function KpiL
         ref={mergedRef as (node: HTMLButtonElement | null) => void}
         type={type}
         disabled={disabled}
+        data-kpi-tone={tone}
         {...lift.dataAttrs}
         onPointerEnter={(e) => {
           onPointerEnter?.(e);
@@ -393,6 +394,7 @@ export const KpiLiftBox = forwardRef<HTMLElement, KpiLiftBoxProps>(function KpiL
   return (
     <div
       ref={mergedRef as (node: HTMLDivElement | null) => void}
+      data-kpi-tone={tone}
       {...lift.dataAttrs}
       onPointerEnter={(e) => {
         onPointerEnter?.(e);

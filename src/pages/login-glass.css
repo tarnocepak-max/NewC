@@ -1,0 +1,457 @@
+/* ============================================================================
+   MoraJaws Login Page — Isolated Liquid Glassmorphism Stylesheet
+   STRICT NAMESPACE: Every selector lives under .morajaws-login-page.
+   Zero global selectors, zero :root edits, zero impact on any other page.
+   ============================================================================ */
+
+@keyframes morajaws-login-liquid-flow {
+  0% {
+    transform: translate3d(-4%, -3%, 0) scale(1.06) rotate(0deg);
+  }
+  33% {
+    transform: translate3d(3%, -2%, 0) scale(1.12) rotate(3deg);
+  }
+  66% {
+    transform: translate3d(2%, 4%, 0) scale(1.09) rotate(-2deg);
+  }
+  100% {
+    transform: translate3d(-4%, -3%, 0) scale(1.06) rotate(0deg);
+  }
+}
+
+@keyframes morajaws-login-liquid-morph {
+  0% {
+    transform: translate3d(0%, 0%, 0) scale(1) rotate(0deg);
+    opacity: 0.62;
+  }
+  50% {
+    transform: translate3d(5%, -6%, 0) scale(1.14) rotate(8deg);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(0%, 0%, 0) scale(1) rotate(0deg);
+    opacity: 0.62;
+  }
+}
+
+@keyframes morajaws-login-glass-sheen {
+  0% {
+    transform: translate3d(-115%, -10%, 0) rotate(18deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.42;
+  }
+  42% {
+    transform: translate3d(125%, 10%, 0) rotate(18deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(125%, 10%, 0) rotate(18deg);
+    opacity: 0;
+  }
+}
+
+@keyframes morajaws-login-glass-shake {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  14% {
+    transform: translate3d(-9px, 0, 0);
+  }
+  28% {
+    transform: translate3d(9px, 0, 0);
+  }
+  42% {
+    transform: translate3d(-7px, 0, 0);
+  }
+  56% {
+    transform: translate3d(6px, 0, 0);
+  }
+  70% {
+    transform: translate3d(-4px, 0, 0);
+  }
+  84% {
+    transform: translate3d(2px, 0, 0);
+  }
+}
+
+@keyframes morajaws-login-input-shake {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  16% {
+    transform: translate3d(-5px, 0, 0);
+  }
+  32% {
+    transform: translate3d(5px, 0, 0);
+  }
+  48% {
+    transform: translate3d(-4px, 0, 0);
+  }
+  64% {
+    transform: translate3d(3px, 0, 0);
+  }
+  82% {
+    transform: translate3d(-1.5px, 0, 0);
+  }
+}
+
+/* Root isolated container */
+.morajaws-login-page {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  overflow-y: auto;
+  min-height: 100dvh;
+  background-color: #dce4f7;
+  padding-top: max(1.5rem, env(safe-area-inset-top));
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+}
+
+/* Dedicated Login Artwork Layer (mobile default, desktop override) */
+.morajaws-login-page .login-background {
+  position: fixed;
+  inset: -4%;
+  z-index: 0;
+  pointer-events: none;
+  background-image: url('/brand/login/morajaws-login-glass-bg-mobile.jpg');
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  will-change: transform;
+  animation: morajaws-login-liquid-flow 26s ease-in-out infinite;
+}
+
+@media (min-width: 768px), (orientation: landscape) and (min-width: 640px) {
+  .morajaws-login-page .login-background {
+    background-image: url('/brand/login/morajaws-login-glass-bg-desktop.jpg');
+  }
+}
+
+/* Organic fluid aurora overlay — cyan, teal, violet & warm orange */
+.morajaws-login-page .login-liquid-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(62% 52% at 18% 22%, rgba(6, 182, 212, 0.28) 0%, transparent 72%),
+    radial-gradient(54% 48% at 82% 76%, rgba(251, 146, 60, 0.26) 0%, transparent 72%),
+    radial-gradient(58% 58% at 72% 18%, rgba(139, 92, 246, 0.26) 0%, transparent 70%),
+    radial-gradient(50% 44% at 24% 82%, rgba(20, 184, 166, 0.24) 0%, transparent 72%);
+}
+
+.morajaws-login-page .login-liquid-blob {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  will-change: transform, opacity;
+  filter: blur(52px);
+}
+
+.morajaws-login-page .login-liquid-blob-cyan {
+  top: -12%;
+  left: -10%;
+  width: 56vw;
+  height: 56vw;
+  max-width: 560px;
+  max-height: 560px;
+  background: radial-gradient(circle, rgba(34, 211, 238, 0.42) 0%, rgba(20, 184, 166, 0.16) 52%, transparent 74%);
+  animation: morajaws-login-liquid-morph 18s ease-in-out infinite;
+}
+
+.morajaws-login-page .login-liquid-blob-violet {
+  top: 6%;
+  right: -14%;
+  width: 58vw;
+  height: 58vw;
+  max-width: 600px;
+  max-height: 600px;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.40) 0%, rgba(99, 102, 241, 0.14) 55%, transparent 76%);
+  animation: morajaws-login-liquid-morph 22s ease-in-out infinite reverse;
+}
+
+.morajaws-login-page .login-liquid-blob-orange {
+  bottom: -14%;
+  right: 2%;
+  width: 52vw;
+  height: 52vw;
+  max-width: 520px;
+  max-height: 520px;
+  background: radial-gradient(circle, rgba(251, 146, 60, 0.36) 0%, rgba(244, 114, 182, 0.12) 55%, transparent 76%);
+  animation: morajaws-login-liquid-morph 20s ease-in-out -6s infinite;
+}
+
+.morajaws-login-page .login-liquid-blob-teal {
+  bottom: -10%;
+  left: -8%;
+  width: 48vw;
+  height: 48vw;
+  max-width: 480px;
+  max-height: 480px;
+  background: radial-gradient(circle, rgba(45, 212, 191, 0.36) 0%, rgba(56, 189, 248, 0.14) 56%, transparent 75%);
+  animation: morajaws-login-liquid-morph 24s ease-in-out -10s infinite reverse;
+}
+
+/* Bright Frosted Liquid Glass Login Panel */
+.morajaws-login-page .login-glass-panel {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 416px;
+  border-radius: 26px;
+  padding: 28px 26px;
+  overflow: hidden;
+  background: rgba(248, 250, 255, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.98),
+    inset 0 -1px 0 0 rgba(139, 92, 246, 0.16),
+    inset 1px 0 0 0 rgba(101, 221, 245, 0.30),
+    inset -1px 0 0 0 rgba(251, 146, 60, 0.22),
+    0 24px 60px -16px rgba(30, 27, 75, 0.28),
+    0 10px 28px -10px rgba(6, 182, 212, 0.20),
+    0 4px 18px -6px rgba(139, 92, 246, 0.18);
+  transition:
+    box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (min-width: 640px) {
+  .morajaws-login-page .login-glass-panel {
+    padding: 32px 30px;
+  }
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .morajaws-login-page .login-glass-panel {
+    background:
+      linear-gradient(
+        142deg,
+        rgba(255, 255, 255, 0.78) 0%,
+        rgba(244, 248, 255, 0.64) 44%,
+        rgba(237, 233, 255, 0.62) 76%,
+        rgba(255, 244, 235, 0.62) 100%
+      );
+    backdrop-filter: blur(26px) saturate(185%);
+    -webkit-backdrop-filter: blur(26px) saturate(185%);
+  }
+}
+
+/* Soft chromatic liquid glass specular sheen */
+.morajaws-login-page .login-glass-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(85% 42% at 10% 0%, rgba(101, 221, 245, 0.26) 0%, transparent 65%),
+    radial-gradient(75% 40% at 96% 100%, rgba(251, 146, 60, 0.22) 0%, transparent 68%),
+    radial-gradient(65% 40% at 88% 8%, rgba(139, 92, 246, 0.20) 0%, transparent 64%);
+  opacity: 0.9;
+}
+
+.morajaws-login-page .login-glass-panel::after {
+  content: '';
+  position: absolute;
+  top: -30%;
+  left: -40%;
+  width: 65%;
+  height: 160%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.42) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: translate3d(-115%, -10%, 0) rotate(18deg);
+  animation: morajaws-login-glass-sheen 12s ease-in-out infinite;
+}
+
+.morajaws-login-page .login-glass-content {
+  position: relative;
+  z-index: 2;
+}
+
+/* Glass Labels & Controls */
+.morajaws-login-page .login-glass-label {
+  color: #27334d;
+  font-weight: 600;
+}
+
+.morajaws-login-page .login-glass-input {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  color: #1f2937;
+  box-shadow:
+    inset 0 1px 2px rgba(30, 27, 75, 0.06),
+    0 1px 0 rgba(255, 255, 255, 0.85),
+    0 0 0 1px rgba(139, 92, 246, 0.14);
+  transition:
+    background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.morajaws-login-page .login-glass-input::placeholder {
+  color: #6b7280;
+}
+
+.morajaws-login-page .login-glass-input:hover:not(:focus) {
+  background: rgba(255, 255, 255, 0.84);
+  box-shadow:
+    inset 0 1px 2px rgba(30, 27, 75, 0.05),
+    0 0 0 1px rgba(82, 123, 255, 0.28);
+}
+
+.morajaws-login-page .login-glass-input:focus {
+  outline: none;
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(82, 123, 255, 0.65);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 0 0 3px rgba(82, 123, 255, 0.20),
+    0 0 14px -2px rgba(101, 221, 245, 0.32);
+}
+
+.morajaws-login-page .login-glass-input-error {
+  border-color: rgba(220, 38, 38, 0.62);
+  background: rgba(255, 246, 246, 0.86);
+  box-shadow:
+    inset 0 1px 2px rgba(185, 28, 28, 0.06),
+    0 0 0 2px rgba(239, 68, 68, 0.16);
+}
+
+.morajaws-login-page .login-glass-input-error:focus {
+  border-color: rgba(220, 38, 38, 0.82);
+  box-shadow:
+    0 0 0 3px rgba(239, 68, 68, 0.22);
+}
+
+.morajaws-login-page .login-eye-btn {
+  color: #5b647a;
+  transition: color 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.morajaws-login-page .login-eye-btn:hover {
+  color: #27334d;
+}
+
+.morajaws-login-page .login-error-banner {
+  background: rgba(254, 242, 242, 0.86);
+  border: 1px solid rgba(248, 113, 113, 0.56);
+  color: #b91c1c;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+.morajaws-login-page .login-submit-button {
+  background: linear-gradient(135deg, #527bff 0%, #7135b5 58%, #8060e8 100%);
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 10px 24px -8px rgba(82, 123, 255, 0.54),
+    0 4px 12px -4px rgba(113, 53, 181, 0.38);
+  transition:
+    filter 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.morajaws-login-page .login-submit-button:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.52),
+    0 14px 28px -8px rgba(82, 123, 255, 0.62),
+    0 0 18px -2px rgba(101, 221, 245, 0.34);
+}
+
+.morajaws-login-page .login-submit-button:disabled {
+  background: linear-gradient(135deg, rgba(163, 128, 254, 0.68) 0%, rgba(128, 96, 232, 0.62) 100%);
+  box-shadow: none;
+}
+
+.morajaws-login-page .login-glass-divider {
+  border-color: rgba(39, 51, 77, 0.12);
+}
+
+.morajaws-login-page .login-glass-link {
+  color: #4f2fb8;
+  transition: color 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.morajaws-login-page .login-glass-link:hover {
+  color: #2563eb;
+}
+
+.morajaws-login-page .login-preview-box {
+  background: rgba(255, 251, 235, 0.78);
+  border: 1px solid rgba(245, 158, 11, 0.42);
+  color: #92400e;
+}
+
+.morajaws-login-page .login-preview-select {
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  color: #1f2937;
+  box-shadow: 0 0 0 1px rgba(139, 92, 246, 0.16);
+}
+
+.morajaws-login-page .login-preview-btn {
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.94);
+  color: #27334d;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 2px 8px -2px rgba(39, 51, 77, 0.14);
+}
+
+/* Error Shake Animations — Dual Feedback (Panel + Both Inputs, ~400ms) */
+.morajaws-login-page .login-glass-panel.login-error-shake {
+  border-color: rgba(239, 68, 68, 0.56);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.94),
+    inset 0 0 0 1px rgba(239, 68, 68, 0.24),
+    0 24px 60px -16px rgba(185, 28, 28, 0.24),
+    0 8px 26px -8px rgba(239, 68, 68, 0.24);
+  animation: morajaws-login-glass-shake 410ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.morajaws-login-page .login-glass-input.login-input-shake {
+  animation: morajaws-login-input-shake 410ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* Strict accessibility compliance */
+@media (prefers-reduced-motion: reduce) {
+  .morajaws-login-page .login-background,
+  .morajaws-login-page .login-liquid-blob-cyan,
+  .morajaws-login-page .login-liquid-blob-violet,
+  .morajaws-login-page .login-liquid-blob-orange,
+  .morajaws-login-page .login-liquid-blob-teal,
+  .morajaws-login-page .login-glass-panel::after,
+  .morajaws-login-page .login-glass-panel.login-error-shake,
+  .morajaws-login-page .login-glass-input.login-input-shake {
+    animation: none;
+  }
+
+  .morajaws-login-page .login-background {
+    transform: none;
+  }
+
+  .morajaws-login-page .login-glass-panel,
+  .morajaws-login-page .login-glass-input,
+  .morajaws-login-page .login-submit-button,
+  .morajaws-login-page .login-eye-btn,
+  .morajaws-login-page .login-glass-link {
+    transition: none;
+  }
+}

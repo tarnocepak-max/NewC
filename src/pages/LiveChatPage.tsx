@@ -20,6 +20,7 @@ import {
 } from '../lib/chatOps';
 import { fetchWorkOrders } from '../lib/workOrders';
 import type { ConversationSummary, WorkOrderRow } from '../types/app';
+import './livechat-inbox-glass.css';
 
 interface LiveChatPageProps {
   initialWoId?: string | null;
@@ -240,39 +241,47 @@ function LiveChatPageInner({ initialWoId }: LiveChatPageProps) {
   return (
     <div className="w-full" data-livechat-theme={theme}>
       <div
-        style={{
-          backgroundColor: 'var(--lc-panel-bg)',
-          borderColor: 'var(--lc-panel-border)',
-          color: 'var(--lc-panel-ink)',
-        }}
-        className={`grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[348px_minmax(0,1fr)] border rounded-[16px] overflow-hidden shadow-[0_6px_24px_-10px_rgba(31,16,43,0.18)] transition-colors duration-200 ${containerHeightClass}`}
+        style={
+          isDark
+            ? {
+                backgroundColor: 'var(--lc-panel-bg)',
+                borderColor: 'var(--lc-panel-border)',
+                color: 'var(--lc-panel-ink)',
+              }
+            : undefined
+        }
+        className={`mj-livechat-frame-glass grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[348px_minmax(0,1fr)] border rounded-[16px] overflow-hidden shadow-[0_6px_24px_-10px_rgba(31,16,43,0.18)] transition-colors duration-200 ${containerHeightClass}`}
       >
         {/* Panel Kiri: Daftar Percakapan (latar polos senada, tanpa lengkungan pelangi) */}
         <aside
           aria-label="Daftar percakapan"
-          style={{
-            backgroundColor: 'var(--lc-panel-bg)',
-            borderColor: 'var(--lc-panel-border)',
-          }}
-          className={`border-b lg:border-b-0 lg:border-r flex flex-col min-h-0 transition-colors duration-200 ${
+          style={
+            isDark
+              ? {
+                  backgroundColor: 'var(--lc-panel-bg)',
+                  borderColor: 'var(--lc-panel-border)',
+                }
+              : undefined
+          }
+          className={`mj-livechat-inbox-glass border-b lg:border-b-0 lg:border-r flex flex-col min-h-0 transition-colors duration-200 ${
             mobileShowThread ? 'hidden lg:flex' : 'flex'
           }`}
         >
           <div
-            style={{ borderColor: 'var(--lc-panel-border)' }}
-            className="px-3.5 py-3 border-b space-y-2.5 shrink-0"
+            style={isDark ? { borderColor: 'var(--lc-panel-border)' } : undefined}
+            className="mj-inbox-header px-3.5 py-3 border-b space-y-2.5 shrink-0"
           >
             <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0 flex items-center gap-2">
+              <div className="min-w-0 flex items-center gap-1.5">
                 <h2
-                  style={{ color: 'var(--lc-panel-ink)' }}
-                  className="text-[15px] font-semibold font-display truncate"
+                  style={isDark ? { color: 'var(--lc-panel-ink)' } : undefined}
+                  className="mj-inbox-title text-[15px] font-semibold font-display truncate shrink-0"
                 >
                   Percakapan
                 </h2>
                 {totalUnread > 0 && (
                   <span
-                    className={`text-[11px] font-semibold tabular-nums whitespace-nowrap ${
+                    className={`mj-inbox-unread-pill text-[11px] font-semibold tabular-nums whitespace-nowrap ${
                       isDark ? 'text-[#D8ADFF]' : 'text-[#8A0CFF]'
                     }`}
                   >
@@ -285,11 +294,17 @@ function LiveChatPageInner({ initialWoId }: LiveChatPageProps) {
                   type="button"
                   onClick={() => setNewChatOpen(true)}
                   aria-label="Mulai chat Work Order baru"
-                  style={{
-                    backgroundColor: 'var(--lc-accent-bg)',
-                    color: 'var(--lc-accent-fg)',
-                  }}
-                  className="h-9 px-3 hover:opacity-90 rounded-full text-[12px] font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-opacity"
+                  style={
+                    isDark
+                      ? {
+                          backgroundColor: 'var(--lc-accent-bg)',
+                          color: 'var(--lc-accent-fg)',
+                        }
+                      : undefined
+                  }
+                  className={`mj-inbox-btn-primary h-9 px-3 rounded-full text-[12px] font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+                    isDark ? 'hover:opacity-90 transition-opacity' : ''
+                  }`}
                 >
                   <Plus className="w-3.5 h-3.5" strokeWidth={2.2} />
                   <span>WO Baru</span>
@@ -298,22 +313,28 @@ function LiveChatPageInner({ initialWoId }: LiveChatPageProps) {
                   type="button"
                   onClick={() => void loadConversations(false)}
                   aria-label="Muat ulang daftar percakapan"
-                  style={{
-                    backgroundColor: 'var(--lc-panel-surface)',
-                    borderColor: 'var(--lc-panel-border)',
-                    color: 'var(--lc-panel-ink-secondary)',
-                  }}
-                  className="w-9 h-9 border hover:opacity-85 rounded-full inline-flex items-center justify-center shrink-0 cursor-pointer transition-opacity"
+                  style={
+                    isDark
+                      ? {
+                          backgroundColor: 'var(--lc-panel-surface)',
+                          borderColor: 'var(--lc-panel-border)',
+                          color: 'var(--lc-panel-ink-secondary)',
+                        }
+                      : undefined
+                  }
+                  className={`mj-inbox-btn-icon w-9 h-9 border rounded-full inline-flex items-center justify-center shrink-0 cursor-pointer ${
+                    isDark ? 'hover:opacity-85 transition-opacity' : ''
+                  }`}
                 >
                   <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.9} />
                 </button>
               </div>
             </div>
 
-            <div className="relative">
+            <div className="mj-inbox-search-wrap relative">
               <Search
-                style={{ color: 'var(--lc-panel-ink-muted)' }}
-                className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                style={isDark ? { color: 'var(--lc-panel-ink-muted)' } : undefined}
+                className="mj-inbox-search-icon w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 strokeWidth={1.9}
               />
               <input
@@ -322,13 +343,19 @@ function LiveChatPageInner({ initialWoId }: LiveChatPageProps) {
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Cari WO, pelanggan, atau pesan..."
                 aria-label="Cari percakapan"
-                style={{
-                  backgroundColor: 'var(--lc-input-bg)',
-                  borderColor: 'var(--lc-panel-border)',
-                  color: 'var(--lc-panel-ink)',
-                }}
-                className={`w-full h-9 pl-9 pr-9 text-[12.5px] border rounded-full focus:outline-none focus:ring-2 focus:ring-[#8A0CFF]/35 transition-colors ${
-                  isDark ? 'placeholder:text-[#ABA0C7]' : 'placeholder:text-[#7D668A]'
+                style={
+                  isDark
+                    ? {
+                        backgroundColor: 'var(--lc-input-bg)',
+                        borderColor: 'var(--lc-panel-border)',
+                        color: 'var(--lc-panel-ink)',
+                      }
+                    : undefined
+                }
+                className={`mj-inbox-search-input w-full h-9 pl-9 pr-9 text-[12.5px] border rounded-full focus:outline-none ${
+                  isDark
+                    ? 'focus:ring-2 focus:ring-[#8A0CFF]/35 transition-colors placeholder:text-[#ABA0C7]'
+                    : 'placeholder:text-[#75829B]'
                 }`}
               />
               {search && (
@@ -336,8 +363,10 @@ function LiveChatPageInner({ initialWoId }: LiveChatPageProps) {
                   type="button"
                   onClick={() => setSearch('')}
                   aria-label="Bersihkan pencarian"
-                  style={{ color: 'var(--lc-panel-ink-muted)' }}
-                  className="w-7 h-7 rounded-full hover:bg-black/10 inline-flex items-center justify-center absolute right-1 top-1/2 -translate-y-1/2 cursor-pointer"
+                  style={isDark ? { color: 'var(--lc-panel-ink-muted)' } : undefined}
+                  className={`mj-inbox-search-clear w-7 h-7 rounded-full inline-flex items-center justify-center absolute right-1 top-1/2 -translate-y-1/2 cursor-pointer ${
+                    isDark ? 'hover:bg-black/10' : ''
+                  }`}
                 >
                   <X className="w-3.5 h-3.5" strokeWidth={2} />
                 </button>
@@ -347,8 +376,9 @@ function LiveChatPageInner({ initialWoId }: LiveChatPageProps) {
             <div
               role="tablist"
               aria-label="Filter percakapan"
-              style={{ backgroundColor: 'var(--lc-tab-track)' }}
-              className="flex items-center gap-1 p-1 rounded-full"
+              data-active-tab={unreadOnly ? 'unread' : 'all'}
+              style={isDark ? { backgroundColor: 'var(--lc-tab-track)' } : undefined}
+              className="mj-inbox-tabs flex items-center gap-1 p-1 rounded-full"
             >
               <button
                 type="button"
@@ -356,15 +386,23 @@ function LiveChatPageInner({ initialWoId }: LiveChatPageProps) {
                 aria-selected={!unreadOnly}
                 onClick={() => setUnreadOnly(false)}
                 style={
-                  !unreadOnly
-                    ? {
-                        backgroundColor: 'var(--lc-tab-active-bg)',
-                        color: 'var(--lc-tab-active-fg)',
-                      }
-                    : { color: 'var(--lc-panel-ink-secondary)' }
+                  isDark
+                    ? !unreadOnly
+                      ? {
+                          backgroundColor: 'var(--lc-tab-active-bg)',
+                          color: 'var(--lc-tab-active-fg)',
+                        }
+                      : { color: 'var(--lc-panel-ink-secondary)' }
+                    : undefined
                 }
-                className={`flex-1 h-8 text-[12px] rounded-full cursor-pointer tabular-nums transition-colors whitespace-nowrap ${
-                  !unreadOnly ? 'font-semibold shadow-2xs' : 'font-medium hover:opacity-85'
+                className={`mj-inbox-tab flex-1 h-8 text-[12px] rounded-full cursor-pointer tabular-nums whitespace-nowrap ${
+                  isDark
+                    ? `transition-colors ${
+                        !unreadOnly ? 'font-semibold shadow-2xs' : 'font-medium hover:opacity-85'
+                      }`
+                    : !unreadOnly
+                      ? 'font-semibold'
+                      : 'font-medium'
                 }`}
               >
                 Semua ({conversations.length})
@@ -375,15 +413,23 @@ function LiveChatPageInner({ initialWoId }: LiveChatPageProps) {
                 aria-selected={unreadOnly}
                 onClick={() => setUnreadOnly(true)}
                 style={
-                  unreadOnly
-                    ? {
-                        backgroundColor: 'var(--lc-tab-active-bg)',
-                        color: 'var(--lc-tab-active-fg)',
-                      }
-                    : { color: 'var(--lc-panel-ink-secondary)' }
+                  isDark
+                    ? unreadOnly
+                      ? {
+                          backgroundColor: 'var(--lc-tab-active-bg)',
+                          color: 'var(--lc-tab-active-fg)',
+                        }
+                      : { color: 'var(--lc-panel-ink-secondary)' }
+                    : undefined
                 }
-                className={`flex-1 h-8 text-[12px] rounded-full cursor-pointer tabular-nums transition-colors whitespace-nowrap ${
-                  unreadOnly ? 'font-semibold shadow-2xs' : 'font-medium hover:opacity-85'
+                className={`mj-inbox-tab flex-1 h-8 text-[12px] rounded-full cursor-pointer tabular-nums whitespace-nowrap ${
+                  isDark
+                    ? `transition-colors ${
+                        unreadOnly ? 'font-semibold shadow-2xs' : 'font-medium hover:opacity-85'
+                      }`
+                    : unreadOnly
+                      ? 'font-semibold'
+                      : 'font-medium'
                 }`}
               >
                 Belum Dibaca ({totalUnread})
@@ -392,8 +438,10 @@ function LiveChatPageInner({ initialWoId }: LiveChatPageProps) {
           </div>
 
           <div
-            style={{ borderColor: 'var(--lc-panel-border)' }}
-            className="flex-1 overflow-y-auto lc-scroll-area divide-y"
+            style={isDark ? { borderColor: 'var(--lc-panel-border)' } : undefined}
+            className={`mj-inbox-list flex-1 overflow-y-auto lc-scroll-area ${
+              isDark ? 'divide-y' : ''
+            }`}
           >
             {loading ? (
               <div className="p-3 space-y-2">
@@ -401,14 +449,14 @@ function LiveChatPageInner({ initialWoId }: LiveChatPageProps) {
                   <div
                     key={n}
                     className={`h-16 rounded-[14px] ${
-                      isDark ? 'skeleton-shimmer-dark' : 'skeleton-shimmer'
+                      isDark ? 'skeleton-shimmer-dark' : 'mj-inbox-skeleton'
                     }`}
                   />
                 ))}
               </div>
             ) : errorMessage ? (
               <div
-                className={`p-4 text-[12px] leading-relaxed ${
+                className={`mj-inbox-error p-4 text-[12px] leading-relaxed ${
                   isDark ? 'text-rose-300' : 'text-status-cancel'
                 }`}
               >
@@ -418,28 +466,32 @@ function LiveChatPageInner({ initialWoId }: LiveChatPageProps) {
               </div>
             ) : filteredConversations.length === 0 ? (
               <div
-                style={{ color: 'var(--lc-panel-ink-muted)' }}
+                style={isDark ? { color: 'var(--lc-panel-ink-muted)' } : undefined}
                 className="p-6 text-center text-[12px] space-y-2"
               >
                 <div
-                  style={{
-                    backgroundColor: 'var(--lc-panel-selected)',
-                    color: isDark ? '#E9D8FD' : '#8A0CFF',
-                  }}
-                  className="w-11 h-11 rounded-full inline-flex items-center justify-center mx-auto"
+                  style={
+                    isDark
+                      ? {
+                          backgroundColor: 'var(--lc-panel-selected)',
+                          color: '#E9D8FD',
+                        }
+                      : undefined
+                  }
+                  className="mj-inbox-empty-icon w-11 h-11 rounded-full inline-flex items-center justify-center mx-auto"
                 >
                   <MessageSquare className="w-5 h-5" strokeWidth={1.7} />
                 </div>
                 <p
-                  style={{ color: 'var(--lc-panel-ink-secondary)' }}
-                  className="font-medium"
+                  style={isDark ? { color: 'var(--lc-panel-ink-secondary)' } : undefined}
+                  className="mj-inbox-empty-title font-medium"
                 >
                   {unreadOnly
                     ? 'Semua percakapan sudah dibaca'
                     : 'Belum ada percakapan aktif'}
                 </p>
                 {user?.role === 'leader' && !unreadOnly && (
-                  <p className="text-[11px] leading-relaxed">
+                  <p className="mj-inbox-empty-text text-[11px] leading-relaxed">
                     Hanya menampilkan percakapan Work Order dalam cakupan kontraktor dan area Anda.
                   </p>
                 )}
@@ -447,6 +499,7 @@ function LiveChatPageInner({ initialWoId }: LiveChatPageProps) {
             ) : (
               filteredConversations.map((conv) => {
                 const active = conv.woId === selectedWoId;
+                const hasUnread = conv.unreadCount > 0;
                 const initials = getInitials(
                   conv.customerName && conv.customerName !== '—'
                     ? conv.customerName
@@ -458,27 +511,35 @@ function LiveChatPageInner({ initialWoId }: LiveChatPageProps) {
                     type="button"
                     onClick={() => handleSelectConversation(conv.woId)}
                     aria-current={active ? 'true' : undefined}
-                    style={{
-                      backgroundColor: active
-                        ? 'var(--lc-panel-selected)'
-                        : 'var(--lc-panel-surface)',
-                      borderColor: 'var(--lc-panel-border)',
-                    }}
-                    className={`w-full text-left px-3.5 py-3 flex items-start gap-2.5 transition-colors cursor-pointer ${
-                      isDark ? 'hover:bg-[#2A2140]' : 'hover:bg-[#FFEAF0]'
+                    style={
+                      isDark
+                        ? {
+                            backgroundColor: active
+                              ? 'var(--lc-panel-selected)'
+                              : 'var(--lc-panel-surface)',
+                            borderColor: 'var(--lc-panel-border)',
+                          }
+                        : undefined
+                    }
+                    className={`mj-inbox-row w-full text-left px-3.5 py-3 flex items-start gap-2.5 cursor-pointer ${
+                      active ? 'mj-inbox-row-active' : ''
+                    } ${hasUnread ? 'mj-inbox-row-unread' : ''} ${
+                      isDark ? 'transition-colors hover:bg-[#2A2140]' : ''
                     }`}
                   >
                     <div
                       aria-hidden="true"
                       style={
-                        active
-                          ? { backgroundColor: '#8A0CFF', color: '#FFFFFF' }
-                          : {
-                              backgroundColor: isDark ? '#2A2140' : '#FFEAF0',
-                              color: isDark ? '#E9D8FD' : '#6E11C4',
-                            }
+                        isDark
+                          ? active
+                            ? { backgroundColor: '#8A0CFF', color: '#FFFFFF' }
+                            : {
+                                backgroundColor: '#2A2140',
+                                color: '#E9D8FD',
+                              }
+                          : undefined
                       }
-                      className="w-10 h-10 rounded-full shrink-0 inline-flex items-center justify-center text-[12px] font-semibold font-display"
+                      className="mj-inbox-avatar w-10 h-10 rounded-full shrink-0 inline-flex items-center justify-center text-[12px] font-semibold font-display"
                     >
                       {initials}
                     </div>
@@ -486,22 +547,22 @@ function LiveChatPageInner({ initialWoId }: LiveChatPageProps) {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
                         <span
-                          style={{ color: 'var(--lc-panel-ink)' }}
-                          className="text-[13px] font-semibold truncate tabular-nums"
+                          style={isDark ? { color: 'var(--lc-panel-ink)' } : undefined}
+                          className="mj-inbox-wo text-[13px] font-semibold truncate tabular-nums"
                         >
                           {conv.woNumber}
                         </span>
                         <span
-                          style={{ color: 'var(--lc-panel-ink-muted)' }}
-                          className="text-[10.5px] tabular-nums shrink-0"
+                          style={isDark ? { color: 'var(--lc-panel-ink-muted)' } : undefined}
+                          className="mj-inbox-time text-[10.5px] tabular-nums shrink-0"
                         >
                           {formatDateTimeWIB(conv.lastMessageAt)}
                         </span>
                       </div>
 
                       <p
-                        style={{ color: 'var(--lc-panel-ink-secondary)' }}
-                        className="text-[12px] truncate mt-0.5"
+                        style={isDark ? { color: 'var(--lc-panel-ink-secondary)' } : undefined}
+                        className="mj-inbox-meta text-[12px] truncate mt-0.5"
                       >
                         {[conv.customerName, conv.installerName]
                           .filter((v) => v && v !== '—')
@@ -510,21 +571,22 @@ function LiveChatPageInner({ initialWoId }: LiveChatPageProps) {
 
                       <div className="flex items-center justify-between gap-2 mt-0.5">
                         <p
-                          style={{ color: 'var(--lc-panel-ink-muted)' }}
-                          className="text-[12px] truncate min-w-0"
+                          style={isDark ? { color: 'var(--lc-panel-ink-muted)' } : undefined}
+                          className="mj-inbox-preview text-[12px] truncate min-w-0"
                         >
                           <span
-                            style={{ color: 'var(--lc-panel-ink-secondary)' }}
-                            className="font-medium"
+                            style={isDark ? { color: 'var(--lc-panel-ink-secondary)' } : undefined}
+                            className="mj-inbox-sender font-medium"
                           >
                             {conv.lastSenderName}:
                           </span>{' '}
                           {conv.lastMessageBody}
                         </p>
-                        {conv.unreadCount > 0 && (
+                        {hasUnread && (
                           <CounterBadge
                             count={conv.unreadCount}
                             variant="neon-reschedule"
+                            className="mj-inbox-unread-badge"
                           />
                         )}
                       </div>

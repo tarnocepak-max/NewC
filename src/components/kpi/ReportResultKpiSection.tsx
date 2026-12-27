@@ -63,15 +63,15 @@ export function ReportResultKpiSection({
   return (
     <section
       aria-label={`Hasil report installer (${periodRange.label}, ${rangeSummary} WIB)`}
-      className="space-y-3"
+      className="kpi-glass-section space-y-3"
     >
       {/* Header + Pemilih Periode WIB */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="min-w-0">
-          <h2 className="font-display text-[14px] font-semibold text-ink leading-5">
+          <h2 className="font-display text-[14px] font-semibold text-[#27334D] leading-5">
             Hasil Report
           </h2>
-          <p className="text-[12px] text-ink-secondary tabular-nums">
+          <p className="text-[12px] text-[#75829B] tabular-nums">
             Report terbaru per WO · {rangeSummary} WIB
           </p>
         </div>
@@ -79,7 +79,7 @@ export function ReportResultKpiSection({
         <div
           role="group"
           aria-label="Periode hasil report"
-          className="inline-flex items-center gap-1 p-1 rounded-[12px] border border-border bg-surface shadow-[var(--shadow-tactile-control)]"
+          className="kpi-glass-period-track inline-flex items-center gap-1 p-1 rounded-[13px]"
         >
           {REPORT_KPI_PERIOD_OPTIONS.map((opt) => {
             const active = period === opt.id;
@@ -91,8 +91,8 @@ export function ReportResultKpiSection({
                 onClick={() => onPeriodChange(opt.id)}
                 className={`btn-press min-h-[34px] md:min-h-[30px] px-3 rounded-[9px] text-[12px] font-semibold whitespace-nowrap cursor-pointer ${
                   active
-                    ? 'tactile-control-active'
-                    : 'text-ink-secondary hover:text-ink hover:bg-hover/60 border border-transparent'
+                    ? 'kpi-glass-period-active'
+                    : 'text-[#75829B] hover:text-[#27334D] hover:bg-white/60 border border-transparent'
                 }`}
               >
                 {opt.label}
@@ -141,13 +141,13 @@ export function ReportResultKpiSection({
                   ? ''
                   : `, jumlah ${rawValue} (${percent}% dari total)`
               }`}
-              className={`${neonVariant} report-kpi-card group relative text-left flex flex-col justify-between gap-2.5 p-3.5 sm:p-4 rounded-[14px] md:rounded-[18px] cursor-pointer overflow-visible min-w-0 min-h-[124px] md:min-h-[138px] focus-visible:outline-2 focus-visible:outline-primary`}
+              className={`${neonVariant} report-kpi-card group relative text-left flex flex-col justify-between gap-2.5 p-3.5 sm:p-4 rounded-[16px] md:rounded-[20px] cursor-pointer overflow-visible min-w-0 min-h-[124px] md:min-h-[138px] focus-visible:outline-2 focus-visible:outline-[#527BFF]`}
             >
               {/* Baris atas: Ikon + Label + Indikator klik */}
               <div className="flex items-center justify-between gap-2 min-w-0">
                 <div className="flex items-center gap-2 min-w-0">
                   <span
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-[var(--nb-border)] bg-[var(--nb-inner)] text-[var(--nb-fg)]"
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-[var(--nb-border)] bg-white/75 text-[var(--nb-fg)] shadow-[inset_0_1px_0_rgba(255,255,255,0.92)]"
                     aria-hidden="true"
                   >
                     <Icon className="h-4 w-4" strokeWidth={2} />

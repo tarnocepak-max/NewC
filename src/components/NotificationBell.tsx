@@ -140,17 +140,17 @@ export function NotificationBell({ onNavigate, onOpenWoChat }: NotificationBellP
           role="dialog"
           aria-label="Daftar notifikasi"
           data-state={dropdown.dataState}
-          className="dropdown-panel tactile-menu fixed left-[10px] right-[10px] top-[calc(76px+env(safe-area-inset-top))] sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-3 sm:w-[320px] max-w-[calc(100vw-20px)] rounded-[14px] z-20 overflow-hidden"
+          className="dropdown-panel tactile-menu fixed left-[10px] right-[10px] top-[calc(76px+env(safe-area-inset-top))] sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-3 sm:w-[320px] max-w-[calc(100vw-20px)] rounded-[16px] z-20 overflow-hidden bg-[#F8FAFF]/95 backdrop-blur-xl border border-white/90 shadow-[0_18px_40px_-10px_rgba(39,51,77,0.18),0_4px_16px_-4px_rgba(82,123,255,0.16)]"
         >
-          <div className="px-3.5 py-2.5 border-b border-border flex items-center justify-between gap-2 bg-secondary">
-            <span className="font-display text-[12px] font-semibold text-ink tabular-nums">
+          <div className="px-3.5 py-2.5 border-b border-[#527BFF]/14 flex items-center justify-between gap-2 bg-[#EEF4FF]/80">
+            <span className="font-display text-[12px] font-semibold text-[#27334D] tabular-nums">
               Notifikasi ({unreadCount} baru)
             </span>
             {unreadCount > 0 && (
               <button
                 type="button"
                 onClick={() => void handleMarkAll()}
-                className="text-[11px] font-medium text-primary hover:underline inline-flex items-center gap-1 cursor-pointer"
+                className="text-[11px] font-medium text-[#527BFF] hover:underline inline-flex items-center gap-1 cursor-pointer"
               >
                 <CheckCheck className="w-3 h-3" strokeWidth={1.75} />
                 <span>Tandai semua dibaca</span>
@@ -158,15 +158,15 @@ export function NotificationBell({ onNavigate, onOpenWoChat }: NotificationBellP
             )}
           </div>
 
-          <div className="max-h-[340px] overflow-y-auto divide-y divide-border">
+          <div className="max-h-[340px] overflow-y-auto divide-y divide-[#527BFF]/10">
             {loading ? (
-              <div className="p-4 text-center text-[12px] text-ink-muted">Memuat notifikasi...</div>
+              <div className="p-4 text-center text-[12px] text-[#75829B]">Memuat notifikasi...</div>
             ) : tableMissing ? (
-              <div className="p-4 text-[12px] text-ink-muted">
+              <div className="p-4 text-[12px] text-[#75829B]">
                 Tabel notifications belum tersedia di Supabase.
               </div>
             ) : items.length === 0 ? (
-              <div className="p-5 text-center text-[12px] text-ink-muted">
+              <div className="p-5 text-center text-[12px] text-[#75829B]">
                 Belum ada notifikasi saat ini.
               </div>
             ) : (
@@ -175,16 +175,16 @@ export function NotificationBell({ onNavigate, onOpenWoChat }: NotificationBellP
                   key={n.id}
                   type="button"
                   onClick={() => void handleClickNotification(n)}
-                  className={`w-full text-left px-3 py-2.5 hover:bg-hover cursor-pointer ${
-                    n.isRead ? 'bg-white' : 'bg-secondary/60'
+                  className={`w-full text-left px-3 py-2.5 hover:bg-[#EEF4FF]/75 cursor-pointer ${
+                    n.isRead ? 'bg-white/75' : 'bg-[#E9E4FF]/55'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <p className={`text-[12px] leading-snug ${n.isRead ? 'text-ink-secondary font-medium' : 'text-ink font-semibold'}`}>
+                    <p className={`text-[12px] leading-snug ${n.isRead ? 'text-[#75829B] font-medium' : 'text-[#27334D] font-semibold'}`}>
                       {n.title}
                     </p>
                     {!n.isRead && (
-                      <span className="text-[10px] font-semibold text-primary shrink-0">
+                      <span className="text-[10px] font-semibold text-[#527BFF] shrink-0">
                         Baru
                       </span>
                     )}

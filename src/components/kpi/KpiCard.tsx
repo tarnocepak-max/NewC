@@ -64,28 +64,28 @@ export function KpiCard({
 
   const showErrorDash = !loading && (error || value === null);
 
-  const cardClassName = `group relative text-left flex flex-col justify-between gap-2.5 p-3 sm:p-3.5 md:p-4 lg:p-5 rounded-[14px] md:rounded-[18px] overflow-visible min-w-0 min-h-[144px] md:min-h-[164px] ${
+  const cardClassName = `kpi-glass-card group relative text-left flex flex-col justify-between gap-2.5 p-3 sm:p-3.5 md:p-4 lg:p-5 rounded-[16px] md:rounded-[20px] overflow-visible min-w-0 min-h-[144px] md:min-h-[164px] ${
     onClick ? 'cursor-pointer' : 'cursor-default'
   } ${active ? 'tactile-card-selected' : 'tactile-card-interactive'} ${className}`;
 
   const content = (
     <>
-      {/* Selected indicator bar */}
+      {/* Selected indicator bar — luminous hardware light-catch */}
       {active && (
         <span
           aria-hidden="true"
-          className="absolute inset-x-0 top-0 h-[3px] rounded-t-[14px] md:rounded-t-[18px] bg-primary"
+          className="absolute inset-x-0 top-0 h-[3px] rounded-t-[16px] md:rounded-t-[20px] bg-gradient-to-r from-[#527BFF] via-[#8060E8] to-[#65DDF5]"
         />
       )}
 
       {/* 1. Ikon + nama */}
       <div className="flex items-center gap-2.5 min-w-0">
         <span
-          className={`inline-flex h-8 w-8 md:h-9 md:w-9 shrink-0 items-center justify-center rounded-[10px] border transition-colors ${iconBgClass} ${iconTextClass}`}
+          className={`inline-flex h-8 w-8 md:h-9 md:w-9 shrink-0 items-center justify-center rounded-[11px] border shadow-[inset_0_1px_0_rgba(255,255,255,0.88),0_2px_8px_-2px_rgba(39,51,77,0.08)] transition-colors ${iconBgClass} ${iconTextClass}`}
         >
           <Icon className="h-4 w-4 md:h-[18px] md:w-[18px]" strokeWidth={1.9} />
         </span>
-        <span className="font-display text-[12px] md:text-[13px] font-semibold leading-4 text-ink-secondary group-hover:text-ink truncate">
+        <span className="font-display text-[12px] md:text-[13px] font-semibold leading-4 text-[#75829B] group-hover:text-[#27334D] truncate">
           {label}
         </span>
       </div>
@@ -185,7 +185,7 @@ export function KpiCard({
       </div>
 
       {/* 4. Freshness */}
-      <div className="pt-2 border-t border-border/70 flex items-center justify-between gap-2 min-w-0 w-full">
+      <div className="pt-2 border-t border-[#527BFF]/12 flex items-center justify-between gap-2 min-w-0 w-full">
         <KpiFreshnessBadge
           updatedAtIso={updatedAtIso}
           loading={loading}

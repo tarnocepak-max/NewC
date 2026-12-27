@@ -23,15 +23,15 @@ export interface KpiIconConfig {
 export const kpiIconMap: Record<string, KpiIconConfig> = {
   total: {
     Icon: Layers,
-    iconBgClass: 'bg-secondary border-lilac-soft/70',
-    iconTextClass: 'text-primary',
-    valueTextClass: 'text-deep',
+    iconBgClass: 'bg-[#EEF4FF]/90 border-[#527BFF]/25',
+    iconTextClass: 'text-[#527BFF]',
+    valueTextClass: 'text-[#27334D]',
   },
   tugas: {
     Icon: Wrench,
-    iconBgClass: 'bg-secondary border-lilac-soft/70',
-    iconTextClass: 'text-primary',
-    valueTextClass: 'text-deep',
+    iconBgClass: 'bg-[#EEF4FF]/90 border-[#527BFF]/25',
+    iconTextClass: 'text-[#527BFF]',
+    valueTextClass: 'text-[#27334D]',
   },
   belum_assign: {
     Icon: UserMinus,
@@ -89,9 +89,9 @@ export const kpiIconMap: Record<string, KpiIconConfig> = {
   },
   online: {
     Icon: Users,
-    iconBgClass: 'bg-selected border-lilac-soft',
-    iconTextClass: 'text-primary',
-    valueTextClass: 'text-primary',
+    iconBgClass: 'bg-[#E9E4FF]/90 border-[#8060E8]/28',
+    iconTextClass: 'text-[#8060E8]',
+    valueTextClass: 'text-[#8060E8]',
   },
 };
 

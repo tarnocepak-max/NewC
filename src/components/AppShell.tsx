@@ -154,10 +154,10 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
           resetKey={sidebarResetKey}
           onClick={() => handleSelectMenu(item.path)}
           aria-current={active ? 'page' : undefined}
-          className={`w-full ${heightClass} text-left rounded-[10px] text-[13px] whitespace-nowrap flex items-center justify-between gap-2 cursor-pointer border ${
+          className={`w-full ${heightClass} text-left rounded-[11px] text-[13px] whitespace-nowrap flex items-center justify-between gap-2 cursor-pointer border ${
             active
-              ? 'bg-primary text-surface font-semibold border-primary shadow-[var(--shadow-tactile-primary)]'
-              : 'text-ink bg-transparent border-transparent font-medium'
+              ? 'mj-sidebar-active font-semibold'
+              : 'text-[#27334D] bg-transparent border-transparent font-medium'
           }`}
         >
           <span className="min-w-0 flex items-center gap-2.5">
@@ -195,10 +195,10 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
               aria-controls={panelId}
               className={`w-full ${
                 isMobile ? 'min-h-[44px] px-3.5 py-2.5' : 'min-h-[38px] px-3 py-2'
-              } text-left rounded-[10px] text-[13px] whitespace-nowrap flex items-center justify-between gap-2 cursor-pointer border ${
+              } text-left rounded-[11px] text-[13px] whitespace-nowrap flex items-center justify-between gap-2 cursor-pointer border ${
                 containsActive && !isOpen
-                  ? 'bg-primary-soft/75 text-primary font-semibold border-lilac-soft/60'
-                  : 'text-ink bg-transparent border-transparent font-medium'
+                  ? 'bg-[#EEF4FF]/85 text-[#527BFF] font-semibold border-[#C9B9FF]/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]'
+                  : 'text-[#27334D] bg-transparent border-transparent font-medium'
               }`}
             >
               <span className="min-w-0 flex items-center gap-2.5">
@@ -206,8 +206,8 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
                 <span className="truncate">{entry.label}</span>
               </span>
               <ChevronRight
-                className={`w-4 h-4 shrink-0 text-ink-secondary transition-transform duration-150 ${
-                  isOpen ? 'rotate-90' : ''
+                className={`w-4 h-4 shrink-0 text-[#75829B] transition-transform duration-150 ${
+                  isOpen ? 'rotate-90 text-[#527BFF]' : ''
                 }`}
                 strokeWidth={1.75}
                 aria-hidden="true"
@@ -216,7 +216,7 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
             {isOpen && (
               <ul
                 id={panelId}
-                className="mt-1.5 ml-3.5 pl-3 pr-0.5 py-1 border-l border-[#7135b5]/18 space-y-1.5 overflow-visible"
+                className="mt-1.5 ml-3.5 pl-3 pr-0.5 py-1 border-l border-[#527BFF]/22 space-y-1.5 overflow-visible"
               >
                 {entry.items.map((subItem) => renderNavItem(subItem, isMobile, true))}
               </ul>
@@ -241,13 +241,13 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
                 height="26"
                 className="w-[26px] h-[26px] object-contain shrink-0"
               />
-              <span className="hidden sm:inline font-display text-[14px] font-semibold text-primary whitespace-nowrap shrink-0">
+              <span className="hidden sm:inline font-display text-[14px] font-semibold text-[#527BFF] whitespace-nowrap shrink-0">
                 MoraJaws
               </span>
-              <span className="hidden sm:inline text-border" aria-hidden="true">
+              <span className="hidden sm:inline text-[#C9B9FF]" aria-hidden="true">
                 /
               </span>
-              <h1 className="font-display text-[15px] font-semibold text-ink truncate">
+              <h1 className="font-display text-[15px] font-semibold text-[#27334D] truncate">
                 {activeMenu.label}
               </h1>
             </div>
@@ -261,7 +261,7 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
                     switchPreviewRole(e.target.value as AppRole);
                     onNavigate('/');
                   }}
-                  className="min-h-[44px] px-2 text-[12px] bg-white/90 border border-[#e6def7] rounded-[14px] text-ink max-w-[82px] sm:max-w-none"
+                  className="min-h-[44px] px-2 text-[12px] font-medium bg-[#F8FAFF]/90 border border-[#C9B9FF]/60 rounded-[14px] text-[#27334D] max-w-[82px] sm:max-w-none shadow-[inset_0_1px_0_rgba(255,255,255,0.95)]"
                 >
                   {ALL_ROLES.map((r) => (
                     <option key={r} value={r}>
@@ -309,7 +309,7 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
           <nav
             ref={bottomNavRef}
             aria-label="Navigasi bawah installer"
-            className="fixed bottom-0 left-0 right-0 z-app-chrome bg-surface/95 backdrop-blur-sm border-t border-border pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_-8px_rgba(22,13,41,0.14)]"
+            className="mj-glass-bottom-nav fixed bottom-0 left-0 right-0 z-app-chrome pb-[env(safe-area-inset-bottom)]"
           >
             <div className="grid grid-cols-5">
               {installerMenus.map((item) => {
@@ -325,8 +325,8 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
                     aria-current={active ? 'page' : undefined}
                     className={`min-h-[54px] flex flex-col items-center justify-center gap-0.5 text-[11px] whitespace-nowrap cursor-pointer transition-colors border-t-2 ${
                       active
-                        ? 'text-primary font-bold bg-primary-soft/65 border-primary'
-                        : 'text-ink-secondary hover:text-ink hover:bg-hover/60 font-medium border-transparent'
+                        ? 'text-[#527BFF] font-semibold bg-[#EEF4FF]/75 border-[#527BFF]'
+                        : 'text-[#75829B] hover:text-[#27334D] hover:bg-[#EEF4FF]/45 font-medium border-transparent'
                     }`}
                   >
                     <span className="relative inline-flex items-center justify-center">
@@ -347,21 +347,21 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
 
   return (
     <div className="min-h-[100dvh] mj-app-wallpaper flex">
-      {/* Desktop collapsible sidebar (sticky full viewport height, iOS glassmorphism, right radius 24px) */}
+      {/* Desktop collapsible sidebar (sticky full viewport height, Light Glassmorphism, right radius 24px) */}
       <aside
         className={`hidden lg:flex flex-col shrink-0 sticky top-0 h-[100dvh] rounded-r-[24px] transition-[width] duration-150 z-sticky-cell ${
           sidebarOpen
-            ? 'ios-glass-surface w-[232px] border-l-0 overflow-visible'
+            ? 'ios-glass-surface mj-glass-sidebar w-[232px] border-l-0 overflow-visible'
             : 'w-0 overflow-hidden border-0 shadow-none bg-transparent'
         }`}
       >
-        <div className="h-[68px] px-4 border-b border-[#7135b5]/12 flex items-center justify-between gap-2 shrink-0 bg-transparent">
+        <div className="h-[68px] px-4 border-b border-[#527BFF]/14 flex items-center justify-between gap-2 shrink-0 bg-transparent">
           <img
             src="/brand/morajaws-logo-light.svg"
             alt="MoraJaws"
             className="h-7 w-auto object-contain shrink-0"
           />
-          <span className="text-[11px] font-medium text-ink-secondary whitespace-nowrap truncate">
+          <span className="text-[11px] font-medium text-[#75829B] whitespace-nowrap truncate">
             {ROLE_LABELS[user.role]}
           </span>
         </div>
@@ -370,7 +370,7 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
           {renderSidebarEntries(false)}
         </nav>
 
-        <div className="px-4 py-3.5 border-t border-[#7135b5]/12 text-[12px] font-medium text-ink-secondary tabular-nums shrink-0 bg-transparent">
+        <div className="px-4 py-3.5 border-t border-[#527BFF]/14 font-code text-[12px] font-medium text-[#75829B] tabular-nums shrink-0 bg-transparent">
           {clockText}
         </div>
       </aside>
@@ -380,15 +380,15 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
         <div className={`lg:hidden fixed inset-0 z-drawer flex ${mobileDrawer.isExiting ? 'pointer-events-none' : ''}`}>
           <div
             data-state={mobileDrawer.dataState}
-            className="overlay-backdrop fixed inset-0 bg-[rgba(30,16,60,0.25)]"
+            className="overlay-backdrop fixed inset-0 bg-[rgba(39,51,77,0.22)]"
             onClick={() => setMobileMenuOpen(false)}
             aria-hidden="true"
           />
           <aside
             data-state={mobileDrawer.dataState}
-            className="drawer-panel-left ios-glass-surface relative z-10 w-[272px] max-w-[85vw] border-l-0 rounded-r-[24px] flex flex-col h-full pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] overflow-visible"
+            className="drawer-panel-left ios-glass-surface mj-glass-sidebar relative z-10 w-[272px] max-w-[85vw] border-l-0 rounded-r-[24px] flex flex-col h-full pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] overflow-visible"
           >
-            <div className="h-[62px] px-4 border-b border-[#7135b5]/12 flex items-center justify-between gap-2 shrink-0 bg-transparent overflow-visible">
+            <div className="h-[62px] px-4 border-b border-[#527BFF]/14 flex items-center justify-between gap-2 shrink-0 bg-transparent overflow-visible">
               <div className="min-w-0 flex items-center gap-2">
                 <img
                   src="/brand/morajaws-rocket.svg"
@@ -398,7 +398,7 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
                   aria-hidden="true"
                   className="w-[26px] h-[26px] object-contain shrink-0"
                 />
-                <span className="font-display text-[14px] font-semibold text-primary truncate">
+                <span className="font-display text-[14px] font-semibold text-[#27334D] truncate">
                   MoraJaws · {ROLE_LABELS[user.role]}
                 </span>
               </div>
@@ -407,7 +407,7 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
                 aria-label="Tutup menu"
                 title="Tutup menu"
                 onClick={() => setMobileMenuOpen(false)}
-                className="w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-[14px] bg-white/75 border border-white/80 text-ink inline-flex items-center justify-center shrink-0 cursor-pointer"
+                className="w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-[14px] bg-[#F8FAFF]/82 border border-white/90 text-[#27334D] inline-flex items-center justify-center shrink-0 cursor-pointer shadow-[0_2px_8px_rgba(39,51,77,0.08)]"
               >
                 <X className="w-[19px] h-[19px]" strokeWidth={1.85} />
               </SidebarNeonButton>
@@ -415,7 +415,7 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
             <nav aria-label="Menu mobile" className="flex-1 min-h-0 overflow-y-auto py-5 px-4 bg-transparent">
               {renderSidebarEntries(true)}
             </nav>
-            <div className="px-4 py-3.5 border-t border-[#7135b5]/12 text-[12px] font-medium text-ink-secondary tabular-nums shrink-0 bg-transparent">
+            <div className="px-4 py-3.5 border-t border-[#527BFF]/14 font-code text-[12px] font-medium text-[#75829B] tabular-nums shrink-0 bg-transparent">
               {clockText}
             </div>
           </aside>
@@ -466,7 +466,7 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
               </TopBarButton>
             </div>
 
-            <h1 className="font-display text-[15px] font-semibold text-ink truncate pl-0.5">
+            <h1 className="font-display text-[15px] font-semibold text-[#27334D] truncate pl-0.5 tracking-[-0.01em]">
               {activeMenu.label}
             </h1>
           </div>
@@ -480,7 +480,7 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
                   switchPreviewRole(e.target.value as AppRole);
                   onNavigate('/');
                 }}
-                className="min-h-[44px] px-2.5 text-[12px] bg-white/90 border border-[#e6def7] rounded-[14px] text-ink max-w-[82px] sm:max-w-none"
+                className="min-h-[44px] px-2.5 text-[12px] font-medium bg-[#F8FAFF]/90 border border-[#C9B9FF]/60 rounded-[14px] text-[#27334D] max-w-[82px] sm:max-w-none shadow-[inset_0_1px_0_rgba(255,255,255,0.95)]"
               >
                 {ALL_ROLES.map((r) => (
                   <option key={r} value={r}>
@@ -492,13 +492,13 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
               <button
                 type="button"
                 onClick={() => onNavigate('/profil')}
-                className="hidden md:inline-flex items-center gap-2 text-[12.5px] text-ink-secondary hover:text-ink cursor-pointer h-[44px] px-2.5 rounded-[14px] hover:bg-hover/70 transition-colors"
+                className="hidden md:inline-flex items-center gap-2 text-[12.5px] font-medium text-[#75829B] hover:text-[#27334D] cursor-pointer h-[44px] px-2.5 rounded-[14px] hover:bg-[#EEF4FF]/75 transition-colors"
               >
                 <span className="truncate max-w-[180px]">{user.email}</span>
-                <span className="text-border" aria-hidden="true">
+                <span className="text-[#C9B9FF]" aria-hidden="true">
                   ·
                 </span>
-                <span className="text-ink font-semibold whitespace-nowrap">
+                <span className="text-[#27334D] font-semibold whitespace-nowrap">
                   {ROLE_LABELS[user.role]}
                 </span>
               </button>
