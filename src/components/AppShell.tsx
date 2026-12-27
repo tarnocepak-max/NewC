@@ -25,6 +25,7 @@ import { NotificationBell } from './NotificationBell';
 import { FloatingTopBar, TopBarButton } from './FloatingTopBar';
 import { SidebarNeonButton } from './SidebarNeonButton';
 import { MenuBadge, MenuNeonDot } from './MenuBadge';
+import { InstallerFloatingGlassNav } from './installer/InstallerFloatingGlassNav';
 import { Tooltip } from './ui';
 import { getBadgeCountForMenu, useBadgeCounts } from '../hooks/useBadgeCounts';
 import type { AppRole, MenuGroupId, MenuItem } from '../types/app';
@@ -314,48 +315,23 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
             isMobileFullscreen
               ? 'flex-1 min-w-0 w-full'
               : isWoDetailDesktop
-                ? 'flex-1 min-w-0 w-full mx-auto px-3 sm:px-4 pt-3 pb-[calc(4.5rem+env(safe-area-inset-bottom))]'
-                : 'flex-1 min-w-0 w-full max-w-2xl mx-auto px-3 sm:px-4 py-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))]'
+                ? 'flex-1 min-w-0 w-full mx-auto px-3 sm:px-4 pt-3 pb-[calc(7.25rem+env(safe-area-inset-bottom,0px))]'
+                : 'flex-1 min-w-0 w-full max-w-2xl mx-auto px-3 sm:px-4 py-4 pb-[calc(7.25rem+env(safe-area-inset-bottom,0px))]'
           }`}
         >
           {children}
         </main>
 
         {showInstallerBottomNav && (
-          <nav
-            ref={bottomNavRef}
-            aria-label="Navigasi bawah installer"
-            className="mj-glass-bottom-nav fixed bottom-0 left-0 right-0 z-app-chrome pb-[env(safe-area-inset-bottom)]"
-          >
-            <div className="grid grid-cols-5">
-              {installerMenus.map((item) => {
-                const active = activeMenu.path === item.path;
-                const Icon = item.icon;
-                const badgeCount = getBadgeCountForMenu(user.role, item.id, badgeCounts);
-                const showVerifDot = item.id === 'verifikasi' && badgeCount > 0;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleSelectMenu(item.path)}
-                    aria-current={active ? 'page' : undefined}
-                    className={`min-h-[54px] flex flex-col items-center justify-center gap-0.5 text-[11px] whitespace-nowrap cursor-pointer transition-colors border-t-2 ${
-                      active
-                        ? 'text-[#527BFF] font-semibold bg-[#EEF4FF]/75 border-[#527BFF]'
-                        : 'text-[#75829B] hover:text-[#27334D] hover:bg-[#EEF4FF]/45 font-medium border-transparent'
-                    }`}
-                  >
-                    <span className="relative inline-flex items-center justify-center">
-                      <Icon className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                      {showVerifDot && <MenuNeonDot visible={showVerifDot} className="-top-1 -left-1 right-auto" />}
-                      <MenuBadge count={badgeCount} placement="bottom-nav" />
-                    </span>
-                    <span>{INSTALLER_SHORT_LABELS[item.id] ?? item.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </nav>
+          <InstallerFloatingGlassNav
+            items={installerMenus}
+            activePath={activeMenu.path}
+            role={user.role}
+            badgeCounts={badgeCounts}
+            shortLabels={INSTALLER_SHORT_LABELS}
+            onSelect={handleSelectMenu}
+            measureRef={bottomNavRef}
+          />
         )}
       </div>
     );

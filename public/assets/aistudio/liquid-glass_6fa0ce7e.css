@@ -1,0 +1,7 @@
+.liquid-glass{background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.14) 50%,rgba(255,255,255,.24));
+-webkit-backdrop-filter:blur(12px) saturate(180%);backdrop-filter:blur(12px) saturate(180%);
+border:1px solid rgba(255,255,255,.55);
+box-shadow:0 20px 36px -12px rgba(22,13,41,.45),inset 0 2px 1px -1px #fff,inset 0 -2px 1px -1px #fff,inset 0 0 14px rgba(255,255,255,.55),inset 14px 0 18px -14px #fff,inset -14px 0 18px -14px #fff}
+.liquid-glass::before{content:"";position:absolute;inset:3px 22px auto;height:30%;border-radius:40px;background:linear-gradient(rgba(255,255,255,.65),transparent);pointer-events:none;z-index:-1}
+.liquid-glass-lens{background:linear-gradient(170deg,rgba(143,104,240,.94),rgba(95,40,165,.92));border:1px solid rgba(255,255,255,.7);
+box-shadow:0 8px 18px -6px rgba(113,53,181,.6),inset 0 2px 1px -1px #fff,inset 0 -2px 1px -1px #fff,inset 0 0 12px rgba(255,255,255,.6),inset 3px 0 3px -2px #7df9ff,inset -3px 0 3px -2px #ff8fb1}
