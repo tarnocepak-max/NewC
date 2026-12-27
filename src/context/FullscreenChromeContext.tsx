@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { TABLE_BREAKPOINT_PX, TABLE_MOBILE_MEDIA_QUERY } from '../lib/tableBreakpoint';
 
 export interface FullscreenCounter {
   acquire: () => () => void;
@@ -82,9 +83,9 @@ const FullscreenChromeContext = createContext<FullscreenChromeContextValue>(DEFA
 export function readIsMobileViewport(): boolean {
   if (typeof window === 'undefined') return false;
   if (typeof window.matchMedia === 'function') {
-    return window.matchMedia('(max-width: 767px)').matches;
+    return window.matchMedia(TABLE_MOBILE_MEDIA_QUERY).matches;
   }
-  return window.innerWidth < 768;
+  return window.innerWidth < TABLE_BREAKPOINT_PX;
 }
 
 export function useIsMobileViewport(): boolean {
@@ -98,7 +99,7 @@ export function useIsMobileViewport(): boolean {
       window.addEventListener('resize', syncFallback);
       return () => window.removeEventListener('resize', syncFallback);
     }
-    const mq = window.matchMedia('(max-width: 767px)');
+    const mq = window.matchMedia(TABLE_MOBILE_MEDIA_QUERY);
     const onChange = (event: MediaQueryListEvent) => setIsMobile(event.matches);
     setIsMobile(mq.matches);
     mq.addEventListener('change', onChange);

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { TABLE_DESKTOP_BLOCK, TABLE_MOBILE_BLOCK } from '../lib/tableBreakpoint';
 import { ExternalLink, Image as ImageIcon, RefreshCw, Search, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePresence } from '../context/PresenceContext';
@@ -372,7 +373,7 @@ export function AttendancePage() {
               </GlowButton>
             </div>
 
-            <div className="lg:hidden py-2 px-1 neu-card-list">
+            <div className={`${TABLE_MOBILE_BLOCK} py-2 px-1 neu-card-list`}>
               {loading && filteredRows.length === 0 ? (
                 <div className="neu-card px-4 py-8 text-center text-[12px] text-ink-muted">
                   Memuat data absensi...
@@ -528,7 +529,7 @@ export function AttendancePage() {
                 })
               )}
             </div>
-            <div className="hidden lg:block overflow-x-auto">
+            <div className={`${TABLE_DESKTOP_BLOCK} overflow-x-auto`}>
               <table className="w-full text-left border-collapse text-[12px]">
                 <thead>
                   <tr className="bg-secondary border-b border-border text-ink-muted">
@@ -722,7 +723,7 @@ export function AttendancePage() {
           </h2>
           <span className="text-[12px] text-ink-muted tabular-nums">{myHistory.length} baris</span>
         </div>
-        <div className="lg:hidden py-2 px-1 neu-card-list">
+        <div className={`${TABLE_MOBILE_BLOCK} py-2 px-1 neu-card-list`}>
           {myHistory.length === 0 ? (
             <div className="neu-card px-4 py-6 text-center text-[12px] text-ink-muted">
               Belum ada riwayat absensi tercatat.
@@ -793,7 +794,7 @@ export function AttendancePage() {
             ))
           )}
         </div>
-        <div className="hidden lg:block overflow-x-auto">
+        <div className={`${TABLE_DESKTOP_BLOCK} overflow-x-auto`}>
           <table className="w-full text-left border-collapse text-[12px]">
             <thead>
               <tr className="bg-secondary border-b border-border text-ink-muted">

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { TABLE_DESKTOP_BLOCK, TABLE_MOBILE_BLOCK } from '../lib/tableBreakpoint';
 import { Download, ExternalLink, ImageOff, RefreshCw, Search, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { formatDateTimeWIB, formatDateWIB, getTodayIsoWIB } from '../lib/date';
@@ -672,7 +673,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
             />
 
             {/* Desktop table with column-header filters */}
-            <div className="hidden lg:block overflow-x-auto">
+            <div className={`${TABLE_DESKTOP_BLOCK} overflow-x-auto`}>
               <table className="w-full text-left border-collapse">
                 <thead className="wo-table-thead border-b border-border text-[12px] text-ink-secondary">
                   <tr>
@@ -820,7 +821,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
             </div>
 
             {/* Mobile expandable cards */}
-            <div className="lg:hidden py-3 px-0.5 neu-card-list">
+            <div className={`${TABLE_MOBILE_BLOCK} py-3 px-0.5 neu-card-list`}>
               {woLoading ? (
                 <div className="py-8 text-center text-[13px] text-ink-secondary">
                   Memuat laporan WO...
@@ -1044,7 +1045,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
           )}
 
           <section className="wo-table-shell neu-mobile-seamless">
-            <div className="lg:hidden py-1 neu-card-list">
+            <div className={`${TABLE_MOBILE_BLOCK} py-1 neu-card-list`}>
               {dispLoading ? (
                 <div className="neu-card py-8 text-center text-[13px] text-ink-secondary">
                   Memuat laporan dispatch...
@@ -1110,7 +1111,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                 })
               )}
             </div>
-            <div className="hidden lg:block overflow-x-auto">
+            <div className={`${TABLE_DESKTOP_BLOCK} overflow-x-auto`}>
               <table className="w-full text-left border-collapse">
                 <thead className="wo-table-thead border-b border-border text-[12px] text-ink-secondary">
                   <tr>
@@ -1263,7 +1264,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
           )}
 
           <section className="wo-table-shell neu-mobile-seamless">
-            <div className="lg:hidden py-1 neu-card-list">
+            <div className={`${TABLE_MOBILE_BLOCK} py-1 neu-card-list`}>
               {recapLoading ? (
                 <div className="neu-card py-8 text-center text-[13px] text-ink-secondary">
                   Menghitung rekap per kontraktor dan area...
@@ -1333,7 +1334,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                 })
               )}
             </div>
-            <div className="hidden lg:block overflow-x-auto">
+            <div className={`${TABLE_DESKTOP_BLOCK} overflow-x-auto`}>
               <table className="w-full text-left border-collapse">
                 <thead className="wo-table-thead border-b border-border text-[12px] text-ink-secondary">
                   <tr>

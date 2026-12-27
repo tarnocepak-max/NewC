@@ -1,4 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  TABLE_DESKTOP_BLOCK,
+  TABLE_DESKTOP_FLEX,
+  TABLE_MOBILE_BLOCK,
+  TABLE_WRAPPER_GAP,
+} from '../lib/tableBreakpoint';
 import { useSingleExpanded } from '../hooks/useSingleExpanded';
 import { ArrowDown, ArrowUp, ArrowUpDown, RefreshCw, UserPlus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -446,7 +452,7 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
           </div>
 
           {/* Wrapper Tabel WO (Desktop 52px + Header Filter) & Kartu Mobile */}
-          <section className="space-y-2 lg:space-y-0">
+          <section className={TABLE_WRAPPER_GAP}>
             <div className="wo-table-shell neu-mobile-seamless overflow-hidden">
               <ActiveFilterChipsBar
                 title={`${filteredOrders.length} Work Order`}
@@ -512,7 +518,7 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
               />
 
               {/* Helper caption */}
-              <div className="hidden lg:flex items-center justify-between px-3.5 py-1.5 border-b border-border bg-canvas/50 text-[11px] text-ink-muted">
+              <div className={`${TABLE_DESKTOP_FLEX} items-center justify-between px-3.5 py-1.5 border-b border-border bg-canvas/50 text-[11px] text-ink-muted`}>
                 <span>
                   Status approved, cancelled, dan waiting_verification tidak dapat diubah.
                 </span>
@@ -522,7 +528,7 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
               </div>
 
               {/* Desktop table 52px */}
-              <div className="hidden lg:block overflow-x-auto max-h-[65dvh]">
+              <div className={`${TABLE_DESKTOP_BLOCK} overflow-x-auto max-h-[65dvh]`}>
                 <table className="w-full text-left border-collapse text-[13px]">
                   <thead className="wo-table-thead text-[12px] text-ink-secondary">
                     <tr>
@@ -743,8 +749,8 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
               </div>
             </div>
 
-            {/* Mobile/tablet expandable cards (< 1024px) */}
-            <div className="lg:hidden neu-card-list">
+            {/* Mobile expandable cards (< 768px) */}
+            <div className={`${TABLE_MOBILE_BLOCK} neu-card-list`}>
               {loading ? (
                 <div className="neu-card-list">
                   {[1, 2, 3, 4].map((idx) => (

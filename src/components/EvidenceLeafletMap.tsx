@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { TABLE_DESKTOP_BLOCK, TABLE_MOBILE_BLOCK } from '../lib/tableBreakpoint';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { ExternalLink, MapPin } from 'lucide-react';
@@ -207,7 +208,7 @@ export function EvidenceLeafletMap({ points, onSelectPointPhoto }: EvidenceLeafl
         )}
 
         {/* Tampilan kartu mobile (<768px) */}
-        <div className="lg:hidden p-2.5 space-y-2">
+        <div className={`${TABLE_MOBILE_BLOCK} p-2.5 space-y-2`}>
           {points.map((pt) => {
             const palette = MARKER_COLORS[pt.label];
             return (
@@ -254,7 +255,7 @@ export function EvidenceLeafletMap({ points, onSelectPointPhoto }: EvidenceLeafl
           })}
         </div>
 
-        <div className="hidden lg:block overflow-x-auto">
+        <div className={`${TABLE_DESKTOP_BLOCK} overflow-x-auto`}>
           <table className="w-full text-left border-collapse text-[12px]">
             <thead>
               <tr className="border-b border-border bg-secondary/30 text-ink-muted">

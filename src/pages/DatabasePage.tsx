@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { TABLE_DESKTOP_BLOCK, TABLE_MOBILE_BLOCK } from '../lib/tableBreakpoint';
 import { Download, RefreshCw, RotateCcw, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { formatDateTimeWIB, formatDateWIB } from '../lib/date';
@@ -386,7 +387,7 @@ export function DatabasePage({
               <div className="p-6 text-center text-[13px] text-ink-secondary">Menghitung baris tabel...</div>
             ) : (
               <>
-                <div className="lg:hidden neu-list-light">
+                <div className={`${TABLE_MOBILE_BLOCK} neu-list-light`}>
                   {summaries.map((item) => (
                     <article key={item.table} className="p-3.5 space-y-1.5">
                       <div className="flex items-start justify-between gap-2 min-w-0">
@@ -415,7 +416,7 @@ export function DatabasePage({
                     </article>
                   ))}
                 </div>
-                <div className="hidden lg:block overflow-x-auto neu-table-panel rounded-none border-0 shadow-none">
+                <div className={`${TABLE_DESKTOP_BLOCK} overflow-x-auto neu-table-panel rounded-none border-0 shadow-none`}>
                   <table className="w-full text-left border-collapse">
                     <thead className="wo-table-thead border-b border-border text-[12px] font-semibold text-ink-secondary">
                       <tr>
@@ -544,7 +545,7 @@ export function DatabasePage({
           ) : (
             <>
               {/* Desktop table */}
-              <div className="hidden lg:block overflow-x-auto">
+              <div className={`${TABLE_DESKTOP_BLOCK} overflow-x-auto`}>
                 <table className="w-full text-left border-collapse">
                   <thead className="wo-table-thead border-b border-border text-[12px] font-semibold text-ink-secondary">
                     <tr>
@@ -658,7 +659,7 @@ export function DatabasePage({
               </div>
 
               {/* Mobile expandable cards */}
-              <div className="lg:hidden py-2 px-0.5 neu-card-list bg-transparent">
+              <div className={`${TABLE_MOBILE_BLOCK} py-2 px-0.5 neu-card-list bg-transparent`}>
                 {woRows.map((row) => (
                   <WorkOrderMobileCard
                     key={row.id}
@@ -895,7 +896,7 @@ export function DatabasePage({
                     </div>
                   ) : (
                     <>
-                      <div className="lg:hidden neu-list-light">
+                      <div className={`${TABLE_MOBILE_BLOCK} neu-list-light`}>
                         {qualityReport.duplicateCustomers.map((d) => (
                           <article key={d.key} className="p-3.5 space-y-1.5">
                             <div className="flex items-start justify-between gap-2 min-w-0">
@@ -924,7 +925,7 @@ export function DatabasePage({
                           </article>
                         ))}
                       </div>
-                      <div className="hidden lg:block overflow-x-auto">
+                      <div className={`${TABLE_DESKTOP_BLOCK} overflow-x-auto`}>
                         <table className="w-full text-left border-collapse">
                           <thead className="wo-table-thead border-b border-border text-[12px] font-semibold text-ink-secondary">
                             <tr>
@@ -973,7 +974,7 @@ export function DatabasePage({
                     </div>
                   ) : (
                     <>
-                      <div className="lg:hidden neu-list-light">
+                      <div className={`${TABLE_MOBILE_BLOCK} neu-list-light`}>
                         {qualityReport.invalidPhones.slice(0, 300).map((p, idx) => (
                           <article key={`${p.woId}-${p.field}-${idx}`} className="p-3.5 space-y-1.5">
                             <div className="flex items-start justify-between gap-2 min-w-0">
@@ -990,7 +991,7 @@ export function DatabasePage({
                           </article>
                         ))}
                       </div>
-                      <div className="hidden lg:block overflow-x-auto">
+                      <div className={`${TABLE_DESKTOP_BLOCK} overflow-x-auto`}>
                         <table className="w-full text-left border-collapse">
                           <thead className="wo-table-thead border-b border-border text-[12px] font-semibold text-ink-secondary">
                             <tr>
@@ -1032,7 +1033,7 @@ export function DatabasePage({
                     </div>
                   ) : (
                     <>
-                      <div className="lg:hidden neu-list-light">
+                      <div className={`${TABLE_MOBILE_BLOCK} neu-list-light`}>
                         {qualityReport.contractorsWithoutLeader.map((c) => (
                           <article key={c.contractorId} className="p-3.5 flex items-center justify-between gap-3">
                             <div className="min-w-0">
@@ -1047,7 +1048,7 @@ export function DatabasePage({
                           </article>
                         ))}
                       </div>
-                      <div className="hidden lg:block overflow-x-auto">
+                      <div className={`${TABLE_DESKTOP_BLOCK} overflow-x-auto`}>
                         <table className="w-full text-left border-collapse">
                           <thead className="wo-table-thead border-b border-border text-[12px] font-semibold text-ink-secondary">
                             <tr>

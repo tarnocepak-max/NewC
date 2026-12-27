@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { TABLE_DESKTOP_BLOCK, TABLE_MOBILE_BLOCK } from '../../lib/tableBreakpoint';
 import { Badge, GlowButton, type NeonBadgeVariant } from '../ui';
 import { KpiLiftBox } from '../kpi/KpiLiftBox';
 import {
@@ -563,7 +564,7 @@ export function AllStaffAttendanceMonitoring({
         </div>
 
         {/* Desktop Table */}
-        <div className="hidden lg:block overflow-x-auto">
+        <div className={`${TABLE_DESKTOP_BLOCK} overflow-x-auto`}>
           <table className="w-full text-left border-collapse text-[12px]">
             <thead>
               <tr className="bg-secondary border-b border-border text-ink-muted">
@@ -716,7 +717,7 @@ export function AllStaffAttendanceMonitoring({
         </div>
 
         {/* Mobile Cards (< md) */}
-        <div className="lg:hidden py-1 neu-card-list">
+        <div className={`${TABLE_MOBILE_BLOCK} py-1 neu-card-list`}>
           {loading && filteredRows.length === 0 ? (
             Array.from({ length: 3 }).map((_, idx) => (
               <div key={`att-skel-${idx}`} className="neu-card space-y-3">

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { TABLE_DESKTOP_BLOCK, TABLE_MOBILE_BLOCK } from '../lib/tableBreakpoint';
 import { ExternalLink, MapPin, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { BasecampMapPicker } from '../components/BasecampMapPicker';
@@ -304,7 +305,7 @@ export function ContractorsBasecampsPage({
             )}
           </div>
 
-          <div className="lg:hidden py-2 px-0.5 neu-card-list">
+          <div className={`${TABLE_MOBILE_BLOCK} py-2 px-0.5 neu-card-list`}>
             {contractors.length === 0 ? (
               <div className="neu-card px-4 py-6 text-center text-[12px] text-ink-muted">
                 {isPreviewMode
@@ -383,7 +384,7 @@ export function ContractorsBasecampsPage({
               })
             )}
           </div>
-          <div className="hidden lg:block overflow-x-auto">
+          <div className={`${TABLE_DESKTOP_BLOCK} overflow-x-auto`}>
             <table className="w-full text-left border-collapse text-[12px]">
               <thead>
                 <tr className="bg-secondary border-b border-border text-ink-muted">
@@ -547,7 +548,7 @@ export function ContractorsBasecampsPage({
           />
         </div>
 
-        <div className="lg:hidden py-2 px-0.5 neu-card-list">
+        <div className={`${TABLE_MOBILE_BLOCK} py-2 px-0.5 neu-card-list`}>
           {loading && filteredBasecamps.length === 0 ? (
             <div className="neu-card px-4 py-8 text-center text-[12px] text-ink-muted">
               Memuat data basecamp...
@@ -622,7 +623,7 @@ export function ContractorsBasecampsPage({
             ))
           )}
         </div>
-        <div className="hidden lg:block overflow-x-auto">
+        <div className={`${TABLE_DESKTOP_BLOCK} overflow-x-auto`}>
           <table className="w-full text-left border-collapse text-[12px]">
             <thead>
               <tr className="bg-secondary border-b border-border text-ink-muted">

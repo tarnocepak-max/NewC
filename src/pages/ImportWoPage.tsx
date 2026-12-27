@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { TABLE_DESKTOP_BLOCK, TABLE_MOBILE_BLOCK } from '../lib/tableBreakpoint';
 import * as XLSX from 'xlsx';
 import { ClipboardPaste, Download, Play, RotateCcw, Square, Upload } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -532,7 +533,7 @@ export function ImportWoPage() {
             </div>
           </div>
 
-          <div className="lg:hidden neu-panel-light neu-list-light overflow-hidden">
+          <div className={`${TABLE_MOBILE_BLOCK} neu-panel-light neu-list-light overflow-hidden`}>
             {visiblePreviewRows.map((row) => {
               const hasErr = row.errors.length > 0;
               return (
@@ -569,7 +570,7 @@ export function ImportWoPage() {
               );
             })}
           </div>
-          <div className="hidden lg:block neu-table-panel overflow-x-auto">
+          <div className={`${TABLE_DESKTOP_BLOCK} neu-table-panel overflow-x-auto`}>
             <table className="w-full text-left text-[12px] border-collapse">
               <thead className="text-ink-secondary">
                 <tr>
@@ -755,7 +756,7 @@ export function ImportWoPage() {
             </button>
           </div>
 
-          <div className="lg:hidden neu-panel-light neu-list-light max-h-[340px] overflow-y-auto">
+          <div className={`${TABLE_MOBILE_BLOCK} neu-panel-light neu-list-light max-h-[340px] overflow-y-auto`}>
             {failedRows.map((row, idx) => (
               <article key={`${row.rowNumber}-${row.woNumber}-${idx}`} className="p-3 space-y-1">
                 <div className="flex items-start justify-between gap-2 min-w-0">
@@ -769,7 +770,7 @@ export function ImportWoPage() {
               </article>
             ))}
           </div>
-          <div className="hidden lg:block neu-table-panel overflow-x-auto max-h-[340px]">
+          <div className={`${TABLE_DESKTOP_BLOCK} neu-table-panel overflow-x-auto max-h-[340px]`}>
             <table className="w-full text-left text-[12px] border-collapse">
               <thead className="text-ink-secondary sticky top-0 z-sticky-header">
                 <tr>

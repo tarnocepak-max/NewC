@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { TABLE_DESKTOP_BLOCK, TABLE_MOBILE_BLOCK } from '../lib/tableBreakpoint';
 import { Plus, RefreshCw, Save, Send, Trash2, Volume2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { GlowButton } from '../components/ui';
@@ -485,7 +486,7 @@ export function SettingsPage() {
               </div>
             ) : (
               <>
-                <div className="lg:hidden neu-list-light">
+                <div className={`${TABLE_MOBILE_BLOCK} neu-list-light`}>
                   {filteredDroplists.map((item) => {
                     const isEditing = editingDropId === item.id && editingDropDraft;
                     return (
@@ -609,7 +610,7 @@ export function SettingsPage() {
                     );
                   })}
                 </div>
-                <div className="hidden lg:block overflow-x-auto">
+                <div className={`${TABLE_DESKTOP_BLOCK} overflow-x-auto`}>
                   <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-border bg-background text-[12px] font-semibold text-ink-secondary">

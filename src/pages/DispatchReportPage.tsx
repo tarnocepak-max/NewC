@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { TABLE_DESKTOP_BLOCK, TABLE_MOBILE_BLOCK } from '../lib/tableBreakpoint';
 import { Download, ExternalLink, ImageOff, RefreshCw, Search, X } from 'lucide-react';
 import { StatusText } from '../components/StatusText';
 import { EvidenceLeafletMap } from '../components/EvidenceLeafletMap';
@@ -353,7 +354,7 @@ export function DispatchReportPage() {
           </div>
         ) : (
           <>
-            <div className="lg:hidden py-1 neu-card-list">
+            <div className={`${TABLE_MOBILE_BLOCK} py-1 neu-card-list`}>
               {filteredRows.map((row) => (
                 <article
                   key={row.verificationId}
@@ -411,7 +412,7 @@ export function DispatchReportPage() {
                 </article>
               ))}
             </div>
-            <div className="hidden lg:block overflow-x-auto">
+            <div className={`${TABLE_DESKTOP_BLOCK} overflow-x-auto`}>
               <table className="w-full text-left border-collapse text-[12px]">
                 <thead>
                   <tr className="bg-secondary border-b border-border text-ink-secondary">

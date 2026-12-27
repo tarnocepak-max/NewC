@@ -1,4 +1,5 @@
 import { MessageCircle } from 'lucide-react';
+import { TABLE_DESKTOP_BLOCK, TABLE_MOBILE_BLOCK } from '../../lib/tableBreakpoint';
 import { formatDateTimeWIB, formatDateWIB } from '../../lib/date';
 import {
   formatMinutesAsClockWIB,
@@ -112,7 +113,7 @@ export function MonitoringInstallerTable({
       </div>
 
       {/* Desktop Table */}
-      <div className="hidden lg:block overflow-x-auto">
+      <div className={`${TABLE_DESKTOP_BLOCK} overflow-x-auto`}>
         <table className="w-full text-left border-collapse text-[12.5px]">
           <thead className="wo-table-thead text-[11.5px] text-ink-secondary">
             {tab === 'progress' ? (
@@ -342,7 +343,7 @@ export function MonitoringInstallerTable({
       </div>
 
       {/* Mobile Cards (< md) */}
-      <div className="lg:hidden py-1 neu-card-list">
+      <div className={`${TABLE_MOBILE_BLOCK} py-1 neu-card-list`}>
         {loading && rows.length === 0 ? (
           Array.from({ length: 3 }).map((_, idx) => (
             <div key={`mskel-${idx}`} className="wo-mobile-card space-y-3">

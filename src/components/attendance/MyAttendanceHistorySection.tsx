@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { TABLE_DESKTOP_BLOCK, TABLE_MOBILE_BLOCK } from '../../lib/tableBreakpoint';
 import { ChevronDown, Image as ImageIcon, MapPin, RefreshCw, X } from 'lucide-react';
 import { ROLE_LABELS } from '../../config/navigation';
 import { useAuth } from '../../context/AuthContext';
@@ -167,7 +168,7 @@ export function MyAttendanceHistorySection({
           )}
 
           {/* Desktop Table */}
-          <div className="hidden lg:block overflow-x-auto">
+          <div className={`${TABLE_DESKTOP_BLOCK} overflow-x-auto`}>
             <table className="w-full text-left border-collapse text-[12px]">
               <thead>
                 <tr className="bg-secondary border-b border-border text-ink-muted">
@@ -282,7 +283,7 @@ export function MyAttendanceHistorySection({
           </div>
 
           {/* Mobile Cards */}
-          <div className="lg:hidden py-2 px-1 neu-card-list">
+          <div className={`${TABLE_MOBILE_BLOCK} py-2 px-1 neu-card-list`}>
             {loading && records.length === 0 ? (
               <div className="neu-card p-5 text-center text-[12px] text-ink-muted">
                 Memuat riwayat absensi...

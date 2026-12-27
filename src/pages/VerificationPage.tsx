@@ -1,4 +1,10 @@
 import {
+  TABLE_DESKTOP_BLOCK,
+  TABLE_DESKTOP_FLEX,
+  TABLE_MOBILE_BLOCK,
+  TABLE_WRAPPER_GAP,
+} from '../lib/tableBreakpoint';
+import {
   useCallback,
   useEffect,
   useMemo,
@@ -2017,13 +2023,13 @@ export function VerificationPage({
       )}
 
       {/* Daftar Antrean Penuh (tanpa panel Pemeriksaan WO di bawah/samping) */}
-      <div className="space-y-2 lg:space-y-0">
+      <div className={TABLE_WRAPPER_GAP}>
         <div className="wo-table-shell neu-mobile-seamless overflow-hidden">
           <div className="p-3 border-b border-border bg-secondary/45 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative flex-1 min-w-[200px]">
                 <Search
-                  className="w-4 h-4 lg:w-3.5 lg:h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-4 h-4 md:w-3.5 md:h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                   strokeWidth={1.75}
                 />
                 <input
@@ -2031,14 +2037,14 @@ export function VerificationPage({
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Cari WO, nama, Customer ID..."
-                  className="w-full min-h-[44px] lg:min-h-0 lg:h-8 pl-9 lg:pl-8 pr-2.5 text-[13px] lg:text-[12px] bg-surface border border-border rounded-[10px] text-ink placeholder:text-ink-muted"
+                  className="w-full min-h-[44px] md:min-h-0 md:h-8 pl-9 md:pl-8 pr-2.5 text-[13px] md:text-[12px] bg-surface border border-border rounded-[10px] text-ink placeholder:text-ink-muted"
                 />
               </div>
 
               <button
                 type="button"
                 onClick={() => setMobileFilterOpen(true)}
-                className={`lg:hidden min-h-[44px] px-3.5 rounded-[10px] border text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`${TABLE_MOBILE_BLOCK} min-h-[44px] px-3.5 rounded-[10px] border text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                   contractorFilter || areaFilter || resultFilter || includeAllStatuses
                     ? 'bg-selected border-lilac text-primary'
                     : 'bg-surface border-border text-ink hover:bg-hover'
@@ -2049,7 +2055,7 @@ export function VerificationPage({
               </button>
 
               {/* Desktop inline queue filters */}
-              <div className="hidden lg:flex items-center gap-2 shrink-0">
+              <div className={`${TABLE_DESKTOP_FLEX} items-center gap-2 shrink-0`}>
                 <select
                   aria-label="Filter kontraktor"
                   value={contractorFilter}
@@ -2123,8 +2129,8 @@ export function VerificationPage({
             )}
           </div>
 
-          {/* Desktop queue table (>= 1024px) */}
-          <div className="hidden lg:block overflow-x-auto">
+          {/* Desktop queue table (>= 768px) */}
+          <div className={`${TABLE_DESKTOP_BLOCK} overflow-x-auto`}>
             <table className="w-full text-left border-collapse text-[13px]">
               <thead className="wo-table-thead text-[12px] text-ink-secondary">
                 <tr>
@@ -2225,7 +2231,7 @@ export function VerificationPage({
             </table>
           </div>
 
-          <div className="hidden lg:block">
+          <div className={TABLE_DESKTOP_BLOCK}>
             <PaginationBar
               page={queuePage}
               pageSize={QUEUE_PAGE_SIZE}
@@ -2236,8 +2242,8 @@ export function VerificationPage({
           </div>
         </div>
 
-        {/* Mobile / tablet expandable cards (< 1024px) */}
-        <div className="lg:hidden neu-card-list">
+        {/* Mobile expandable cards (< 768px) */}
+        <div className={`${TABLE_MOBILE_BLOCK} neu-card-list`}>
           {loadingQueue ? (
             <div className="neu-card-list">
               {[1, 2, 3].map((n) => (
@@ -2291,7 +2297,7 @@ export function VerificationPage({
           )}
         </div>
 
-        <div className="lg:hidden wo-table-shell overflow-hidden">
+        <div className={`${TABLE_MOBILE_BLOCK} wo-table-shell overflow-hidden`}>
           <PaginationBar
             page={queuePage}
             pageSize={QUEUE_PAGE_SIZE}

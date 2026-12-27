@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { TABLE_DESKTOP_BLOCK, TABLE_MOBILE_BLOCK } from '../../lib/tableBreakpoint';
 import { LogOut, RefreshCw, ShieldAlert } from 'lucide-react';
 import { ROLE_LABELS } from '../../config/navigation';
 import { formatDateTimeWIB } from '../../lib/date';
@@ -172,7 +173,7 @@ export function SessionPanel({
             </div>
           ) : (
             <>
-              <div className="lg:hidden neu-list-light">
+              <div className={`${TABLE_MOBILE_BLOCK} neu-list-light`}>
                 {filteredStaff.map((member) => (
                   <article key={member.id} className="p-3.5 space-y-2">
                     <div className="flex items-start justify-between gap-2 min-w-0">
@@ -203,7 +204,7 @@ export function SessionPanel({
                   </article>
                 ))}
               </div>
-              <div className="hidden lg:block overflow-x-auto">
+              <div className={`${TABLE_DESKTOP_BLOCK} overflow-x-auto`}>
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-border bg-background text-[12px] font-semibold text-ink-secondary">

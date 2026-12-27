@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { TABLE_DESKTOP_BLOCK, TABLE_MOBILE_BLOCK } from '../lib/tableBreakpoint';
 import { useSingleExpanded } from '../hooks/useSingleExpanded';
 import { RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -897,7 +898,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
             </div>
           </div>
 
-          <div className="hidden lg:block overflow-x-auto max-h-[65dvh]">
+          <div className={`${TABLE_DESKTOP_BLOCK} overflow-x-auto max-h-[65dvh]`}>
             {role === 'superadmin' && superadminView === 'kontraktor' && (
               <table className="w-full text-left border-collapse text-[13px]">
                 <thead className="wo-table-thead text-[12px] text-ink-secondary">
@@ -1209,7 +1210,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
 
           {/* Mobile cards for superadmin & leader views */}
           {(role === 'superadmin' || role === 'leader') && (
-            <div className="lg:hidden py-2 neu-card-list">
+            <div className={`${TABLE_MOBILE_BLOCK} py-2 neu-card-list`}>
               {role === 'superadmin' && superadminView === 'kontraktor' && (
                 showMainSkeleton ? (
                   <div className="neu-card-list">
@@ -1360,7 +1361,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
             </div>
           )}
 
-          <div className={role === 'dispatch' || role === 'installer' ? 'hidden lg:block' : 'block'}>
+          <div className={role === 'dispatch' || role === 'installer' ? TABLE_DESKTOP_BLOCK : 'block'}>
             <PaginationBar
               page={page}
               pageSize={pageSize}
@@ -1377,7 +1378,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
 
         {/* Mobile WO cards for dispatch & installer roles */}
         {(role === 'dispatch' || role === 'installer') && (
-          <div className="lg:hidden neu-card-list">
+          <div className={`${TABLE_MOBILE_BLOCK} neu-card-list`}>
             {showMainSkeleton ? (
               <div className="neu-card-list">
                 {[1, 2, 3].map((idx) => (

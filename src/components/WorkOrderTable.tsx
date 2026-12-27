@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { TABLE_DESKTOP_BLOCK, TABLE_MOBILE_BLOCK } from '../lib/tableBreakpoint';
 import { useSingleExpanded } from '../hooks/useSingleExpanded';
 import {
   ArrowUpRight,
@@ -1090,7 +1091,7 @@ export function WorkOrderTable({
                   </label>
                 )}
 
-                <label className="lg:hidden inline-flex items-center gap-1.5 text-[12px] text-[var(--wo-text-secondary)] flex-1 min-w-[160px]">
+                <label className={`${TABLE_MOBILE_BLOCK} inline-flex items-center gap-1.5 text-[12px] text-[var(--wo-text-secondary)] flex-1 min-w-[160px]`}>
                   <span className="font-medium whitespace-nowrap">Status:</span>
                   <select
                     aria-label="Filter status Work Order"
@@ -1181,8 +1182,8 @@ export function WorkOrderTable({
           {bulkBar}
         </div>
 
-        {/* Mobile/Tablet Direct Card View (semua mode di bawah 1024px) */}
-        <div className="lg:hidden py-3 px-0.5 neu-card-list bg-transparent">
+        {/* Mobile Direct Card View (semua mode di bawah 768px) */}
+        <div className={`${TABLE_MOBILE_BLOCK} py-3 px-0.5 neu-card-list bg-transparent`}>
           {effectiveEnableReschedule && rows.length > 0 && !loading && (
             <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-[10px] border border-[var(--wo-border)] bg-white text-[12px] text-[var(--wo-text-secondary)] cursor-pointer">
               <span className="inline-flex items-center gap-2">
@@ -1312,7 +1313,7 @@ export function WorkOrderTable({
         </div>
 
         {/* Grouped Table (always renders thead across loading, error, empty, and ready states) */}
-        <div ref={tableScrollRef} className="hidden lg:block wo-table-scroll">
+        <div ref={tableScrollRef} className={`${TABLE_DESKTOP_BLOCK} wo-table-scroll`}>
           <table className="wo-table">
             <thead className="wo-thead">
               <tr>

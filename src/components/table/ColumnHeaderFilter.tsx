@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { TABLE_DESKTOP_FLEX, TABLE_MOBILE_FLEX } from '../../lib/tableBreakpoint';
 import {
   ArrowDown,
   ArrowUp,
@@ -573,7 +574,7 @@ export function ActiveFilterChipsBar({
     <div className="px-3.5 py-2.5 border-b border-border space-y-2">
       {/* Mobile single search + Filter button */}
       {mobileSearch && (
-        <div className={`${forceMobileBar ? 'flex' : 'flex lg:hidden'} items-center gap-2`}>
+        <div className={`${forceMobileBar ? 'flex' : TABLE_MOBILE_FLEX} items-center gap-2`}>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -622,7 +623,7 @@ export function ActiveFilterChipsBar({
           )}
 
           {showDesktopBar && uncolumnedFiltersSlot && (
-            <div className="hidden lg:flex flex-wrap items-center gap-2">
+            <div className={`${TABLE_DESKTOP_FLEX} flex-wrap items-center gap-2`}>
               {uncolumnedFiltersSlot}
             </div>
           )}

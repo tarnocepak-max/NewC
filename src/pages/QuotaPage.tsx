@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { TABLE_DESKTOP_BLOCK, TABLE_MOBILE_BLOCK } from '../lib/tableBreakpoint';
 import { RefreshCw, Save, Search } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { getTodayIsoWIB } from '../lib/date';
@@ -301,7 +302,7 @@ export function QuotaPage() {
       {/* Table */}
       <div className="neu-table-panel neu-mobile-seamless overflow-hidden">
         {/* Mobile Cards (<768px) */}
-        <div className="lg:hidden py-2 px-0.5 neu-card-list">
+        <div className={`${TABLE_MOBILE_BLOCK} py-2 px-0.5 neu-card-list`}>
           {loading ? (
             <div className="neu-card py-8 px-4 text-center text-[13px] text-ink-muted">
               Memuat data kuota installer...
@@ -407,7 +408,7 @@ export function QuotaPage() {
           )}
         </div>
 
-        <div className="hidden lg:block overflow-x-auto">
+        <div className={`${TABLE_DESKTOP_BLOCK} overflow-x-auto`}>
           <table className="w-full text-left border-collapse text-[13px]">
             <thead className="bg-secondary border-b border-border text-[12px] text-ink-secondary">
               <tr>

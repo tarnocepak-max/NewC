@@ -2793,7 +2793,8 @@
   border-bottom: 1px solid var(--table-panel-border);
 }
 
-@media (max-width: 1023px) {
+/* Mirrors TABLE_BREAKPOINT_PX = 768 in src/lib/tableBreakpoint.ts */
+@media (max-width: 767px) {
   .wo-card {
     background-color: transparent;
     border: 0;
@@ -5092,8 +5093,9 @@
   border-bottom: 1px solid var(--table-panel-border-strong);
 }
 
-/* Ensure mobile/tablet card containers inside .wo-table-shell or .neu-table-panel don't double-box below lg (1024px) */
-@media (max-width: 1023px) {
+/* Ensure mobile card containers inside .wo-table-shell or .neu-table-panel don't double-box below md (768px).
+   Mirrors TABLE_BREAKPOINT_PX = 768 in src/lib/tableBreakpoint.ts. */
+@media (max-width: 767px) {
   .wo-table-shell.neu-mobile-seamless,
   .neu-table-panel.neu-mobile-seamless {
     background: transparent;
