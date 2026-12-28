@@ -7,7 +7,13 @@ import { usePresence } from '../context/PresenceContext';
 import { MobileCardDetails, MobileDetailRow } from '../components/ui/ResponsiveTable';
 import { Button, GlowButton } from '../components/ui';
 import { ROLE_LABELS } from '../config/navigation';
-import { addDaysIsoWIB, formatDateTimeWIB, formatDateWIB, getTodayIsoWIB } from '../lib/date';
+import {
+  addDaysIsoWIB,
+  formatDateTimeWIB,
+  formatDateWIB,
+  getMsUntilNextMidnightWIB,
+  getTodayIsoWIB,
+} from '../lib/date';
 import {
   buildInstallerProgressRows,
   DEFAULT_QUOTA_FALLBACK,
@@ -96,7 +102,20 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
   const { user, accessToken, isConfigured, isPreviewMode } = useAuth();
   const { onlineUsers } = usePresence();
 
-  const todayIso = useMemo(() => getTodayIsoWIB(), []);
+  const [todayIso, setTodayIso] = useState<string>(() => getTodayIsoWIB());
+
+  // Ganti tanggal saat lewat tengah malam WIB atau saat tab dibuka kembali
+  useEffect(() => {
+    const syncToday = () => setTodayIso(getTodayIsoWIB());
+    const timerId = window.setTimeout(syncToday, getMsUntilNextMidnightWIB() + 250);
+    window.addEventListener('focus', syncToday);
+    document.addEventListener('visibilitychange', syncToday);
+    return () => {
+      window.clearTimeout(timerId);
+      window.removeEventListener('focus', syncToday);
+      document.removeEventListener('visibilitychange', syncToday);
+    };
+  }, [todayIso]);
   const yesterdayIso = useMemo(() => addDaysIsoWIB(todayIso, -1), [todayIso]);
   const role = user?.role ?? 'installer';
 
@@ -105,6 +124,8 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
   const [installers, setInstallers] = useState<InstallerDirectoryItem[]>([]);
   const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
   const [leaves, setLeaves] = useState<LeaveRecord[]>([]);
+  // Belum Check-in hanya dihitung jika absensi dan cuti pernah berhasil dimuat
+  const [attendanceReady, setAttendanceReady] = useState(false);
   const [defaultQuota, setDefaultQuota] = useState(DEFAULT_QUOTA_FALLBACK);
   const [slaHours, setSlaHours] = useState(DEFAULT_SLA_HOURS_FALLBACK);
   const [dispatchQueue, setDispatchQueue] = useState<DispatchQueueItem[]>([]);
@@ -252,8 +273,16 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
         setDispatchQueue([]);
       }
 
-      const firstErr = wosRes.error || instRes.error || null;
+      if (!attRes.error && !leaveRes.error) {
+        setAttendanceReady(true);
+      }
+
+      const firstErr = wosRes.error || instRes.error || attRes.error || leaveRes.error || null;
       if (firstErr) setError(firstErr);
+    } catch (err) {
+      if (seq === dataReqSeqRef.current) {
+        setError(err instanceof Error ? err.message : 'Gagal memuat dashboard.');
+      }
     } finally {
       if (seq === dataReqSeqRef.current) {
         setLoading(false);
@@ -264,6 +293,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
   useEffect(() => {
     hasLoadedOnceRef.current = false;
     setHasLoadedOnce(false);
+    setAttendanceReady(false);
     setLoading(true);
     setPage(1);
     setSuperadminView('kontraktor');
@@ -516,7 +546,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
           helperText: totalHelperFallback,
           progress: totalReportedProgress,
           showDonut: true,
-          onClick: () => onNavigate(`/tiket-wo?date=${todayIso}`),
+          onClick: () => onNavigate(`/tiket-wo?date=${todayIso}&scope=all`),
         },
         {
           id: 'belum_assign',
@@ -542,7 +572,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
             variant: 'neon-progress',
             label: `Proporsi Proses: ${proses} dari ${totalToday} WO hari ini`,
           },
-          onClick: () => onNavigate(`/tiket-wo?date=${todayIso}&status=on_progress`),
+          onClick: () => onNavigate(`/tiket-wo?date=${todayIso}&scope=proses`),
         },
         {
           id: 'verifikasi',
@@ -599,7 +629,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
           helperText: totalHelperFallback,
           progress: totalReportedProgress,
           showDonut: true,
-          onClick: () => onNavigate(`/tiket-wo?date=${todayIso}`),
+          onClick: () => onNavigate(`/tiket-wo?date=${todayIso}&scope=all`),
         },
         {
           id: 'verifikasi',
@@ -643,7 +673,8 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
         {
           id: 'belum_checkin',
           label: 'Belum Check-in',
-          value: showMainSkeleton || mainShowErrorDash ? null : belumCheckInCount,
+          value:
+            showMainSkeleton || mainShowErrorDash || !attendanceReady ? null : belumCheckInCount,
           helperText: `Dari ${activeInstallersCount} installer aktif`,
           progress: {
             value: belumCheckInCount,
@@ -748,6 +779,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
     ];
   }, [
     activeInstallersCount,
+    attendanceReady,
     belumCheckInCount,
     mainShowErrorDash,
     onNavigate,
@@ -759,6 +791,14 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
     todayWos,
     yesterdayTotal,
   ]);
+
+  // "Tanpa Kontraktor" bukan nama di database, jadi tidak bisa difilter
+  const openContractorRow = (contractor: string) => {
+    if (contractor === 'Tanpa Kontraktor') return;
+    onNavigate(
+      `/tiket-wo?date=${todayIso}&contractor=${encodeURIComponent(contractor)}&scope=every`,
+    );
+  };
 
   // ---------- Paginasi Tabel Tunggal ----------
 
@@ -932,12 +972,8 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
                     superadminRecaps.slice(startIdx, endIdx).map((row) => (
                       <tr
                         key={row.contractor}
-                        onClick={() =>
-                          onNavigate(
-                            `/tiket-wo?date=${todayIso}&contractor=${encodeURIComponent(row.contractor)}`,
-                          )
-                        }
-                        className="wo-table-row cursor-pointer"
+                        onClick={() => openContractorRow(row.contractor)}
+                        className={`wo-table-row ${row.contractor === 'Tanpa Kontraktor' ? '' : 'cursor-pointer'}`}
                       >
                         <td className="wo-table-cell align-middle font-semibold text-ink whitespace-nowrap">
                           {row.contractor}
@@ -1227,12 +1263,8 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
                   superadminRecaps.slice(startIdx, endIdx).map((row) => (
                     <article
                       key={row.contractor}
-                      onClick={() =>
-                        onNavigate(
-                          `/tiket-wo?date=${todayIso}&contractor=${encodeURIComponent(row.contractor)}`,
-                        )
-                      }
-                      className="neu-card neu-card-interactive space-y-3"
+                      onClick={() => openContractorRow(row.contractor)}
+                      className={`neu-card space-y-3 ${row.contractor === 'Tanpa Kontraktor' ? '' : 'neu-card-interactive'}`}
                     >
                       <div className="neu-card-header">
                         <div className="text-[13.5px] font-bold text-ink truncate">{row.contractor}</div>

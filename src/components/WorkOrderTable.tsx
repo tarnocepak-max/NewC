@@ -6,6 +6,8 @@ import {
   Building2,
   Calendar,
   CalendarClock,
+  ChevronLeft,
+  ChevronRight,
   Columns3,
   Download,
   Eye,
@@ -20,7 +22,7 @@ import { usePresenceTransition } from '../hooks/usePresenceTransition';
 import {
   fetchAllWorkOrdersForExport,
   fetchWorkOrderFilterOptions,
-  fetchWorkOrdersAll,
+  fetchWorkOrders,
   resolveServerWorkOrderFilter,
 } from '../lib/workOrders';
 import {
@@ -36,7 +38,6 @@ import {
 } from '../lib/reportResultKpi';
 import { WO_STATUS_VALUES, getWoStatusLabel, normalizeWoStatusFilter } from '../lib/woStatus';
 import {
-  addDaysIsoWIB,
   formatDateTimeWIB,
   formatDateWIB,
   formatOverdueDuration,
@@ -45,7 +46,6 @@ import {
   getOverdueDaysWIB,
   getTodayIsoWIB,
   isOverdueStatusFinal,
-  isPureIsoDate,
 } from '../lib/date';
 import { exportWorkOrdersToExcel, type ExportColumnDef } from '../lib/exportExcel';
 import { StatusText } from './StatusText';
@@ -102,73 +102,6 @@ const ALL_COLUMNS: ColumnConfig[] = [
 ];
 
 const DEFAULT_STATUS_OPTIONS: readonly string[] = WO_STATUS_VALUES;
-const MAX_DATE_RANGE_DAYS_INCLUSIVE = 31;
-
-function diffDaysInclusiveUtc(fromIso: string, toIso: string): number {
-  const [fy, fm, fd] = fromIso.split('-').map(Number);
-  const [ty, tm, td] = toIso.split('-').map(Number);
-  const fromMs = Date.UTC(fy, fm - 1, fd);
-  const toMs = Date.UTC(ty, tm - 1, td);
-  return Math.floor((toMs - fromMs) / 86_400_000) + 1;
-}
-
-function normalizeWoDateRange(params: {
-  changedField: 'from' | 'to';
-  nextValue: string;
-  prevFrom: string;
-  prevTo: string;
-  todayIso: string;
-  enforceRules: boolean;
-}): { dateFrom: string; dateTo: string; notice: string | null } {
-  const { changedField, nextValue, prevFrom, prevTo, todayIso, enforceRules } = params;
-  const cleanNext = nextValue.trim();
-
-  if (!enforceRules) {
-    return {
-      dateFrom: changedField === 'from' ? cleanNext : prevFrom,
-      dateTo: changedField === 'to' ? cleanNext : prevTo,
-      notice: null,
-    };
-  }
-
-  if (!cleanNext) {
-    const other = (changedField === 'from' ? prevTo : prevFrom).trim();
-    if (other && isPureIsoDate(other)) {
-      return { dateFrom: other, dateTo: other, notice: null };
-    }
-    return { dateFrom: todayIso, dateTo: todayIso, notice: null };
-  }
-
-  const otherRaw = (changedField === 'from' ? prevTo : prevFrom).trim();
-  const other = otherRaw && isPureIsoDate(otherRaw) ? otherRaw : cleanNext;
-
-  let nextFrom = changedField === 'from' ? cleanNext : other;
-  let nextTo = changedField === 'to' ? cleanNext : other;
-
-  if (nextFrom > nextTo) {
-    return { dateFrom: cleanNext, dateTo: cleanNext, notice: null };
-  }
-
-  const inclusiveDays = diffDaysInclusiveUtc(nextFrom, nextTo);
-  if (inclusiveDays > MAX_DATE_RANGE_DAYS_INCLUSIVE) {
-    if (changedField === 'from') {
-      const adjustedTo = addDaysIsoWIB(nextFrom, MAX_DATE_RANGE_DAYS_INCLUSIVE - 1);
-      return {
-        dateFrom: nextFrom,
-        dateTo: adjustedTo,
-        notice: `Rentang maksimal 31 hari. Tanggal Sampai disesuaikan menjadi ${formatDateWIB(adjustedTo)}.`,
-      };
-    }
-    const adjustedFrom = addDaysIsoWIB(nextTo, -(MAX_DATE_RANGE_DAYS_INCLUSIVE - 1));
-    return {
-      dateFrom: adjustedFrom,
-      dateTo: nextTo,
-      notice: `Rentang maksimal 31 hari. Tanggal Dari disesuaikan menjadi ${formatDateWIB(adjustedFrom)}.`,
-    };
-  }
-
-  return { dateFrom: nextFrom, dateTo: nextTo, notice: null };
-}
 
 interface WorkOrderTableProps {
   title?: string;
@@ -226,12 +159,16 @@ export function WorkOrderTable({
         : dateParam || (isTodayActiveMode ? initialToday : '');
     const statusParam = params.get('status') || 'SEMUA';
     const contractorParam = params.get('contractor') || '';
+    const scopeParam = params.get('scope');
+    const dashboardScope =
+      scopeParam === 'all' || scopeParam === 'every' || scopeParam === 'proses' ? scopeParam : '';
     return {
       search: '',
       status: statusParam,
       dateFrom: resolvedDate,
       dateTo: resolvedDate,
       contractor: contractorParam,
+      dashboardScope,
       area: '',
       slot: '',
       installer: '',
@@ -255,7 +192,6 @@ export function WorkOrderTable({
   const [exporting, setExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState<{ loaded: number; total: number } | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
-  const [dateRangeNotice, setDateRangeNotice] = useState<string | null>(null);
 
   const [showColumnsMenu, setShowColumnsMenu] = useState(false);
   const columnsMenu = usePresenceTransition(showColumnsMenu, 160);
@@ -358,7 +294,6 @@ export function WorkOrderTable({
       setFilter((prev) => {
         const wasViewingPrevToday = prev.dateFrom === prevWib && prev.dateTo === prevWib;
         if (!wasViewingPrevToday) return prev;
-        setDateRangeNotice(null);
         return {
           ...prev,
           dateFrom: currentWib,
@@ -466,7 +401,7 @@ export function WorkOrderTable({
     if (!isRefresh) {
       setLoading(true);
     }
-    const res = await fetchWorkOrdersAll(effectiveQueryFilter);
+    const res = await fetchWorkOrders(effectiveQueryFilter);
     if (seq !== requestSeqRef.current) return;
 
     const shouldAnimate = !isRefresh && queryChanged;
@@ -623,45 +558,8 @@ export function WorkOrderTable({
     );
   }, [isReportFilterActive, filter.reportResult, filter.reportDateFrom, filter.reportDateTo, todayIso]);
 
-  const handleDateRangeChange = useCallback(
-    (changedField: 'from' | 'to', nextValue: string) => {
-      const normalized = normalizeWoDateRange({
-        changedField,
-        nextValue,
-        prevFrom: filter.dateFrom,
-        prevTo: filter.dateTo,
-        todayIso: todayIsoRef.current,
-        enforceRules: isTodayActiveMode,
-      });
-      setDateRangeNotice(normalized.notice);
-      setFilter((prev) => {
-        if (prev.dateFrom === normalized.dateFrom && prev.dateTo === normalized.dateTo) {
-          return prev;
-        }
-        return {
-          ...prev,
-          dateFrom: normalized.dateFrom,
-          dateTo: normalized.dateTo,
-          page: 1,
-        };
-      });
-    },
-    [filter.dateFrom, filter.dateTo, isTodayActiveMode],
-  );
-
-  const handleClearDateRange = useCallback(() => {
-    setDateRangeNotice(null);
-    setFilter((prev) => ({
-      ...prev,
-      dateFrom: isTodayActiveMode ? todayIsoRef.current : '',
-      dateTo: isTodayActiveMode ? todayIsoRef.current : '',
-      page: 1,
-    }));
-  }, [isTodayActiveMode]);
-
   const clearReportFilterToDefault = useCallback(() => {
     clearReportParamsFromUrl();
-    setDateRangeNotice(null);
     setFilter((prev) => ({
       ...prev,
       reportResult: '',
@@ -789,6 +687,19 @@ export function WorkOrderTable({
         onRemove: () => setFilter((prev) => ({ ...prev, installer: '', page: 1 })),
       });
     }
+    if (filter.dashboardScope && filter.status === 'SEMUA' && !filter.search.trim()) {
+      list.push({
+        id: 'scope',
+        label: 'Dashboard',
+        value:
+          filter.dashboardScope === 'proses'
+            ? 'Proses'
+            : filter.dashboardScope === 'all'
+              ? 'Semua kecuali batal'
+              : 'Semua status',
+        onRemove: () => setFilter((prev) => ({ ...prev, dashboardScope: '', page: 1 })),
+      });
+    }
     if (isTodayActiveMode) {
       if (!isOutcomeOrReportFilterActive && !isSearchingAll && !isViewingToday) {
         const rangeText =
@@ -805,7 +716,13 @@ export function WorkOrderTable({
           id: 'date',
           label: 'Jadwal',
           value: rangeText,
-          onRemove: handleClearDateRange,
+          onRemove: () =>
+            setFilter((prev) => ({
+              ...prev,
+              dateFrom: todayIso,
+              dateTo: todayIso,
+              page: 1,
+            })),
         });
       }
     } else if (!isOutcomeOrReportFilterActive && (filter.dateFrom || filter.dateTo)) {
@@ -819,7 +736,7 @@ export function WorkOrderTable({
         id: 'date',
         label: 'Jadwal',
         value: rangeText,
-        onRemove: handleClearDateRange,
+        onRemove: () => setFilter((prev) => ({ ...prev, dateFrom: '', dateTo: '', page: 1 })),
       });
     }
     return list;
@@ -832,10 +749,15 @@ export function WorkOrderTable({
     isOutcomeOrReportFilterActive,
     reportChipValue,
     clearReportFilterToDefault,
-    handleClearDateRange,
     isSearchingAll,
     isViewingToday,
+    todayIso,
   ]);
+
+  const totalPages = Math.max(1, Math.ceil(total / filter.pageSize));
+  const safePage = Math.min(Math.max(1, filter.page), totalPages);
+  const rangeStart = total === 0 ? 0 : (safePage - 1) * filter.pageSize + 1;
+  const rangeEnd = Math.min(total, safePage * filter.pageSize);
 
   const selectableRows = useMemo(
     () => rows.filter((r) => !isOverdueStatusFinal(r.status)),
@@ -924,7 +846,6 @@ export function WorkOrderTable({
 
   const handleBackToToday = () => {
     clearReportParamsFromUrl();
-    setDateRangeNotice(null);
     setFilter((prev) => ({
       ...prev,
       reportResult: '',
@@ -939,6 +860,15 @@ export function WorkOrderTable({
     }));
   };
 
+  const handleToolbarDateChange = (nextDate: string) => {
+    setFilter((prev) => ({
+      ...prev,
+      dateFrom: nextDate,
+      dateTo: nextDate,
+      page: 1,
+    }));
+  };
+
   const resetFilters = () => {
     if (searchTimerRef.current !== null) {
       window.clearTimeout(searchTimerRef.current);
@@ -947,7 +877,6 @@ export function WorkOrderTable({
     clearReportParamsFromUrl();
     setSearchDraft('');
     setExportError(null);
-    setDateRangeNotice(null);
     setFilter({
       search: '',
       status: 'SEMUA',
@@ -972,6 +901,10 @@ export function WorkOrderTable({
   };
 
   const handleExport = async () => {
+    if (!isTodayActiveMode && !isOutcomeOrReportFilterActive) {
+      exportWorkOrdersToExcel(rows, visibleColumns, exportPrefix);
+      return;
+    }
     if (exporting) return;
 
     setExportError(null);
@@ -1058,13 +991,65 @@ export function WorkOrderTable({
       </div>
     ) : null;
 
-  const footerSummaryContent = (
-    <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-[12px]">
-      <span className="font-medium tabular-nums text-[var(--wo-text-secondary)]">
-        {total > rows.length
-          ? `Menampilkan ${rows.length} dari ${total} tiket. Persempit rentang tanggal atau filter.`
-          : `Menampilkan ${rows.length} tiket`}
-      </span>
+  const paginationContent = (
+    <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-[12px]">
+      <div className="flex flex-wrap items-center gap-3 tabular-nums">
+        <span className="font-medium text-[var(--wo-text-secondary)]">
+          {total === 0
+            ? 'Menampilkan 0–0 dari 0 tiket'
+            : `Menampilkan ${rangeStart}–${rangeEnd} dari ${total} tiket`}
+        </span>
+        <label
+          htmlFor={`page-size-${mode}`}
+          className="inline-flex items-center gap-1.5 text-[var(--wo-text-muted)]"
+        >
+          <span className="font-medium">Baris:</span>
+          <select
+            id={`page-size-${mode}`}
+            value={filter.pageSize}
+            onChange={(e) =>
+              setFilter((prev) => ({
+                ...prev,
+                pageSize: Number(e.target.value),
+                page: 1,
+              }))
+            }
+            className="wo-control !min-h-[34px] px-2.5 tabular-nums font-semibold"
+          >
+            <option value={25}>25</option>
+            <option value={50}>50</option>
+            <option value={100}>100</option>
+          </select>
+        </label>
+      </div>
+
+      <div className="flex items-center gap-2 tabular-nums">
+        <span className="font-code text-[12px] font-semibold px-2 whitespace-nowrap text-[var(--wo-text)]">
+          Hal {safePage} / {totalPages}
+        </span>
+        <Button
+          variant="secondary"
+          size="sm"
+          aria-label="Halaman sebelumnya"
+          disabled={safePage <= 1}
+          leftIcon={<ChevronLeft className="w-3.5 h-3.5" strokeWidth={2.2} />}
+          onClick={() => setFilter((prev) => ({ ...prev, page: Math.max(1, prev.page - 1) }))}
+        >
+          Prev
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          aria-label="Halaman berikutnya"
+          disabled={safePage >= totalPages}
+          rightIcon={<ChevronRight className="w-3.5 h-3.5" strokeWidth={2.2} />}
+          onClick={() =>
+            setFilter((prev) => ({ ...prev, page: Math.min(totalPages, prev.page + 1) }))
+          }
+        >
+          Next
+        </Button>
+      </div>
     </div>
   );
 
@@ -1175,7 +1160,7 @@ export function WorkOrderTable({
               <Button
                 variant="secondary"
                 size="sm"
-                disabled={exporting || loading}
+                disabled={exporting || (isTodayActiveMode && loading)}
                 loading={exporting}
                 loadingText={
                   exportProgress && exportProgress.total > 0
@@ -1237,28 +1222,16 @@ export function WorkOrderTable({
 
               <div className="flex flex-wrap items-center gap-2">
                 {!isOutcomeOrReportFilterActive && (
-                  <>
-                    <label className="inline-flex items-center gap-1.5 text-[12px] text-[var(--wo-text-secondary)]">
-                      <span className="font-medium whitespace-nowrap">Dari:</span>
-                      <input
-                        type="date"
-                        aria-label="Filter tanggal jadwal dari"
-                        value={filter.dateFrom}
-                        onChange={(e) => handleDateRangeChange('from', e.target.value)}
-                        className="wo-control min-h-[44px] md:min-h-[36px] px-2.5 tabular-nums"
-                      />
-                    </label>
-                    <label className="inline-flex items-center gap-1.5 text-[12px] text-[var(--wo-text-secondary)]">
-                      <span className="font-medium whitespace-nowrap">Sampai:</span>
-                      <input
-                        type="date"
-                        aria-label="Filter tanggal jadwal sampai"
-                        value={filter.dateTo}
-                        onChange={(e) => handleDateRangeChange('to', e.target.value)}
-                        className="wo-control min-h-[44px] md:min-h-[36px] px-2.5 tabular-nums"
-                      />
-                    </label>
-                  </>
+                  <label className="inline-flex items-center gap-1.5 text-[12px] text-[var(--wo-text-secondary)]">
+                    <span className="font-medium whitespace-nowrap">Tanggal:</span>
+                    <input
+                      type="date"
+                      aria-label="Filter tanggal jadwal"
+                      value={filter.dateFrom && filter.dateFrom === filter.dateTo ? filter.dateFrom : ''}
+                      onChange={(e) => handleToolbarDateChange(e.target.value)}
+                      className="wo-control min-h-[44px] md:min-h-[36px] px-2.5 tabular-nums"
+                    />
+                  </label>
                 )}
 
                 <label className={`${TABLE_MOBILE_BLOCK} inline-flex items-center gap-1.5 text-[12px] text-[var(--wo-text-secondary)] flex-1 min-w-[160px]`}>
@@ -1280,14 +1253,6 @@ export function WorkOrderTable({
                   </select>
                 </label>
               </div>
-              {!isOutcomeOrReportFilterActive && dateRangeNotice && (
-                <p
-                  role="status"
-                  className="w-full text-[12px] font-medium text-status-pending leading-snug break-words"
-                >
-                  {dateRangeNotice}
-                </p>
-              )}
             </div>
           )}
 
@@ -1559,9 +1524,20 @@ export function WorkOrderTable({
                             dateFrom={filter.dateFrom}
                             dateTo={filter.dateTo}
                             supportsExactDate={false}
-                            onDateFromChange={(val) => handleDateRangeChange('from', val)}
-                            onDateToChange={(val) => handleDateRangeChange('to', val)}
-                            onClear={handleClearDateRange}
+                            onDateFromChange={(val) =>
+                              setFilter((prev) => ({ ...prev, dateFrom: val, page: 1 }))
+                            }
+                            onDateToChange={(val) =>
+                              setFilter((prev) => ({ ...prev, dateTo: val, page: 1 }))
+                            }
+                            onClear={() =>
+                              setFilter((prev) => ({
+                                ...prev,
+                                dateFrom: '',
+                                dateTo: '',
+                                page: 1,
+                              }))
+                            }
                             ariaLabel="Filter rentang tanggal jadwal"
                           />
                         </>
@@ -1984,8 +1960,8 @@ export function WorkOrderTable({
           </table>
         </div>
 
-        {/* Result Summary Footer */}
-        <div className="wo-pagination">{footerSummaryContent}</div>
+        {/* Pagination Footer */}
+        <div className="wo-pagination">{paginationContent}</div>
       </div>
 
       <WorkOrderSidePanel

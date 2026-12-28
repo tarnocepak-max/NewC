@@ -167,6 +167,8 @@ export interface WorkOrderFilter {
   pageSize: number;
   overdueOnly?: boolean;
   activeOnly?: boolean;
+  /** Cakupan dari kartu dashboard: all = tanpa batal, every = semua status, proses = assigned + on_progress */
+  dashboardScope?: 'all' | 'every' | 'proses' | '';
   reportResult?: ReportResultType | '';
   reportDateFrom?: string;
   reportDateTo?: string;
