@@ -5760,5 +5760,15 @@ html[data-mj-morph-dir='close']::view-transition-new(mj-notif-morph) {
   }
 }
 
-
-
+.wo-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:8px;border-radius:20px;background:#ece9f4;
+  box-shadow:6px 6px 14px #cdc8dc,-6px -6px 14px #fff}
+.wo-tab{display:grid;gap:4px;justify-items:center;min-height:56px;align-content:center;border:0;border-radius:14px;cursor:pointer;
+  background:#ece9f4;color:#655b72;font:700 12px/1 Lato,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;
+  box-shadow:3px 3px 7px #cdc8dc,-3px -3px 7px #fff;transition:box-shadow .2s,color .2s}
+.wo-tab b{font:700 16px/1 "Red Hat Mono",monospace}
+.wo-tab[aria-selected=true]{color:#7135b5;box-shadow:inset 3px 3px 7px #c6c0d8,inset -3px -3px 7px #fff}
+.wo-tab:focus-visible{outline:2px solid #7135b5;outline-offset:2px}
+.wo-item{animation:wo-in .52s cubic-bezier(.22,.8,.3,1) backwards;animation-delay:calc(var(--i)*70ms)}
+@keyframes wo-in{0%{opacity:0;transform:translateY(28px) scale(.96)}55%{opacity:1;transform:translateY(-6px) scale(1.012)}
+  75%{transform:translateY(3px) scale(.997)}90%{transform:translateY(-1px)}100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.wo-item{animation:none}.wo-tab{transition:none}}

@@ -1,3 +1,4 @@
+import type React from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSingleExpanded } from '../hooks/useSingleExpanded';
 import { ArrowRight, MapPin, MessageCircle, Phone, RefreshCw } from 'lucide-react';
@@ -18,6 +19,71 @@ import { InstallerWoFlow } from '../components/installer/InstallerWoFlow';
 import { WorkOrderMobileCard } from '../components/table/WorkOrderMobileCard';
 import { Button, EmptyState, LoadingSkeleton } from '../components/ui';
 
+type WoTabId = 'untouch' | 'progress' | 'verification' | 'closed';
+
+interface WoTabConfig {
+  id: WoTabId;
+  label: string;
+  emptyTitle: string;
+  emptyDescription: string;
+}
+
+const WO_TABS: readonly WoTabConfig[] = [
+  {
+    id: 'untouch',
+    label: 'Untouch',
+    emptyTitle: 'Tidak ada WO baru',
+    emptyDescription: 'WO yang belum dikerjakan akan tampil di sini.',
+  },
+  {
+    id: 'progress',
+    label: 'Progress',
+    emptyTitle: 'Tidak ada WO dalam proses',
+    emptyDescription: 'WO yang sedang dikerjakan atau perlu revisi tampil di sini.',
+  },
+  {
+    id: 'verification',
+    label: 'Verifikasi',
+    emptyTitle: 'Tidak ada WO menunggu verifikasi',
+    emptyDescription: 'Laporan yang sudah terkirim akan tampil di sini.',
+  },
+  {
+    id: 'closed',
+    label: 'Closed',
+    emptyTitle: 'Belum ada WO selesai',
+    emptyDescription: 'WO yang sudah diputuskan dispatch akan tampil di sini.',
+  },
+];
+
+function classifyInstallerWoTab(order: WorkOrderRow, currentUserId?: string): WoTabId | null {
+  const status = (order.status ?? '').trim().toLowerCase();
+
+  if (status === 'unassigned') return null;
+
+  if (status === 'reschedule' && (!currentUserId || order.installerId !== currentUserId)) {
+    return null;
+  }
+
+  if (
+    status === 'done' ||
+    status === 'approved' ||
+    status === 'pending' ||
+    status === 'cancelled'
+  ) {
+    return 'closed';
+  }
+
+  if (status === 'waiting_verification') {
+    return 'verification';
+  }
+
+  if (status === 'on_progress' || status === 'revision' || isRevisionWorkOrder(order)) {
+    return 'progress';
+  }
+
+  return 'untouch';
+}
+
 export function InstallerTasksPage() {
   const { user, isPreviewMode } = useAuth();
   const { syncSnapshot } = useInstallerRuntime();
@@ -32,6 +98,7 @@ export function InstallerTasksPage() {
     const params = new URLSearchParams(window.location.search);
     return params.get('wo');
   });
+  const [activeTab, setActiveTab] = useState<WoTabId>('untouch');
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const hasActiveCheckinTimer = !selectedWoId && checkinMap.size > 0;
@@ -121,6 +188,25 @@ export function InstallerTasksPage() {
     return set;
   }, [syncSnapshot.reports]);
 
+  const groupedTasks = useMemo(() => {
+    const groups: Record<WoTabId, WorkOrderRow[]> = {
+      untouch: [],
+      progress: [],
+      verification: [],
+      closed: [],
+    };
+    for (const order of tasks) {
+      const tab = classifyInstallerWoTab(order, user?.id);
+      if (tab) {
+        groups[tab].push(order);
+      }
+    }
+    return groups;
+  }, [tasks, user?.id]);
+
+  const activeTabConfig = WO_TABS.find((t) => t.id === activeTab) ?? WO_TABS[0];
+  const visibleTasks = groupedTasks[activeTab];
+
   if (selectedOrder) {
     return (
       <InstallerWoFlow
@@ -188,117 +274,153 @@ export function InstallerTasksPage() {
         )}
 
         {!loading && tasks.length > 0 && (
-          <div className="grid grid-cols-1 gap-[22px] lg:grid-cols-2 xl:grid-cols-3 lg:gap-4 items-start">
-            {tasks.map((order) => {
-              const revision = isRevisionWorkOrder(order);
-              const checkinIso = checkinMap.get(order.id) ?? null;
-              const hasDraft = draftWoIds.has(order.id);
-              const queuedCount = queuedUploadsByWo.get(order.id) ?? 0;
-              const hasQueuedReport = queuedReportsByWo.has(order.id);
-              const primaryPhone = order.phone1 || order.phone2 || order.phone3 || '';
-              const fullAddress = [order.address, order.clusterName, order.area]
-                .filter(Boolean)
-                .join(', ');
-              const mapsUrl = buildGoogleMapsUrl({
-                address: order.address,
-                streetAlt: order.streetAlt,
-                clusterName: order.clusterName,
-                area: order.area,
-              });
-              const waUrl = buildWhatsAppUrl(
-                primaryPhone,
-                `Halo ${order.customerName || 'Pelanggan'}, saya ${installerName} dari MoraJaws terkait instalasi WO ${order.ticketCode}.`,
-              );
+          <>
+            <div className="wo-tabs" role="tablist" aria-label="Filter status tugas">
+              {WO_TABS.map((tab) => {
+                const isSelected = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    className="wo-tab"
+                    onClick={() => setActiveTab(tab.id)}
+                  >
+                    <span>{tab.label}</span>
+                    <b>{groupedTasks[tab.id].length}</b>
+                  </button>
+                );
+              })}
+            </div>
 
-              const extraDetailFields = [
-                {
-                  label: 'Progres',
-                  value: checkinIso
-                    ? `Durasi ${formatWorkDuration(checkinIso, nowMs)}`
-                    : 'Belum check-in',
-                  mono: Boolean(checkinIso),
-                },
-                ...(hasDraft
-                  ? [{ label: 'Draft', value: <span className="text-primary font-semibold">Ada draft tersimpan</span> }]
-                  : []),
-                ...(queuedCount > 0
-                  ? [{ label: 'Antrean', value: <span className="text-status-pending font-semibold">{queuedCount} foto menunggu kirim</span> }]
-                  : []),
-                ...(hasQueuedReport
-                  ? [{ label: 'Laporan', value: <span className="text-status-pending font-semibold">Laporan dalam antrean</span> }]
-                  : []),
-              ];
+            {visibleTasks.length === 0 ? (
+              <EmptyState
+                title={activeTabConfig.emptyTitle}
+                description={activeTabConfig.emptyDescription}
+              />
+            ) : (
+              <div
+                key={activeTab}
+                className="grid grid-cols-1 gap-[22px] lg:grid-cols-2 xl:grid-cols-3 lg:gap-4 items-start"
+              >
+                {visibleTasks.map((order, index) => {
+                  const revision = isRevisionWorkOrder(order);
+                  const checkinIso = checkinMap.get(order.id) ?? null;
+                  const hasDraft = draftWoIds.has(order.id);
+                  const queuedCount = queuedUploadsByWo.get(order.id) ?? 0;
+                  const hasQueuedReport = queuedReportsByWo.has(order.id);
+                  const primaryPhone = order.phone1 || order.phone2 || order.phone3 || '';
+                  const fullAddress = [order.address, order.clusterName, order.area]
+                    .filter(Boolean)
+                    .join(', ');
+                  const mapsUrl = buildGoogleMapsUrl({
+                    address: order.address,
+                    streetAlt: order.streetAlt,
+                    clusterName: order.clusterName,
+                    area: order.area,
+                  });
+                  const waUrl = buildWhatsAppUrl(
+                    primaryPhone,
+                    `Halo ${order.customerName || 'Pelanggan'}, saya ${installerName} dari MoraJaws terkait instalasi WO ${order.ticketCode}.`,
+                  );
 
-              return (
-                <WorkOrderMobileCard
-                  key={order.id}
-                  ticketCode={order.ticketCode}
-                  status={order.status}
-                  customerName={order.customerName}
-                  customerId={order.customerId}
-                  slotTime={order.slotTime}
-                  area={order.area}
-                  revisionTag={revision}
-                  expanded={expandedId === order.id}
-                  onToggleExpand={() => toggleExpand(order.id)}
-                  address={fullAddress}
-                  fdtCode={order.fdtCode}
-                  fatCode={order.fatCode}
-                  category={order.serviceType}
-                  contractor={order.contractor}
-                  installer={order.installer || installerName}
-                  phone={primaryPhone}
-                  primaryAction={{
-                    label: `Buka Tugas ${order.ticketCode || order.id}`,
-                    ariaLabel: `Buka Tugas WO ${order.ticketCode || order.id}`,
-                    title: 'Buka Tugas',
-                    icon: <ArrowRight className="w-5 h-5" strokeWidth={2.2} />,
-                    onClick: () => openWo(order.id),
-                  }}
-                  extraDetailFields={extraDetailFields}
-                  actions={
-                    <div className="w-full">
-                      <div className="grid grid-cols-3 gap-2 text-[12px] font-semibold">
-                        <a
-                          href={primaryPhone ? `tel:${primaryPhone}` : undefined}
-                          onClick={(e) => e.stopPropagation()}
-                          aria-disabled={!primaryPhone}
-                          className={`mj-btn-glass mj-btn-glass-secondary min-h-[44px] rounded-full flex items-center justify-center gap-1.5 ${
-                            primaryPhone
-                              ? 'text-ink-secondary'
-                              : 'text-ink-muted pointer-events-none opacity-60'
-                          }`}
-                        >
-                          <Phone className="w-3.5 h-3.5 relative z-[2]" strokeWidth={1.75} />
-                          <span className="relative z-[2]">Telepon</span>
-                        </a>
-                        <a
-                          href={waUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          onClick={(e) => e.stopPropagation()}
-                          className="mj-btn-glass min-h-[44px] rounded-full border border-status-done-border bg-status-done-bg flex items-center justify-center gap-1.5 text-status-done hover:opacity-90 shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.85),0_4px_12px_-6px_rgba(21,128,61,0.2)]"
-                        >
-                          <MessageCircle className="w-3.5 h-3.5 relative z-[2]" strokeWidth={1.75} />
-                          <span className="relative z-[2]">WhatsApp</span>
-                        </a>
-                        <a
-                          href={mapsUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          onClick={(e) => e.stopPropagation()}
-                          className="mj-btn-glass mj-btn-glass-soft min-h-[44px] rounded-full flex items-center justify-center gap-1.5 text-primary"
-                        >
-                          <MapPin className="w-3.5 h-3.5 relative z-[2]" strokeWidth={1.75} />
-                          <span className="relative z-[2]">Maps</span>
-                        </a>
-                      </div>
+                  const extraDetailFields = [
+                    {
+                      label: 'Progres',
+                      value: checkinIso
+                        ? `Durasi ${formatWorkDuration(checkinIso, nowMs)}`
+                        : 'Belum check-in',
+                      mono: Boolean(checkinIso),
+                    },
+                    ...(hasDraft
+                      ? [{ label: 'Draft', value: <span className="text-primary font-semibold">Ada draft tersimpan</span> }]
+                      : []),
+                    ...(queuedCount > 0
+                      ? [{ label: 'Antrean', value: <span className="text-status-pending font-semibold">{queuedCount} foto menunggu kirim</span> }]
+                      : []),
+                    ...(hasQueuedReport
+                      ? [{ label: 'Laporan', value: <span className="text-status-pending font-semibold">Laporan dalam antrean</span> }]
+                      : []),
+                  ];
+
+                  return (
+                    <div
+                      key={order.id}
+                      className="wo-item"
+                      style={{ '--i': index } as React.CSSProperties}
+                    >
+                      <WorkOrderMobileCard
+                        ticketCode={order.ticketCode}
+                        status={order.status}
+                        customerName={order.customerName}
+                        customerId={order.customerId}
+                        slotTime={order.slotTime}
+                        area={order.area}
+                        revisionTag={revision}
+                        expanded={expandedId === order.id}
+                        onToggleExpand={() => toggleExpand(order.id)}
+                        address={fullAddress}
+                        fdtCode={order.fdtCode}
+                        fatCode={order.fatCode}
+                        category={order.serviceType}
+                        contractor={order.contractor}
+                        installer={order.installer || installerName}
+                        phone={primaryPhone}
+                        primaryAction={{
+                          label: `Buka Tugas ${order.ticketCode || order.id}`,
+                          ariaLabel: `Buka Tugas WO ${order.ticketCode || order.id}`,
+                          title: 'Buka Tugas',
+                          icon: <ArrowRight className="w-5 h-5" strokeWidth={2.2} />,
+                          onClick: () => openWo(order.id),
+                        }}
+                        extraDetailFields={extraDetailFields}
+                        actions={
+                          <div className="w-full">
+                            <div className="grid grid-cols-3 gap-2 text-[12px] font-semibold">
+                              <a
+                                href={primaryPhone ? `tel:${primaryPhone}` : undefined}
+                                onClick={(e) => e.stopPropagation()}
+                                aria-disabled={!primaryPhone}
+                                className={`mj-btn-glass mj-btn-glass-secondary min-h-[44px] rounded-full flex items-center justify-center gap-1.5 ${
+                                  primaryPhone
+                                    ? 'text-ink-secondary'
+                                    : 'text-ink-muted pointer-events-none opacity-60'
+                                }`}
+                              >
+                                <Phone className="w-3.5 h-3.5 relative z-[2]" strokeWidth={1.75} />
+                                <span className="relative z-[2]">Telepon</span>
+                              </a>
+                              <a
+                                href={waUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                className="mj-btn-glass min-h-[44px] rounded-full border border-status-done-border bg-status-done-bg flex items-center justify-center gap-1.5 text-status-done hover:opacity-90 shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.85),0_4px_12px_-6px_rgba(21,128,61,0.2)]"
+                              >
+                                <MessageCircle className="w-3.5 h-3.5 relative z-[2]" strokeWidth={1.75} />
+                                <span className="relative z-[2]">WhatsApp</span>
+                              </a>
+                              <a
+                                href={mapsUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                className="mj-btn-glass mj-btn-glass-soft min-h-[44px] rounded-full flex items-center justify-center gap-1.5 text-primary"
+                              >
+                                <MapPin className="w-3.5 h-3.5 relative z-[2]" strokeWidth={1.75} />
+                                <span className="relative z-[2]">Maps</span>
+                              </a>
+                            </div>
+                          </div>
+                        }
+                      />
                     </div>
-                  }
-                />
-              );
-            })}
-          </div>
+                  );
+                })}
+              </div>
+            )}
+          </>
         )}
       </section>
     </div>
