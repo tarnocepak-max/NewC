@@ -8,7 +8,7 @@ import { getAttendanceSignedUrl } from '../../lib/installerOps';
 import { OSM_ATTRIBUTION_TEXT, useReverseGeocodeAddress } from '../../lib/reverseGeocode';
 import { useToast } from '../../context/ToastContext';
 import type { GeoFix } from '../../types/app';
-import { Badge, Button, GlowButton, SuccessMark } from '../ui';
+import { Badge, GlowButton, LiquidSubmitButton, SuccessMark } from '../ui';
 import { AttendanceSelfieCamera } from './AttendanceSelfieCamera';
 
 interface AttendanceCardProps {
@@ -39,6 +39,7 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
   const [previewSelfie, setPreviewSelfie] = useState<{ title: string; url: string } | null>(null);
   const [loadingSelfie, setLoadingSelfie] = useState(false);
   const busyRef = useRef(false);
+  const pendingSuccessRef = useRef<{ title: string; msg: string } | null>(null);
 
   const staffName = user?.fullName || user?.email || 'Staf';
   const todayLabel = formatDateWIB(gateWorkDate);
@@ -81,13 +82,10 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
           showToast({ type: 'error', title: 'Absen masuk gagal', description: msg });
           return { ok: false, error: msg };
         }
-        setCameraMode(null);
         const okMsg = res.alreadySaved
           ? 'Absen masuk hari ini sudah tercatat sebelumnya di server.'
           : 'Absen masuk berhasil dicatat dengan selfie & GPS.';
-        setActionMessage(okMsg);
-        showToast({ type: 'success', title: 'Absen masuk berhasil', description: okMsg });
-        onChanged?.();
+        pendingSuccessRef.current = { title: 'Absen masuk berhasil', msg: okMsg };
         return { ok: true, error: null, alreadySaved: res.alreadySaved };
       }
 
@@ -98,18 +96,27 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
         showToast({ type: 'error', title: 'Absen pulang gagal', description: msg });
         return { ok: false, error: msg };
       }
-      setCameraMode(null);
       const okMsg = res.alreadySaved
         ? 'Absen pulang hari ini sudah tercatat sebelumnya di server.'
         : 'Absen pulang berhasil dicatat dengan selfie & GPS.';
-      setActionMessage(okMsg);
-      showToast({ type: 'success', title: 'Absen pulang berhasil', description: okMsg });
-      onChanged?.();
+      pendingSuccessRef.current = { title: 'Absen pulang berhasil', msg: okMsg };
       return { ok: true, error: null, alreadySaved: res.alreadySaved };
     } finally {
       busyRef.current = false;
       setBusy(false);
     }
+  };
+
+  const handleSelfieDone = (ok: boolean) => {
+    if (!ok) return;
+    const pending = pendingSuccessRef.current;
+    pendingSuccessRef.current = null;
+    setCameraMode(null);
+    if (pending) {
+      setActionMessage(pending.msg);
+      showToast({ type: 'success', title: pending.title, description: pending.msg });
+    }
+    onChanged?.();
   };
 
   const handleViewSelfie = async (path: string | null | undefined, title: string) => {
@@ -173,45 +180,41 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
           )}
         </div>
 
-        <div className="shrink-0 flex items-center gap-2 w-full sm:w-auto">
+        <div className="shrink-0 flex items-center gap-2 w-full sm:w-auto sm:min-w-[180px]">
           {!attendance && !attendanceLoading && (
-            <Button
-              type="button"
+            <LiquidSubmitButton
               variant="primary"
-              size="md"
-              loading={busy}
-              loadingText="Menyimpan…"
-              disabled={!isOnline || isPreviewMode}
-              onClick={() => {
+              disabled={!isOnline || isPreviewMode || busy}
+              beforeSubmit={() => {
                 setActionError(null);
                 setActionMessage(null);
                 setCameraMode('in');
+                return false;
               }}
-              leftIcon={<Camera className="w-4 h-4" strokeWidth={1.75} />}
-              className="w-full sm:w-auto"
+              onSubmit={async () => false}
+              wrapperClassName="w-full"
             >
-              Absen Masuk
-            </Button>
+              <Camera className="w-4 h-4" strokeWidth={1.75} />
+              <span>Absen Masuk</span>
+            </LiquidSubmitButton>
           )}
 
           {isClockedIn && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="md"
-              loading={busy}
-              loadingText="Menyimpan…"
-              disabled={!isOnline || isPreviewMode}
-              onClick={() => {
+            <LiquidSubmitButton
+              variant="clear"
+              disabled={!isOnline || isPreviewMode || busy}
+              beforeSubmit={() => {
                 setActionError(null);
                 setActionMessage(null);
                 setCameraMode('out');
+                return false;
               }}
-              leftIcon={<LogOut className="w-4 h-4" strokeWidth={1.75} />}
-              className="w-full sm:w-auto"
+              onSubmit={async () => false}
+              wrapperClassName="w-full"
             >
-              Absen Pulang
-            </Button>
+              <LogOut className="w-4 h-4" strokeWidth={1.75} />
+              <span>Absen Pulang</span>
+            </LiquidSubmitButton>
           )}
         </div>
       </div>
@@ -323,6 +326,7 @@ export function AttendanceCard({ onChanged }: AttendanceCardProps = {}) {
         mode={cameraMode === 'out' ? 'out' : 'in'}
         staffName={staffName}
         onSubmit={handleSelfieSubmit}
+        onSubmitDone={handleSelfieDone}
         onClose={() => setCameraMode(null)}
       />
 

@@ -60,8 +60,9 @@ export function useInstallerWoState(params: {
     lastSyncAt: string | null;
   };
   onCompleted: () => void;
+  deferOnCompleted?: boolean;
 }) {
-  const { order, installerName, syncSnapshot, onCompleted } = params;
+  const { order, installerName, syncSnapshot, onCompleted, deferOnCompleted = false } = params;
   const [draft, setDraft] = useState<InstallerWoDraft>(() => createEmptyDraft(order.id));
   const [draftLoaded, setDraftLoaded] = useState(false);
   const [draftSaving, setDraftSaving] = useState(false);
@@ -82,6 +83,7 @@ export function useInstallerWoState(params: {
   const loadSeqRef = useRef(0);
   const activeWoIdRef = useRef(order.id);
   activeWoIdRef.current = order.id;
+  const lastSubmitOutcomeRef = useRef<'idle' | 'sent' | 'queued' | 'error'>('idle');
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'error' | 'info'; text: string } | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -446,15 +448,22 @@ export function useInstallerWoState(params: {
     });
     setSubmitting(false);
     if (res.ok && !res.queuedOffline) {
+      lastSubmitOutcomeRef.current = 'sent';
       setFeedback({ type: 'ok', text: 'Laporan berhasil dikirim ke server.' });
-      window.setTimeout(() => onCompleted(), 600);
+      if (!deferOnCompleted) {
+        window.setTimeout(() => onCompleted(), 600);
+      }
       return true;
     }
     if (res.ok && res.queuedOffline) {
-      setFeedback({ type: 'info', text: 'Laporan disimpan di antrean offline IndexedDB dan akan dikirim ulang otomatis saat online.' });
-      window.setTimeout(() => onCompleted(), 900);
-      return true;
+      lastSubmitOutcomeRef.current = 'queued';
+      setFeedback({ type: 'info', text: 'Tersimpan, menunggu sinyal' });
+      if (!deferOnCompleted) {
+        window.setTimeout(() => onCompleted(), 900);
+      }
+      return false;
     }
+    lastSubmitOutcomeRef.current = 'error';
     setFeedback({ type: 'error', text: res.error || 'Laporan masuk antrean sinkronisasi karena gagal terkirim.' });
     return false;
   };
@@ -466,6 +475,6 @@ export function useInstallerWoState(params: {
     hasFatPole, hasFatAttenuation, checkinStartIso, photoCounts,
     missingRequiredForDone, validationErrors,
     droplists, filteredDroplists, droplistFromCache, selectedReason, queuedReportForThisWo,
-    submitting, feedback, setFeedback, capturePhoto, submitFinal,
+    submitting, feedback, setFeedback, capturePhoto, submitFinal, lastSubmitOutcomeRef,
   };
 }

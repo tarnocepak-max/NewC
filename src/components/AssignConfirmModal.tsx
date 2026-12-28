@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Download, HardHat, Loader2, Search, X, XCircle } from 'lucide-react';
 import { extractIsoDateWIB, formatDateWIB } from '../lib/date';
+import { LiquidSubmitButton } from './ui';
 import {
   assignWorkOrderRpc,
   buildInstallerLoadKey,
@@ -53,9 +54,11 @@ export function AssignConfirmModal({
   const [leaveConfirmed, setLeaveConfirmed] = useState(false);
   const [quotaOverrideConfirmed, setQuotaOverrideConfirmed] = useState(false);
   const [running, setRunning] = useState(false);
+  const [morphBusy, setMorphBusy] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [results, setResults] = useState<AssignResultRow[] | null>(null);
   const [viewportStyle, setViewportStyle] = useState<{ top: number; height: number } | null>(null);
+  const pendingResultsRef = useRef<AssignResultRow[] | null>(null);
 
   const { accessToken } = useAuth();
   const { settings } = useSettings();
@@ -71,8 +74,10 @@ export function AssignConfirmModal({
     setLeaveConfirmed(false);
     setQuotaOverrideConfirmed(false);
     setRunning(false);
+    setMorphBusy(false);
     setProgress(null);
     setResults(null);
+    pendingResultsRef.current = null;
   }, [open, orders]);
 
   // Sinkronkan tinggi overlay dengan visualViewport di HP agar modal tidak tertutup keyboard virtual.
@@ -298,10 +303,11 @@ export function AssignConfirmModal({
     (!hasQuotaOverride || quotaOverrideConfirmed) &&
     !running;
 
-  const handleExecute = async () => {
-    if (!selectedInstaller || !canSubmit) return;
+  const handleExecute = async (): Promise<boolean> => {
+    if (!selectedInstaller || !canSubmit) return false;
     setRunning(true);
     setProgress({ done: 0, total: executableRows.length });
+    pendingResultsRef.current = null;
 
     const out: AssignResultRow[] = [];
     for (let i = 0; i < executableRows.length; i += 1) {
@@ -336,8 +342,16 @@ export function AssignConfirmModal({
       setProgress({ done: i + 1, total: executableRows.length });
     }
 
-    setResults(out);
+    pendingResultsRef.current = out;
     setRunning(false);
+    return out.length > 0 && out.every((r) => r.ok);
+  };
+
+  const handleExecuteDone = () => {
+    if (pendingResultsRef.current) {
+      setResults(pendingResultsRef.current);
+      pendingResultsRef.current = null;
+    }
     onExecuted();
   };
 
@@ -368,7 +382,7 @@ export function AssignConfirmModal({
           <button
             type="button"
             onClick={onClose}
-            disabled={running}
+            disabled={running || morphBusy}
             aria-label="Tutup dialog"
             className="p-1.5 text-ink-secondary hover:text-ink rounded-[6px] disabled:opacity-50 cursor-pointer"
           >
@@ -696,23 +710,25 @@ export function AssignConfirmModal({
               <button
                 type="button"
                 onClick={onClose}
-                disabled={running}
-                className="h-9 px-4 border border-border bg-white hover:bg-hover text-ink-secondary rounded-[6px] text-[13px] font-medium disabled:opacity-50 cursor-pointer"
+                disabled={running || morphBusy}
+                className="h-[56px] px-5 border border-border bg-white hover:bg-hover text-ink-secondary rounded-[18px] text-[13px] font-medium disabled:opacity-50 cursor-pointer shrink-0"
               >
                 Batal
               </button>
-              <button
-                type="button"
-                onClick={() => void handleExecute()}
+              <LiquidSubmitButton
+                variant="primary"
                 disabled={!canSubmit}
-                className="h-9 px-4 bg-primary hover:bg-primary-hover text-white rounded-[6px] text-[13px] font-medium disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                beforeSubmit={() => Boolean(selectedInstaller && canSubmit)}
+                onSubmit={handleExecute}
+                onDone={handleExecuteDone}
+                onStateChange={(st) => setMorphBusy(st !== 'idle')}
+                resetRetryKey={`${selectedInstallerId}-${mode}-${executableRows.length}`}
+                wrapperClassName="w-full sm:w-auto sm:min-w-[210px]"
               >
-                {running
-                  ? 'Memproses...'
-                  : mode === 'reassign'
-                    ? `Eksekusi Reassign (${executableRows.length})`
-                    : `Eksekusi Assign (${executableRows.length})`}
-              </button>
+                {mode === 'reassign'
+                  ? `Eksekusi Reassign (${executableRows.length})`
+                  : `Eksekusi Assign (${executableRows.length})`}
+              </LiquidSubmitButton>
             </>
           )}
         </div>

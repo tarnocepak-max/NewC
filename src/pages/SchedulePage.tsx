@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TABLE_DESKTOP_BLOCK, TABLE_MOBILE_BLOCK } from '../lib/tableBreakpoint';
 import { StatusText } from '../components/StatusText';
 import { Calendar, Check, ChevronLeft, ChevronRight, RefreshCw, Save, Trash2, X } from 'lucide-react';
@@ -6,7 +6,12 @@ import { useAuth } from '../context/AuthContext';
 import { ROLE_LABELS } from '../config/navigation';
 import { AttendanceCard } from '../components/installer/AttendanceCard';
 import { MyAttendanceHistorySection } from '../components/attendance/MyAttendanceHistorySection';
-import { GlowButton, MobileCardDetails, OverflowTableContainer } from '../components/ui';
+import {
+  LiquidSubmitButton,
+  MobileCardDetails,
+  OverflowTableContainer,
+  type LiquidSubmitButtonHandle,
+} from '../components/ui';
 import { formatDateTimeWIB, formatDateWIB, getTodayIsoWIB } from '../lib/date';
 import {
   cancelOwnLeaveRequest,
@@ -86,6 +91,8 @@ export function SchedulePage() {
   const [leaveKind, setLeaveKind] = useState(LEAVE_KINDS[0]);
   const [leaveNote, setLeaveNote] = useState('');
   const [leaveBusy, setLeaveBusy] = useState(false);
+  const leaveFormRef = useRef<HTMLFormElement | null>(null);
+  const leaveSubmitRef = useRef<LiquidSubmitButtonHandle | null>(null);
   const [leaveFilterStatus, setLeaveFilterStatus] = useState<'all' | 'requested' | 'approved' | 'rejected'>(
     canManageRoster ? 'requested' : 'all',
   );
@@ -248,9 +255,16 @@ export function SchedulePage() {
     setFeedback('Roster berhasil disimpan ke settings.roster.');
   };
 
-  const handleSubmitLeave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user || isPreviewMode) return;
+  const validateBeforeLeaveSubmit = (): boolean => {
+    if (!user || isPreviewMode || leaveBusy) return false;
+    if (leaveFormRef.current && !leaveFormRef.current.reportValidity()) {
+      return false;
+    }
+    return true;
+  };
+
+  const handleSubmitLeave = async (): Promise<boolean> => {
+    if (!user || isPreviewMode) return false;
     setLeaveBusy(true);
     setError(null);
     setFeedback(null);
@@ -265,8 +279,13 @@ export function SchedulePage() {
     setLeaveBusy(false);
     if (!res.ok) {
       setError(res.error || 'Gagal mengajukan cuti.');
-      return;
+      return false;
     }
+    return true;
+  };
+
+  const handleSubmitLeaveDone = (ok: boolean) => {
+    if (!ok) return;
     setLeaveNote('');
     setFeedback('Pengajuan cuti berhasil dikirim dan menunggu persetujuan leader/superadmin.');
     void loadData();
@@ -899,7 +918,11 @@ export function SchedulePage() {
       {tab === 'leaves' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
           <form
-            onSubmit={(e) => void handleSubmitLeave(e)}
+            ref={leaveFormRef}
+            onSubmit={(e) => {
+              e.preventDefault();
+              void leaveSubmitRef.current?.trigger();
+            }}
             className="bg-white border border-border rounded-[6px] p-4 space-y-3"
           >
             <h2 className="text-[13px] font-semibold text-ink">Ajukan Cuti / Izin</h2>
@@ -953,16 +976,19 @@ export function SchedulePage() {
               />
             </label>
 
-            <GlowButton
+            <LiquidSubmitButton
+              ref={leaveSubmitRef}
               type="submit"
+              submitViaForm
+              variant="primary"
               disabled={leaveBusy || isPreviewMode}
-              loading={leaveBusy}
-              loadingText="Mengirim..."
-              outerGlowColor="#7135B5"
-              className="w-full h-9 rounded-[6px] bg-primary hover:bg-primary-hover disabled:bg-ink-muted text-white text-[13px] font-medium inline-flex items-center justify-center cursor-pointer disabled:cursor-not-allowed"
+              beforeSubmit={validateBeforeLeaveSubmit}
+              onSubmit={handleSubmitLeave}
+              onDone={handleSubmitLeaveDone}
+              wrapperClassName="w-full"
             >
               Kirim Pengajuan Cuti
-            </GlowButton>
+            </LiquidSubmitButton>
           </form>
 
           <section className="lg:col-span-2 neu-table-panel neu-mobile-seamless overflow-hidden">

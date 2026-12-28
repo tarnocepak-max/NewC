@@ -49,7 +49,13 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
   const installerName = user?.fullName || user?.email || 'Installer';
   const installerEmail = user?.email || '';
 
-  const state = useInstallerWoState({ order, installerName, syncSnapshot, onCompleted });
+  const state = useInstallerWoState({
+    order,
+    installerName,
+    syncSnapshot,
+    onCompleted,
+    deferOnCompleted: true,
+  });
   const lastFeedbackRef = useRef<{ type: 'ok' | 'error' | 'info'; text: string } | null>(null);
   useEffect(() => {
     const fb = state.feedback;
@@ -248,10 +254,15 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
     reasonId: string;
     rescheduleDate: '';
     note: string;
-  }) => {
-    void state.submitFinal(override).then((ok) => {
-      if (ok) setActiveModal(null);
-    });
+  }): Promise<boolean> => {
+    return state.submitFinal(override);
+  };
+
+  const handleSubmitDoneFromModal = (ok: boolean) => {
+    if (ok || state.lastSubmitOutcomeRef.current === 'queued') {
+      setActiveModal(null);
+      onCompleted();
+    }
   };
 
   const handleOpenChatFromFab = () => {
@@ -448,6 +459,7 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
         onUpdateDraft={state.updateDraft}
         onGoToPhotos={handleGoToPhotosFromCompleted}
         onSubmit={handleSubmitFromModal}
+        onSubmitDone={handleSubmitDoneFromModal}
         onClose={() => setActiveModal(null)}
       />
 
@@ -481,6 +493,7 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
           }
         }}
         onSubmit={handleSubmitFromModal}
+        onSubmitDone={handleSubmitDoneFromModal}
         onClose={() => setActiveModal(null)}
       />
 

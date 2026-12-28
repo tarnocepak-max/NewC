@@ -40,7 +40,8 @@ export interface WoCompletedModalProps {
   feedback?: { type: 'ok' | 'error' | 'info'; text: string } | null;
   onUpdateDraft: (patch: Partial<InstallerWoDraft>) => void;
   onGoToPhotos: () => void;
-  onSubmit: (override?: WoCompletedSubmitOverride) => void;
+  onSubmit: (override?: WoCompletedSubmitOverride) => Promise<boolean> | boolean | void;
+  onSubmitDone?: (ok: boolean) => void;
   onClose: () => void;
 }
 
@@ -67,11 +68,14 @@ export function WoCompletedModal({
   onUpdateDraft,
   onGoToPhotos,
   onSubmit,
+  onSubmitDone,
   onClose,
 }: WoCompletedModalProps) {
   const [formError, setFormError] = useState<string | null>(null);
   const [dismissedFeedbackText, setDismissedFeedbackText] = useState<string | null>(null);
   const [hasUserEdited, setHasUserEdited] = useState(false);
+  const [morphBusy, setMorphBusy] = useState(false);
+  const pendingOverrideRef = useRef<WoCompletedSubmitOverride | null>(null);
   const prevOpenRef = useRef(false);
   const prevOrderIdRef = useRef(order.id);
 
@@ -146,24 +150,24 @@ export function WoCompletedModal({
     { label: 'Redaman FAT', ok: hasFatAttenuation },
   ];
 
-  const handleSave = () => {
-    if (locked || submitting || hasQueuedReport) return;
+  const validateBeforeSave = (): boolean => {
+    if (locked || submitting || hasQueuedReport) return false;
 
     if (activeReasons.length === 0) {
       setFormError(
         'Belum ada opsi Level 2 Reason WO aktif di bawah status Completed. Hubungi Superadmin.',
       );
-      return;
+      return false;
     }
 
     if (!effectiveSelectedReason) {
       setFormError('Pilih status penyelesaian / Reason WO (Level 2) terlebih dahulu.');
-      return;
+      return false;
     }
 
     if (!draft.note.trim()) {
       setFormError('Remarks wajib diisi sebelum menyimpan penyelesaian Work Order.');
-      return;
+      return false;
     }
 
     const validationErrs = validateReportSubmission({
@@ -181,19 +185,26 @@ export function WoCompletedModal({
         setFormError(
           `Foto bukti wajib belum lengkap (${mandatoryFilled}/${mandatoryTotal}). Lengkapi: ${missingPhotos.join(', ')} terlebih dahulu.`,
         );
-        return;
+        return false;
       }
       setFormError(validationErrs[0]);
-      return;
+      return false;
     }
 
     setFormError(null);
-    onSubmit({
+    pendingOverrideRef.current = {
       result: 'done',
       reasonId: effectiveSelectedReason.id,
       rescheduleDate: '',
       note: draft.note.trim(),
-    });
+    };
+    return true;
+  };
+
+  const handleSave = async (): Promise<boolean> => {
+    const override = pendingOverrideRef.current;
+    if (!override) return false;
+    return Boolean(await onSubmit(override));
   };
 
   const externalError =
@@ -219,19 +230,23 @@ export function WoCompletedModal({
       title="STATUS WO COMPLETED"
       subtitle={`WO ${order.ticketCode || order.id} • ${order.customerName || '—'}`}
       icon={<CheckCircle2 className="w-4 h-4 text-status-done" />}
-      submitting={submitting}
+      submitting={submitting || morphBusy}
       isDirty={hasUserEdited && !locked && !hasQueuedReport}
       onClose={onClose}
       footer={
         <WoStatusModalFooter
           tone="emerald"
-          submitting={submitting}
+          submitting={submitting || morphBusy}
           hasQueuedReport={hasQueuedReport}
           saveDisabled={saveDisabled}
           saveIcon={<ClipboardCheck className="w-4 h-4" />}
           saveDataTestId="completed-modal-save-btn"
+          resetRetryKey={order.id}
           onCancel={onClose}
+          beforeSave={validateBeforeSave}
           onSave={handleSave}
+          onSaveDone={onSubmitDone}
+          onSaveStateChange={(st) => setMorphBusy(st !== 'idle')}
         />
       }
     >

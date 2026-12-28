@@ -8,7 +8,7 @@ import {
   Sun,
   X,
 } from 'lucide-react';
-import { GlowButton } from '../ui';
+import { GlowButton, LiquidSubmitButton } from '../ui';
 import {
   FaceGuideOverlay,
   mapBlazeFaceBoxToViewport,
@@ -60,6 +60,8 @@ export interface AttendanceSelfieCameraProps {
     fix: GeoFix,
     address?: string | null,
   ) => Promise<{ ok: boolean; error: string | null; alreadySaved?: boolean }>;
+  onSubmitStart?: () => void;
+  onSubmitDone?: (ok: boolean) => void;
   onClose: () => void;
 }
 
@@ -92,6 +94,8 @@ export function AttendanceSelfieCamera({
   mode,
   staffName,
   onSubmit,
+  onSubmitStart,
+  onSubmitDone,
   onClose,
 }: AttendanceSelfieCameraProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -120,10 +124,27 @@ export function AttendanceSelfieCamera({
   const phaseRef = useRef<CameraPhase>('live');
   const gpsFixRef = useRef<GeoFix | null>(null);
   const onSubmitRef = useRef(onSubmit);
+  const onSubmitStartRef = useRef(onSubmitStart);
+  const onSubmitDoneRef = useRef(onSubmitDone);
+  const pendingSubmitRef = useRef<{
+    blob: Blob;
+    fix: GeoFix;
+    address: string | null;
+    sessionId: number;
+  } | null>(null);
+  const lastSubmitErrorRef = useRef<string | null>(null);
 
   useEffect(() => {
     onSubmitRef.current = onSubmit;
   }, [onSubmit]);
+
+  useEffect(() => {
+    onSubmitStartRef.current = onSubmitStart;
+  }, [onSubmitStart]);
+
+  useEffect(() => {
+    onSubmitDoneRef.current = onSubmitDone;
+  }, [onSubmitDone]);
 
   const [phase, setPhase] = useState<CameraPhase>('live');
   const [cameraReady, setCameraReady] = useState(false);
@@ -150,6 +171,7 @@ export function AttendanceSelfieCamera({
 
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitSource, setSubmitSource] = useState<'auto' | 'retry'>('auto');
   const [nowTick, setNowTick] = useState(() => new Date().toISOString());
 
   useEffect(() => {
@@ -328,7 +350,7 @@ export function AttendanceSelfieCamera({
   }, [lookupAddressForFix, stopGps]);
 
   const performAutoSubmit = useCallback(
-    async (blob: Blob, fix: GeoFix, address: string | null, activeSessionId: number) => {
+    (blob: Blob, fix: GeoFix, address: string | null, activeSessionId: number) => {
       if (submitInFlightRef.current) return;
       if (!isValidAttendanceGeoFix(fix)) {
         setPhase('waiting_gps');
@@ -338,33 +360,51 @@ export function AttendanceSelfieCamera({
       }
 
       submitInFlightRef.current = true;
+      pendingSubmitRef.current = { blob, fix, address, sessionId: activeSessionId };
+      lastSubmitErrorRef.current = null;
+      setSubmitSource('auto');
+      setSubmitError(null);
       setPhase('submitting');
       phaseRef.current = 'submitting';
-      setSubmitError(null);
-
-      try {
-        const res = await onSubmitRef.current(blob, fix, address);
-        if (activeSessionId !== sessionIdRef.current) return;
-        if (!res.ok) {
-          setSubmitError(res.error || 'Gagal menyimpan absensi. Silakan kirim ulang.');
-          setPhase('submit_error');
-          phaseRef.current = 'submit_error';
-        }
-      } catch (err) {
-        if (activeSessionId !== sessionIdRef.current) return;
-        setSubmitError(
-          err instanceof Error && err.message
-            ? err.message
-            : 'Gagal mengirim absensi. Periksa koneksi jaringan Anda.',
-        );
-        setPhase('submit_error');
-        phaseRef.current = 'submit_error';
-      } finally {
-        submitInFlightRef.current = false;
-      }
+      onSubmitStartRef.current?.();
     },
     [],
   );
+
+  const runPendingSubmit = useCallback(async (): Promise<boolean> => {
+    const payload = pendingSubmitRef.current;
+    if (!payload) return false;
+    try {
+      const res = await onSubmitRef.current(payload.blob, payload.fix, payload.address);
+      if (payload.sessionId !== sessionIdRef.current) return false;
+      if (!res.ok) {
+        lastSubmitErrorRef.current = res.error || 'Gagal menyimpan absensi. Silakan kirim ulang.';
+        return false;
+      }
+      lastSubmitErrorRef.current = null;
+      return true;
+    } catch (err) {
+      if (payload.sessionId !== sessionIdRef.current) return false;
+      lastSubmitErrorRef.current =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Gagal mengirim absensi. Periksa koneksi jaringan Anda.';
+      return false;
+    } finally {
+      submitInFlightRef.current = false;
+    }
+  }, []);
+
+  const handleCameraSubmitDone = useCallback((ok: boolean) => {
+    const payload = pendingSubmitRef.current;
+    if (payload && payload.sessionId !== sessionIdRef.current) return;
+    if (!ok) {
+      setSubmitError(lastSubmitErrorRef.current || 'Gagal menyimpan absensi. Silakan kirim ulang.');
+      setPhase('submit_error');
+      phaseRef.current = 'submit_error';
+    }
+    onSubmitDoneRef.current?.(ok);
+  }, []);
 
   const finalizePhotoWithFix = useCallback(
     async (fix: GeoFix, activeSessionId: number) => {
@@ -912,24 +952,32 @@ export function AttendanceSelfieCamera({
     void startLiveSession(activeSessionId);
   };
 
-  const handleRetrySubmit = () => {
-    if (submitInFlightRef.current) return;
+  const handleRetryBeforeSubmit = (): boolean => {
+    if (submitInFlightRef.current) return false;
     const activeSessionId = sessionIdRef.current;
     if (stampedBlobRef.current && stampedFixRef.current) {
-      void performAutoSubmit(
-        stampedBlobRef.current,
-        stampedFixRef.current,
-        stampedAddressRef.current,
-        activeSessionId,
-      );
-      return;
+      submitInFlightRef.current = true;
+      pendingSubmitRef.current = {
+        blob: stampedBlobRef.current,
+        fix: stampedFixRef.current,
+        address: stampedAddressRef.current,
+        sessionId: activeSessionId,
+      };
+      lastSubmitErrorRef.current = null;
+      setSubmitSource('retry');
+      setSubmitError(null);
+      setPhase('submitting');
+      phaseRef.current = 'submitting';
+      onSubmitStartRef.current?.();
+      return true;
     }
     const currentFix = gpsFixRef.current;
     if (capturedCanvasRef.current && isValidAttendanceGeoFix(currentFix)) {
       void finalizePhotoWithFix(currentFix, activeSessionId);
-      return;
+      return false;
     }
     handleRetake();
+    return false;
   };
 
   const handleRetryDetector = () => {
@@ -1118,12 +1166,26 @@ export function AttendanceSelfieCamera({
         )}
 
         {/* Overlay loading saat mengambil alamat atau menyimpan */}
-        {(phase === 'submitting' || resolvingAddress) && (
+        {((phase === 'submitting' && submitSource === 'auto') || resolvingAddress) && (
           <div className="absolute inset-0 bg-[#F8F6FC]/95 flex flex-col items-center justify-center p-5 text-center">
             <div className="cam-light-surface rounded-[20px] px-6 py-7 max-w-xs w-full flex flex-col items-center gap-3">
-              <div className="w-12 h-12 rounded-full cam-light-inset flex items-center justify-center">
-                <Loader2 className="w-6 h-6 text-primary animate-spin" strokeWidth={2} />
-              </div>
+              {resolvingAddress ? (
+                <div className="w-12 h-12 rounded-full cam-light-inset flex items-center justify-center">
+                  <Loader2 className="w-6 h-6 text-primary animate-spin" strokeWidth={2} />
+                </div>
+              ) : (
+                <div className="w-full max-w-[220px]">
+                  <LiquidSubmitButton
+                    key={pendingSubmitRef.current?.sessionId ?? 0}
+                    variant="primary"
+                    autoStart
+                    onSubmit={runPendingSubmit}
+                    onDone={handleCameraSubmitDone}
+                  >
+                    {isOut ? 'Absen Pulang' : 'Absen Masuk'}
+                  </LiquidSubmitButton>
+                </div>
+              )}
               <p className="font-display text-[14px] font-semibold text-[#21152f]">
                 {resolvingAddress
                   ? 'Menyiapkan foto & alamat lokasi...'
@@ -1195,27 +1257,28 @@ export function AttendanceSelfieCamera({
           )}
 
           {/* Compact Bottom Action Row (auto-capture only, tanpa shutter manual) */}
-          {phase === 'submit_error' ? (
-            <div className="grid grid-cols-2 gap-2">
+          {phase === 'submit_error' || (phase === 'submitting' && submitSource === 'retry') ? (
+            <div className="grid grid-cols-2 gap-2 items-center">
               <GlowButton
                 type="button"
                 isLightSurface
                 outerGlowColor="#9D5CFF"
+                disabled={phase === 'submitting'}
                 onClick={handleRetake}
-                className="min-h-[44px] px-3 rounded-full cam-light-btn text-[12.5px] font-display font-semibold text-[#21152f] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="min-h-[56px] px-3 rounded-[18px] cam-light-btn disabled:opacity-40 text-[12.5px] font-display font-semibold text-[#21152f] inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
               >
                 <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.85} />
                 <span>Ambil Ulang Foto</span>
               </GlowButton>
-              <GlowButton
-                type="button"
-                outerGlowColor="#7135B5"
-                onClick={handleRetrySubmit}
-                className="min-h-[44px] px-3 rounded-full cam-light-primary-btn text-[12.5px] font-display font-semibold text-[#FFFFFF] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              <LiquidSubmitButton
+                variant="primary"
+                beforeSubmit={handleRetryBeforeSubmit}
+                onSubmit={runPendingSubmit}
+                onDone={handleCameraSubmitDone}
               >
                 <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.85} />
                 <span>Kirim Ulang</span>
-              </GlowButton>
+              </LiquidSubmitButton>
             </div>
           ) : phase === 'waiting_gps' ? (
             <GlowButton

@@ -11,6 +11,13 @@ export {
   type GlowBurstLayersProps,
   type GlowButtonProps,
 } from './GlowButton';
+export {
+  LiquidSubmitButton,
+  type LiquidSubmitButtonHandle,
+  type LiquidSubmitButtonProps,
+  type LiquidSubmitState,
+  type LiquidSubmitVariant,
+} from './LiquidSubmitButton';
 export { Card, type CardPadding, type CardProps, type CardRadius, type CardVariant } from './Card';
 export {
   Badge,

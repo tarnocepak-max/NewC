@@ -23,7 +23,6 @@ import {
   FileText,
   Filter,
   ImageOff,
-  Loader2,
   MapPin,
   MessageSquare,
   Phone,
@@ -54,10 +53,11 @@ import {
   Button,
   Card,
   EmptyState,
-  GLOW_TOUCH_ON_DARK,
   GLOW_TOUCH_ON_LIGHT,
   GLOW_WHITE_COLOR,
   GlowButton,
+  LiquidSubmitButton,
+  type LiquidSubmitVariant,
   prefersReducedMotion,
   resolveStatusBadge,
 } from '../components/ui';
@@ -182,44 +182,17 @@ function stripWoQueryParam() {
 
 const REVISION_OUTER_GLOW = GLOW_WHITE_COLOR;
 
-interface ActionButtonTheme {
-  className: string;
-  outerGlowColor: string;
-}
-
-const REVISION_SUBMIT_THEME: ActionButtonTheme = {
-  className:
-    'bg-[#E8590C] hover:bg-[#D9480F] text-white shadow-[0_1px_0_rgba(255,255,255,0.22)_inset,0_4px_12px_-2px_rgba(232,89,12,0.36)]',
-  outerGlowColor: '#E8590C',
-};
-
-function resolveApproveButtonTheme(rawStatus: string | null | undefined): ActionButtonTheme {
+function resolveApproveLiquidVariant(rawStatus: string | null | undefined): LiquidSubmitVariant {
   const { variant } = resolveStatusBadge(rawStatus);
   switch (variant) {
     case 'neon-pending':
-      return {
-        className:
-          'bg-[#E8A900] hover:bg-[#D49A00] text-[#2B1D00] shadow-[0_1px_0_rgba(255,255,255,0.32)_inset,0_4px_12px_-2px_rgba(232,169,0,0.38)]',
-        outerGlowColor: '#E8A900',
-      };
+      return 'warning';
     case 'neon-success':
-      return {
-        className:
-          'bg-[#15803D] hover:bg-[#166534] text-white shadow-[0_1px_0_rgba(255,255,255,0.22)_inset,0_4px_12px_-2px_rgba(21,128,61,0.34)]',
-        outerGlowColor: '#15803D',
-      };
+      return 'success';
     case 'neon-danger':
-      return {
-        className:
-          'bg-[#C62828] hover:bg-[#B71C1C] text-white shadow-[0_1px_0_rgba(255,255,255,0.22)_inset,0_4px_12px_-2px_rgba(198,40,40,0.34)]',
-        outerGlowColor: '#C62828',
-      };
+      return 'danger';
     default:
-      return {
-        className:
-          'bg-primary hover:bg-primary-hover text-surface shadow-[var(--shadow-tactile-primary)]',
-        outerGlowColor: '#7135B5',
-      };
+      return 'primary';
   }
 }
 
@@ -294,6 +267,8 @@ export function VerificationPage({
   const [noteError, setNoteError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitSucceeded, setSubmitSucceeded] = useState(false);
+  const [morphBusy, setMorphBusy] = useState(false);
+  const pendingSuccessTextRef = useRef<string | null>(null);
   const [feedback, setFeedback] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   const [rescheduleTarget, setRescheduleTarget] = useState<WorkOrderRow | null>(null);
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
@@ -328,14 +303,14 @@ export function VerificationPage({
 
   const isOverlayOpenRef = useRef(isOverlayOpen);
   const isDirtyRef = useRef(isDirty);
-  const submittingRef = useRef(submitting || submitSucceeded);
+  const submittingRef = useRef(submitting || submitSucceeded || morphBusy);
   const lightboxRef = useRef(lightbox);
   const rescheduleTargetRef = useRef(rescheduleTarget);
   const showDiscardConfirmRef = useRef(showDiscardConfirm);
 
   isOverlayOpenRef.current = isOverlayOpen;
   isDirtyRef.current = isDirty;
-  submittingRef.current = submitting || submitSucceeded;
+  submittingRef.current = submitting || submitSucceeded || morphBusy;
   lightboxRef.current = lightbox;
   rescheduleTargetRef.current = rescheduleTarget;
   showDiscardConfirmRef.current = showDiscardConfirm;
@@ -886,9 +861,9 @@ export function VerificationPage({
     scrollAndFocusRemarks();
   };
 
-  const handleSubmitVerification = async () => {
+  const validateBeforeSubmitVerification = (): boolean => {
     if (!canVerify || !selectedItem || submitting || submitSucceeded || submitInFlightRef.current) {
-      return;
+      return false;
     }
     const reportId = activeReport?.id?.trim() ?? '';
     if (!reportId) {
@@ -896,18 +871,25 @@ export function VerificationPage({
         kind: 'error',
         text: 'ID laporan tidak ditemukan. Verifikasi tidak dapat disimpan.',
       });
-      return;
+      return false;
     }
     if (decision === 'approve' && !note.trim()) {
       setNoteError('Remarks wajib diisi');
       scrollAndFocusRemarks();
-      return;
+      return false;
     }
     if (decision === 'revision' && !note.trim()) {
       setFeedback({ kind: 'error', text: 'Catatan wajib diisi saat memilih Revisi.' });
-      return;
+      return false;
     }
+    return true;
+  };
 
+  const handleSubmitVerification = async (): Promise<boolean> => {
+    if (!validateBeforeSubmitVerification() || !selectedItem) {
+      return false;
+    }
+    const reportId = activeReport?.id?.trim() ?? '';
     const woId = selectedItem.order.id;
     const ticketCode = selectedItem.order.ticketCode;
     const currentDecision = decision;
@@ -920,6 +902,7 @@ export function VerificationPage({
     setSubmitting(true);
     setSubmitSucceeded(false);
     setFeedback(null);
+    pendingSuccessTextRef.current = null;
     const res = await submitVerificationRpc({
       reportId,
       decision: currentDecision,
@@ -934,7 +917,7 @@ export function VerificationPage({
         kind: 'error',
         text: res.error || 'Gagal menyimpan keputusan verifikasi.',
       });
-      return;
+      return false;
     }
 
     if (
@@ -963,21 +946,22 @@ export function VerificationPage({
           : `WO ${ticketCode} disetujui (${currentApproveOutcome.label}) dan tercatat di laporan dispatch.`
         : `WO ${ticketCode} dikembalikan untuk revisi dan tercatat di laporan dispatch.`;
 
+    pendingSuccessTextRef.current = successText;
     setSubmitting(false);
     setSubmitSucceeded(true);
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const holdMs = prefersReduced ? 250 : 650;
-    if (successCloseTimerRef.current !== null) {
-      window.clearTimeout(successCloseTimerRef.current);
-    }
-    successCloseTimerRef.current = window.setTimeout(() => {
-      successCloseTimerRef.current = null;
-      closeOverlay();
+    return true;
+  };
+
+  const handleSubmitVerificationDone = (ok: boolean) => {
+    if (!ok) return;
+    const successText = pendingSuccessTextRef.current;
+    pendingSuccessTextRef.current = null;
+    setSubmitSucceeded(false);
+    closeOverlay();
+    if (successText) {
       setQueueFeedback({ kind: 'success', text: successText });
-      void refreshAll();
-    }, holdMs);
+    }
+    void refreshAll();
   };
 
   if (!canVerify) {
@@ -1712,15 +1696,15 @@ export function VerificationPage({
               )}
 
               {(() => {
-                const isBusy = submitting || submitSucceeded;
+                const isBusy = submitting || submitSucceeded || morphBusy;
                 const isRevisionMode = decision === 'revision';
                 const approveStatusText = formatApproveStatusName(
                   activeReport?.status,
                   approveOutcome.label,
                 );
-                const primaryTheme = isRevisionMode
-                  ? REVISION_SUBMIT_THEME
-                  : resolveApproveButtonTheme(activeReport?.status);
+                const liquidVariant: LiquidSubmitVariant = isRevisionMode
+                  ? 'revision'
+                  : resolveApproveLiquidVariant(activeReport?.status);
                 return (
                   <div className="flex flex-col gap-2 overflow-visible">
                     <GlowButton
@@ -1748,31 +1732,19 @@ export function VerificationPage({
                       )}
                     </GlowButton>
 
-                    <GlowButton
-                      disabled={isBusy || (isRevisionMode && !note.trim())}
-                      aria-busy={submitting || undefined}
-                      outerGlowColor={primaryTheme.outerGlowColor}
-                      touchGlowGradient={GLOW_TOUCH_ON_DARK}
-                      onClick={() => void handleSubmitVerification()}
-                      className={`min-h-[46px] sm:min-h-[42px] w-full px-4 rounded-[10px] text-[13px] font-semibold inline-flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap ${primaryTheme.className}`}
+                    <LiquidSubmitButton
+                      variant={liquidVariant}
+                      disabled={isRevisionMode && !note.trim()}
+                      beforeSubmit={validateBeforeSubmitVerification}
+                      onSubmit={handleSubmitVerification}
+                      onDone={handleSubmitVerificationDone}
+                      onStateChange={(st) => setMorphBusy(st !== 'idle')}
+                      resetRetryKey={`${selectedItem.order.id}-${decision}`}
                     >
-                      {submitting ? (
-                        <>
-                          <Loader2
-                            className="w-4 h-4 animate-spin motion-reduce:animate-none shrink-0"
-                            strokeWidth={2.25}
-                            aria-hidden="true"
-                          />
-                          <span>Menyimpan</span>
-                        </>
-                      ) : submitSucceeded ? (
-                        <span>Tersimpan</span>
-                      ) : isRevisionMode ? (
-                        'Kirim Revisi'
-                      ) : (
-                        `Simpan Approve ${approveStatusText}`
-                      )}
-                    </GlowButton>
+                      {isRevisionMode
+                        ? 'Kirim Revisi'
+                        : `Simpan Approve ${approveStatusText}`}
+                    </LiquidSubmitButton>
                   </div>
                 );
               })()}

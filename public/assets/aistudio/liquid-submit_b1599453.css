@@ -1,0 +1,32 @@
+.lg-wrap{display:flex;justify-content:center;min-height:56px}
+.lg-btn{--c1:#8b4fd1;--c2:#5e2a99;--glow:113 53 181;--fg:#fff;position:relative;isolation:isolate;overflow:hidden;
+  width:100%;height:56px;border:0;border-radius:18px;color:var(--fg);font:600 15px/1 Lato,system-ui,sans-serif;cursor:pointer;
+  background:linear-gradient(160deg,var(--c1),var(--c2));-webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  box-shadow:inset 0 1px 1px rgb(255 255 255/.75),inset 0 -3px 8px rgb(255 255 255/.28),0 10px 22px -10px rgb(var(--glow)/.65);
+  transition:width .45s cubic-bezier(.34,1.35,.5,1),border-radius .45s,transform .15s,box-shadow .3s}
+/* kilau kaca dan tepi pelangi */
+.lg-btn::before{content:"";position:absolute;inset:2px 8px auto;height:42%;border-radius:14px 14px 40% 40%;
+  background:linear-gradient(rgb(255 255 255/.45),rgb(255 255 255/.04));pointer-events:none;z-index:-1}
+.lg-btn::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;
+  background:linear-gradient(120deg,#fff,#a9d8ff66 30%,#ffffff22 50%,#ffc7e788 75%,#fff);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.lg-btn:active:not([aria-disabled=true]){transform:scale(.97)}
+.lg-btn:focus-visible{outline:3px solid #a380fe;outline-offset:3px}
+.lg-btn:disabled{opacity:.5;cursor:not-allowed}
+.lg-btn--clear{--c1:rgb(255 255 255/.75);--c2:rgb(236 240 248/.55);--fg:#21152f;--glow:100 116 139;
+  -webkit-backdrop-filter:blur(12px) saturate(1.5);backdrop-filter:blur(12px) saturate(1.5)}
+.lg-btn>*{position:absolute;inset:0;margin:auto;transition:opacity .2s,transform .35s}
+.lg-label{display:grid;place-items:center;white-space:nowrap}
+.lg-spin{width:24px;height:24px;border-radius:50%;border:2.5px solid currentColor;border-top-color:transparent;opacity:0}
+.lg-icon{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.lg-icon path{stroke-dasharray:40;stroke-dashoffset:40;opacity:0}
+.lg-btn:not([data-state=idle]) .lg-label{opacity:0;transform:scale(.8)}
+.lg-btn[data-state=loading]{width:56px}
+.lg-btn[data-state=loading] .lg-spin{opacity:1;animation:lg-spin .7s linear infinite}
+.lg-btn[data-state=success]{width:88px;--c1:#2fbf63;--c2:#15803d;--glow:21 128 61;--fg:#fff}
+.lg-btn[data-state=error]{width:88px;--c1:#e5534b;--c2:#ba1a1a;--glow:186 26 26;--fg:#fff;animation:lg-shake .35s}
+.lg-btn[data-state=success] .lg-ok,.lg-btn[data-state=error] .lg-no{opacity:1;animation:lg-draw .4s .12s ease forwards}
+@keyframes lg-spin{to{rotate:360deg}}
+@keyframes lg-draw{to{stroke-dashoffset:0}}
+@keyframes lg-shake{25%{translate:-7px}50%{translate:6px}75%{translate:-3px}}
+@media (prefers-reduced-motion:reduce){.lg-btn,.lg-btn>*{transition:none}.lg-btn[data-state=error]{animation:none}}

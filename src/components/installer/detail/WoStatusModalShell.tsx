@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { AlertCircle, Clock, CloudOff, X } from 'lucide-react';
-import { Button, Modal } from '../../ui';
+import { Button, LiquidSubmitButton, Modal, type LiquidSubmitState } from '../../ui';
 
 export interface WoStatusModalShellProps {
   open: boolean;
@@ -58,7 +58,11 @@ export interface WoStatusModalFooterProps {
   saveIcon: ReactNode;
   saveDataTestId?: string;
   onCancel: () => void;
-  onSave: () => void;
+  beforeSave?: () => boolean | Promise<boolean>;
+  onSave: () => Promise<boolean> | boolean | void;
+  onSaveDone?: (ok: boolean) => void;
+  onSaveStateChange?: (state: LiquidSubmitState) => void;
+  resetRetryKey?: string | number;
 }
 
 export function WoStatusModalFooter({
@@ -69,7 +73,11 @@ export function WoStatusModalFooter({
   saveIcon,
   saveDataTestId,
   onCancel,
+  beforeSave,
   onSave,
+  onSaveDone,
+  onSaveStateChange,
+  resetRetryKey,
 }: WoStatusModalFooterProps) {
   const variant = tone === 'emerald' ? 'success' : 'danger';
 
@@ -81,23 +89,24 @@ export function WoStatusModalFooter({
         size="lg"
         disabled={submitting}
         onClick={onCancel}
-        className="flex-1"
+        className="flex-1 h-[56px] rounded-[18px]"
       >
         Batal
       </Button>
-      <Button
-        type="button"
+      <LiquidSubmitButton
         variant={variant}
-        size="lg"
-        loading={submitting}
         disabled={saveDisabled}
-        onClick={onSave}
+        beforeSubmit={beforeSave}
+        onSubmit={async () => Boolean(await onSave())}
+        onDone={onSaveDone}
+        onStateChange={onSaveStateChange}
+        resetRetryKey={resetRetryKey}
         data-testid={saveDataTestId}
-        leftIcon={hasQueuedReport ? <Clock className="w-4 h-4 shrink-0" /> : saveIcon}
-        className="flex-[1.5]"
+        wrapperClassName="flex-[1.5]"
       >
-        {hasQueuedReport ? 'Menunggu Sinkron' : 'Simpan'}
-      </Button>
+        {hasQueuedReport ? <Clock className="w-4 h-4 shrink-0" /> : saveIcon}
+        <span>{hasQueuedReport ? 'Menunggu Sinkron' : 'Simpan'}</span>
+      </LiquidSubmitButton>
     </div>
   );
 }

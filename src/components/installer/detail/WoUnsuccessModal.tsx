@@ -129,7 +129,8 @@ export interface WoUnsuccessModalProps {
   onUpdateDraft: (patch: Partial<InstallerWoDraft>) => void;
   onOpenCheckinCamera?: () => void;
   onOpenCameraSlot?: (slot: EvidenceSlot, title: string) => void;
-  onSubmit: (override?: WoUnsuccessSubmitOverride) => void;
+  onSubmit: (override?: WoUnsuccessSubmitOverride) => Promise<boolean> | boolean | void;
+  onSubmitDone?: (ok: boolean) => void;
   onClose: () => void;
 }
 
@@ -157,6 +158,7 @@ export function WoUnsuccessModal({
   onOpenCheckinCamera,
   onOpenCameraSlot,
   onSubmit,
+  onSubmitDone,
   onClose,
 }: WoUnsuccessModalProps) {
   const [selectedCategoryKey, setSelectedCategoryKey] = useState<UnsuccessResultType | null>(null);
@@ -164,6 +166,8 @@ export function WoUnsuccessModal({
   const [formError, setFormError] = useState<string | null>(null);
   const [dismissedFeedbackText, setDismissedFeedbackText] = useState<string | null>(null);
   const [hasUserEdited, setHasUserEdited] = useState(false);
+  const [morphBusy, setMorphBusy] = useState(false);
+  const pendingOverrideRef = useRef<WoUnsuccessSubmitOverride | null>(null);
   const prevOpenRef = useRef(false);
   const prevOrderIdRef = useRef(order.id);
 
@@ -280,48 +284,55 @@ export function WoUnsuccessModal({
     });
   };
 
-  const handleSave = () => {
-    if (locked || submitting || hasQueuedReport) return;
+  const validateBeforeSave = (): boolean => {
+    if (locked || submitting || hasQueuedReport) return false;
     if (!effectiveHasCheckin) {
       setFormError('Check-in wajib dikonfirmasi oleh server terlebih dahulu sebelum mengirim laporan.');
-      return;
+      return false;
     }
     if (!selectedCategoryKey || !activeCategoryMeta) {
       setFormError('Pilih kategori Unsuccess terlebih dahulu (Pending, Reschedule, atau Cancel).');
-      return;
+      return false;
     }
     if (!allPhotosReady) {
       setFormError(
         `Foto bukti wajib belum lengkap (${mandatoryFilled}/3). Lengkapi: ${missingPhotos.join(', ')}.`,
       );
-      return;
+      return false;
     }
     if (activeReasons.length === 0) {
       setFormError(
         `Status WO "${activeCategoryMeta.title}" belum memiliki Reason WO aktif di Setting Droplist.`,
       );
-      return;
+      return false;
     }
     if (!effectiveSelectedReason) {
       setFormError(`Pilih alasan (Reason WO) untuk status ${activeCategoryMeta.title}.`);
-      return;
+      return false;
     }
     if (selectedCategoryKey === 'reschedule' && !draft.rescheduleDate.trim()) {
       setFormError('Tanggal jadwal ulang wajib diisi untuk status Reschedule.');
-      return;
+      return false;
     }
     if (!draft.note.trim()) {
       setFormError('Remarks wajib diisi untuk menjelaskan penyebab atau kondisi pekerjaan.');
-      return;
+      return false;
     }
 
     setFormError(null);
-    onSubmit({
+    pendingOverrideRef.current = {
       result: selectedCategoryKey,
       reasonId: effectiveSelectedReason.id,
       rescheduleDate: selectedCategoryKey === 'reschedule' ? draft.rescheduleDate.trim() : '',
       note: draft.note.trim(),
-    });
+    };
+    return true;
+  };
+
+  const handleSave = async (): Promise<boolean> => {
+    const override = pendingOverrideRef.current;
+    if (!override) return false;
+    return Boolean(await onSubmit(override));
   };
 
   const externalError =
@@ -388,7 +399,7 @@ export function WoUnsuccessModal({
       title="STATUS WO UNSUCCESS"
       subtitle={`WO ${order.ticketCode || order.id} • ${order.customerName || '—'}`}
       icon={<AlertTriangle className="w-4 h-4 text-status-cancel" />}
-      submitting={submitting}
+      submitting={submitting || morphBusy}
       isDirty={isDirty}
       blockDismiss={cameraOpen}
       onClose={onClose}
@@ -404,13 +415,17 @@ export function WoUnsuccessModal({
           )}
           <WoStatusModalFooter
             tone="danger"
-            submitting={submitting}
+            submitting={submitting || morphBusy}
             hasQueuedReport={hasQueuedReport}
             saveDisabled={saveDisabled}
             saveIcon={<AlertTriangle className="w-4 h-4" />}
             saveDataTestId="unsuccess-modal-save-btn"
+            resetRetryKey={`${order.id}-${selectedCategoryKey ?? ''}`}
             onCancel={onClose}
+            beforeSave={validateBeforeSave}
             onSave={handleSave}
+            onSaveDone={onSubmitDone}
+            onSaveStateChange={(st) => setMorphBusy(st !== 'idle')}
           />
         </div>
       }

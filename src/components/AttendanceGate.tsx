@@ -17,7 +17,7 @@ import { AttendanceSelfieCamera } from './installer/AttendanceSelfieCamera';
 import { MoraJawsLoadingScreen } from './MoraJawsLoadingScreen';
 import { MoraJawsBrand } from './MoraJawsBrand';
 import { LOADING_TIMEOUT_MS, resolveAttendanceStageText } from '../lib/loadingState';
-import { Button } from './ui';
+import { Button, LiquidSubmitButton } from './ui';
 import type { GeoFix } from '../types/app';
 
 interface AttendanceGateProps {
@@ -39,6 +39,7 @@ export function AttendanceGate({ children }: AttendanceGateProps) {
   } = useInstallerRuntime();
 
   const [cameraOpen, setCameraOpen] = useState(false);
+  const [holdGateForAnim, setHoldGateForAnim] = useState(false);
   const [saving, setSaving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
@@ -47,6 +48,7 @@ export function AttendanceGate({ children }: AttendanceGateProps) {
   const [checkAttempt, setCheckAttempt] = useState(0);
   const retryingRef = useRef(false);
   const savingRef = useRef(false);
+  const pendingSuccessDescRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (gateStatus !== 'checking') {
@@ -99,7 +101,7 @@ export function AttendanceGate({ children }: AttendanceGateProps) {
     );
   }
 
-  if (gateStatus === 'passed') {
+  if (gateStatus === 'passed' && !holdGateForAnim) {
     return <>{children}</>;
   }
 
@@ -115,6 +117,7 @@ export function AttendanceGate({ children }: AttendanceGateProps) {
     savingRef.current = true;
     setSaving(true);
     setActionError(null);
+    pendingSuccessDescRef.current = null;
 
     try {
       const res = await clockIn(blob, fix, address);
@@ -124,18 +127,29 @@ export function AttendanceGate({ children }: AttendanceGateProps) {
         showToast({ type: 'error', title: 'Absen masuk gagal', description: msg });
         return { ok: false, error: msg };
       }
-      setCameraOpen(false);
-      showToast({
-        type: 'success',
-        title: 'Absen masuk berhasil',
-        description: res.alreadySaved
-          ? 'Kehadiran hari ini sudah tercatat sebelumnya.'
-          : 'Selfie & GPS berhasil dicatat.',
-      });
+      pendingSuccessDescRef.current = res.alreadySaved
+        ? 'Kehadiran hari ini sudah tercatat sebelumnya.'
+        : 'Selfie & GPS berhasil dicatat.';
       return { ok: true, error: null, alreadySaved: res.alreadySaved };
     } finally {
       savingRef.current = false;
       setSaving(false);
+    }
+  };
+
+  const handleSelfieDone = (ok: boolean) => {
+    if (ok) {
+      const desc = pendingSuccessDescRef.current || 'Selfie & GPS berhasil dicatat.';
+      pendingSuccessDescRef.current = null;
+      setCameraOpen(false);
+      setHoldGateForAnim(false);
+      showToast({
+        type: 'success',
+        title: 'Absen masuk berhasil',
+        description: desc,
+      });
+    } else {
+      setHoldGateForAnim(false);
     }
   };
 
@@ -264,22 +278,20 @@ export function AttendanceGate({ children }: AttendanceGateProps) {
                   <span>Masuk ke Portal</span>
                 </button>
 
-                <div className="grid grid-cols-2 gap-2.5">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="md"
-                    loading={saving}
-                    loadingText="Menyimpan…"
-                    disabled={!isOnline || signingOut}
-                    onClick={() => {
+                <div className="grid grid-cols-2 gap-2.5 items-center">
+                  <LiquidSubmitButton
+                    variant="clear"
+                    disabled={!isOnline || signingOut || saving}
+                    beforeSubmit={() => {
                       setActionError(null);
                       setCameraOpen(true);
+                      return false;
                     }}
-                    leftIcon={<Camera className="w-4 h-4" strokeWidth={1.75} />}
+                    onSubmit={async () => false}
                   >
-                    Absen Masuk
-                  </Button>
+                    <Camera className="w-4 h-4" strokeWidth={1.75} />
+                    <span>Absen Masuk</span>
+                  </LiquidSubmitButton>
 
                   <Button
                     type="button"
@@ -290,6 +302,7 @@ export function AttendanceGate({ children }: AttendanceGateProps) {
                     disabled={saving}
                     onClick={() => void handleSignOut()}
                     leftIcon={<LogOut className="w-4 h-4" strokeWidth={1.75} />}
+                    className="h-[56px] rounded-[18px]"
                   >
                     Keluar
                   </Button>
@@ -331,23 +344,21 @@ export function AttendanceGate({ children }: AttendanceGateProps) {
                 </div>
               )}
 
-              <div className="flex flex-col sm:flex-row gap-2.5">
-                <Button
-                  type="button"
+              <div className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
+                <LiquidSubmitButton
                   variant="primary"
-                  size="md"
-                  loading={saving}
-                  loadingText="Menyimpan…"
-                  disabled={!isOnline || signingOut}
-                  onClick={() => {
+                  disabled={!isOnline || signingOut || saving}
+                  beforeSubmit={() => {
                     setActionError(null);
                     setCameraOpen(true);
+                    return false;
                   }}
-                  leftIcon={<Camera className="w-4 h-4" strokeWidth={1.75} />}
-                  className="flex-1"
+                  onSubmit={async () => false}
+                  wrapperClassName="flex-1"
                 >
-                  Absen Masuk
-                </Button>
+                  <Camera className="w-4 h-4" strokeWidth={1.75} />
+                  <span>Absen Masuk</span>
+                </LiquidSubmitButton>
 
                 <Button
                   type="button"
@@ -358,6 +369,7 @@ export function AttendanceGate({ children }: AttendanceGateProps) {
                   disabled={saving}
                   onClick={() => void handleSignOut()}
                   leftIcon={<LogOut className="w-4 h-4" strokeWidth={1.75} />}
+                  className="h-[56px] rounded-[18px]"
                 >
                   Keluar
                 </Button>
@@ -373,7 +385,12 @@ export function AttendanceGate({ children }: AttendanceGateProps) {
         mode="in"
         staffName={staffName}
         onSubmit={handleSelfieSubmit}
-        onClose={() => setCameraOpen(false)}
+        onSubmitStart={() => setHoldGateForAnim(true)}
+        onSubmitDone={handleSelfieDone}
+        onClose={() => {
+          setCameraOpen(false);
+          setHoldGateForAnim(false);
+        }}
       />
     </>
   );
