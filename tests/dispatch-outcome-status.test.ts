@@ -342,7 +342,9 @@ async function runTests(): Promise<void> {
     assert.match(dropdownSrc, /red-/i);
     assert.match(dropdownSrc, /violet-/i);
     assert.match(dropdownSrc, /backdrop-blur/i);
-    assert.match(dropdownSrc, /Status WO Baru/);
+    assert.match(dropdownSrc, /Select Approval/);
+    assert.match(dropdownSrc, /#7135B5/);
+    assert.doesNotMatch(dropdownSrc, /opacity-60/);
 
     // 11. Dashboard KPI section heading check
     const kpiSectionSrc = await fs.readFile(
