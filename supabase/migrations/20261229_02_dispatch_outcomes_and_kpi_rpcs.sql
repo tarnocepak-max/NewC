@@ -5,7 +5,7 @@
 -- ============================================================================
 -- PRASYARAT:
 --   1. Jalankan supabase/audit/20261229_wo_status_dispatch_outcomes_audit.sql
---      dan cocokkan kolom aktual public.verifications (verified_by / created_at).
+--      dan cocokkan kolom aktual public.verifications (dispatch_id / created_at).
 --   2. Pastikan 20261229_01_wo_status_enum_add_values.sql sudah ter-commit.
 --
 -- PRINSIP KEAMANAN & INTEGRITAS DATA:
@@ -111,9 +111,8 @@ END;
 $$;
 
 -- 7. Atomic RPC: public.verify_report
---    >>> PERHATIAN: Cocokkan kolom insert `public.verifications` di bawah ini
---        dengan hasil query audit #4 (mis. jika nama kolom berbeda atau ada
---        kolom NOT NULL tambahan pada database production).
+--    Kolom insert `public.verifications` disesuaikan dengan schema aktual:
+--    id, report_id, wo_id, dispatch_id, decision, note, created_at.
 DROP FUNCTION IF EXISTS public.verify_report(uuid, text, text);
 
 CREATE OR REPLACE FUNCTION public.verify_report(
@@ -220,17 +219,17 @@ BEGIN
   INSERT INTO public.verifications (
     wo_id,
     report_id,
+    dispatch_id,
     decision,
     note,
-    verified_by,
     created_at
   )
   VALUES (
     v_wo_id,
     p_report,
+    v_actor_id,
     v_decision,
     v_note,
-    v_actor_id,
     v_now
   )
   RETURNING id INTO v_verification_id;

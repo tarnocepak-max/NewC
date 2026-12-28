@@ -331,6 +331,36 @@ async function runTests(): Promise<void> {
     assert.doesNotMatch(kpiFnMatch[0], /reports\.result/i);
     assert.doesNotMatch(kpiFnMatch[0], /updated_at/i);
 
+    // Ensure verify_report uses actual public.verifications.dispatch_id (not verified_by)
+    const mig03 = await fs.readFile(
+      path.resolve('supabase/migrations/20261229_03_fix_verify_report_dispatch_id.sql'),
+      'utf8',
+    );
+    const verifyInsert02 = mig02.match(/INSERT INTO public\.verifications\s*\([\s\S]*?\)\s*VALUES\s*\([\s\S]*?\)/i);
+    assert.ok(verifyInsert02, 'verify_report INSERT into public.verifications must exist in mig02');
+    assert.match(verifyInsert02[0], /\bdispatch_id\b/);
+    assert.doesNotMatch(verifyInsert02[0], /\bverified_by\b/);
+
+    const verifyInsert03 = mig03.match(/INSERT INTO public\.verifications\s*\([\s\S]*?\)\s*VALUES\s*\([\s\S]*?\)/i);
+    assert.ok(verifyInsert03, 'verify_report INSERT into public.verifications must exist in mig03');
+    assert.match(verifyInsert03[0], /\bdispatch_id\b/);
+    assert.doesNotMatch(verifyInsert03[0], /\bverified_by\b/);
+    assert.match(mig03, /FOR UPDATE/i);
+    assert.match(mig03, /42501/);
+    assert.match(mig03, /auth\.uid\(\)/i);
+
+    const adminUsersSrc = await fs.readFile(path.resolve('api/admin-users.ts'), 'utf8');
+    assert.match(
+      adminUsersSrc,
+      /table:\s*'verifications',\s*column:\s*'dispatch_id'/,
+      'admin-users.ts must check verifications.dispatch_id',
+    );
+    assert.doesNotMatch(
+      adminUsersSrc,
+      /table:\s*'verifications',\s*column:\s*'verified_by'/,
+      'admin-users.ts must not reference non-existent verifications.verified_by',
+    );
+
     // 10. Glassmorphism dropdown must NOT use cyan or teal classes
     const dropdownSrc = await fs.readFile(
       path.resolve('src/components/verification/DispatchOutcomeDropdown.tsx'),

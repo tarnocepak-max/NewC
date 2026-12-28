@@ -440,7 +440,7 @@ async function checkUserOperationalHistory(targetUserId: string): Promise<string
     { label: 'Work Order', table: schema.woTable, column: 'installer_id' },
     { label: 'Laporan WO', table: 'reports', column: 'installer_id' },
     { label: 'Laporan WO', table: 'reports', column: 'user_id' },
-    { label: 'Verifikasi', table: 'verifications', column: 'verified_by' },
+    { label: 'Verifikasi', table: 'verifications', column: 'dispatch_id' },
     { label: 'Absensi', table: 'attendance', column: 'staff_id' },
     { label: 'Pengajuan Cuti', table: 'leaves', column: 'staff_id' },
     { label: 'Persetujuan Cuti', table: 'leaves', column: 'decided_by' },
