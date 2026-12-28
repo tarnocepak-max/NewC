@@ -109,6 +109,8 @@
   --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --motion-morph: 260ms;
+  --ease-morph: cubic-bezier(0.16, 1, 0.3, 1);
 
   /* Shared Z-Index Scale (single source of truth across all menus & roles) */
   --z-sticky-cell: 10;
@@ -5570,5 +5572,193 @@
     animation: none !important;
   }
 }
+
+/* ============================================================================
+   NotificationBell — Scoped Light & Dark Theme Tokens
+   Light mode keeps the original panel appearance; dark mode follows per-user
+   ThemePreferenceContext via data-notif-theme="dark" (without touching <html>).
+   ============================================================================ */
+.mj-notif-panel {
+  --notif-surface: rgba(248, 250, 255, 0.95);
+  --notif-border: rgba(255, 255, 255, 0.9);
+  --notif-header-bg: rgba(238, 244, 255, 0.8);
+  --notif-divider: rgba(82, 123, 255, 0.14);
+  --notif-row-divider: rgba(82, 123, 255, 0.1);
+  --notif-title: #27334d;
+  --notif-body: var(--color-ink-secondary);
+  --notif-muted: #75829b;
+  --notif-meta: var(--color-ink-muted);
+  --notif-accent: #527bff;
+  --notif-item-read: rgba(255, 255, 255, 0.75);
+  --notif-item-unread: rgba(233, 228, 255, 0.55);
+  --notif-item-hover: rgba(238, 244, 255, 0.75);
+  --notif-shadow:
+    0 18px 40px -10px rgba(39, 51, 77, 0.18),
+    0 4px 16px -4px rgba(82, 123, 255, 0.16);
+
+  background-color: var(--notif-surface);
+  border: 1px solid var(--notif-border);
+  box-shadow: var(--notif-shadow);
+  color: var(--notif-title);
+}
+
+.mj-notif-panel[data-notif-theme='dark'],
+.dark .mj-notif-panel,
+[data-theme='dark'] .mj-notif-panel {
+  --notif-surface: rgba(33, 27, 44, 0.96);
+  --notif-border: #3a3248;
+  --notif-header-bg: #1a1524;
+  --notif-divider: #3a3248;
+  --notif-row-divider: rgba(163, 128, 254, 0.16);
+  --notif-title: #f1edf7;
+  --notif-body: #d5c9ee;
+  --notif-muted: #b3abc0;
+  --notif-meta: #9c92ad;
+  --notif-accent: #a380fe;
+  --notif-item-read: #211b2c;
+  --notif-item-unread: #2d243c;
+  --notif-item-hover: #352a46;
+  --notif-shadow:
+    0 18px 40px -10px rgba(7, 4, 20, 0.55),
+    0 4px 16px -4px rgba(10, 5, 24, 0.45);
+}
+
+.mj-notif-header {
+  background-color: var(--notif-header-bg);
+  border-bottom: 1px solid var(--notif-divider);
+}
+
+.mj-notif-title {
+  color: var(--notif-title);
+}
+
+.mj-notif-body {
+  color: var(--notif-body);
+}
+
+.mj-notif-muted {
+  color: var(--notif-muted);
+}
+
+.mj-notif-meta {
+  color: var(--notif-meta);
+}
+
+.mj-notif-accent {
+  color: var(--notif-accent);
+}
+
+.mj-notif-list > * + * {
+  border-top: 1px solid var(--notif-row-divider);
+}
+
+.mj-notif-item {
+  background-color: var(--notif-item-read);
+}
+
+.mj-notif-item[data-unread='true'] {
+  background-color: var(--notif-item-unread);
+}
+
+.mj-notif-item:hover {
+  background-color: var(--notif-item-hover);
+}
+
+/* ============================================================================
+   Scoped Shape Morphing (View Transitions API)
+   Single token: --motion-morph (260ms) + --ease-morph (cubic-bezier(0.16,1,0.3,1)).
+   Specific selectors override the global 0.42s ::view-transition-group(*).
+   ============================================================================ */
+@keyframes mj-morph-radius-fab-open {
+  from { border-radius: 9999px; }
+  to { border-radius: 0px; }
+}
+
+@keyframes mj-morph-radius-fab-close {
+  from { border-radius: 0px; }
+  to { border-radius: 9999px; }
+}
+
+@keyframes mj-morph-radius-notif-open {
+  from { border-radius: 14px; }
+  to { border-radius: 16px; }
+}
+
+@keyframes mj-morph-radius-notif-close {
+  from { border-radius: 16px; }
+  to { border-radius: 14px; }
+}
+
+html[data-mj-morph='wo-livechat'] .drawer-panel-right,
+html[data-mj-morph='wo-livechat'] .overlay-backdrop {
+  animation: none;
+}
+
+html[data-mj-morph='notif-bell'] .dropdown-panel {
+  animation: none;
+}
+
+::view-transition-group(mj-wo-livechat-morph),
+::view-transition-group(mj-notif-morph) {
+  animation-duration: var(--motion-morph);
+  animation-timing-function: var(--ease-morph);
+}
+
+::view-transition-image-pair(mj-wo-livechat-morph),
+::view-transition-image-pair(mj-notif-morph) {
+  overflow: clip;
+  animation-duration: var(--motion-morph);
+  animation-timing-function: var(--ease-morph);
+  animation-fill-mode: both;
+}
+
+html[data-mj-morph-dir='open']::view-transition-image-pair(mj-wo-livechat-morph) {
+  animation-name: mj-morph-radius-fab-open;
+}
+
+html[data-mj-morph-dir='close']::view-transition-image-pair(mj-wo-livechat-morph) {
+  animation-name: mj-morph-radius-fab-close;
+}
+
+html[data-mj-morph-dir='open']::view-transition-image-pair(mj-notif-morph) {
+  animation-name: mj-morph-radius-notif-open;
+}
+
+html[data-mj-morph-dir='close']::view-transition-image-pair(mj-notif-morph) {
+  animation-name: mj-morph-radius-notif-close;
+}
+
+::view-transition-old(mj-wo-livechat-morph),
+::view-transition-new(mj-wo-livechat-morph),
+::view-transition-old(mj-notif-morph),
+::view-transition-new(mj-notif-morph) {
+  animation-duration: var(--motion-morph);
+  animation-timing-function: var(--ease-morph);
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: right top;
+}
+
+html[data-mj-morph-dir='open']::view-transition-old(mj-wo-livechat-morph),
+html[data-mj-morph-dir='close']::view-transition-new(mj-wo-livechat-morph),
+html[data-mj-morph-dir='open']::view-transition-old(mj-notif-morph),
+html[data-mj-morph-dir='close']::view-transition-new(mj-notif-morph) {
+  object-position: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(mj-wo-livechat-morph),
+  ::view-transition-group(mj-notif-morph),
+  ::view-transition-image-pair(mj-wo-livechat-morph),
+  ::view-transition-image-pair(mj-notif-morph),
+  ::view-transition-old(mj-wo-livechat-morph),
+  ::view-transition-new(mj-wo-livechat-morph),
+  ::view-transition-old(mj-notif-morph),
+  ::view-transition-new(mj-notif-morph) {
+    animation: none !important;
+  }
+}
+
 
 

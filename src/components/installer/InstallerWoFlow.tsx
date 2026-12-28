@@ -8,6 +8,7 @@ import { useInstallerRuntime } from '../../context/InstallerRuntimeContext';
 import { useToast } from '../../context/ToastContext';
 import { CHECKIN_KIND, CHECKIN_SLOT } from '../../lib/installerOps';
 import { useVirtualKeyboardOpen } from '../../lib/useVirtualKeyboard';
+import { cancelActiveMorph, runViewTransitionMorph } from '../../lib/viewTransitionMorph';
 import type { EvidenceSlot, WorkOrderRow } from '../../types/app';
 import { BarcodeScannerModal } from './BarcodeScannerModal';
 import { WatermarkCameraModal } from './WatermarkCameraModal';
@@ -79,9 +80,13 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
   const [chatOpen, setChatOpen] = useState(false);
   const keyboardOpen = useVirtualKeyboardOpen();
   const footerRef = useRef<HTMLElement | null>(null);
+  const fabRef = useRef<HTMLButtonElement | null>(null);
+  const openedFromFabRef = useRef(false);
   const [footerHeight, setFooterHeight] = useState(96);
   const [scrollRootEl, setScrollRootEl] = useState<HTMLDivElement | null>(null);
   const [viewportStyle, setViewportStyle] = useState<{ top: number; height: number } | null>(null);
+
+  useEffect(() => () => cancelActiveMorph(), []);
 
   // Gunakan context fullscreen chrome bersama milik AppShell (sama dengan LiveChatFullviewOverlay).
   // Cleanup useEffect otomatis melepas penghitung saat ditutup, tombol Kembali, pindah rute, atau logout.
@@ -249,8 +254,29 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
     });
   };
 
+  const handleOpenChatFromFab = () => {
+    openedFromFabRef.current = true;
+    runViewTransitionMorph(() => {
+      setChatOpen(true);
+    }, { morphName: 'wo-livechat', direction: 'open' });
+  };
+
+  const handleOpenChatFromHeader = () => {
+    openedFromFabRef.current = false;
+    setChatOpen(true);
+  };
+
   const handleCloseChat = () => {
-    setChatOpen(false);
+    const shouldMorphClose =
+      openedFromFabRef.current && typeof window !== 'undefined' && window.innerWidth >= 768;
+    if (shouldMorphClose) {
+      runViewTransitionMorph(() => {
+        setChatOpen(false);
+      }, { morphName: 'wo-livechat', direction: 'close' });
+    } else {
+      setChatOpen(false);
+    }
+    openedFromFabRef.current = false;
     void refreshUnread();
   };
 
@@ -266,7 +292,7 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
       isOnline={isOnline}
       onBack={onBack}
       unreadCount={unreadCount}
-      onOpenChat={() => setChatOpen(true)}
+      onOpenChat={handleOpenChatFromHeader}
       mobileFullscreen={isMobileFullscreen}
     />
   );
@@ -465,6 +491,8 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
         onClose={handleCloseChat}
         onMessagesRead={() => void refreshUnread()}
         onMessageSent={() => void refreshUnread()}
+        panelViewTransitionName={openedFromFabRef.current ? 'mj-wo-livechat-morph' : undefined}
+        returnFocusRef={openedFromFabRef.current ? fabRef : undefined}
       />
 
       <WatermarkCameraModal
@@ -532,7 +560,9 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
           desktopOnly
           bottomOffsetPx={footerHeight}
           bottomNavOffsetPx={bottomNavHeightPx}
-          onClick={() => setChatOpen(true)}
+          buttonRef={fabRef}
+          viewTransitionName="mj-wo-livechat-morph"
+          onClick={handleOpenChatFromFab}
         />
       </div>
       {overlaysAndModals}

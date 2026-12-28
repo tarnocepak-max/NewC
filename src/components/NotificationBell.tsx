@@ -5,7 +5,13 @@ import { TopBarButton } from './FloatingTopBar';
 import { usePresenceTransition } from '../hooks/usePresenceTransition';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
+import { useOptionalThemePreference } from '../context/ThemePreferenceCore';
 import { formatDateTimeWIB } from '../lib/date';
+import {
+  cancelActiveMorph,
+  canUseViewTransitionMorph,
+  runViewTransitionMorph,
+} from '../lib/viewTransitionMorph';
 import { playNotificationChime } from '../lib/sound';
 import {
   fetchNotifications,
@@ -23,15 +29,40 @@ interface NotificationBellProps {
 export function NotificationBell({ onNavigate, onOpenWoChat }: NotificationBellProps) {
   const { user } = useAuth();
   const { effectiveSound } = useSettings();
+  const themePref = useOptionalThemePreference();
+  const isDark = Boolean(themePref?.isDark);
   const [open, setOpen] = useState(false);
   const dropdown = usePresenceTransition(open, 160);
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [tableMissing, setTableMissing] = useState(false);
   const [loading, setLoading] = useState(false);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const prevUnreadRef = useRef<number | null>(null);
+  const wasOpenRef = useRef(false);
+  const skipFocusRestoreRef = useRef(false);
 
   const userId = user?.id ?? null;
+  const useMorph = canUseViewTransitionMorph();
+  const shouldRenderPanel = useMorph ? open : dropdown.shouldRender;
+
+  useEffect(() => () => cancelActiveMorph(), []);
+
+  const setOpenWithMorph = useCallback((next: boolean, opts?: { skipFocusRestore?: boolean }) => {
+    skipFocusRestoreRef.current = Boolean(opts?.skipFocusRestore);
+    if (next) {
+      runViewTransitionMorph(() => setOpen(true), {
+        morphName: 'notif-bell',
+        direction: 'open',
+      });
+    } else {
+      runViewTransitionMorph(() => setOpen(false), {
+        morphName: 'notif-bell',
+        direction: 'close',
+      });
+    }
+  }, []);
 
   const loadItems = useCallback(
     async (silent = false, allowChime = false) => {
@@ -67,22 +98,46 @@ export function NotificationBell({ onNavigate, onOpenWoChat }: NotificationBellP
   }, [userId, loadItems]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      if (wasOpenRef.current) {
+        wasOpenRef.current = false;
+        if (!skipFocusRestoreRef.current) {
+          const btn = triggerRef.current;
+          if (btn && btn.isConnected) {
+            window.requestAnimationFrame(() => {
+              if (btn.isConnected) btn.focus({ preventScroll: true });
+            });
+          }
+        }
+        skipFocusRestoreRef.current = false;
+      }
+      return;
+    }
+
+    wasOpenRef.current = true;
+    const rafId = window.requestAnimationFrame(() => {
+      panelRef.current?.focus({ preventScroll: true });
+    });
+
     const handleOutside = (e: MouseEvent) => {
       if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
-        setOpen(false);
+        setOpenWithMorph(false, { skipFocusRestore: true });
       }
     };
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setOpenWithMorph(false);
+      }
     };
     document.addEventListener('mousedown', handleOutside);
     window.addEventListener('keydown', handleEsc);
     return () => {
+      window.cancelAnimationFrame(rafId);
       document.removeEventListener('mousedown', handleOutside);
       window.removeEventListener('keydown', handleEsc);
     };
-  }, [open]);
+  }, [open, setOpenWithMorph]);
 
   const unreadCount = items.filter((n) => !n.isRead).length;
 
@@ -91,7 +146,10 @@ export function NotificationBell({ onNavigate, onOpenWoChat }: NotificationBellP
       setItems((prev) => prev.map((n) => (n.id === notif.id ? { ...n, isRead: true } : n)));
       await markNotificationRead(notif.id);
     }
-    setOpen(false);
+    const opensDestination = Boolean(
+      notif.woId || notif.type.toLowerCase().includes('verif') || notif.type.toLowerCase().includes('revis'),
+    );
+    setOpenWithMorph(false, { skipFocusRestore: opensDestination });
     if (notif.woId && (notif.type.toLowerCase().includes('chat') || notif.type.toLowerCase().includes('message'))) {
       onOpenWoChat?.(notif.woId);
       return;
@@ -113,13 +171,13 @@ export function NotificationBell({ onNavigate, onOpenWoChat }: NotificationBellP
   return (
     <div ref={wrapperRef} className="relative shrink-0 overflow-visible">
       <TopBarButton
+        ref={triggerRef}
         active={open}
+        style={!open ? { viewTransitionName: 'mj-notif-morph' } : undefined}
         onClick={() => {
-          setOpen((prev) => {
-            const next = !prev;
-            if (next) void loadItems(true);
-            return next;
-          });
+          const next = !open;
+          setOpenWithMorph(next);
+          if (next) void loadItems(true);
         }}
         aria-label={`Notifikasi (${unreadCount} belum dibaca)`}
         aria-expanded={open}
@@ -135,22 +193,26 @@ export function NotificationBell({ onNavigate, onOpenWoChat }: NotificationBellP
         )}
       </TopBarButton>
 
-      {dropdown.shouldRender && (
+      {shouldRenderPanel && (
         <div
+          ref={panelRef}
+          tabIndex={-1}
           role="dialog"
           aria-label="Daftar notifikasi"
-          data-state={dropdown.dataState}
-          className="dropdown-panel tactile-menu fixed left-[10px] right-[10px] top-[calc(76px+env(safe-area-inset-top))] sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-3 sm:w-[320px] max-w-[calc(100vw-20px)] rounded-[16px] z-20 overflow-hidden bg-[#F8FAFF]/95 backdrop-blur-xl border border-white/90 shadow-[0_18px_40px_-10px_rgba(39,51,77,0.18),0_4px_16px_-4px_rgba(82,123,255,0.16)]"
+          data-state={useMorph ? 'open' : dropdown.dataState}
+          data-notif-theme={isDark ? 'dark' : 'light'}
+          style={open ? { viewTransitionName: 'mj-notif-morph' } : undefined}
+          className="dropdown-panel tactile-menu mj-notif-panel fixed left-[10px] right-[10px] top-[calc(76px+env(safe-area-inset-top))] sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-3 sm:w-[320px] max-w-[calc(100vw-20px)] rounded-[16px] z-20 overflow-hidden backdrop-blur-xl focus:outline-none"
         >
-          <div className="px-3.5 py-2.5 border-b border-[#527BFF]/14 flex items-center justify-between gap-2 bg-[#EEF4FF]/80">
-            <span className="font-display text-[12px] font-semibold text-[#27334D] tabular-nums">
+          <div className="mj-notif-header px-3.5 py-2 flex items-center justify-between gap-2">
+            <span className="font-display text-[12px] font-semibold mj-notif-title tabular-nums">
               Notifikasi ({unreadCount} baru)
             </span>
             {unreadCount > 0 && (
               <button
                 type="button"
                 onClick={() => void handleMarkAll()}
-                className="text-[11px] font-medium text-[#527BFF] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                className="text-[11px] font-medium mj-notif-accent hover:underline inline-flex items-center gap-1 min-h-[44px] -my-2 cursor-pointer"
               >
                 <CheckCheck className="w-3 h-3" strokeWidth={1.75} />
                 <span>Tandai semua dibaca</span>
@@ -158,15 +220,15 @@ export function NotificationBell({ onNavigate, onOpenWoChat }: NotificationBellP
             )}
           </div>
 
-          <div className="max-h-[340px] overflow-y-auto divide-y divide-[#527BFF]/10">
+          <div className="mj-notif-list max-h-[340px] overflow-y-auto">
             {loading ? (
-              <div className="p-4 text-center text-[12px] text-[#75829B]">Memuat notifikasi...</div>
+              <div className="p-4 text-center text-[12px] mj-notif-muted">Memuat notifikasi...</div>
             ) : tableMissing ? (
-              <div className="p-4 text-[12px] text-[#75829B]">
+              <div className="p-4 text-[12px] mj-notif-muted">
                 Tabel notifications belum tersedia di Supabase.
               </div>
             ) : items.length === 0 ? (
-              <div className="p-5 text-center text-[12px] text-[#75829B]">
+              <div className="p-5 text-center text-[12px] mj-notif-muted">
                 Belum ada notifikasi saat ini.
               </div>
             ) : (
@@ -174,27 +236,26 @@ export function NotificationBell({ onNavigate, onOpenWoChat }: NotificationBellP
                 <button
                   key={n.id}
                   type="button"
+                  data-unread={n.isRead ? 'false' : 'true'}
                   onClick={() => void handleClickNotification(n)}
-                  className={`w-full text-left px-3 py-2.5 hover:bg-[#EEF4FF]/75 cursor-pointer ${
-                    n.isRead ? 'bg-white/75' : 'bg-[#E9E4FF]/55'
-                  }`}
+                  className="mj-notif-item w-full min-h-[44px] text-left px-3 py-2.5 cursor-pointer"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <p className={`text-[12px] leading-snug ${n.isRead ? 'text-[#75829B] font-medium' : 'text-[#27334D] font-semibold'}`}>
+                    <p className={`text-[12px] leading-snug ${n.isRead ? 'mj-notif-muted font-medium' : 'mj-notif-title font-semibold'}`}>
                       {n.title}
                     </p>
                     {!n.isRead && (
-                      <span className="text-[10px] font-semibold text-[#527BFF] shrink-0">
+                      <span className="text-[10px] font-semibold mj-notif-accent shrink-0">
                         Baru
                       </span>
                     )}
                   </div>
                   {n.body && (
-                    <p className="text-[12px] text-ink-secondary mt-0.5 line-clamp-2">
+                    <p className="text-[12px] mj-notif-body mt-0.5 line-clamp-2">
                       {n.body}
                     </p>
                   )}
-                  <p className="text-[11px] text-ink-muted mt-1 tabular-nums">
+                  <p className="text-[11px] mj-notif-meta mt-1 tabular-nums">
                     {[n.woNumber, formatDateTimeWIB(n.createdAt)].filter(Boolean).join(' · ')}
                   </p>
                 </button>

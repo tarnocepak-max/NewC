@@ -1,3 +1,4 @@
+import type { RefObject } from 'react';
 import { MessageSquare } from 'lucide-react';
 import type { WorkOrderRow } from '../../../types/app';
 import { LiveChatThread } from '../../LiveChatThread';
@@ -16,6 +17,10 @@ interface WoLiveChatFabProps {
   bottomNavOffsetPx?: number;
   /** Tampilkan hanya di tablet/desktop (>=768px), karena di HP tombol pindah ke header */
   desktopOnly?: boolean;
+  /** Referensi tombol untuk pengembalian fokus keyboard saat panel ditutup */
+  buttonRef?: RefObject<HTMLButtonElement | null>;
+  /** Nama unik View Transitions API untuk morphing ke panel LiveChat WO */
+  viewTransitionName?: string;
 }
 
 export function WoLiveChatFab({
@@ -25,6 +30,8 @@ export function WoLiveChatFab({
   bottomOffsetPx = 96,
   bottomNavOffsetPx = 0,
   desktopOnly = false,
+  buttonRef,
+  viewTransitionName,
 }: WoLiveChatFabProps) {
   if (hidden) return null;
 
@@ -39,9 +46,11 @@ export function WoLiveChatFab({
     ? {
         bottom: `calc(${safeOffset}px + 12px)`,
         right: 'max(12px, calc(50% - 360px - 62px))',
+        ...(viewTransitionName ? { viewTransitionName } : {}),
       }
     : {
         bottom: `calc(${safeOffset}px + 12px)`,
+        ...(viewTransitionName ? { viewTransitionName } : {}),
       };
 
   const buttonClass = desktopOnly
@@ -50,6 +59,7 @@ export function WoLiveChatFab({
 
   return (
     <button
+      ref={buttonRef}
       type="button"
       onClick={onClick}
       aria-label={label}
@@ -78,6 +88,10 @@ interface WoLiveChatModalProps {
   onClose: () => void;
   onMessagesRead?: () => void;
   onMessageSent?: () => void;
+  /** Nama unik View Transitions API yang dipasangkan dengan WoLiveChatFab */
+  panelViewTransitionName?: string;
+  /** Elemen tombol pemicu untuk pengembalian fokus keyboard saat ditutup */
+  returnFocusRef?: RefObject<HTMLElement | null>;
 }
 
 /**
@@ -95,6 +109,8 @@ export function WoLiveChatModal({
   onClose,
   onMessagesRead,
   onMessageSent,
+  panelViewTransitionName,
+  returnFocusRef,
 }: WoLiveChatModalProps) {
   if (!open) return null;
 
@@ -106,6 +122,8 @@ export function WoLiveChatModal({
       ariaLabel={`LiveChat Work Order ${workOrder.ticketCode || woId}`}
       onClose={onClose}
       sidePanelOnDesktop
+      viewTransitionName={panelViewTransitionName}
+      returnFocusRef={returnFocusRef}
     >
       <LiveChatThread
         woId={woId}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useFullscreenChrome } from '../../context/FullscreenChromeContext';
 import { usePresenceTransition } from '../../hooks/usePresenceTransition';
@@ -34,6 +34,10 @@ export interface LiveChatFullviewOverlayProps {
   sidePanelOnDesktop?: boolean;
   /** Jangan dorong marker History API (opsional untuk konteks pengujian) */
   disableHistory?: boolean;
+  /** Nama unik View Transitions API untuk morphing tombol ke panel */
+  viewTransitionName?: string;
+  /** Elemen tombol pemicu untuk pengembalian fokus keyboard saat overlay ditutup */
+  returnFocusRef?: RefObject<HTMLElement | null>;
   children: ReactNode;
 }
 
@@ -51,6 +55,8 @@ export function LiveChatFullviewOverlay({
   suspendEscape = false,
   sidePanelOnDesktop = true,
   disableHistory = false,
+  viewTransitionName,
+  returnFocusRef,
   children,
 }: LiveChatFullviewOverlayProps) {
   const onCloseRef = useRef(onClose);
@@ -58,6 +64,8 @@ export function LiveChatFullviewOverlay({
   const suspendEscapeRef = useRef(suspendEscape);
   const pushedHistoryRef = useRef(false);
   const closedViaPopRef = useRef(false);
+  const panelRef = useRef<HTMLElement | null>(null);
+  const prevFocusRef = useRef<HTMLElement | null>(null);
   const [viewportStyle, setViewportStyle] = useState<{ top: number; height: number } | null>(null);
   const panelTransition = usePresenceTransition(open, 200);
   useFullscreenChrome(open);
@@ -65,6 +73,28 @@ export function LiveChatFullviewOverlay({
   onCloseRef.current = onClose;
   openRef.current = open;
   suspendEscapeRef.current = suspendEscape;
+
+  // Pindahkan fokus keyboard ke panel saat dibuka dan kembalikan ke tombol pemicu saat ditutup
+  useEffect(() => {
+    if (typeof document === 'undefined' || !open) return;
+    prevFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    const rafId = window.requestAnimationFrame(() => {
+      panelRef.current?.focus({ preventScroll: true });
+    });
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      const target = returnFocusRef?.current ?? prevFocusRef.current;
+      if (target && target.isConnected) {
+        window.requestAnimationFrame(() => {
+          if (target.isConnected) target.focus({ preventScroll: true });
+        });
+      }
+      prevFocusRef.current = null;
+    };
+  }, [open, returnFocusRef]);
 
   // Kunci scroll halaman belakang di HP (<768px) saat chat fullview terbuka
   useEffect(() => {
@@ -180,17 +210,20 @@ export function LiveChatFullviewOverlay({
       )}
 
       <aside
+        ref={panelRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={ariaLabel}
         data-testid="livechat-fullview-panel"
         data-state={panelTransition.dataState}
-        style={
-          viewportStyle
+        style={{
+          ...(viewportStyle
             ? { top: `${viewportStyle.top}px`, height: `${viewportStyle.height}px` }
-            : undefined
-        }
-        className={`drawer-panel-right pointer-events-auto fixed inset-x-0 top-0 ${inlineViewportClass} w-full ${desktopPanelClass} rounded-none bg-transparent flex flex-col overflow-hidden`}
+            : {}),
+          ...(viewTransitionName ? { viewTransitionName } : {}),
+        }}
+        className={`drawer-panel-right pointer-events-auto fixed inset-x-0 top-0 ${inlineViewportClass} w-full ${desktopPanelClass} rounded-none bg-transparent flex flex-col overflow-hidden focus:outline-none`}
       >
         <div className="flex-1 min-h-0 flex flex-col bg-transparent">{children}</div>
       </aside>
