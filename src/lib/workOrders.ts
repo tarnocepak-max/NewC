@@ -656,6 +656,71 @@ export async function fetchWorkOrders(
   };
 }
 
+export async function fetchWorkOrdersAll(
+  filter: WorkOrderFilter,
+  maxRows = 1000,
+): Promise<WorkOrderQueryResult> {
+  const batchSize = 500;
+  const safeMaxRows = Math.max(0, Math.floor(maxRows));
+  if (safeMaxRows === 0) {
+    return {
+      rows: [],
+      total: 0,
+      state: 'ready',
+      message: null,
+    };
+  }
+
+  const collected: WorkOrderRow[] = [];
+  const seenIds = new Set<string>();
+  let knownTotal = 0;
+  let warningMessage: string | null = null;
+  let page = 1;
+
+  while (true) {
+    const res = await fetchWorkOrders({
+      ...filter,
+      page,
+      pageSize: batchSize,
+    });
+
+    if (res.state !== 'ready') {
+      return {
+        rows: [],
+        total: 0,
+        state: res.state,
+        message: res.message,
+      };
+    }
+
+    if (res.message && !warningMessage) {
+      warningMessage = res.message;
+    }
+
+    knownTotal = res.total;
+
+    for (const row of res.rows) {
+      if (seenIds.has(row.id)) continue;
+      seenIds.add(row.id);
+      collected.push(row);
+      if (collected.length >= safeMaxRows) break;
+    }
+
+    if (collected.length >= safeMaxRows) break;
+    if (res.rows.length < batchSize) break;
+    if (page * batchSize >= knownTotal) break;
+
+    page += 1;
+  }
+
+  return {
+    rows: collected,
+    total: knownTotal,
+    state: 'ready',
+    message: warningMessage,
+  };
+}
+
 export interface ExportBatchResult<T> {
   rows: T[];
   total: number | null;
