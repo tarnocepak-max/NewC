@@ -1,0 +1,446 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>MoraJaws — Cosmic Launch Desktop (Light)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'solar-gold': '#FFAE52',
+        'nebula-magenta': '#F5B8FF',
+        'oil-cyan': '#6EE7FF',
+        'light-primary': '#5811AF',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#7136C8',
+        'light-on-primary-container': '#DFC9FF',
+        'light-secondary': '#006877',
+        'light-on-secondary': '#FFFFFF',
+        'light-tertiary': '#870343',
+        'light-on-tertiary': '#FFFFFF',
+        'light-background': '#FBF8FF',
+        'light-on-background': '#171A2F',
+        'light-surface': '#FBF8FF',
+        'light-on-surface': '#171A2F',
+        'light-surface-variant': '#E9DFF2',
+        'light-on-surface-variant': '#4B4453',
+        'light-outline': '#7C7485',
+        'dark-primary': '#D5BAFF',
+        'dark-on-primary': '#42008A',
+        'dark-primary-container': '#7136C8',
+        'dark-on-primary-container': '#DFC9FF',
+        'dark-secondary': '#5BD6EE',
+        'dark-on-secondary': '#00363F',
+        'dark-tertiary': '#FFB1C6',
+        'dark-on-tertiary': '#650030',
+        'dark-background': '#0F1227',
+        'dark-on-background': '#DFE0FE',
+        'dark-surface': '#0F1227',
+        'dark-surface-container-lowest': '#090C21',
+        'dark-surface-container-low': '#171A2F',
+        'dark-surface-container': '#1B1E34',
+        'dark-surface-container-high': '#26283F',
+        'dark-on-surface': '#DFE0FE',
+        'dark-surface-variant': '#4B4453',
+        'dark-on-surface-variant': '#CDC3D6',
+        'dark-outline': '#968D9F',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Montserrat"', 'sans-serif'],
+        'headline': ['"Montserrat"', 'sans-serif'],
+        'body': ['"Montserrat"', 'sans-serif'],
+        'label': ['"Space Mono"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0.15px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'pulse-bar': '1400ms',
+        'shimmer-sweep': '5200ms',
+        'status-fade': '350ms',
+      },
+      transitionDelay: {
+        'pulse-bar': '0ms',
+        'shimmer-sweep': '0ms',
+        'status-fade': '0ms',
+      },
+      transitionTimingFunction: {
+        'pulse-bar': 'cubic-bezier(0.4, 0, 0.2, 1)',
+        'shimmer-sweep': 'linear',
+        'status-fade': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;700;800&amp;display=swap" rel="stylesheet">
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      background-color: #FBF8FF;
+    }
+    .safe-frame {
+      padding-top: max(32px, env(safe-area-inset-top));
+      padding-bottom: max(32px, env(safe-area-inset-bottom));
+      padding-left: max(32px, env(safe-area-inset-left));
+      padding-right: max(32px, env(safe-area-inset-right));
+    }
+    @keyframes mjPulseBar {
+      0%, 100% { transform: scaleY(0.38); opacity: 0.62; }
+      50% { transform: scaleY(1); opacity: 1; }
+    }
+    .mj-pulse-bar {
+      transform-origin: center;
+      animation: mjPulseBar 1400ms cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      will-change: transform, opacity;
+    }
+    @keyframes mjSolarBreath {
+      0%, 100% { opacity: 0.68; transform: scale(1); }
+      50% { opacity: 0.90; transform: scale(1.04); }
+    }
+    .mj-solar-rays {
+      animation: mjSolarBreath 7000ms ease-in-out infinite;
+      will-change: transform, opacity;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .mj-pulse-bar { animation: none; transform: scaleY(0.75); opacity: 0.9; }
+      .mj-solar-rays { animation: none; opacity: 0.8; }
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface antialiased selection:bg-light-primary selection:text-light-on-primary">
+  <main class="relative min-h-[1024px] w-full overflow-hidden flex flex-col items-center justify-center safe-frame" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Layer 0: Luminous Cosmic Dawn Desktop Base Artwork -->
+    <img src="https://lh3.googleusercontent.com/aida/ALJJyrC19FuG57PgQ9kRe7oyY5yFDXEV9RvD9TU9lFtht3qCInjz15_v7IVuc8u09EfwvnuMmVosdjTRlAQnxGPb6DZPpbFJZP93Y1TK1oHbRiadR-qz2In0r-UziKLMvugc1Rc05fRzIYhaVOrpVV6btLqJlBG3sPlLLjGAAiXRt6MIxxlZyHp_DKzYbrGlOqLo6H3w9bGV-eUZ5_R8bR4DlEChTRkJqWrWM9vxwVLi0gBTSmHXmR1oktAtEdVaiV-4n6R8P9GZi7o" alt aria-hidden="true" class="pointer-events-none select-none fixed inset-0 w-full h-full object-cover object-center">
+
+    <!-- Layer 1: Soft Pearlescent Atmospheric Scrim -->
+    <div aria-hidden="true" class="pointer-events-none fixed inset-0" style="background: radial-gradient(circle at 50% 45%, rgba(251, 248, 255, 0.44) 0%, rgba(244, 242, 255, 0.16) 58%, rgba(235, 228, 252, 0.08) 100%);"></div>
+
+    <!-- Layer 2: Live Wallpaper Canvas -->
+    <canvas id="cosmic-canvas" aria-hidden="true" class="pointer-events-none fixed inset-0 w-full h-full"></canvas>
+
+    <!-- Layer 3: Soft Volumetric Daylight Solar Spotlight -->
+    <div aria-hidden="true" class="mj-solar-rays pointer-events-none fixed inset-0" style="background: radial-gradient(ellipse 46% 36% at 50% 34%, rgba(255, 214, 158, 0.28) 0%, rgba(245, 184, 255, 0.14) 44%, transparent 74%); mix-blend-mode: soft-light;"></div>
+
+    <!-- Layer 4: Minimal Centered Brand Lockup + Status + Pulse Bars -->
+    <section aria-label="MoraJaws Cosmic Launch" class="relative z-10 flex flex-col items-center justify-center w-full max-w-xl text-center">
+      <!-- Brand Composition: [ ORIGINAL ROCKET SVG ] [ MoraJaws 3D Oil Slick Canvas ] -->
+      <div class="flex items-center justify-center gap-gutter-md w-full">
+        <div class="shrink-0 w-16 h-16 lg:w-20 lg:h-20 drop-shadow-[0_6px_18px_rgba(88,17,175,0.28)]">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none" class="w-full h-full" aria-hidden="true">
+            <defs>
+              <linearGradient id="mj-orbit-ld" x1="0" y1="1" x2="1" y2="0">
+                <stop stop-color="#F5B8FF"></stop>
+                <stop offset=".5" stop-color="#7136C8"></stop>
+                <stop offset="1" stop-color="#6EE7FF"></stop>
+              </linearGradient>
+              <linearGradient id="mj-flame-ld" x1="1" y1="0" x2="0" y2="1">
+                <stop stop-color="#FFF6D6"></stop>
+                <stop offset=".4" stop-color="#FFAE52"></stop>
+                <stop offset="1" stop-color="#FF6B9E"></stop>
+              </linearGradient>
+            </defs>
+            <path d="M16 70C9 60 19 42 40 31 56 23 73 20 82 26" stroke="url(#mj-orbit-ld)" stroke-width="2.1"></path>
+            <path d="M36.5 55.5C30 57 22 63 14.5 79.5 29 73 37.5 64 40 59Z" fill="url(#mj-flame-ld)"></path>
+            <g transform="rotate(45 48 48)">
+              <path d="M39 51 28 63q-.5 5 4 4l8-7ZM57 51l11 12q.5 5-4 4l-8-7Z" fill="#7136C8"></path>
+              <path d="M48 16C39.500 25 37 39 38.500 56.500q.5 4.5 6 4.5h7q5.5 0 6-4.500C59 39 56.500 25 48 16Z" fill="#F2ECFF"></path>
+              <path d="M48 16q-5 5-7.300 13.500 7.300-3 14.600 0Q53 21 48 16Z" fill="#8B5CF6"></path>
+              <circle cx="48" cy="40.500" r="6" fill="#4B2FB8" stroke="#C9EEFF"></circle>
+            </g>
+            <path d="M82 26c9 7 1 25-21 37S18 78 13 71q-3-4 3-11" stroke="url(#mj-orbit-ld)" stroke-width="2.6"></path>
+          </svg>
+        </div>
+
+        <h1 id="morajaws-wordmark" aria-label="MoraJaws" data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg" class="m-0 w-[260px] md:w-[340px] lg:w-[380px] aspect-[960/330] shrink-0 leading-none">
+          <span class="sr-only">MoraJaws</span>
+        </h1>
+      </div>
+
+      <!-- Dynamic Loading Status -->
+      <p id="mj-status-text" aria-live="polite" data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface mt-gutter-md mb-gutter-lg transition-opacity duration-status-fade ease-status-fade drop-shadow-[0_1px_8px_rgba(251,248,255,0.95)]">Memeriksa sesi pengguna...</p>
+
+      <!-- Horizontal Pulse Bars (Sole Primary Loading Indicator) -->
+      <div id="mj-pulse-bars" role="progressbar" aria-label="Memuat sistem MoraJaws" data-component-id="loading-pulse-bars" data-component-type="loading" data-component-variant="pulse-bars" class="flex items-center justify-center gap-gutter-xs h-12">
+        <span class="mj-pulse-bar w-1 h-4 rounded-full bg-light-primary-container" style="animation-delay:0ms;box-shadow:0 0 8px rgba(113,54,200,0.32)"></span>
+        <span class="mj-pulse-bar w-1 h-6 rounded-full bg-light-secondary" style="animation-delay:110ms;box-shadow:0 0 8px rgba(0,104,119,0.32)"></span>
+        <span class="mj-pulse-bar w-1 h-9 rounded-full bg-light-tertiary" style="animation-delay:220ms;box-shadow:0 0 10px rgba(135,3,67,0.30)"></span>
+        <span class="mj-pulse-bar w-1 h-5 rounded-full bg-light-on-surface" style="animation-delay:330ms;box-shadow:0 0 8px rgba(23,26,47,0.25)"></span>
+        <span class="mj-pulse-bar w-1 h-10 rounded-full bg-light-secondary" style="animation-delay:440ms;box-shadow:0 0 10px rgba(0,104,119,0.38)"></span>
+        <span class="mj-pulse-bar w-1 h-7 rounded-full bg-light-primary" style="animation-delay:550ms;box-shadow:0 0 10px rgba(88,17,175,0.35)"></span>
+        <span class="mj-pulse-bar w-1 h-12 rounded-full bg-light-on-surface" style="animation-delay:660ms;box-shadow:0 0 12px rgba(23,26,47,0.30)"></span>
+        <span class="mj-pulse-bar w-1 h-7 rounded-full bg-light-secondary" style="animation-delay:770ms;box-shadow:0 0 10px rgba(0,104,119,0.35)"></span>
+        <span class="mj-pulse-bar w-1 h-10 rounded-full bg-light-tertiary" style="animation-delay:880ms;box-shadow:0 0 10px rgba(135,3,67,0.32)"></span>
+        <span class="mj-pulse-bar w-1 h-5 rounded-full bg-light-on-surface" style="animation-delay:990ms;box-shadow:0 0 8px rgba(23,26,47,0.25)"></span>
+        <span class="mj-pulse-bar w-1 h-9 rounded-full bg-light-secondary" style="animation-delay:1100ms;box-shadow:0 0 10px rgba(0,104,119,0.35)"></span>
+        <span class="mj-pulse-bar w-1 h-6 rounded-full bg-light-primary-container" style="animation-delay:1210ms;box-shadow:0 0 8px rgba(113,54,200,0.32)"></span>
+        <span class="mj-pulse-bar w-1 h-4 rounded-full bg-light-primary" style="animation-delay:1320ms;box-shadow:0 0 8px rgba(88,17,175,0.28)"></span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+  (() => {
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let rafWordmark = null;
+    let rafCosmic = null;
+    let isHidden = document.hidden;
+
+    // 1. Oil Slick 3D Canvas Typography (Distance-Field Bevel Cached Once)
+    (async () => {
+      const h = document.getElementById('morajaws-wordmark');
+      if (!h) return;
+      const T = 'MoraJaws', W = 960, H = 330, Y = 190, R = 15;
+      try { await document.fonts.load('800 100px Montserrat', T); } catch (e) {}
+      const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+      const m = mk(), g = m.getContext('2d', { willReadFrequently: true });
+      const F = s => `800 ${s}px Montserrat,Poppins,sans-serif`;
+      g.font = F(100);
+      const S = 100 * 900 / g.measureText(T).width;
+      g.font = F(S); g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(T, W / 2, Y);
+      const a = g.getImageData(0, 0, W, H).data, N = W * H;
+      const d = new Float32Array(N).map((_, i) => a[i * 4 + 3] > 127 ? 999 : 0);
+      const near = (i, s) => { d[i] = Math.min(d[i], d[i - s] + 1, d[i - s * W] + 1, d[i - s * W - s] + 1.41, d[i - s * W + s] + 1.41); };
+      for (let i = W + 1; i < N; i++) near(i, 1);
+      for (let i = N - W - 2; i >= 0; i--) near(i, -1);
+      const z = d.map(v => { const q = 1 - Math.min(v, R) / R; return Math.sqrt(1 - q * q) * R; });
+      for (let k = 0; k < 3; k++) {
+        const o = z.slice();
+        for (let i = W + 1; i < N - W - 1; i++) z[i] = (o[i] * 2 + o[i - 1] + o[i + 1] + o[i - W] + o[i + W]) / 6;
+      }
+      const mix = (p, q, t) => p.map((v, i) => v + (q[i] - v) * t), cl = t => Math.max(0, Math.min(1, t));
+      const P = [[255, 120, 215], [196, 150, 255], [120, 225, 245], [120, 240, 205], [255, 224, 170]];
+      const pal = t => { t = cl(t) * 3.999; const i = t | 0; return mix(P[i], P[i + 1], t - i); };
+      const face = mk(), fg = face.getContext('2d'), im = fg.createImageData(W, H), top = Y - S * .74;
+      for (let y = 1; y < H - 1; y++) {
+        for (let x = 1; x < W - 1; x++) {
+          const i = y * W + x;
+          if (!a[i * 4 + 3]) continue;
+          let nx = (z[i - 1] - z[i + 1]) * .7, ny = (z[i - W] - z[i + W]) * .7, l = Math.hypot(nx, ny, 1);
+          nx /= l; ny /= l; const nz = 1 / l;
+          const t = (y - top) / (S * .76) + ny * .45 + nx * .12, u = x / W, X = x + nx * 55;
+          const hz = .55 + .07 * Math.sin(X * .047) + .045 * Math.sin(X * .131 + 2) + .025 * Math.sin(X * .37);
+          let c = t < hz ? mix([250, 246, 255], pal(u + nx * .25), cl(t / hz * 1.15))
+            : mix([14, 16, 34], mix([40, 105, 125], pal(u), .3), cl((t - hz - .08) * 1.7));
+          c = mix(c, pal(.5 + .5 * Math.sin(Math.atan2(ny, nx) * 2 + u * 7)), cl((1 - nz) * .95));
+          if (d[i] < 2.2) c = mix(c, [238, 232, 255], .65);
+          const sp = Math.pow(cl(-nx * .45 - ny * .65 + nz * .61), 28);
+          c = mix(c, [255, 255, 255], sp);
+          im.data.set([c[0], c[1], c[2], a[i * 4 + 3]], i * 4);
+        }
+      }
+      fg.putImageData(im, 0, 0);
+      const art = mk(), ag = art.getContext('2d');
+      const side = mk(), sg = side.getContext('2d');
+      sg.drawImage(m, 0, 0); sg.globalCompositeOperation = 'source-in'; sg.fillStyle = '#3b2a66'; sg.fillRect(0, 0, W, H);
+      for (let k = 9; k > 0; k--) ag.drawImage(side, k * .5, k * .8);
+      ag.drawImage(face, 0, 0);
+
+      const out = mk(), o = out.getContext('2d'), B = Y + S * .24;
+      out.style.width = '100%'; out.style.height = 'auto'; out.style.display = 'block';
+      h.replaceChildren(out);
+      const sh = mk(), s = sh.getContext('2d');
+
+      const drawWordmark = n => {
+        if (isHidden && n > 0) return;
+        s.globalCompositeOperation = 'copy';
+        s.drawImage(art, 0, 0);
+        if (!reducedMotion) {
+          const x = (n / 5200 % 1) * W * 1.8 - W * .4;
+          const q = s.createLinearGradient(x, 0, x + 150, 60);
+          q.addColorStop(0, '#fff0'); q.addColorStop(.5, '#fff9'); q.addColorStop(1, '#fff0');
+          s.globalCompositeOperation = 'source-atop'; s.fillStyle = q; s.fillRect(0, 0, W, H);
+        }
+        o.clearRect(0, 0, W, H);
+        o.save(); o.translate(0, 2 * B); o.scale(1, -1); o.globalAlpha = .24; o.filter = 'blur(3px)'; o.drawImage(sh, 0, 0); o.restore();
+        const f = o.createLinearGradient(0, B, 0, H); f.addColorStop(0, '#000'); f.addColorStop(1, '#0000');
+        o.globalCompositeOperation = 'destination-in'; o.fillStyle = f; o.fillRect(0, 0, W, H);
+        o.globalCompositeOperation = 'source-over'; o.drawImage(sh, 0, 0);
+        if (!reducedMotion) rafWordmark = requestAnimationFrame(drawWordmark);
+      };
+      drawWordmark(0);
+    })();
+
+    // 2. Live Wallpaper Canvas (Light Mode Desktop Panoramic)
+    (() => {
+      const canvas = document.getElementById('cosmic-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let w = 0, h = 0, dpr = 1;
+      const motes = Array.from({ length: 44 }, () => ({
+        x: Math.random(),
+        y: Math.random() * 0.64,
+        r: 1.0 + Math.random() * 2.2,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.0007 + Math.random() * 0.0012
+      }));
+      const ripples = Array.from({ length: 18 }, (_, i) => ({
+        yFrac: 0.85 + (i / 18) * 0.13,
+        xFrac: 0.18 + Math.random() * 0.64,
+        len: 45 + Math.random() * 110,
+        phase: Math.random() * Math.PI * 2,
+        hue: i % 3 === 0 ? 'rgba(255, 255, 255, 0.45)' : i % 3 === 1 ? 'rgba(113, 54, 200, 0.18)' : 'rgba(255, 174, 82, 0.25)'
+      }));
+
+      const resize = () => {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        w = window.innerWidth;
+        h = window.innerHeight;
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      };
+      resize();
+      window.addEventListener('resize', resize, { passive: true });
+
+      const renderCosmic = now => {
+        if (isHidden && now > 0) return;
+        ctx.clearRect(0, 0, w, h);
+
+        for (const mt of motes) {
+          const alpha = 0.25 + 0.45 * (0.5 + 0.5 * Math.sin(now * mt.speed + mt.phase));
+          ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(mt.x * w, mt.y * h, mt.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const nebX = w * (0.5 + 0.07 * Math.sin(now * 0.00018));
+        const nebY = h * (0.28 + 0.03 * Math.cos(now * 0.00022));
+        const nebGrad = ctx.createRadialGradient(nebX, nebY, 20, nebX, nebY, w * 0.42);
+        nebGrad.addColorStop(0, 'rgba(245, 184, 255, 0.22)');
+        nebGrad.addColorStop(0.5, 'rgba(110, 231, 255, 0.14)');
+        nebGrad.addColorStop(1, 'rgba(251, 248, 255, 0)');
+        ctx.fillStyle = nebGrad;
+        ctx.fillRect(0, 0, w, h * 0.72);
+
+        const cycle = reducedMotion ? 0.58 : ((now % 12000) / 12000);
+        const rx = w * (0.78 - cycle * 0.08);
+        const ry = h * (0.72 - cycle * 0.54);
+        const rocketAlpha = cycle < 0.1 ? cycle / 0.1 : cycle > 0.85 ? (1 - cycle) / 0.15 : 1;
+
+        if (rocketAlpha > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = rocketAlpha * 0.92;
+          const trailGrad = ctx.createLinearGradient(rx, ry, rx + 30, ry + 155);
+          trailGrad.addColorStop(0, 'rgba(255, 174, 82, 0.92)');
+          trailGrad.addColorStop(0.32, 'rgba(255, 107, 158, 0.62)');
+          trailGrad.addColorStop(0.68, 'rgba(113, 54, 200, 0.26)');
+          trailGrad.addColorStop(1, 'rgba(251, 248, 255, 0)');
+          ctx.strokeStyle = trailGrad;
+          ctx.lineWidth = 5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(rx, ry + 7);
+          ctx.lineTo(rx + 26, ry + 148);
+          ctx.stroke();
+
+          const bloom = ctx.createRadialGradient(rx, ry + 5, 2, rx, ry + 5, 30);
+          bloom.addColorStop(0, 'rgba(255, 214, 158, 0.72)');
+          bloom.addColorStop(0.45, 'rgba(255, 107, 158, 0.24)');
+          bloom.addColorStop(1, 'rgba(251, 248, 255, 0)');
+          ctx.fillStyle = bloom;
+          ctx.beginPath();
+          ctx.arc(rx, ry + 5, 30, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.translate(rx, ry);
+          ctx.rotate(-0.17);
+          ctx.fillStyle = '#2D1B5E';
+          ctx.beginPath();
+          ctx.moveTo(0, -12);
+          ctx.quadraticCurveTo(4.5, -2, 3.5, 8);
+          ctx.lineTo(-3.5, 8);
+          ctx.quadraticCurveTo(-4.5, -2, 0, -12);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        for (const rp of ripples) {
+          const shift = reducedMotion ? 0 : Math.sin(now * 0.0012 + rp.phase) * 18;
+          const rxPos = rp.xFrac * w + shift;
+          const ryPos = rp.yFrac * h;
+          ctx.strokeStyle = rp.hue;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(rxPos - rp.len * 0.5, ryPos);
+          ctx.lineTo(rxPos + rp.len * 0.5, ryPos);
+          ctx.stroke();
+        }
+
+        if (!reducedMotion) rafCosmic = requestAnimationFrame(renderCosmic);
+      };
+      renderCosmic(0);
+    })();
+
+    // 3. Status Cycle & Production MoraJawsLoading API
+    const statusEl = document.getElementById('mj-status-text');
+    const messages = [
+      'Memeriksa sesi pengguna...',
+      'Menghubungkan sistem...',
+      'Memeriksa absensi...',
+      'Memastikan status kehadiran hari ini...'
+    ];
+    let msgIdx = 0;
+    const msgTimer = setInterval(() => {
+      if (!statusEl) return;
+      msgIdx = (msgIdx + 1) % messages.length;
+      statusEl.style.opacity = '0';
+      setTimeout(() => {
+        statusEl.textContent = messages[msgIdx];
+        statusEl.style.opacity = '1';
+      }, 220);
+    }, 2800);
+
+    document.addEventListener('visibilitychange', () => {
+      isHidden = document.hidden;
+    });
+
+    const startedAt = performance.now();
+    window.MoraJawsLoading = {
+      setStatus(text) {
+        if (statusEl && typeof text === 'string') statusEl.textContent = text;
+      },
+      complete(cb) {
+        const elapsed = performance.now() - startedAt;
+        const wait = Math.max(0, 3000 - elapsed);
+        setTimeout(() => { if (typeof cb === 'function') cb(); }, wait);
+      },
+      destroy() {
+        clearInterval(msgTimer);
+        if (rafWordmark) cancelAnimationFrame(rafWordmark);
+        if (rafCosmic) cancelAnimationFrame(rafCosmic);
+      }
+    };
+  })();
+  </script>
+
+
+</body></html>

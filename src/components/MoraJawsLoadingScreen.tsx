@@ -47,47 +47,21 @@ interface PulseBarSpec {
   glow: string;
 }
 
-// 13 capsule vertical pulse bars matching morajaws_cosmic_launch_design_system.md
+// 13 vertical capsule pulse bars matching Light Theme Cosmic Launch references
 const PULSE_BARS: readonly PulseBarSpec[] = [
-  { heightClass: 'h-4', colorClass: 'bg-[#D5BAFF]', delayMs: 0, glow: '0 0 8px rgba(213,186,255,0.45)' },
-  { heightClass: 'h-6', colorClass: 'bg-[#5BD6EE]', delayMs: 110, glow: '0 0 10px rgba(91,214,238,0.5)' },
-  { heightClass: 'h-8 md:h-9', colorClass: 'bg-[#F5B8FF]', delayMs: 220, glow: '0 0 12px rgba(245,184,255,0.55)' },
-  { heightClass: 'h-5', colorClass: 'bg-[#DFE0FE]', delayMs: 330, glow: '0 0 10px rgba(223,224,254,0.5)' },
-  { heightClass: 'h-9 md:h-10', colorClass: 'bg-[#6EE7FF]', delayMs: 440, glow: '0 0 14px rgba(110,231,255,0.6)' },
-  { heightClass: 'h-7', colorClass: 'bg-[#D5BAFF]', delayMs: 550, glow: '0 0 12px rgba(213,186,255,0.55)' },
-  { heightClass: 'h-10 md:h-12', colorClass: 'bg-[#DFE0FE]', delayMs: 660, glow: '0 0 14px rgba(255,255,255,0.65)' },
-  { heightClass: 'h-7', colorClass: 'bg-[#5BD6EE]', delayMs: 770, glow: '0 0 12px rgba(91,214,238,0.55)' },
-  { heightClass: 'h-9 md:h-10', colorClass: 'bg-[#F5B8FF]', delayMs: 880, glow: '0 0 14px rgba(245,184,255,0.6)' },
-  { heightClass: 'h-5', colorClass: 'bg-[#DFE0FE]', delayMs: 990, glow: '0 0 10px rgba(223,224,254,0.5)' },
-  { heightClass: 'h-8 md:h-9', colorClass: 'bg-[#6EE7FF]', delayMs: 1100, glow: '0 0 12px rgba(110,231,255,0.55)' },
-  { heightClass: 'h-6', colorClass: 'bg-[#D5BAFF]', delayMs: 1210, glow: '0 0 10px rgba(213,186,255,0.5)' },
-  { heightClass: 'h-4', colorClass: 'bg-[#5BD6EE]', delayMs: 1320, glow: '0 0 8px rgba(91,214,238,0.45)' },
-];
-
-// Futuristic city skyline towers (normalized viewBox 1440 x 260)
-const FAR_TOWERS =
-  'M0 260V212h42v-28h28v28h36v-46h18v-24h6v24h16v46h40v-32h32v32h34v-58h24v-18h14v18h18v58h30v-26h26v26h44v-74h22v-14h16v14h18v74h34v-40h28v40h46v-52h26v52h32v-34h26v34h40v-86h18v-28h4v-18h4v18h6v28h18v86h38v-42h24v42h34v-66h28v-12h16v12h18v66h38v-30h26v30h34v-54h26v54h38v-68h22v-20h6v20h20v68h32v-36h28v36h44v-48h26v48h34v-24h36v24h42v-58h24v58h20v-18h40v18H1440V260Z';
-
-const NEAR_TOWERS =
-  'M0 260V226h58v-44h34v44h28v-18h48v-64h26v-16h12v16h14v64h46v-26h30v-38h24v38h26v26h52v-96h20v-32h5v32h19v96h42v-32h32v-22h28v22h26v32h48v-54h34v-18h16v18h14v54h56v-112h16v-26h4v-24h4v24h6v26h16v112h48v-44h28v-24h26v24h22v44h48v-78h24v-14h14v14h16v78h44v-36h32v-30h26v30h24v36h46v-64h30v64h42v-48h32v-16h14v16h16v48h52v-28h36v28H1440V260Z';
-
-const TOWER_WINDOWS: ReadonlyArray<{ x: number; y: number; w: number; h: number; c: string; o: number }> = [
-  { x: 174, y: 158, w: 3, h: 12, c: '#6EE7FF', o: 0.45 },
-  { x: 184, y: 174, w: 3, h: 10, c: '#F5B8FF', o: 0.4 },
-  { x: 204, y: 154, w: 2, h: 18, c: '#DFE0FE', o: 0.35 },
-  { x: 406, y: 146, w: 2, h: 24, c: '#FFAE52', o: 0.48 },
-  { x: 416, y: 162, w: 3, h: 12, c: '#F5B8FF', o: 0.42 },
-  { x: 432, y: 138, w: 2, h: 30, c: '#6EE7FF', o: 0.42 },
-  { x: 642, y: 188, w: 4, h: 10, c: '#FFAE52', o: 0.42 },
-  { x: 662, y: 176, w: 2, h: 18, c: '#DFE0FE', o: 0.35 },
-  { x: 750, y: 132, w: 2, h: 38, c: '#FFB1C6', o: 0.5 },
-  { x: 760, y: 148, w: 3, h: 26, c: '#6EE7FF', o: 0.48 },
-  { x: 770, y: 126, w: 2, h: 32, c: '#F5B8FF', o: 0.45 },
-  { x: 966, y: 152, w: 3, h: 20, c: '#FFAE52', o: 0.4 },
-  { x: 980, y: 164, w: 2, h: 16, c: '#6EE7FF', o: 0.42 },
-  { x: 1184, y: 178, w: 3, h: 14, c: '#F5B8FF', o: 0.38 },
-  { x: 1200, y: 168, w: 2, h: 20, c: '#DFE0FE', o: 0.34 },
-  { x: 1280, y: 174, w: 3, h: 16, c: '#6EE7FF', o: 0.4 },
+  { heightClass: 'h-4', colorClass: 'bg-[#7136C8]', delayMs: 0, glow: '0 0 8px rgba(113,54,200,0.32)' },
+  { heightClass: 'h-6', colorClass: 'bg-[#006877]', delayMs: 110, glow: '0 0 8px rgba(0,104,119,0.32)' },
+  { heightClass: 'h-8 md:h-9', colorClass: 'bg-[#870343]', delayMs: 220, glow: '0 0 10px rgba(135,3,67,0.30)' },
+  { heightClass: 'h-5', colorClass: 'bg-[#171A2F]', delayMs: 330, glow: '0 0 8px rgba(23,26,47,0.25)' },
+  { heightClass: 'h-9 md:h-10', colorClass: 'bg-[#006877]', delayMs: 440, glow: '0 0 10px rgba(0,104,119,0.38)' },
+  { heightClass: 'h-7', colorClass: 'bg-[#5811AF]', delayMs: 550, glow: '0 0 10px rgba(88,17,175,0.35)' },
+  { heightClass: 'h-10 md:h-12', colorClass: 'bg-[#171A2F]', delayMs: 660, glow: '0 0 12px rgba(23,26,47,0.30)' },
+  { heightClass: 'h-7', colorClass: 'bg-[#006877]', delayMs: 770, glow: '0 0 10px rgba(0,104,119,0.35)' },
+  { heightClass: 'h-9 md:h-10', colorClass: 'bg-[#870343]', delayMs: 880, glow: '0 0 10px rgba(135,3,67,0.32)' },
+  { heightClass: 'h-5', colorClass: 'bg-[#171A2F]', delayMs: 990, glow: '0 0 8px rgba(23,26,47,0.25)' },
+  { heightClass: 'h-8 md:h-9', colorClass: 'bg-[#006877]', delayMs: 1100, glow: '0 0 10px rgba(0,104,119,0.35)' },
+  { heightClass: 'h-6', colorClass: 'bg-[#7136C8]', delayMs: 1210, glow: '0 0 8px rgba(113,54,200,0.32)' },
+  { heightClass: 'h-4', colorClass: 'bg-[#5811AF]', delayMs: 1320, glow: '0 0 8px rgba(88,17,175,0.28)' },
 ];
 
 const WORDMARK_W = 960;
@@ -141,8 +115,7 @@ function buildWordmarkArt(withFont: boolean): CachedWordmarkArt | null {
     const b = dist[i - step * WORDMARK_W] + 1;
     const c = dist[i - step * WORDMARK_W - step] + 1.41;
     const d = dist[i - step * WORDMARK_W + step] + 1.41;
-    const m = Math.min(dist[i], a, b, c, d);
-    dist[i] = m;
+    dist[i] = Math.min(dist[i], a, b, c, d);
   };
   for (let i = WORDMARK_W + 1; i < total; i += 1) {
     relax(i, 1);
@@ -172,11 +145,11 @@ function buildWordmarkArt(withFont: boolean): CachedWordmarkArt | null {
     p[2] + (q[2] - p[2]) * t,
   ];
   const palette: ReadonlyArray<readonly [number, number, number]> = [
-    [255, 120, 215],
-    [196, 150, 255],
-    [120, 225, 245],
-    [120, 240, 205],
-    [255, 224, 170],
+    [255, 120, 215], // Pink
+    [196, 150, 255], // Lavender
+    [120, 225, 245], // Cyan
+    [120, 240, 205], // Mint
+    [255, 224, 170], // Gold
   ];
   const samplePal = (t: number) => {
     const s = clamp01(t) * 3.999;
@@ -221,7 +194,11 @@ function buildWordmarkArt(withFont: boolean): CachedWordmarkArt | null {
               clamp01((t - horizon - 0.08) * 1.7),
             );
 
-      color = mix(color, samplePal(0.5 + 0.5 * Math.sin(Math.atan2(ny, nx) * 2 + u * 7)), clamp01((1 - nz) * 0.95));
+      color = mix(
+        color,
+        samplePal(0.5 + 0.5 * Math.sin(Math.atan2(ny, nx) * 2 + u * 7)),
+        clamp01((1 - nz) * 0.95),
+      );
       if (dist[i] < 2.2) {
         color = mix(color, [238, 232, 255], 0.65);
       }
@@ -275,19 +252,8 @@ export function resolveLoadingStatusCopy(params: {
 }
 
 function MoraJawsRocketMark({ uid }: { uid: string }) {
-  const ids = useMemo(
-    () => ({
-      body: `${uid}-body`,
-      shade: `${uid}-body-shade`,
-      nose: `${uid}-nose`,
-      fin: `${uid}-fin`,
-      porthole: `${uid}-porthole`,
-      flame: `${uid}-flame`,
-      orbit: `${uid}-orbit`,
-      glow: `${uid}-glow`,
-    }),
-    [uid],
-  );
+  const orbitId = `${uid}-orbit`;
+  const flameId = `${uid}-flame`;
 
   return (
     <svg
@@ -298,185 +264,41 @@ function MoraJawsRocketMark({ uid }: { uid: string }) {
       aria-hidden="true"
     >
       <defs>
-        <linearGradient id={ids.body} x1="28" y1="68" x2="72" y2="20" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#D9CCFF" />
-          <stop offset="48%" stopColor="#FFFFFF" />
-          <stop offset="100%" stopColor="#F2ECFF" />
+        <linearGradient id={orbitId} x1="0" y1="1" x2="1" y2="0">
+          <stop stopColor="#F5B8FF" />
+          <stop offset="0.5" stopColor="#7136C8" />
+          <stop offset="1" stopColor="#6EE7FF" />
         </linearGradient>
-        <linearGradient id={ids.shade} x1="44" y1="48" x2="72" y2="48" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#C4B0FF" stopOpacity="0" />
-          <stop offset="100%" stopColor="#7B4CE0" stopOpacity="0.48" />
+        <linearGradient id={flameId} x1="1" y1="0" x2="0" y2="1">
+          <stop stopColor="#FFF6D6" />
+          <stop offset="0.4" stopColor="#FFAE52" />
+          <stop offset="1" stopColor="#FF6B9E" />
         </linearGradient>
-        <linearGradient id={ids.nose} x1="56" y1="22" x2="76" y2="18" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#7136C8" />
-          <stop offset="55%" stopColor="#8B5CF6" />
-          <stop offset="100%" stopColor="#398BFF" />
-        </linearGradient>
-        <linearGradient id={ids.fin} x1="24" y1="64" x2="54" y2="44" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#4A1F91" />
-          <stop offset="60%" stopColor="#7136C8" />
-          <stop offset="100%" stopColor="#A380FE" />
-        </linearGradient>
-        <linearGradient id={ids.porthole} x1="48" y1="36" x2="62" y2="50" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#398BFF" />
-          <stop offset="55%" stopColor="#4B2FB8" />
-          <stop offset="100%" stopColor="#1E1148" />
-        </linearGradient>
-        <linearGradient id={ids.flame} x1="36" y1="58" x2="14" y2="82" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FFF6D6" />
-          <stop offset="32%" stopColor="#FFAE52" />
-          <stop offset="68%" stopColor="#FF6B9E" />
-          <stop offset="100%" stopColor="#8B5CF6" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id={ids.orbit} x1="6" y1="74" x2="86" y2="28" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#F5B8FF" />
-          <stop offset="28%" stopColor="#B69AFF" />
-          <stop offset="60%" stopColor="#7136C8" />
-          <stop offset="86%" stopColor="#398BFF" />
-          <stop offset="100%" stopColor="#6EE7FF" />
-        </linearGradient>
-        <filter id={ids.glow} x="-30%" y="-30%" width="160%" height="160%">
-          <feGaussianBlur stdDeviation="2.2" result="blur" />
-          <feMerge>
-            <feMergeNode in="blur" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
       </defs>
-
       <path
-        d="M16 70C9 60 19 42 40 31C56 23 73 20 82 26"
-        stroke={`url(#${ids.orbit})`}
+        d="M16 70C9 60 19 42 40 31 56 23 73 20 82 26"
+        stroke={`url(#${orbitId})`}
         strokeWidth="2.1"
-        strokeLinecap="round"
-        opacity="0.72"
-      />
-
-      <path
-        d="M36.5 55.5C30 57 22 63 14.5 79.5C29 73 37.5 64 40 59Z"
-        fill={`url(#${ids.flame})`}
-        filter={`url(#${ids.glow})`}
       />
       <path
-        d="M37.5 56.5C32.5 58 27 62.5 22.5 71.5C31.5 67 36.5 61.5 39 58.2Z"
-        fill="#FFF8DF"
-        opacity="0.95"
+        d="M36.5 55.5C30 57 22 63 14.5 79.5 29 73 37.5 64 40 59Z"
+        fill={`url(#${flameId})`}
       />
-
       <g transform="rotate(45 48 48)">
-        <path d="M39 51L28 63C27.5 66 29.5 68 32 67L40 60Z" fill={`url(#${ids.fin})`} />
-        <path d="M57 51L68 63C68.5 66 66.5 68 64 67L56 60Z" fill={`url(#${ids.fin})`} />
-        <rect x="41.5" y="59.5" width="13" height="5" rx="2" fill="#2B145B" />
+        <path d="M39 51 28 63q-.5 5 4 4l8-7ZM57 51l11 12q.5 5-4 4l-8-7Z" fill="#7136C8" />
         <path
-          d="M48 16C39.5 25 37 39 38.5 56.5C39 59.5 41.2 61 44.5 61H51.5C54.8 61 57 59.5 57.5 56.5C59 39 56.5 25 48 16Z"
-          fill={`url(#${ids.body})`}
+          d="M48 16C39.5 25 37 39 38.5 56.5q.5 4.5 6 4.5h7q5.5 0 6-4.5C59 39 56.5 25 48 16Z"
+          fill="#F2ECFF"
         />
-        <path
-          d="M48 16C39.5 25 37 39 38.5 56.5C39 59.5 41.2 61 44.5 61H51.5C54.8 61 57 59.5 57.5 56.5C59 39 56.5 25 48 16Z"
-          fill={`url(#${ids.shade})`}
-        />
-        <path
-          d="M48 16C44.5 19.8 42.1 24.4 40.7 29.5C45.3 27.6 50.7 27.6 55.3 29.5C53.9 24.4 51.5 19.8 48 16Z"
-          fill={`url(#${ids.nose})`}
-        />
-        <circle cx="48" cy="40.5" r="6.8" fill="#5B34C7" opacity="0.92" />
-        <circle cx="48" cy="40.5" r="5.1" fill={`url(#${ids.porthole})`} />
-        <ellipse
-          cx="46.2"
-          cy="38.7"
-          rx="2"
-          ry="1.15"
-          transform="rotate(-25 46.2 38.7)"
-          fill="#C9EEFF"
-          opacity="0.88"
-        />
-        <path d="M48 51C46.3 53.5 46 60 48 66C50 60 49.7 53.5 48 51Z" fill="#7136C8" />
-        <path d="M48 52.5C47.1 54.5 47 59.5 48 63.5Z" fill="#C4B0FF" opacity="0.7" />
+        <path d="M48 16q-5 5-7.3 13.5 7.3-3 14.6 0Q53 21 48 16Z" fill="#8B5CF6" />
+        <circle cx="48" cy="40.5" r="6" fill="#4B2FB8" stroke="#C9EEFF" />
       </g>
-
       <path
-        d="M82 26C91 33 83 51 61 63C38 75 18 78 13 71C11 68 12.5 64 16 60"
-        stroke={`url(#${ids.orbit})`}
+        d="M82 26c9 7 1 25-21 37S18 78 13 71q-3-4 3-11"
+        stroke={`url(#${orbitId})`}
         strokeWidth="2.6"
-        strokeLinecap="round"
-        filter={`url(#${ids.glow})`}
       />
-      <circle cx="15" cy="72" r="2.2" fill="#FFFFFF" filter={`url(#${ids.glow})`} />
     </svg>
-  );
-}
-
-function FuturisticCityLayer({ uid }: { uid: string }) {
-  const skyGradId = `${uid}-city-sky`;
-  const rimGradId = `${uid}-city-rim`;
-  const waterGradId = `${uid}-city-water`;
-
-  return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none select-none fixed inset-x-0 bottom-0 h-[34dvh] min-h-[180px] max-h-[340px] flex flex-col justify-end overflow-hidden"
-    >
-      {/* Above-water dark futuristic city skyline */}
-      <svg
-        viewBox="0 0 1440 260"
-        preserveAspectRatio="xMidYMax slice"
-        className="w-full h-[64%] block"
-        fill="none"
-      >
-        <defs>
-          <linearGradient id={skyGradId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#1B1E42" stopOpacity="0.88" />
-            <stop offset="100%" stopColor="#090C21" stopOpacity="0.98" />
-          </linearGradient>
-          <linearGradient id={rimGradId} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#6EE7FF" stopOpacity="0.18" />
-            <stop offset="50%" stopColor="#FFB1C6" stopOpacity="0.42" />
-            <stop offset="100%" stopColor="#F5B8FF" stopOpacity="0.22" />
-          </linearGradient>
-        </defs>
-        <path d={FAR_TOWERS} fill={`url(#${skyGradId})`} />
-        <path d={NEAR_TOWERS} fill="#080B1D" />
-        <path d={NEAR_TOWERS} stroke={`url(#${rimGradId})`} strokeWidth="1" fill="none" />
-        {TOWER_WINDOWS.map((win, idx) => (
-          <rect
-            key={idx}
-            x={win.x}
-            y={win.y}
-            width={win.w}
-            height={win.h}
-            rx="0.5"
-            fill={win.c}
-            opacity={win.o}
-          />
-        ))}
-      </svg>
-
-      {/* Horizon shimmer line & reflective water body */}
-      <div className="relative w-full h-[36%] mj-cosmic-water-glow overflow-hidden">
-        <div
-          className="absolute inset-x-0 top-0 h-[1.5px]"
-          style={{
-            background:
-              'linear-gradient(90deg, rgba(110,231,255,0.12) 0%, rgba(255,174,82,0.52) 48%, rgba(245,184,255,0.34) 72%, rgba(110,231,255,0.12) 100%)',
-          }}
-        />
-        <svg
-          viewBox="0 0 1440 260"
-          preserveAspectRatio="xMidYMin slice"
-          className="w-full h-full block opacity-35"
-          style={{ transform: 'scaleY(-1)', filter: 'blur(2px)' }}
-          fill="none"
-        >
-          <defs>
-            <linearGradient id={waterGradId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#1B1E42" stopOpacity="0.1" />
-              <stop offset="100%" stopColor="#090C21" stopOpacity="0.85" />
-            </linearGradient>
-          </defs>
-          <path d={NEAR_TOWERS} fill={`url(#${waterGradId})`} />
-        </svg>
-      </div>
-    </div>
   );
 }
 
@@ -499,6 +321,8 @@ export function MoraJawsLoadingScreen({
   const cosmicCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const wordmarkCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
+  const [artworkFailed, setArtworkFailed] = useState(false);
+  const [wordmarkFallback, setWordmarkFallback] = useState(false);
   const [isPaused, setIsPaused] = useState<boolean>(() =>
     typeof document !== 'undefined' ? document.hidden : false,
   );
@@ -545,7 +369,7 @@ export function MoraJawsLoadingScreen({
     return () => mql.removeEventListener('change', onChange);
   }, []);
 
-  // Live animation controller: stops cleanly on hidden tab, resumes cleanly when visible again
+  // Layer 2: Light Theme Live Wallpaper Canvas (motes, pastel aurora, dark rocket silhouette, water ripples)
   useEffect(() => {
     const canvas = cosmicCanvasRef.current;
     if (!canvas) return;
@@ -561,7 +385,7 @@ export function MoraJawsLoadingScreen({
 
     const buildParticles = (vw: number) => {
       const desktop = vw >= 768;
-      const starCount = desktop ? 64 : 48;
+      const moteCount = desktop ? 44 : 34;
       const rippleCount = desktop ? 18 : 14;
       const createRng = (seedInit: number) => {
         let a = seedInit >>> 0;
@@ -573,39 +397,42 @@ export function MoraJawsLoadingScreen({
           return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
         };
       };
-      const starRng = createRng(0x4d4a2026);
-      const stars = Array.from({ length: starCount }, () => {
-        const r1 = starRng();
-        const r2 = starRng();
-        const r3 = starRng();
-        const r4 = starRng();
+
+      const moteRng = createRng(0x4d4a2026);
+      const motes = Array.from({ length: moteCount }, () => {
+        const r1 = moteRng();
+        const r2 = moteRng();
+        const r3 = moteRng();
+        const r4 = moteRng();
         return {
           x: r1,
-          y: Math.pow(r2, 1.15) * (desktop ? 0.66 : 0.64),
-          r: (desktop ? 0.65 : 0.55) + r3 * 1.45,
+          y: r2 * (desktop ? 0.64 : 0.65),
+          r: 1.0 + r3 * (desktop ? 2.2 : 2.0),
           phase: r4 * Math.PI * 2,
-          speed: 0.0007 + r3 * 0.0014,
+          speed: 0.0007 + r3 * 0.0012,
         };
       });
+
       const rippleRng = createRng(0x9f3b71c5);
       const ripples = Array.from({ length: rippleCount }, (_, i) => {
         const rx = rippleRng();
         const rl = rippleRng();
         const rp = rippleRng();
         return {
-          yFrac: (desktop ? 0.895 : 0.885) + (i / rippleCount) * 0.095,
-          xFrac: 0.1 + rx * 0.8,
-          len: (desktop ? 48 : 30) + rl * (desktop ? 110 : 72),
+          yFrac: (desktop ? 0.85 : 0.84) + (i / rippleCount) * (desktop ? 0.13 : 0.14),
+          xFrac: (desktop ? 0.18 : 0.2) + rx * (desktop ? 0.64 : 0.6),
+          len: (desktop ? 45 : 30) + rl * (desktop ? 110 : 70),
           phase: rp * Math.PI * 2,
           hue:
             i % 3 === 0
-              ? 'rgba(255, 174, 82, 0.28)'
+              ? 'rgba(255, 255, 255, 0.45)'
               : i % 3 === 1
-                ? 'rgba(245, 184, 255, 0.24)'
-                : 'rgba(110, 231, 255, 0.2)',
+                ? 'rgba(113, 54, 200, 0.18)'
+                : 'rgba(255, 174, 82, 0.25)',
         };
       });
-      return { stars, ripples, desktop };
+
+      return { motes, ripples, desktop };
     };
 
     let scene = buildParticles(window.innerWidth);
@@ -614,85 +441,88 @@ export function MoraJawsLoadingScreen({
       if (disposed || width <= 0 || height <= 0) return;
       ctx.clearRect(0, 0, width, height);
 
-      // A. Twinkling stars
-      for (const st of scene.stars) {
+      // A. Soft luminous daylight motes
+      for (const mt of scene.motes) {
         const alpha = reducedMotion
-          ? 0.65
-          : 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(now * st.speed + st.phase));
-        ctx.fillStyle = `rgba(235, 232, 255, ${alpha.toFixed(2)})`;
+          ? 0.48
+          : 0.25 + 0.45 * (0.5 + 0.5 * Math.sin(now * mt.speed + mt.phase));
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(2)})`;
         ctx.beginPath();
-        ctx.arc(st.x * width, st.y * height, st.r, 0, Math.PI * 2);
+        ctx.arc(mt.x * width, mt.y * height, mt.r, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // B. Multi-depth drifting nebula glows
-      const neb1X = width * (0.48 + (reducedMotion ? 0 : 0.08 * Math.sin(now * 0.00018)));
-      const neb1Y = height * (0.3 + (reducedMotion ? 0 : 0.03 * Math.cos(now * 0.00022)));
-      const neb1 = ctx.createRadialGradient(
-        neb1X,
-        neb1Y,
-        12,
-        neb1X,
-        neb1Y,
-        width * (scene.desktop ? 0.44 : 0.58),
+      // B. Slow drifting pastel nebula & oil-cyan aurora glow
+      const nebX = width * (0.5 + (reducedMotion ? 0 : (scene.desktop ? 0.07 : 0.08) * Math.sin(now * 0.00018)));
+      const nebY = height * (0.28 + (reducedMotion ? 0 : 0.03 * Math.cos(now * 0.00022)));
+      const nebGrad = ctx.createRadialGradient(
+        nebX,
+        nebY,
+        scene.desktop ? 20 : 10,
+        nebX,
+        nebY,
+        width * (scene.desktop ? 0.42 : 0.55),
       );
-      neb1.addColorStop(0, 'rgba(196, 110, 255, 0.16)');
-      neb1.addColorStop(0.5, 'rgba(113, 54, 200, 0.09)');
-      neb1.addColorStop(1, 'rgba(9, 12, 33, 0)');
-      ctx.fillStyle = neb1;
-      ctx.fillRect(0, 0, width, height * 0.74);
-
-      const neb2X = width * (0.28 + (reducedMotion ? 0 : 0.06 * Math.cos(now * 0.00015)));
-      const neb2Y = height * (0.22 + (reducedMotion ? 0 : 0.025 * Math.sin(now * 0.00019)));
-      const neb2 = ctx.createRadialGradient(neb2X, neb2Y, 8, neb2X, neb2Y, width * 0.34);
-      neb2.addColorStop(0, 'rgba(91, 214, 238, 0.1)');
-      neb2.addColorStop(0.55, 'rgba(113, 54, 200, 0.04)');
-      neb2.addColorStop(1, 'rgba(9, 12, 33, 0)');
-      ctx.fillStyle = neb2;
-      ctx.fillRect(0, 0, width, height * 0.65);
+      nebGrad.addColorStop(0, 'rgba(245, 184, 255, 0.22)');
+      nebGrad.addColorStop(0.5, 'rgba(110, 231, 255, 0.14)');
+      nebGrad.addColorStop(1, 'rgba(251, 248, 255, 0)');
+      ctx.fillStyle = nebGrad;
+      ctx.fillRect(0, 0, width, height * 0.72);
 
       // C. Smooth upward rocket launch trajectory (12s seamless loop)
       const cycle = reducedMotion ? 0.58 : (now % 12000) / 12000;
       const rx = width * ((scene.desktop ? 0.78 : 0.76) - cycle * (scene.desktop ? 0.08 : 0.1));
-      const ry = height * (0.72 - cycle * 0.55);
+      const ry = height * ((scene.desktop ? 0.72 : 0.73) - cycle * (scene.desktop ? 0.54 : 0.56));
       const rocketAlpha = cycle < 0.1 ? cycle / 0.1 : cycle > 0.85 ? (1 - cycle) / 0.15 : 1;
 
       if (rocketAlpha > 0.01) {
         ctx.save();
         ctx.globalAlpha = rocketAlpha * 0.92;
 
-        const trailLen = scene.desktop ? 152 : 132;
-        const trailGrad = ctx.createLinearGradient(rx, ry, rx + 28, ry + trailLen);
-        trailGrad.addColorStop(0, 'rgba(255, 246, 214, 0.95)');
-        trailGrad.addColorStop(0.28, 'rgba(255, 174, 82, 0.68)');
-        trailGrad.addColorStop(0.62, 'rgba(245, 184, 255, 0.3)');
-        trailGrad.addColorStop(1, 'rgba(110, 231, 255, 0)');
+        const trailGrad = ctx.createLinearGradient(
+          rx,
+          ry,
+          rx + (scene.desktop ? 30 : 26),
+          ry + (scene.desktop ? 155 : 135),
+        );
+        trailGrad.addColorStop(0, 'rgba(255, 174, 82, 0.92)');
+        trailGrad.addColorStop(0.32, 'rgba(255, 107, 158, 0.62)');
+        trailGrad.addColorStop(0.68, 'rgba(113, 54, 200, 0.26)');
+        trailGrad.addColorStop(1, 'rgba(251, 248, 255, 0)');
         ctx.strokeStyle = trailGrad;
         ctx.lineWidth = scene.desktop ? 5 : 4.5;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(rx, ry + 7);
-        ctx.lineTo(rx + (scene.desktop ? 26 : 22), ry + trailLen - 6);
+        ctx.moveTo(rx, ry + (scene.desktop ? 7 : 6));
+        ctx.lineTo(rx + (scene.desktop ? 26 : 22), ry + (scene.desktop ? 148 : 128));
         ctx.stroke();
 
-        const bloomRadius = scene.desktop ? 32 : 28;
-        const bloom = ctx.createRadialGradient(rx, ry + 5, 1, rx, ry + 5, bloomRadius);
-        bloom.addColorStop(0, 'rgba(255, 232, 190, 0.68)');
+        const bloomRadius = scene.desktop ? 30 : 26;
+        const bloom = ctx.createRadialGradient(
+          rx,
+          ry + (scene.desktop ? 5 : 4),
+          scene.desktop ? 2 : 1,
+          rx,
+          ry + (scene.desktop ? 5 : 4),
+          bloomRadius,
+        );
+        bloom.addColorStop(0, 'rgba(255, 214, 158, 0.72)');
         bloom.addColorStop(0.45, 'rgba(255, 107, 158, 0.24)');
-        bloom.addColorStop(1, 'rgba(113, 54, 200, 0)');
+        bloom.addColorStop(1, 'rgba(251, 248, 255, 0)');
         ctx.fillStyle = bloom;
         ctx.beginPath();
-        ctx.arc(rx, ry + 5, bloomRadius, 0, Math.PI * 2);
+        ctx.arc(rx, ry + (scene.desktop ? 5 : 4), bloomRadius, 0, Math.PI * 2);
         ctx.fill();
 
+        // Dark violet silhouette for crisp contrast against the bright Cosmic Dawn sky
         ctx.translate(rx, ry);
         ctx.rotate(-0.17);
-        ctx.fillStyle = '#F2ECFF';
+        ctx.fillStyle = '#2D1B5E';
         ctx.beginPath();
         ctx.moveTo(0, scene.desktop ? -12 : -10);
-        ctx.quadraticCurveTo(4.5, -2, 3.5, scene.desktop ? 8 : 7);
-        ctx.lineTo(-3.5, scene.desktop ? 8 : 7);
-        ctx.quadraticCurveTo(-4.5, -2, 0, scene.desktop ? -12 : -10);
+        ctx.quadraticCurveTo(scene.desktop ? 4.5 : 4, -2, scene.desktop ? 3.5 : 3, scene.desktop ? 8 : 7);
+        ctx.lineTo(scene.desktop ? -3.5 : -3, scene.desktop ? 8 : 7);
+        ctx.quadraticCurveTo(scene.desktop ? -4.5 : -4, -2, 0, scene.desktop ? -12 : -10);
         ctx.fill();
         ctx.restore();
       }
@@ -705,7 +535,7 @@ export function MoraJawsLoadingScreen({
         const rxPos = rp.xFrac * width + shift;
         const ryPos = rp.yFrac * height;
         ctx.strokeStyle = rp.hue;
-        ctx.lineWidth = scene.desktop ? 1.6 : 1.4;
+        ctx.lineWidth = scene.desktop ? 1.6 : 1.5;
         ctx.beginPath();
         ctx.moveTo(rxPos - rp.len * 0.5, ryPos);
         ctx.lineTo(rxPos + rp.len * 0.5, ryPos);
@@ -774,7 +604,10 @@ export function MoraJawsLoadingScreen({
     const outCanvas = wordmarkCanvasRef.current;
     if (!outCanvas) return;
     const outCtx = outCanvas.getContext('2d');
-    if (!outCtx) return;
+    if (!outCtx) {
+      setWordmarkFallback(true);
+      return;
+    }
 
     let cancelled = false;
     let rafId: number | null = null;
@@ -782,7 +615,10 @@ export function MoraJawsLoadingScreen({
     let artData: CachedWordmarkArt | null = null;
     const shimmerCanvas = createOffscreenCanvas(WORDMARK_W, WORDMARK_H);
     const shimmerCtx = shimmerCanvas.getContext('2d');
-    if (!shimmerCtx) return;
+    if (!shimmerCtx) {
+      setWordmarkFallback(true);
+      return;
+    }
 
     const drawWordmarkFrame = (now: number) => {
       if (cancelled || !artData) return;
@@ -805,7 +641,8 @@ export function MoraJawsLoadingScreen({
       outCtx.save();
       outCtx.translate(0, 2 * baseline);
       outCtx.scale(1, -1);
-      outCtx.globalAlpha = 0.34;
+      // Light Theme subtle mirror reflection alpha (0.24)
+      outCtx.globalAlpha = 0.24;
       outCtx.filter = 'blur(3px)';
       outCtx.drawImage(shimmerCanvas, 0, 0);
       outCtx.restore();
@@ -867,8 +704,13 @@ export function MoraJawsLoadingScreen({
       if (cancelled) return;
 
       artData = buildWordmarkArt(fontReady);
-      if (cancelled || !artData) return;
+      if (cancelled) return;
+      if (!artData) {
+        setWordmarkFallback(true);
+        return;
+      }
 
+      setWordmarkFallback(false);
       drawWordmarkFrame(0);
       startLoop();
     };
@@ -892,52 +734,79 @@ export function MoraJawsLoadingScreen({
       }`}
       data-loading-variant={variant}
     >
-      {/* Layer 0: Pure CSS Deep Cosmic Navy & Nebula Atmosphere */}
+      {/* Layer 0: Graceful CSS Cosmic Dawn Fallback + Self-Hosted Local Artwork */}
       <div aria-hidden="true" className="mj-cosmic-base-sky pointer-events-none fixed inset-0" />
+      {!artworkFailed && (
+        <picture aria-hidden="true" className="pointer-events-none select-none fixed inset-0 block w-full h-full">
+          <source media="(min-width: 768px)" srcSet="/brand/cosmic-launch/desktop.webp" type="image/webp" />
+          <source media="(min-width: 768px)" srcSet="/brand/cosmic-launch/desktop.jpg" type="image/jpeg" />
+          <source srcSet="/brand/cosmic-launch/mobile.webp" type="image/webp" />
+          <img
+            src="/brand/cosmic-launch/mobile.jpg"
+            alt=""
+            aria-hidden="true"
+            loading="eager"
+            decoding="async"
+            onError={() => setArtworkFailed(true)}
+            className="pointer-events-none select-none fixed inset-0 w-full h-full object-cover object-center"
+          />
+        </picture>
+      )}
 
-      {/* Layer 1: Atmospheric Depth Scrim */}
+      {/* Layer 1: Soft Pearlescent Atmospheric Scrim for Crisp Typography */}
       <div aria-hidden="true" className="mj-cosmic-scrim pointer-events-none fixed inset-0" />
 
-      {/* Layer 2: Live Cosmic Canvas (Stars, Nebula Drift, Rocket Launch, Water Ripples) */}
+      {/* Layer 2: Live Wallpaper Canvas (Light Motes, Pastel Aurora, Rocket Launch, Water Ripples) */}
       <canvas
         ref={cosmicCanvasRef}
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 w-full h-full"
       />
 
-      {/* Layer 3: Dark Futuristic City Silhouette & Reflective Horizon */}
-      <FuturisticCityLayer uid={safeUid} />
-
-      {/* Layer 4: Medium-Intensity Volumetric Solar Spotlight */}
+      {/* Layer 3: Soft Volumetric Daylight Solar Spotlight */}
       <div aria-hidden="true" className="mj-solar-rays pointer-events-none fixed inset-0" />
 
-      {/* Layer 5: Frameless Brand Lockup + Real Status + 13 Pulse Bars (no card/glass container) */}
+      {/* Layer 4: Minimal Frameless Brand Lockup + Real Status + 13 Pulse Bars */}
       <section
         aria-label={ARIA_LABEL_BY_VARIANT[variant]}
         className="relative z-10 flex flex-col items-center justify-center w-full max-w-sm md:max-w-xl text-center"
       >
-        <div className="flex items-center justify-center gap-2 md:gap-4 w-full px-1">
-          <div className="shrink-0 w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 lg:w-20 lg:h-20 -translate-y-[18%] drop-shadow-[0_4px_18px_rgba(245,184,255,0.42)] md:drop-shadow-[0_6px_24px_rgba(245,184,255,0.45)]">
+        <div className="flex items-center justify-center gap-2 md:gap-4 w-full px-2 md:px-0">
+          <div className="shrink-0 w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 lg:w-20 lg:h-20 -translate-y-[18%] drop-shadow-[0_4px_14px_rgba(88,17,175,0.28)] md:drop-shadow-[0_6px_18px_rgba(88,17,175,0.28)]">
             <MoraJawsRocketMark uid={safeUid} />
           </div>
 
           <h1
             aria-label="MoraJaws"
-            className="m-0 w-[220px] sm:w-[260px] md:w-[340px] lg:w-[380px] aspect-[960/330] shrink-0 leading-none"
+            data-component-id="typography-display"
+            data-component-type="typography"
+            data-component-variant="display"
+            data-design-text-token="display-lg"
+            className="m-0 w-[228px] min-[390px]:w-[240px] sm:w-[270px] md:w-[340px] lg:w-[380px] aspect-[960/330] shrink-0 leading-none flex items-center justify-center"
           >
-            <span className="sr-only">MoraJaws</span>
-            <canvas
-              ref={wordmarkCanvasRef}
-              width={WORDMARK_W}
-              height={WORDMARK_H}
-              aria-hidden="true"
-              className="w-full h-auto block"
-            />
+            {wordmarkFallback ? (
+              <span className="mj-cosmic-wordmark-fallback">MoraJaws</span>
+            ) : (
+              <>
+                <span className="sr-only">MoraJaws</span>
+                <canvas
+                  ref={wordmarkCanvasRef}
+                  width={WORDMARK_W}
+                  height={WORDMARK_H}
+                  aria-hidden="true"
+                  className="w-full h-auto block"
+                />
+              </>
+            )}
           </h1>
         </div>
 
         <p
           aria-live="polite"
+          data-component-id="typography-body"
+          data-component-type="typography"
+          data-component-variant="body"
+          data-design-text-token="body-md"
           className="mj-cosmic-status mt-4 mb-6 max-w-md px-2 text-pretty"
           style={{ opacity: statusVisible ? 1 : 0 }}
         >
@@ -949,6 +818,9 @@ export function MoraJawsLoadingScreen({
           <div
             role="progressbar"
             aria-label={PROGRESS_LABEL_BY_VARIANT[variant]}
+            data-component-id="loading-pulse-bars"
+            data-component-type="loading"
+            data-component-variant="pulse-bars"
             data-testid="mj-pulse-bars"
             className="flex items-center justify-center gap-1 h-10 md:h-12"
           >
@@ -974,7 +846,7 @@ export function MoraJawsLoadingScreen({
               type="button"
               onClick={onRetry}
               disabled={retrying}
-              className="min-h-[40px] px-5 rounded-full bg-[#D5BAFF] text-[#42008A] hover:bg-[#DFC9FF] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer text-[13px] font-bold tracking-[0.02em] transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6EE7FF]"
+              className="min-h-[44px] px-5 rounded-full bg-[#5811AF] text-white hover:bg-[#7136C8] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer text-[13px] font-bold tracking-[0.02em] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5811AF]"
             >
               {retrying ? 'Mencoba lagi...' : retryLabel}
             </button>
@@ -983,7 +855,7 @@ export function MoraJawsLoadingScreen({
                 type="button"
                 onClick={onSecondaryAction}
                 disabled={secondaryActionDisabled}
-                className="min-h-[40px] px-4 rounded-full border border-[#968D9F]/60 text-[#DFE0FE] hover:border-[#D5BAFF] hover:text-white disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6EE7FF]"
+                className="min-h-[44px] px-4 rounded-full border border-[#7C7485]/70 bg-[#FBF8FF]/70 text-[#171A2F] hover:border-[#5811AF] hover:bg-[#E9DFF2]/80 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5811AF]"
               >
                 {secondaryActionLabel}
               </button>

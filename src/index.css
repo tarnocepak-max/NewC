@@ -5297,8 +5297,8 @@
 }
 
 /* ============================================================================
-   MoraJaws Cosmic Launch Loading System (Local Montserrat + Atmospheric Layers)
-   Strictly scoped to .mj-cosmic-root so global light/dark themes stay untouched.
+   MoraJaws Cosmic Launch Loading System (Light Theme Only + Local Montserrat)
+   Strictly scoped to .mj-cosmic-root so global app themes stay untouched.
    ============================================================================ */
 
 @font-face {
@@ -5320,16 +5320,20 @@
 }
 
 .mj-cosmic-root {
-  --mj-cosmic-navy: #0f1227;
-  --mj-cosmic-lowest: #090c21;
-  --mj-cosmic-primary: #d5baff;
-  --mj-cosmic-secondary: #5bd6ee;
-  --mj-cosmic-tertiary: #ffb1c6;
-  --mj-cosmic-on-surface: #dfe0fe;
+  --mj-cosmic-bg: #fbf8ff;
+  --mj-cosmic-surface: #fbf8ff;
+  --mj-cosmic-surface-variant: #e9dff2;
+  --mj-cosmic-on-surface: #171a2f;
+  --mj-cosmic-on-surface-variant: #4b4453;
+  --mj-cosmic-primary: #5811af;
+  --mj-cosmic-primary-container: #7136c8;
+  --mj-cosmic-secondary: #006877;
+  --mj-cosmic-tertiary: #870343;
+  --mj-cosmic-outline: #7c7485;
   --mj-cosmic-solar-gold: #ffae52;
   --mj-cosmic-nebula-magenta: #f5b8ff;
   --mj-cosmic-oil-cyan: #6ee7ff;
-  background-color: var(--mj-cosmic-lowest);
+  background-color: var(--mj-cosmic-bg);
   color: var(--mj-cosmic-on-surface);
   font-family: "Montserrat", "Poppins", sans-serif;
 }
@@ -5350,35 +5354,42 @@
   }
 }
 
+/* Graceful CSS fallback matching the self-hosted Light Theme Cosmic Dawn artwork */
 .mj-cosmic-base-sky {
   background:
-    radial-gradient(ellipse 95% 58% at 50% 18%, rgba(113, 54, 200, 0.34) 0%, rgba(45, 22, 86, 0.24) 42%, transparent 74%),
-    radial-gradient(ellipse 74% 38% at 22% 38%, rgba(245, 184, 255, 0.16) 0%, transparent 66%),
-    radial-gradient(ellipse 68% 36% at 80% 30%, rgba(91, 214, 238, 0.14) 0%, transparent 64%),
-    radial-gradient(ellipse 86% 32% at 50% 78%, rgba(255, 174, 82, 0.26) 0%, rgba(255, 107, 158, 0.18) 38%, rgba(113, 54, 200, 0.12) 64%, transparent 82%),
-    linear-gradient(180deg, #090c21 0%, #0f1227 36%, #18173c 66%, #24193c 78%, #101430 82%, #090c21 100%);
+    radial-gradient(ellipse 90% 52% at 50% 42%, rgba(251, 248, 255, 0.96) 0%, rgba(245, 184, 255, 0.34) 44%, transparent 74%),
+    radial-gradient(ellipse 70% 38% at 18% 18%, rgba(245, 184, 255, 0.42) 0%, transparent 66%),
+    radial-gradient(ellipse 68% 36% at 84% 16%, rgba(110, 231, 255, 0.38) 0%, transparent 64%),
+    radial-gradient(ellipse 84% 30% at 38% 82%, rgba(255, 174, 82, 0.42) 0%, rgba(255, 158, 198, 0.28) 42%, transparent 76%),
+    linear-gradient(180deg, #e5e0fb 0%, #f4edff 28%, #fbf8ff 52%, #ffe8df 76%, #dfd9f6 86%, #ece8fc 100%);
 }
 
+/* Layer 1: Soft pearlescent atmospheric scrim for crisp foreground typography */
 .mj-cosmic-scrim {
   background: radial-gradient(
     circle at 50% 44%,
-    rgba(11, 14, 35, 0.14) 0%,
-    rgba(9, 12, 33, 0.46) 68%,
-    rgba(9, 12, 33, 0.74) 100%
+    rgba(251, 248, 255, 0.44) 0%,
+    rgba(244, 242, 255, 0.16) 58%,
+    rgba(235, 228, 252, 0.08) 100%
   );
 }
 
-.mj-cosmic-water-glow {
-  background:
-    radial-gradient(ellipse 62% 85% at 50% 0%, rgba(255, 174, 82, 0.22) 0%, rgba(255, 177, 198, 0.14) 36%, rgba(110, 231, 255, 0.08) 65%, transparent 82%),
-    linear-gradient(180deg, rgba(24, 22, 58, 0.72) 0%, rgba(15, 18, 39, 0.90) 48%, #090c21 100%);
+@media (min-width: 768px) {
+  .mj-cosmic-scrim {
+    background: radial-gradient(
+      circle at 50% 45%,
+      rgba(251, 248, 255, 0.44) 0%,
+      rgba(244, 242, 255, 0.16) 58%,
+      rgba(235, 228, 252, 0.08) 100%
+    );
+  }
 }
 
 @keyframes mjPulseBar {
   0%,
   100% {
     transform: scaleY(0.38);
-    opacity: 0.55;
+    opacity: 0.62;
   }
   50% {
     transform: scaleY(1);
@@ -5395,22 +5406,37 @@
 @keyframes mjSolarBreath {
   0%,
   100% {
-    opacity: 0.72;
+    opacity: 0.68;
     transform: scale(1);
   }
   50% {
-    opacity: 0.92;
+    opacity: 0.9;
     transform: scale(1.04);
   }
 }
 
+/* Layer 3: Soft volumetric daylight solar spotlight */
 .mj-solar-rays {
-  background:
-    radial-gradient(ellipse 52% 36% at 50% 34%, rgba(255, 174, 82, 0.17) 0%, rgba(255, 107, 158, 0.11) 44%, transparent 74%),
-    conic-gradient(from 164deg at 50% 78%, transparent 0deg, rgba(255, 174, 82, 0.09) 10deg, transparent 22deg, rgba(255, 177, 198, 0.08) 32deg, transparent 44deg);
-  mix-blend-mode: screen;
+  background: radial-gradient(
+    ellipse 58% 36% at 50% 34%,
+    rgba(255, 214, 158, 0.28) 0%,
+    rgba(245, 184, 255, 0.14) 44%,
+    transparent 74%
+  );
+  mix-blend-mode: soft-light;
   animation: mjSolarBreath 7000ms ease-in-out infinite;
   will-change: transform, opacity;
+}
+
+@media (min-width: 768px) {
+  .mj-solar-rays {
+    background: radial-gradient(
+      ellipse 46% 36% at 50% 34%,
+      rgba(255, 214, 158, 0.28) 0%,
+      rgba(245, 184, 255, 0.14) 44%,
+      transparent 74%
+    );
+  }
 }
 
 .mj-cosmic-status {
@@ -5421,7 +5447,17 @@
   letter-spacing: 0.1px;
   color: var(--mj-cosmic-on-surface);
   transition: opacity 350ms ease-out;
-  text-shadow: 0 2px 10px rgba(9, 12, 33, 0.9);
+  text-shadow: 0 1px 8px rgba(251, 248, 255, 0.95);
+}
+
+.mj-cosmic-wordmark-fallback {
+  font-family: "Montserrat", "Poppins", sans-serif;
+  font-weight: 800;
+  font-size: clamp(32px, 8.8vw, 48px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--mj-cosmic-primary);
+  text-shadow: 0 2px 12px rgba(251, 248, 255, 0.9);
 }
 
 .mj-cosmic-paused .mj-pulse-bar,

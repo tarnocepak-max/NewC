@@ -90,6 +90,15 @@ async function main() {
         assert.equal(html.includes('backdrop-blur'), false, `${label}: tidak boleh glass container`);
         assert.equal(html.includes('animate-spin'), false, `${label}: tidak boleh spinner`);
         assert.equal(html.includes('aria-valuenow'), false, `${label}: tidak boleh persentase palsu`);
+        assert.equal(html.includes('data-component-id="typography-display"'), true, `${label}: wajib typography-display`);
+        assert.equal(html.includes('data-component-id="typography-body"'), true, `${label}: wajib typography-body`);
+        assert.equal(html.includes('data-component-id="loading-pulse-bars"'), true, `${label}: wajib loading-pulse-bars`);
+        assert.equal(html.includes('/brand/cosmic-launch/desktop.webp'), true, `${label}: wajib self-hosted desktop.webp`);
+        assert.equal(html.includes('/brand/cosmic-launch/mobile.webp'), true, `${label}: wajib self-hosted mobile.webp`);
+        assert.equal(html.includes('bg-[#7136C8]'), true, `${label}: wajib palet Light Theme pulse bars`);
+        assert.equal(html.includes('bg-[#006877]'), true, `${label}: wajib palet Light Theme pulse bars`);
+        assert.equal(html.includes('bg-[#870343]'), true, `${label}: wajib palet Light Theme pulse bars`);
+        assert.equal(html.includes('bg-[#5811AF]'), true, `${label}: wajib palet Light Theme pulse bars`);
       }
     });
 
@@ -102,8 +111,8 @@ async function main() {
           React.createElement(mod.MoraJawsLoadingScreen, { variant: 'attendance' }),
         ),
       );
-      const ids = Array.from(both.matchAll(/\bid="([^"]+)"/g)).map((m) => m[1]);
-      assert.ok(ids.length >= 16, `Expected SVG gradient/filter IDs, got ${ids.length}`);
+      const ids = Array.from(both.matchAll(/\sid="([^"]+)"/g)).map((m) => m[1]);
+      assert.ok(ids.length >= 4, `Expected unique SVG gradient IDs, got ${ids.length}`);
       assert.equal(new Set(ids).size, ids.length, `Duplicate IDs detected: ${ids.join(', ')}`);
     });
 
@@ -201,10 +210,16 @@ async function main() {
       assert.ok(authSrc.includes('sessionStage: SessionStage'));
       assert.ok(authSrc.includes('sessionSeqRef'));
 
-      // Local fonts & CSS
+      // Local fonts, Light Theme CSS tokens, and self-hosted Cosmic Dawn artwork
       await fs.access(path.resolve('public/fonts/montserrat-latin.woff2'));
       await fs.access(path.resolve('public/fonts/montserrat-latin-ext.woff2'));
+      await fs.access(path.resolve('public/brand/cosmic-launch/desktop.webp'));
+      await fs.access(path.resolve('public/brand/cosmic-launch/mobile.webp'));
+      await fs.access(path.resolve('public/brand/cosmic-launch/desktop.jpg'));
+      await fs.access(path.resolve('public/brand/cosmic-launch/mobile.jpg'));
       assert.ok(cssSrc.includes('/fonts/montserrat-latin.woff2'));
+      assert.ok(cssSrc.includes('--mj-cosmic-bg: #fbf8ff;'));
+      assert.ok(cssSrc.includes('mix-blend-mode: soft-light;'));
       assert.ok(cssSrc.includes('.mj-cosmic-paused'));
       assert.ok(cssSrc.includes('env(safe-area-inset-top)'));
 
