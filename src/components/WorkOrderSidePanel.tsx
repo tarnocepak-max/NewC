@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { MessageSquare } from 'lucide-react';
 import type { WoPhotoRecord, WorkOrderRow } from '../types/app';
 import { getOverdueDaysWIB, isOverdueStatusFinal } from '../lib/date';
@@ -294,7 +295,7 @@ export function WorkOrderSidePanel({
     .join(', ');
   const contactName = displayOrder.installer || 'Tim MoraJaws';
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -415,6 +416,7 @@ export function WorkOrderSidePanel({
 
       {/* Lightbox Foto (Modal existing dengan z-[55]) */}
       <TicketPhotoLightbox photo={lightboxPhoto} onClose={() => setLightboxPhoto(null)} />
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AlertTriangle, X } from 'lucide-react';
 import type { RescheduleResultRow, WorkOrderRow } from '../types/app';
 import {
@@ -131,7 +132,7 @@ export function RescheduleModal({
     onCompleted();
   };
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-modal flex items-center justify-center p-4">
       <div
         className="fixed inset-0 bg-black/30"
@@ -419,7 +420,8 @@ export function RescheduleModal({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
