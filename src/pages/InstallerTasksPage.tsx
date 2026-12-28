@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSingleExpanded } from '../hooks/useSingleExpanded';
 import { ArrowRight, MapPin, MessageCircle, Phone, RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -100,6 +100,36 @@ export function InstallerTasksPage() {
   });
   const [activeTab, setActiveTab] = useState<WoTabId>('untouch');
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const hasLoadedRef = useRef(false);
+  const [isAnimating, setIsAnimating] = useState(false);
+  const animTimerRef = useRef<number | null>(null);
+
+  const triggerEnterMotion = useCallback(() => {
+    if (animTimerRef.current !== null) {
+      window.clearTimeout(animTimerRef.current);
+    }
+    setIsAnimating(true);
+    animTimerRef.current = window.setTimeout(() => {
+      setIsAnimating(false);
+      animTimerRef.current = null;
+    }, 1250);
+  }, []);
+
+  const stopEnterMotion = useCallback(() => {
+    if (animTimerRef.current !== null) {
+      window.clearTimeout(animTimerRef.current);
+      animTimerRef.current = null;
+    }
+    setIsAnimating(false);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (animTimerRef.current !== null) {
+        window.clearTimeout(animTimerRef.current);
+      }
+    };
+  }, []);
 
   const hasActiveCheckinTimer = !selectedWoId && checkinMap.size > 0;
   useEffect(() => {
@@ -109,20 +139,26 @@ export function InstallerTasksPage() {
     return () => window.clearInterval(timer);
   }, [hasActiveCheckinTimer]);
 
-  const loadTasks = useCallback(async () => {
+  const loadTasks = useCallback(async (options?: { silent?: boolean }) => {
     if (!user) return;
+    const isSilent = Boolean(options?.silent && hasLoadedRef.current);
     if (isPreviewMode) {
+      hasLoadedRef.current = true;
       setTasks([]);
       setLoading(false);
       setError('Mode pratinjau tidak terhubung ke Supabase.');
       return;
     }
-    setLoading(true);
+    if (!isSilent) {
+      setLoading(true);
+    }
     setError(null);
     const [taskRes, drafts] = await Promise.all([
       fetchInstallerTasksForToday(user),
       getAllDrafts(),
     ]);
+    const isFirstLoad = !hasLoadedRef.current;
+    hasLoadedRef.current = true;
     setTasks(taskRes.rows);
     setError(taskRes.error);
     setDraftWoIds(new Set(drafts.map((d) => d.woId)));
@@ -133,36 +169,47 @@ export function InstallerTasksPage() {
     } else {
       setCheckinMap(new Map());
     }
-    setLoading(false);
-  }, [isPreviewMode, user]);
+    if (!isSilent) {
+      setLoading(false);
+    }
+    if (!isSilent && isFirstLoad) {
+      triggerEnterMotion();
+    }
+  }, [isPreviewMode, user, triggerEnterMotion]);
 
   useEffect(() => {
     void loadTasks();
   }, [loadTasks]);
 
   const openWo = useCallback((woId: string) => {
+    stopEnterMotion();
     const url = new URL(window.location.href);
     url.searchParams.set('wo', woId);
     window.history.pushState({}, '', url.pathname + url.search);
     setSelectedWoId(woId);
-  }, []);
+  }, [stopEnterMotion]);
 
   const closeWo = useCallback(() => {
+    stopEnterMotion();
     const url = new URL(window.location.href);
     url.searchParams.delete('wo');
     window.history.pushState({}, '', url.pathname + url.search);
     setSelectedWoId(null);
-    void loadTasks();
-  }, [loadTasks]);
+    void loadTasks({ silent: true });
+  }, [loadTasks, stopEnterMotion]);
 
   useEffect(() => {
     const onPop = () => {
       const params = new URLSearchParams(window.location.search);
-      setSelectedWoId(params.get('wo'));
+      const nextWo = params.get('wo');
+      if (!nextWo) {
+        stopEnterMotion();
+      }
+      setSelectedWoId(nextWo);
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, []);
+  }, [stopEnterMotion]);
 
 
   const selectedOrder = useMemo(
@@ -239,7 +286,7 @@ export function InstallerTasksPage() {
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => void loadTasks()}
+            onClick={() => void loadTasks({ silent: hasLoadedRef.current })}
             leftIcon={<RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} />}
           >
             Muat Ulang
@@ -264,7 +311,7 @@ export function InstallerTasksPage() {
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={() => void loadTasks()}
+                onClick={() => void loadTasks({ silent: hasLoadedRef.current })}
                 leftIcon={<RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} />}
               >
                 Periksa Lagi
@@ -285,7 +332,12 @@ export function InstallerTasksPage() {
                     role="tab"
                     aria-selected={isSelected}
                     className="wo-tab"
-                    onClick={() => setActiveTab(tab.id)}
+                    onClick={() => {
+                      if (activeTab !== tab.id) {
+                        setActiveTab(tab.id);
+                        triggerEnterMotion();
+                      }
+                    }}
                   >
                     <span>{tab.label}</span>
                     <b>{groupedTasks[tab.id].length}</b>
@@ -347,8 +399,12 @@ export function InstallerTasksPage() {
                   return (
                     <div
                       key={order.id}
-                      className="wo-item"
-                      style={{ '--i': index } as React.CSSProperties}
+                      className={isAnimating ? 'wo-item' : undefined}
+                      style={
+                        isAnimating
+                          ? ({ '--i': Math.min(index, 9) } as React.CSSProperties)
+                          : undefined
+                      }
                     >
                       <WorkOrderMobileCard
                         ticketCode={order.ticketCode}

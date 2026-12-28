@@ -16,6 +16,7 @@ export function WorkOrdersPage({
       exportPrefix="MoraJaws_TiketWO"
       forceCardLayout={forceCardLayout}
       defaultTodayActive
+      enableEnterMotion
     />
   );
 }

@@ -5771,7 +5771,10 @@ html[data-mj-morph-dir='close']::view-transition-new(mj-notif-morph) {
 .wo-item{animation:wo-in .52s cubic-bezier(.22,.8,.3,1) backwards;animation-delay:calc(var(--i)*70ms)}
 @keyframes wo-in{0%{opacity:0;transform:translateY(28px) scale(.96)}55%{opacity:1;transform:translateY(-6px) scale(1.012)}
   75%{transform:translateY(3px) scale(.997)}90%{transform:translateY(-1px)}100%{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.wo-item{animation:none}.wo-tab{transition:none}}
+.wo-row-enter{animation:wo-row-in .52s cubic-bezier(.22,.8,.3,1) backwards;animation-delay:calc(var(--i)*70ms)}
+@keyframes wo-row-in{0%{opacity:0;transform:translateY(18px)}55%{opacity:1;transform:translateY(-4px)}
+  75%{transform:translateY(2px)}90%{transform:translateY(-1px)}100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.wo-item,.wo-row-enter{animation:none}.wo-tab{transition:none}}
 
 /* ============================================================================
    Scoped Neumorphism Redesign — ONLY WO Cards (.neu-card-wo) & WO Table (.wo-table-neu-wrap)

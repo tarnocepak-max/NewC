@@ -113,6 +113,7 @@ interface WorkOrderTableProps {
   enableReschedule?: boolean;
   defaultFiltersOpen?: boolean;
   refreshSignal?: number;
+  enableEnterMotion?: boolean;
   onDataLoaded?: (rows: WorkOrderRow[], total: number) => void;
   onNavigate?: (path: string) => void;
 }
@@ -125,6 +126,7 @@ export function WorkOrderTable({
   defaultTodayActive = false,
   enableReschedule = false,
   refreshSignal = 0,
+  enableEnterMotion = false,
   onDataLoaded,
   onNavigate,
 }: WorkOrderTableProps) {
@@ -356,17 +358,64 @@ export function WorkOrderTable({
     () => resolveServerWorkOrderFilter(filter, isTodayActiveMode),
     [filter, isTodayActiveMode],
   );
+  const effectiveQueryKey = useMemo(
+    () => JSON.stringify(effectiveQueryFilter),
+    [effectiveQueryFilter],
+  );
 
-  const loadData = useCallback(async () => {
+  const hasLoadedOnceRef = useRef(false);
+  const lastQueryKeyRef = useRef<string | null>(null);
+  const prevRefreshSignalRef = useRef(refreshSignal);
+  const [isAnimatingRows, setIsAnimatingRows] = useState(false);
+  const animTimerRef = useRef<number | null>(null);
+
+  const triggerEnterMotion = useCallback(() => {
+    if (!enableEnterMotion) return;
+    if (animTimerRef.current !== null) {
+      window.clearTimeout(animTimerRef.current);
+    }
+    setIsAnimatingRows(true);
+    animTimerRef.current = window.setTimeout(() => {
+      setIsAnimatingRows(false);
+      animTimerRef.current = null;
+    }, 1250);
+  }, [enableEnterMotion]);
+
+  useEffect(() => {
+    return () => {
+      if (animTimerRef.current !== null) {
+        window.clearTimeout(animTimerRef.current);
+      }
+    };
+  }, []);
+
+  const loadData = useCallback(async (options?: { refresh?: boolean }) => {
+    const isRefresh = Boolean(options?.refresh && hasLoadedOnceRef.current);
+    const queryChanged = !hasLoadedOnceRef.current || lastQueryKeyRef.current !== effectiveQueryKey;
     const seq = ++requestSeqRef.current;
-    setLoading(true);
+
+    if (!isRefresh) {
+      setLoading(true);
+    }
     const res = await fetchWorkOrders(effectiveQueryFilter);
     if (seq !== requestSeqRef.current) return;
+
+    const shouldAnimate = !isRefresh && queryChanged;
+    hasLoadedOnceRef.current = true;
+    if (!isRefresh) {
+      lastQueryKeyRef.current = effectiveQueryKey;
+    }
+
     setRows(res.rows);
     setTotal(res.total);
     setResultState(res.state);
     setStateMessage(res.message);
-    setLoading(false);
+    if (!isRefresh) {
+      setLoading(false);
+    }
+    if (shouldAnimate) {
+      triggerEnterMotion();
+    }
     setSelectedIds((prev) => {
       if (prev.size === 0) return prev;
       const validIds = new Set(res.rows.map((r) => r.id));
@@ -377,10 +426,12 @@ export function WorkOrderTable({
       return next;
     });
     onDataLoaded?.(res.rows, res.total);
-  }, [effectiveQueryFilter, onDataLoaded]);
+  }, [effectiveQueryFilter, effectiveQueryKey, onDataLoaded, triggerEnterMotion]);
 
   useEffect(() => {
-    void loadData();
+    const isRefreshOnly = prevRefreshSignalRef.current !== refreshSignal;
+    prevRefreshSignalRef.current = refreshSignal;
+    void loadData(isRefreshOnly ? { refresh: true } : undefined);
   }, [loadData, refreshSignal]);
 
   const statusOptions = useMemo<HeaderDropdownOption[]>(() => {
@@ -1109,7 +1160,7 @@ export function WorkOrderTable({
               <Button
                 variant="secondary"
                 size="icon"
-                onClick={() => void loadData()}
+                onClick={() => void loadData({ refresh: true })}
                 aria-label="Muat ulang data"
                 title="Muat ulang data"
               >
@@ -1312,7 +1363,7 @@ export function WorkOrderTable({
               </div>
             </div>
           ) : (
-            rows.map((row) => {
+            rows.map((row, index) => {
               const checked = selectedIds.has(row.id);
               const finalStatus = isOverdueStatusFinal(row.status);
               const overdueDays = getOverdueDaysWIB(row.scheduledAt, row.status);
@@ -1320,68 +1371,78 @@ export function WorkOrderTable({
                 isOverdueMode && overdueDays > 0 && !finalStatus
                   ? `Overdue ${formatOverdueDuration(overdueDays)}`
                   : undefined;
+              const animateCard = enableEnterMotion && isAnimatingRows;
 
               return (
-                <WorkOrderMobileCard
+                <div
                   key={row.id}
-                  ticketCode={row.ticketCode}
-                  status={row.status}
-                  customerName={row.customerName}
-                  customerId={row.customerId}
-                  scheduledDate={formatDateWIB(row.scheduledAt)}
-                  slotTime={row.slotTime}
-                  area={row.area}
-                  overdueText={overdueLabel}
-                  expanded={expandedCardId === row.id}
-                  onToggleExpand={() => toggleExpandCard(row.id)}
-                  selectable={effectiveEnableReschedule}
-                  selected={checked}
-                  selectDisabled={finalStatus}
-                  onToggleSelect={() => toggleSelectRow(row.id)}
-                  selectAriaLabel={`Pilih WO ${row.ticketCode || row.id}`}
-                  address={row.address}
-                  fdtCode={row.fdtCode}
-                  fatCode={row.fatCode}
-                  category={row.serviceType}
-                  contractor={row.contractor}
-                  installer={row.installer}
-                  phone={row.phone1}
-                  primaryAction={{
-                    label: `Detail WO ${row.ticketCode || row.id}`,
-                    ariaLabel: `Buka Detail WO ${row.ticketCode || row.id}`,
-                    title: 'Detail WO',
-                    icon: <ArrowUpRight className="w-5 h-5" strokeWidth={2.2} />,
-                    onClick: () => setSelectedOrder(row),
-                  }}
-                  extraDetailFields={[
-                    { label: 'Sumber', value: row.source || '—' },
-                    ...(isOverdueMode
-                      ? [
-                          {
-                            label: 'Lama Overdue',
-                            value: overdueDays > 0 ? formatOverdueDuration(overdueDays) : '—',
-                          },
-                        ]
-                      : []),
-                    {
-                      label: 'Diperbarui',
-                      value: formatDateTimeWIB(row.updatedAt),
-                      mono: true,
-                    },
-                  ]}
-                  footerActions={
-                    effectiveEnableReschedule && !finalStatus ? (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        leftIcon={<CalendarClock className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />}
-                        onClick={() => setRescheduleTargets([row])}
-                      >
-                        Reschedule
-                      </Button>
-                    ) : undefined
+                  className={animateCard ? 'wo-item' : undefined}
+                  style={
+                    animateCard
+                      ? ({ '--i': Math.min(index, 9) } as React.CSSProperties)
+                      : undefined
                   }
-                />
+                >
+                  <WorkOrderMobileCard
+                    ticketCode={row.ticketCode}
+                    status={row.status}
+                    customerName={row.customerName}
+                    customerId={row.customerId}
+                    scheduledDate={formatDateWIB(row.scheduledAt)}
+                    slotTime={row.slotTime}
+                    area={row.area}
+                    overdueText={overdueLabel}
+                    expanded={expandedCardId === row.id}
+                    onToggleExpand={() => toggleExpandCard(row.id)}
+                    selectable={effectiveEnableReschedule}
+                    selected={checked}
+                    selectDisabled={finalStatus}
+                    onToggleSelect={() => toggleSelectRow(row.id)}
+                    selectAriaLabel={`Pilih WO ${row.ticketCode || row.id}`}
+                    address={row.address}
+                    fdtCode={row.fdtCode}
+                    fatCode={row.fatCode}
+                    category={row.serviceType}
+                    contractor={row.contractor}
+                    installer={row.installer}
+                    phone={row.phone1}
+                    primaryAction={{
+                      label: `Detail WO ${row.ticketCode || row.id}`,
+                      ariaLabel: `Buka Detail WO ${row.ticketCode || row.id}`,
+                      title: 'Detail WO',
+                      icon: <ArrowUpRight className="w-5 h-5" strokeWidth={2.2} />,
+                      onClick: () => setSelectedOrder(row),
+                    }}
+                    extraDetailFields={[
+                      { label: 'Sumber', value: row.source || '—' },
+                      ...(isOverdueMode
+                        ? [
+                            {
+                              label: 'Lama Overdue',
+                              value: overdueDays > 0 ? formatOverdueDuration(overdueDays) : '—',
+                            },
+                          ]
+                        : []),
+                      {
+                        label: 'Diperbarui',
+                        value: formatDateTimeWIB(row.updatedAt),
+                        mono: true,
+                      },
+                    ]}
+                    footerActions={
+                      effectiveEnableReschedule && !finalStatus ? (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          leftIcon={<CalendarClock className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />}
+                          onClick={() => setRescheduleTargets([row])}
+                        >
+                          Reschedule
+                        </Button>
+                      ) : undefined
+                    }
+                  />
+                </div>
               );
             })
           )}
@@ -1675,15 +1736,23 @@ export function WorkOrderTable({
                   </td>
                 </tr>
               ) : (
-                rows.map((row) => {
+                rows.map((row, index) => {
                   const checked = selectedIds.has(row.id);
                   const finalStatus = isOverdueStatusFinal(row.status);
                   const overdueDays = getOverdueDaysWIB(row.scheduledAt, row.status);
+                  const animateRow = enableEnterMotion && isAnimatingRows;
                   return (
                       <tr
                         key={row.id}
                         onClick={() => setSelectedOrder(row)}
-                        className={`wo-row cursor-pointer ${checked ? 'wo-row-selected' : ''}`}
+                        className={`wo-row cursor-pointer ${checked ? 'wo-row-selected' : ''} ${
+                          animateRow ? 'wo-row-enter' : ''
+                        }`}
+                        style={
+                          animateRow
+                            ? ({ '--i': Math.min(index, 9) } as React.CSSProperties)
+                            : undefined
+                        }
                       >
                         {effectiveEnableReschedule && (
                           <td className="w-11" onClick={(e) => e.stopPropagation()}>
@@ -1898,7 +1967,7 @@ export function WorkOrderTable({
         onCompleted={() => {
           setSelectedIds(new Set());
           setSelectedOrder(null);
-          void loadData();
+          void loadData({ refresh: true });
         }}
       />
     </section>
