@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 
 export interface TotalWoBreakdown {
-  approved: number;
+  done: number;
   proses: number;
   belumAssign: number;
   lainnya: number;
@@ -15,7 +15,7 @@ interface TotalWoDonutIndicatorProps {
 }
 
 interface Segment {
-  key: 'approved' | 'proses' | 'belumAssign' | 'lainnya';
+  key: 'done' | 'proses' | 'belumAssign' | 'lainnya';
   label: string;
   count: number;
   pct: number;
@@ -53,7 +53,7 @@ export function computeTotalWoSegments(breakdown: TotalWoBreakdown): {
   segments: Segment[];
 } {
   const rawCounts = [
-    Math.max(0, breakdown.approved),
+    Math.max(0, breakdown.done),
     Math.max(0, breakdown.proses),
     Math.max(0, breakdown.belumAssign),
     Math.max(0, breakdown.lainnya),
@@ -63,8 +63,8 @@ export function computeTotalWoSegments(breakdown: TotalWoBreakdown): {
 
   const list: Segment[] = [
     {
-      key: 'approved',
-      label: 'Approved',
+      key: 'done',
+      label: 'Done',
       count: rawCounts[0],
       pct: pcts[0],
       colorVar: 'var(--color-status-done)',

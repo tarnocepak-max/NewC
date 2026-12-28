@@ -34,8 +34,8 @@ async function runTests(): Promise<void> {
     assert.ok(WO_STATUS_SET.has(s), `Invalid wo_status enum: ${s}`);
   }
 
-  assert.deepEqual([...ASSIGN_EXCLUDED_STATUSES], ['approved', 'cancelled', 'waiting_verification']);
-  assert.deepEqual([...INSTALLER_FINISHED_STATUSES], ['waiting_verification', 'approved', 'cancelled']);
+  assert.deepEqual([...ASSIGN_EXCLUDED_STATUSES], ['done', 'cancelled', 'waiting_verification']);
+  assert.deepEqual([...INSTALLER_FINISHED_STATUSES], ['waiting_verification', 'done', 'cancelled']);
   assert.ok(INSTALLER_TODAY_EXCLUDED_STATUSES.includes('revision'));
 
   // 4. Verifikasi SQL migrasi get_unread_count() & get_today_waiting_verification_count()

@@ -30,11 +30,11 @@ import {
   isRevisionStatus,
 } from '../lib/reportsAndSla';
 import {
-  buildTiketWoReportPath,
-  fetchLatestReportKpiCounts,
+  buildTiketWoDispatchOutcomePath,
+  fetchDispatchOutcomeKpiCounts,
   getReportPeriodRangeWIB,
+  type DispatchOutcomeCounts,
   type ReportKpiPeriod,
-  type ReportResultCounts,
 } from '../lib/reportResultKpi';
 import { useRealtimeTables } from '../lib/useRealtimeTables';
 import { SCHEMA_MAPPING } from '../lib/schema';
@@ -88,7 +88,7 @@ interface SuperadminContractorRow {
   belumAssign: number;
   proses: number;
   verifikasi: number;
-  approved: number;
+  done: number;
   completionPct: number;
 }
 
@@ -118,10 +118,10 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
   // Khusus superadmin: angka "Staff Online" menukar tampilan tabel tunggal
   const [superadminView, setSuperadminView] = useState<'kontraktor' | 'online'>('kontraktor');
 
-  // KPI Hasil Report interaktif (superadmin, dispatch, leader; installer tidak diubah)
+  // KPI Hasil Approval Dispatch interaktif (superadmin, dispatch, leader; installer tidak diubah)
   const canViewReportKpi = role === 'superadmin' || role === 'dispatch' || role === 'leader';
   const [reportPeriod, setReportPeriod] = useState<ReportKpiPeriod>('today');
-  const [reportCounts, setReportCounts] = useState<ReportResultCounts | null>(null);
+  const [reportCounts, setReportCounts] = useState<DispatchOutcomeCounts | null>(null);
   const [reportLoading, setReportLoading] = useState(true);
   const [reportError, setReportError] = useState<string | null>(null);
   const [loadedPeriodKey, setLoadedPeriodKey] = useState<string | null>(null);
@@ -296,7 +296,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
     }
     setReportError(null);
 
-    const res = await fetchLatestReportKpiCounts(reportPeriodRange.from, reportPeriodRange.to);
+    const res = await fetchDispatchOutcomeKpiCounts(reportPeriodRange.from, reportPeriodRange.to);
     if (seq !== reportReqSeqRef.current) return;
 
     if (res.error) {
@@ -336,6 +336,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
             SCHEMA_MAPPING.workOrdersTable,
             SCHEMA_MAPPING.reportsTable,
             SCHEMA_MAPPING.verificationsTable,
+            SCHEMA_MAPPING.woDispatchOutcomesTable,
             SCHEMA_MAPPING.attendanceTable,
           ],
     enabled: Boolean(user && isConfigured && !isPreviewMode),
@@ -354,13 +355,13 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
     if (role !== 'superadmin') return [];
     const map = new Map<
       string,
-      { contractor: string; total: number; belumAssign: number; proses: number; verifikasi: number; approved: number; cancelled: number }
+      { contractor: string; total: number; belumAssign: number; proses: number; verifikasi: number; done: number; cancelled: number }
     >();
     for (const wo of todayWos) {
       const name = wo.contractor.trim() || 'Tanpa Kontraktor';
       let item = map.get(name);
       if (!item) {
-        item = { contractor: name, total: 0, belumAssign: 0, proses: 0, verifikasi: 0, approved: 0, cancelled: 0 };
+        item = { contractor: name, total: 0, belumAssign: 0, proses: 0, verifikasi: 0, done: 0, cancelled: 0 };
         map.set(name, item);
       }
       item.total += 1;
@@ -369,7 +370,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
         continue;
       }
       if (isWoUnassigned(wo)) item.belumAssign += 1;
-      if (isWoCompleted(wo.status)) item.approved += 1;
+      if (isWoCompleted(wo.status)) item.done += 1;
       else if (isWoWaitingVerification(wo.status)) item.verifikasi += 1;
       else if (isWoInProgress(wo.status)) item.proses += 1;
     }
@@ -382,8 +383,8 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
           belumAssign: r.belumAssign,
           proses: r.proses,
           verifikasi: r.verifikasi,
-          approved: r.approved,
-          completionPct: denom > 0 ? Math.round((r.approved / denom) * 100) : 0,
+          done: r.done,
+          completionPct: denom > 0 ? Math.round((r.done / denom) * 100) : 0,
         };
       })
       .sort((a, b) => a.contractor.localeCompare(b.contractor, 'id'));
@@ -416,14 +417,14 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
 
   const totalWoBreakdown = useMemo<TotalWoBreakdown>(() => {
     const out: TotalWoBreakdown = {
-      approved: 0,
+      done: 0,
       proses: 0,
       belumAssign: 0,
       lainnya: 0,
     };
     for (const w of todayWos) {
       if (isWoCompleted(w.status)) {
-        out.approved += 1;
+        out.done += 1;
       } else if (
         isWoCancelled(w.status) ||
         isWoWaitingVerification(w.status) ||
@@ -505,7 +506,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
       const belumAssign = nonCancelled.filter((w) => isWoUnassigned(w)).length;
       const proses = nonCancelled.filter((w) => isWoInProgress(w.status)).length;
       const verifikasi = nonCancelled.filter((w) => isWoWaitingVerification(w.status)).length;
-      const approved = nonCancelled.filter((w) => isWoCompleted(w.status)).length;
+      const done = nonCancelled.filter((w) => isWoCompleted(w.status)).length;
       return [
         {
           id: 'total',
@@ -557,17 +558,17 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
           onClick: () => onNavigate('/verifikasi'),
         },
         {
-          id: 'approved',
-          label: 'Approved',
-          value: showMainSkeleton || mainShowErrorDash ? null : approved,
-          helperText: pctLabel(approved),
+          id: 'done',
+          label: 'Done',
+          value: showMainSkeleton || mainShowErrorDash ? null : done,
+          helperText: pctLabel(done),
           progress: {
-            value: approved,
+            value: done,
             total: totalToday,
             variant: 'neon-success',
-            label: `Proporsi Approved: ${approved} dari ${totalToday} WO hari ini`,
+            label: `Proporsi Done: ${done} dari ${totalToday} WO hari ini`,
           },
-          onClick: () => onNavigate(`/tiket-wo?date=${todayIso}&status=approved`),
+          onClick: () => onNavigate(`/tiket-wo?date=${todayIso}&status=done`),
         },
         {
           id: 'online',
@@ -833,7 +834,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
         ))}
       </section>
 
-      {/* KPI Hasil Report interaktif (superadmin, dispatch, leader; installer tidak diubah) */}
+      {/* KPI Hasil Approval Dispatch interaktif (superadmin, dispatch, leader; installer tidak diubah) */}
       {canViewReportKpi && (
         <ReportResultKpiSection
           period={reportPeriod}
@@ -842,9 +843,9 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
           loading={showReportSkeleton}
           error={reportError}
           onPeriodChange={setReportPeriod}
-          onSelectResult={(result) =>
+          onSelectOutcome={(outcome) =>
             onNavigate(
-              buildTiketWoReportPath(result, reportPeriodRange.from, reportPeriodRange.to),
+              buildTiketWoDispatchOutcomePath(outcome, reportPeriodRange.from, reportPeriodRange.to),
             )
           }
           onRetry={() => void loadReportKpi()}
@@ -908,7 +909,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
                     <th className="p-3 font-semibold text-right">Belum Assign</th>
                     <th className="p-3 font-semibold text-right">Proses</th>
                     <th className="p-3 font-semibold text-right">Verifikasi</th>
-                    <th className="p-3 font-semibold text-right">Approved</th>
+                    <th className="p-3 font-semibold text-right">Done</th>
                     <th className="p-3 font-semibold text-right">% Selesai</th>
                   </tr>
                 </thead>
@@ -954,7 +955,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
                           {row.verifikasi}
                         </td>
                         <td className="wo-table-cell align-middle text-right tabular-nums text-status-done font-semibold">
-                          {row.approved}
+                          {row.done}
                         </td>
                         <td className="wo-table-cell align-middle text-right tabular-nums text-ink">
                           {row.completionPct}%
@@ -1245,8 +1246,8 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
                           <div className="mt-0.5 font-bold text-ink tabular-nums">{row.total}</div>
                         </div>
                         <div className="neu-summary-cell">
-                          <div className="text-[10.5px] text-ink-muted truncate">Approved</div>
-                          <div className="mt-0.5 font-bold text-status-done tabular-nums">{row.approved}</div>
+                          <div className="text-[10.5px] text-ink-muted truncate">Done</div>
+                          <div className="mt-0.5 font-bold text-status-done tabular-nums">{row.done}</div>
                         </div>
                         <div className="neu-summary-cell">
                           <div className="text-[10.5px] text-ink-muted truncate">Belum Assign</div>

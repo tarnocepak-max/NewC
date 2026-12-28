@@ -31,6 +31,8 @@ export interface SchemaMapping {
   workOrdersTable: string;
   reportsTable: string;
   verificationsTable: string;
+  woDispatchOutcomesTable: string;
+  latestDispatchOutcomeView: string;
   pendingVerificationWosView: string;
   messageReadsTable: string;
   notificationsTable: string;
@@ -80,6 +82,8 @@ export interface SchemaMapping {
     endSessions: string;
     latestReportKpiCounts: string;
     wosByLatestReport: string;
+    dispatchOutcomeKpiCounts: string;
+    wosByDispatchOutcome: string;
     unreadCount: string;
     verificationSummary: string;
     setOwnAvatarPath: string;
@@ -115,6 +119,8 @@ export const SCHEMA_MAPPING: SchemaMapping = {
   workOrdersTable: 'work_orders',
   reportsTable: 'reports',
   verificationsTable: 'verifications',
+  woDispatchOutcomesTable: 'wo_dispatch_outcomes',
+  latestDispatchOutcomeView: 'v_wo_latest_dispatch_outcome',
   pendingVerificationWosView: 'v_pending_verification_wos',
   messageReadsTable: 'message_reads',
   notificationsTable: 'notifications',
@@ -164,6 +170,8 @@ export const SCHEMA_MAPPING: SchemaMapping = {
     endSessions: 'end_sessions',
     latestReportKpiCounts: 'get_latest_report_kpi_counts',
     wosByLatestReport: 'get_wos_by_latest_report',
+    dispatchOutcomeKpiCounts: 'get_dispatch_outcome_kpi_counts',
+    wosByDispatchOutcome: 'get_wos_by_dispatch_outcome',
     unreadCount: 'get_unread_count',
     verificationSummary: 'get_verification_summary',
     setOwnAvatarPath: 'set_own_avatar_path',

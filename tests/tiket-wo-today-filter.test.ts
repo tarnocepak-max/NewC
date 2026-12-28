@@ -113,13 +113,13 @@ async function runTests(): Promise<void> {
     assert.equal(otherDate.dateTo, '2026-12-20');
     assert.equal(otherDate.activeOnly, true);
 
-    // 6. Explicit status 'approved' or 'cancelled' disables activeOnly exclusion
-    const explicitApproved = mod.resolveServerWorkOrderFilter(
-      makeBaseFilter({ status: 'approved' }),
+    // 6. Explicit status 'done' or 'cancelled' disables activeOnly exclusion
+    const explicitDone = mod.resolveServerWorkOrderFilter(
+      makeBaseFilter({ status: 'done' }),
       true,
     );
-    assert.equal(explicitApproved.activeOnly, false);
-    assert.equal(explicitApproved.status, 'approved');
+    assert.equal(explicitDone.activeOnly, false);
+    assert.equal(explicitDone.status, 'done');
 
     const explicitCancelled = mod.resolveServerWorkOrderFilter(
       makeBaseFilter({ status: 'cancelled', dateFrom: '2026-12-20', dateTo: '2026-12-20' }),

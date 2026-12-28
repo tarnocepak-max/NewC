@@ -102,7 +102,7 @@ async function runTests(): Promise<void> {
     }
 
     // 4. Status alone does NOT guarantee progress, but enables conditional lightweight evidence probe
-    for (const status of ['on_progress', 'waiting_verification', 'revision', 'approved']) {
+    for (const status of ['on_progress', 'waiting_verification', 'revision', 'done']) {
       const wo = makeWo({ status, raw: {} });
       assert.equal(mod.hasWorkOrderProgress({ order: wo }), false, `Status ${status} alone should not force hasProgress`);
       assert.equal(mod.hasWorkOrderProgress({ order: wo, reportsCount: 0, hasEvidence: false }), false);

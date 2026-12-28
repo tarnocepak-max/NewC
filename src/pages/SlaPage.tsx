@@ -782,7 +782,7 @@ export function SlaPage() {
               </section>
 
               <p className="text-[12px] text-ink-secondary leading-relaxed">
-                Untuk WO done yang sudah approved, evaluasi SLA menggunakan waktu pengiriman laporan done (reports.created_at). Waktu verifikasi oleh dispatch tidak dihitung sebagai umur WO.
+                Untuk WO berstatus done, evaluasi SLA menggunakan waktu pengiriman laporan done (reports.created_at). Waktu verifikasi oleh dispatch tidak dihitung sebagai umur WO.
               </p>
             </div>
           </aside>

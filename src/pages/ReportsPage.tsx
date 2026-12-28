@@ -466,8 +466,9 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
       { value: 'on_progress', label: 'Proses' },
       { value: 'waiting_verification', label: 'Verifikasi' },
       { value: 'revision', label: 'Revisi' },
-      { value: 'approved', label: 'Approved' },
+      { value: 'done', label: 'Done' },
       { value: 'cancelled', label: 'Cancelled' },
+      { value: 'reschedule', label: 'Reschedule' },
     ],
     [],
   );
@@ -1298,8 +1299,8 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                           <div className="mt-0.5 font-bold text-ink tabular-nums">{row.total}</div>
                         </div>
                         <div className="neu-summary-cell">
-                          <div className="text-[10.5px] text-ink-muted truncate">Approved</div>
-                          <div className="mt-0.5 font-bold text-status-done tabular-nums">{row.approved}</div>
+                          <div className="text-[10.5px] text-ink-muted truncate">Done</div>
+                          <div className="mt-0.5 font-bold text-status-done tabular-nums">{row.done}</div>
                         </div>
                         <div className="neu-summary-cell">
                           <div className="text-[10.5px] text-ink-muted truncate">Overdue</div>
@@ -1357,7 +1358,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                     <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Menunggu</th>
                     <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Proses</th>
                     <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Verifikasi</th>
-                    <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Approved</th>
+                    <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Done</th>
                     <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Overdue</th>
                     <th className="wo-table-cell font-semibold text-right whitespace-nowrap">Batal</th>
                     <th className="wo-table-cell font-semibold text-right whitespace-nowrap">% Selesai</th>
@@ -1413,7 +1414,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                             {row.verifikasi}
                           </td>
                           <td className="wo-table-cell text-right tabular-nums font-semibold text-status-done">
-                            {row.approved}
+                            {row.done}
                           </td>
                           <td className={`wo-table-cell text-right tabular-nums ${row.overdue > 0 ? 'font-semibold text-status-cancel' : 'text-ink-secondary'}`}>
                             {row.overdue}

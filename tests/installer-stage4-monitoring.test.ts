@@ -172,7 +172,7 @@ async function main(): Promise<void> {
     ];
 
     const workOrders = [
-      makeWo({ id: 'w1', ticketCode: 'WO-001', installerId: 'inst-1', status: 'approved' }),
+      makeWo({ id: 'w1', ticketCode: 'WO-001', installerId: 'inst-1', status: 'done' }),
       makeWo({ id: 'w2', ticketCode: 'WO-002', installerId: 'inst-1', status: 'revision', scheduledAt: '2026-12-22' }),
       makeWo({ id: 'w3', ticketCode: 'WO-003', installerId: 'inst-1', status: 'cancelled' }),
       makeWo({ id: 'w4', ticketCode: 'WO-004', installerId: 'inst-1', status: 'waiting_verification' }),
@@ -181,7 +181,7 @@ async function main(): Promise<void> {
       makeWo({ id: 'w7', ticketCode: 'WO-007', installerId: 'inst-1', status: 'assigned' }),
       // w8 sengaja mempertahankan teks installer lama "Budi Santoso" sementara installerId = "inst-2"
       // untuk memastikan tidak terjadi double-counting antar installer.
-      makeWo({ id: 'w8', ticketCode: 'WO-008', installerId: 'inst-2', contractor: 'Mitra Dua', area: 'Depok', status: 'approved' }),
+      makeWo({ id: 'w8', ticketCode: 'WO-008', installerId: 'inst-2', contractor: 'Mitra Dua', area: 'Depok', status: 'done' }),
     ];
 
     const attendanceRecords: AttendanceRecord[] = [

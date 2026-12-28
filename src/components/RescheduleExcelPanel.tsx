@@ -169,7 +169,7 @@ export function RescheduleExcelPanel({ onExecuted, onNavigate }: RescheduleExcel
     );
     if (runnable.length === 0) {
       setError(
-        `Tidak ada baris yang valid untuk dijalankan (pastikan tanggal minimal ${formatDateWIB(todayIso)} WIB dan status WO bukan approved, cancelled, atau waiting_verification).`,
+        `Tidak ada baris yang valid untuk dijalankan (pastikan tanggal minimal ${formatDateWIB(todayIso)} WIB dan status WO bukan done, cancelled, atau waiting_verification).`,
       );
       return;
     }

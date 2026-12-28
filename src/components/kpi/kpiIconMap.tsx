@@ -51,7 +51,7 @@ export const kpiIconMap: Record<string, KpiIconConfig> = {
     iconTextClass: 'text-status-pending',
     valueTextClass: 'text-status-pending',
   },
-  approved: {
+  done: {
     Icon: CheckCircle2,
     iconBgClass: 'bg-status-done-bg border-status-done-border',
     iconTextClass: 'text-status-done',

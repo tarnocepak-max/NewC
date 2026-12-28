@@ -119,6 +119,8 @@ async function runTests(): Promise<void> {
         reportId: string | null | undefined;
         decision: 'approve' | 'revision';
         note: string;
+        dispatchOutcome?: 'done' | 'pending' | 'cancelled' | 'reschedule' | '';
+        qcChecklistComplete?: boolean;
       }) => Promise<{ ok: boolean; error: string | null }>;
       setWoDeletedRpc: (
         woId: string,
@@ -175,13 +177,15 @@ async function runTests(): Promise<void> {
       assert.equal(state.calls.length, 1);
     }
 
-    // 2. verify_report(p_report, p_decision, p_note)
+    // 2. verify_report(p_report, p_decision, p_note, p_dispatch_outcome, p_qc_checklist_complete)
     for (const emptyId of ['', '   ', null, undefined] as const) {
       const state = resetState();
       const res = await mod.submitVerificationRpc({
         reportId: emptyId,
         decision: 'approve',
         note: 'ok',
+        dispatchOutcome: 'done',
+        qcChecklistComplete: true,
       });
       assert.equal(res.ok, false, `Expected error for empty reportId: ${String(emptyId)}`);
       assert.ok(res.error && res.error.length > 0);
@@ -207,35 +211,71 @@ async function runTests(): Promise<void> {
         reportId: '22222222-2222-2222-2222-222222222222',
         decision: 'approve',
         note: '   ',
+        dispatchOutcome: 'done',
+        qcChecklistComplete: true,
       });
       assert.deepEqual(res, { ok: false, error: 'Remarks wajib diisi.' });
       assert.equal(state.calls.length, 0, 'Must not call verify_report when approve note is empty');
     }
 
-    // Approve with trimmed note sends exact keys
+    // Approve requires complete QC checklist
+    {
+      const state = resetState();
+      const res = await mod.submitVerificationRpc({
+        reportId: '22222222-2222-2222-2222-222222222222',
+        decision: 'approve',
+        note: 'Foto lengkap',
+        dispatchOutcome: 'done',
+        qcChecklistComplete: false,
+      });
+      assert.equal(res.ok, false);
+      assert.equal(state.calls.length, 0, 'Must not call verify_report when QC checklist is incomplete');
+    }
+
+    // Approve requires valid Status WO Baru outcome
+    {
+      const state = resetState();
+      const res = await mod.submitVerificationRpc({
+        reportId: '22222222-2222-2222-2222-222222222222',
+        decision: 'approve',
+        note: 'Foto lengkap',
+        dispatchOutcome: '',
+        qcChecklistComplete: true,
+      });
+      assert.equal(res.ok, false);
+      assert.equal(state.calls.length, 0, 'Must not call verify_report when dispatchOutcome is missing');
+    }
+
+    // Approve with trimmed note sends exact atomic keys
     {
       const state = resetState();
       const res = await mod.submitVerificationRpc({
         reportId: '22222222-2222-2222-2222-222222222222',
         decision: 'approve',
         note: '  Foto lengkap dan sesuai  ',
+        dispatchOutcome: 'done',
+        qcChecklistComplete: true,
       });
       assert.deepEqual(res, { ok: true, error: null });
       assert.equal(state.calls.length, 1);
       assert.equal(state.calls[0].name, 'verify_report');
       assert.deepEqual(Object.keys(state.calls[0].args).sort(), [
         'p_decision',
+        'p_dispatch_outcome',
         'p_note',
+        'p_qc_checklist_complete',
         'p_report',
       ]);
       assert.deepEqual(state.calls[0].args, {
         p_report: '22222222-2222-2222-2222-222222222222',
         p_decision: 'approve',
         p_note: 'Foto lengkap dan sesuai',
+        p_dispatch_outcome: 'done',
+        p_qc_checklist_complete: true,
       });
     }
 
-    // Revision with trimmed note sends exact keys
+    // Revision with trimmed note keeps outcome null
     {
       const state = resetState();
       const res = await mod.submitVerificationRpc({
@@ -249,6 +289,8 @@ async function runTests(): Promise<void> {
         p_report: '22222222-2222-2222-2222-222222222222',
         p_decision: 'revision',
         p_note: 'Foto rumah kurang jelas',
+        p_dispatch_outcome: null,
+        p_qc_checklist_complete: false,
       });
     }
 
@@ -263,6 +305,8 @@ async function runTests(): Promise<void> {
         reportId: '22222222-2222-2222-2222-222222222222',
         decision: 'approve',
         note: 'Sesuai',
+        dispatchOutcome: 'done',
+        qcChecklistComplete: true,
       });
       assert.equal(res.ok, false);
       assert.equal(state.calls.length, 1, 'verify_report fallback attempts must be removed');
@@ -370,7 +414,7 @@ async function runTests(): Promise<void> {
       ]);
     }
 
-    // 4b. Reschedule Excel preview skips past dates and approved/cancelled/waiting_verification
+    // 4b. Reschedule Excel preview skips past dates and done/cancelled/waiting_verification, allows reschedule
     {
       const makeOrder = (id: string, ticketCode: string, status: string): WorkOrderRow =>
         ({
@@ -383,7 +427,8 @@ async function runTests(): Promise<void> {
 
       const matched = new Map<string, WorkOrderRow>([
         ['wo-ok', makeOrder('1', 'WO-OK', 'assigned')],
-        ['wo-app', makeOrder('2', 'WO-APP', 'approved')],
+        ['wo-res', makeOrder('5', 'WO-RES', 'reschedule')],
+        ['wo-done', makeOrder('2', 'WO-DONE', 'done')],
         ['wo-can', makeOrder('3', 'WO-CAN', 'cancelled')],
         ['wo-ver', makeOrder('4', 'WO-VER', 'waiting_verification')],
       ]);
@@ -392,9 +437,10 @@ async function runTests(): Promise<void> {
         [
           { rowNumber: 2, woNumber: 'WO-OK', rawDate: tomorrowIso, newDate: tomorrowIso, isDuplicate: false },
           { rowNumber: 3, woNumber: 'WO-OK-PAST', rawDate: yesterdayIso, newDate: yesterdayIso, isDuplicate: false },
-          { rowNumber: 4, woNumber: 'WO-APP', rawDate: tomorrowIso, newDate: tomorrowIso, isDuplicate: false },
+          { rowNumber: 4, woNumber: 'WO-DONE', rawDate: tomorrowIso, newDate: tomorrowIso, isDuplicate: false },
           { rowNumber: 5, woNumber: 'WO-CAN', rawDate: tomorrowIso, newDate: tomorrowIso, isDuplicate: false },
           { rowNumber: 6, woNumber: 'WO-VER', rawDate: tomorrowIso, newDate: tomorrowIso, isDuplicate: false },
+          { rowNumber: 7, woNumber: 'WO-RES', rawDate: tomorrowIso, newDate: tomorrowIso, isDuplicate: false },
         ],
         matched,
         todayIso,
@@ -404,11 +450,12 @@ async function runTests(): Promise<void> {
       assert.equal(preview[1].previewStatus, 'invalid_date');
       assert.ok(preview[1].message.includes('sebelum hari ini'));
       assert.equal(preview[2].previewStatus, 'final_status');
-      assert.ok(preview[2].message.includes('approved'));
+      assert.ok(preview[2].message.includes('done'));
       assert.equal(preview[3].previewStatus, 'final_status');
       assert.ok(preview[3].message.includes('cancelled'));
       assert.equal(preview[4].previewStatus, 'final_status');
       assert.ok(preview[4].message.includes('waiting_verification'));
+      assert.equal(preview[5].previewStatus, 'ready');
     }
 
     // 5. Static verification of UI contracts
@@ -438,7 +485,7 @@ async function runTests(): Promise<void> {
       );
 
       const verSrc = await fs.readFile(path.resolve('src/pages/VerificationPage.tsx'), 'utf8');
-      assert.equal(verSrc.includes('Checklist hanya panduan, tidak disimpan'), true);
+      assert.equal(verSrc.includes('DispatchOutcomeDropdown'), true);
       assert.equal(verSrc.includes('rescheduleWorkOrder'), false, 'VerificationPage must not call reschedule_wo after verify_report');
       assert.equal(verSrc.includes('Verifikasi tersimpan, jadwal belum berubah'), false);
       assert.equal(verSrc.includes('Coba Ulang Reschedule'), false);

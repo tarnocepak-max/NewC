@@ -13,7 +13,13 @@ import {
 } from './woRelations';
 import { normalizeReportResultParam } from './reportResultKpi';
 import { fetchEvidenceForWo, getEvidenceSignedUrl } from './installerOps';
+import {
+  DISPATCH_OUTCOME_LABELS,
+  normalizeDispatchOutcome,
+  type DispatchOutcome,
+} from './woStatus';
 import type {
+  DispatchOutcomeRecord,
   DispatchReportFilter,
   DispatchReportRow,
   EvidenceDistancePair,
@@ -169,20 +175,20 @@ function mapChecklist(raw: unknown): Partial<QcChecklistState> | null {
 }
 
 export function getApproveOutcomeLabel(reportResult: string | null | undefined): {
-  statusKey: string;
+  statusKey: DispatchOutcome;
   label: string;
 } {
   const low = (reportResult ?? '').trim().toLowerCase();
   if (low === 'pending') {
-    return { statusKey: 'pending', label: 'Pending' };
+    return { statusKey: 'pending', label: DISPATCH_OUTCOME_LABELS.pending };
   }
   if (low === 'reschedule' || low === 'rescheduled') {
-    return { statusKey: 'rescheduled', label: 'Reschedule' };
+    return { statusKey: 'reschedule', label: DISPATCH_OUTCOME_LABELS.reschedule };
   }
   if (low === 'cancel' || low === 'cancelled' || low === 'canceled' || low === 'batal') {
-    return { statusKey: 'cancelled', label: 'Cancel / Batal' };
+    return { statusKey: 'cancelled', label: DISPATCH_OUTCOME_LABELS.cancelled };
   }
-  return { statusKey: 'approved', label: 'Done / Selesai' };
+  return { statusKey: 'done', label: DISPATCH_OUTCOME_LABELS.done };
 }
 
 export function getEvidenceSlotDisplayLabel(slot: string): string {
@@ -870,19 +876,71 @@ export async function fetchWoEvidenceWithUrls(woId: string): Promise<{
   return { evidence: evRes.items, signedUrlMap, error: null };
 }
 
+export async function fetchDispatchOutcomesByWoId(woId: string): Promise<{
+  items: DispatchOutcomeRecord[];
+  latest: DispatchOutcomeRecord | null;
+  tableMissing: boolean;
+  error: string | null;
+}> {
+  if (!isSupabaseConfigured || !woId) {
+    return { items: [], latest: null, tableMissing: false, error: null };
+  }
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    return { items: [], latest: null, tableMissing: false, error: 'Klien Supabase belum siap.' };
+  }
+
+  const { data, error } = await supabase
+    .from(SCHEMA_MAPPING.woDispatchOutcomesTable)
+    .select('id, wo_id, outcome, decided_by, decided_at, previous_outcome, verification_id, created_at')
+    .eq('wo_id', woId)
+    .order('decided_at', { ascending: false })
+    .order('id', { ascending: false });
+
+  if (error) {
+    if (isMissingRelationError(error)) {
+      return { items: [], latest: null, tableMissing: true, error: null };
+    }
+    return { items: [], latest: null, tableMissing: false, error: error.message };
+  }
+
+  const items: DispatchOutcomeRecord[] = [];
+  for (const raw of (data ?? []) as Array<Record<string, unknown>>) {
+    const outcome = normalizeDispatchOutcome(pickStr(raw, ['outcome']));
+    if (!outcome) continue;
+    const prevOutcome = normalizeDispatchOutcome(pickNullableStr(raw, ['previous_outcome']));
+    items.push({
+      id: pickStr(raw, ['id']),
+      woId: pickStr(raw, ['wo_id']) || woId,
+      outcome,
+      decidedBy: pickStr(raw, ['decided_by']),
+      decidedAt: pickStr(raw, ['decided_at', 'created_at']),
+      previousOutcome: prevOutcome,
+      verificationId: pickNullableStr(raw, ['verification_id']),
+      createdAt: pickStr(raw, ['created_at', 'decided_at']),
+    });
+  }
+
+  return { items, latest: items[0] ?? null, tableMissing: false, error: null };
+}
+
 export async function fetchWoVerificationBundle(woId: string): Promise<{
   evidence: EvidenceRecord[];
   signedUrlMap: Record<string, string | null>;
   reports: WoReportRecord[];
   verifications: VerificationRecord[];
+  dispatchOutcomes: DispatchOutcomeRecord[];
+  latestDispatchOutcome: DispatchOutcomeRecord | null;
+  dispatchOutcomesTableMissing: boolean;
   signatureUrl: string | null;
   error: string | null;
   verificationsTableMissing: boolean;
 }> {
-  const [evBundle, reportsMap, verRes] = await Promise.all([
+  const [evBundle, reportsMap, verRes, outcomeRes] = await Promise.all([
     fetchWoEvidenceWithUrls(woId),
     fetchReportsByWoIds([woId]),
     fetchVerificationsByWoId(woId),
+    fetchDispatchOutcomesByWoId(woId),
   ]);
 
   const reports = reportsMap.get(woId) ?? [];
@@ -902,8 +960,11 @@ export async function fetchWoVerificationBundle(woId: string): Promise<{
     signedUrlMap: evBundle.signedUrlMap,
     reports,
     verifications: verRes.items,
+    dispatchOutcomes: outcomeRes.items,
+    latestDispatchOutcome: outcomeRes.latest,
+    dispatchOutcomesTableMissing: outcomeRes.tableMissing,
     signatureUrl,
-    error: evBundle.error || verRes.error,
+    error: evBundle.error || verRes.error || outcomeRes.error,
     verificationsTableMissing: verRes.tableMissing,
   };
 }
@@ -991,6 +1052,8 @@ export async function submitVerificationRpc(params: {
   reportId: string | null | undefined;
   decision: VerificationDecision;
   note: string;
+  dispatchOutcome?: DispatchOutcome | null;
+  qcChecklistComplete?: boolean;
 }): Promise<{ ok: boolean; error: string | null }> {
   if (!isSupabaseConfigured) {
     return { ok: false, error: 'Supabase belum dikonfigurasi.' };
@@ -1011,12 +1074,33 @@ export async function submitVerificationRpc(params: {
     return { ok: false, error: 'Catatan wajib diisi saat memilih Revisi.' };
   }
 
+  let validatedOutcome: DispatchOutcome | null = null;
+  if (params.decision === 'approve') {
+    if (!params.qcChecklistComplete) {
+      return {
+        ok: false,
+        error: 'Lengkapi seluruh item checklist QC sebelum menyimpan keputusan Approve.',
+      };
+    }
+    validatedOutcome = normalizeDispatchOutcome(params.dispatchOutcome ?? null);
+    if (!validatedOutcome) {
+      return {
+        ok: false,
+        error: 'Pilih Status WO Baru (Done, Pending, Cancelled, atau Reschedule).',
+      };
+    }
+  }
+
   const rpcName = SCHEMA_MAPPING.rpcs.verifyReport;
-  const { error } = await supabase.rpc(rpcName, {
+  const payload: Record<string, unknown> = {
     p_report: reportId,
     p_decision: params.decision,
     p_note: noteTrimmed,
-  });
+    p_dispatch_outcome: validatedOutcome,
+    p_qc_checklist_complete: params.decision === 'approve' ? Boolean(params.qcChecklistComplete) : false,
+  };
+
+  const { error } = await supabase.rpc(rpcName, payload);
 
   if (error) {
     return { ok: false, error: error.message };

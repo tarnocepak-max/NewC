@@ -170,6 +170,9 @@ export interface WorkOrderFilter {
   reportResult?: ReportResultType | '';
   reportDateFrom?: string;
   reportDateTo?: string;
+  dispatchOutcome?: 'done' | 'pending' | 'cancelled' | 'reschedule' | '';
+  decisionDateFrom?: string;
+  decisionDateTo?: string;
 }
 
 export interface WorkOrderFilterOptions {
@@ -625,6 +628,18 @@ export interface VerificationRecord {
   verifiedByName: string;
   createdAt: string | null;
   raw?: Record<string, unknown>;
+}
+
+export interface DispatchOutcomeRecord {
+  id: string;
+  woId: string;
+  outcome: 'done' | 'pending' | 'cancelled' | 'reschedule';
+  decidedBy: string;
+  decidedByName?: string;
+  decidedAt: string;
+  previousOutcome: 'done' | 'pending' | 'cancelled' | 'reschedule' | null;
+  verificationId: string | null;
+  createdAt: string;
 }
 
 export interface DispatchReportRow {

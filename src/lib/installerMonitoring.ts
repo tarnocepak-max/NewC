@@ -585,7 +585,7 @@ export function buildMonitoringExcelPayload(
     Proses: r.proses,
     Revisi: r.revisi,
     Verifikasi: r.waitingVerification,
-    'Selesai / Approved': r.selesai,
+    'Selesai / Done': r.selesai,
     Overdue: r.overdue,
     Batal: r.batal,
     'Rasio Selesai (%)': r.completionPct,

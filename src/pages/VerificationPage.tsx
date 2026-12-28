@@ -77,7 +77,14 @@ import {
   fetchWorkOrderFilterOptions,
 } from '../lib/workOrders';
 import { hasWorkOrderProgress } from '../lib/workOrderProgress';
-import { isRescheduleBlockedStatus } from '../lib/woStatus';
+import {
+  DISPATCH_OUTCOME_LABELS,
+  isRescheduleBlockedStatus,
+  normalizeDispatchOutcome,
+  normalizeWoStatusFilter,
+  type DispatchOutcome,
+} from '../lib/woStatus';
+import { DispatchOutcomeDropdown } from '../components/verification/DispatchOutcomeDropdown';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import {
@@ -260,6 +267,10 @@ export function VerificationPage({
   const [verifications, setVerifications] = useState<VerificationRecord[]>([]);
   const [signatureUrl, setSignatureUrl] = useState<string | null>(null);
   const [verificationsTableMissing, setVerificationsTableMissing] = useState(false);
+  const [dispatchOutcomesTableMissing, setDispatchOutcomesTableMissing] = useState(false);
+  const [savedDispatchOutcome, setSavedDispatchOutcome] = useState<DispatchOutcome | null>(null);
+  const [dispatchOutcome, setDispatchOutcome] = useState<DispatchOutcome | ''>('');
+  const [outcomeError, setOutcomeError] = useState<string | null>(null);
 
   const [checklist, setChecklist] = useState<QcChecklistState>(DEFAULT_QC_CHECKLIST);
   const [decision, setDecision] = useState<VerificationDecision>('approve');
@@ -298,7 +309,11 @@ export function VerificationPage({
   const queueReqIdRef = useRef(0);
 
   const checkedCount = Object.values(checklist).filter(Boolean).length;
-  const isDirty = note.trim().length > 0 || checkedCount > 0;
+  const allQcChecked = checkedCount === QC_CHECKLIST_ITEMS.length;
+  const isDirty =
+    note.trim().length > 0 ||
+    checkedCount > 0 ||
+    (dispatchOutcome !== '' && dispatchOutcome !== (savedDispatchOutcome ?? ''));
   const isOverlayOpen = Boolean(selectedWoId);
 
   const isOverlayOpenRef = useRef(isOverlayOpen);
@@ -388,13 +403,14 @@ export function VerificationPage({
     void loadQueue();
   }, [canVerify, loadQueue]);
 
-  // Pembaruan realtime Supabase (work_orders, reports, verifications)
+  // Pembaruan realtime Supabase (work_orders, reports, verifications, wo_dispatch_outcomes)
   useRealtimeTables({
     channelName: 'verification-page',
     tables: [
       SCHEMA_MAPPING.workOrdersTable,
       SCHEMA_MAPPING.reportsTable,
       SCHEMA_MAPPING.verificationsTable,
+      SCHEMA_MAPPING.woDispatchOutcomesTable,
     ],
     enabled: Boolean(canVerify && isConfigured && !isPreviewMode),
     debounceMs: 350,
@@ -497,6 +513,7 @@ export function VerificationPage({
   const loadDetail = useCallback(async (woId: string) => {
     setLoadingDetail(true);
     setDetailError(null);
+    setOutcomeError(null);
     setBrokenIds(new Set());
     const bundle = await fetchWoVerificationBundle(woId);
     setEvidence(bundle.evidence);
@@ -505,6 +522,12 @@ export function VerificationPage({
     setVerifications(bundle.verifications);
     setSignatureUrl(bundle.signatureUrl);
     setVerificationsTableMissing(bundle.verificationsTableMissing);
+    setDispatchOutcomesTableMissing(bundle.dispatchOutcomesTableMissing);
+    const latestSaved = bundle.latestDispatchOutcome?.outcome ?? null;
+    setSavedDispatchOutcome(latestSaved);
+    if (latestSaved) {
+      setDispatchOutcome(latestSaved);
+    }
     setDetailError(bundle.error);
     setLoadingDetail(false);
   }, []);
@@ -527,6 +550,10 @@ export function VerificationPage({
     if (!canVerify || !selectedWoId) return;
     setChecklist(DEFAULT_QC_CHECKLIST);
     setDecision('approve');
+    setSavedDispatchOutcome(null);
+    setDispatchOutcome('');
+    setOutcomeError(null);
+    setDispatchOutcomesTableMissing(false);
     setNote('');
     setNoteError(null);
     setSubmitSucceeded(false);
@@ -570,6 +597,10 @@ export function VerificationPage({
     setFeedback(null);
     setNote('');
     setNoteError(null);
+    setSavedDispatchOutcome(null);
+    setDispatchOutcome('');
+    setOutcomeError(null);
+    setDispatchOutcomesTableMissing(false);
     setChecklist(DEFAULT_QC_CHECKLIST);
     setDecision('approve');
     setCopied(false);
@@ -770,6 +801,17 @@ export function VerificationPage({
   }, [evidence]);
 
   const approveOutcome = getApproveOutcomeLabel(activeReport?.status);
+
+  // Jika belum ada row di wo_dispatch_outcomes, isi default dropdown bila status WO tersimpan termasuk 4 pilihan
+  useEffect(() => {
+    if (!selectedItem || savedDispatchOutcome) return;
+    const normalizedStatus = normalizeWoStatusFilter(selectedItem.order.status);
+    const matchedOutcome = normalizeDispatchOutcome(normalizedStatus);
+    if (matchedOutcome) {
+      setDispatchOutcome((prev) => prev || matchedOutcome);
+    }
+  }, [selectedItem, savedDispatchOutcome]);
+
   const hasProgress = hasWorkOrderProgress({
     order: selectedItem?.order,
     reportsCount: reports.length > 0 ? reports.length : selectedItem?.latestReport ? 1 : 0,
@@ -873,15 +915,36 @@ export function VerificationPage({
       });
       return false;
     }
-    if (decision === 'approve' && !note.trim()) {
-      setNoteError('Remarks wajib diisi');
-      scrollAndFocusRemarks();
-      return false;
+    if (decision === 'approve') {
+      if (!allQcChecked) {
+        setOutcomeError('Lengkapi seluruh item checklist QC terlebih dahulu.');
+        setFeedback({
+          kind: 'error',
+          text: 'Lengkapi seluruh item wajib checklist QC sebelum memilih Status WO Baru dan menyimpan Approve.',
+        });
+        setSectionsOpen((prev) => (prev.qc ? prev : { ...prev, qc: true }));
+        return false;
+      }
+      if (!normalizeDispatchOutcome(dispatchOutcome)) {
+        setOutcomeError('Pilih Status WO Baru (Done, Pending, Cancelled, atau Reschedule).');
+        setFeedback({
+          kind: 'error',
+          text: 'Status WO Baru wajib dipilih sebelum menyimpan Approve.',
+        });
+        setSectionsOpen((prev) => (prev.qc ? prev : { ...prev, qc: true }));
+        return false;
+      }
+      if (!note.trim()) {
+        setNoteError('Remarks wajib diisi');
+        scrollAndFocusRemarks();
+        return false;
+      }
     }
     if (decision === 'revision' && !note.trim()) {
       setFeedback({ kind: 'error', text: 'Catatan wajib diisi saat memilih Revisi.' });
       return false;
     }
+    setOutcomeError(null);
     return true;
   };
 
@@ -893,12 +956,13 @@ export function VerificationPage({
     const woId = selectedItem.order.id;
     const ticketCode = selectedItem.order.ticketCode;
     const currentDecision = decision;
-    const currentApproveOutcome = approveOutcome;
+    const currentOutcome = normalizeDispatchOutcome(dispatchOutcome);
     const currentReportRescheduleDate = reportRescheduleDate;
     const trimmedNote = note.trim();
 
     submitInFlightRef.current = true;
     setNoteError(null);
+    setOutcomeError(null);
     setSubmitting(true);
     setSubmitSucceeded(false);
     setFeedback(null);
@@ -907,6 +971,8 @@ export function VerificationPage({
       reportId,
       decision: currentDecision,
       note,
+      dispatchOutcome: currentDecision === 'approve' ? currentOutcome : null,
+      qcChecklistComplete: currentDecision === 'approve' ? allQcChecked : false,
     });
     submitInFlightRef.current = false;
 
@@ -939,11 +1005,12 @@ export function VerificationPage({
       });
     }
 
+    const outcomeLabel = currentOutcome ? DISPATCH_OUTCOME_LABELS[currentOutcome] : approveOutcome.label;
     const successText =
       currentDecision === 'approve'
-        ? currentApproveOutcome.statusKey === 'rescheduled' && currentReportRescheduleDate
-          ? `WO ${ticketCode} disetujui (${currentApproveOutcome.label}) ke ${formatDateWIB(currentReportRescheduleDate)} dan tercatat di laporan dispatch. Jika perlu tanggal lain, gunakan tombol Reschedule.`
-          : `WO ${ticketCode} disetujui (${currentApproveOutcome.label}) dan tercatat di laporan dispatch.`
+        ? currentOutcome === 'reschedule' && currentReportRescheduleDate
+          ? `WO ${ticketCode} disetujui dengan status ${outcomeLabel} (jadwal laporan ${formatDateWIB(currentReportRescheduleDate)}) dan tercatat di riwayat Approval Dispatch.`
+          : `WO ${ticketCode} disetujui dengan status ${outcomeLabel} dan tercatat di riwayat Approval Dispatch.`
         : `WO ${ticketCode} dikembalikan untuk revisi dan tercatat di laporan dispatch.`;
 
     pendingSuccessTextRef.current = successText;
@@ -1421,7 +1488,7 @@ export function VerificationPage({
                         <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                           {[
                             { label: 'Hasil', value: activeReport.status || '—' },
-                            ...(approveOutcome.statusKey === 'rescheduled' || reportRescheduleDate
+                            ...(approveOutcome.statusKey === 'reschedule' || reportRescheduleDate
                               ? [
                                   {
                                     label: 'Tgl Reschedule',
@@ -1564,23 +1631,47 @@ export function VerificationPage({
                         ))}
                       </div>
 
-                      {/* Info Status Akhir & Tanggal Reschedule (hanya-baca) */}
-                      <div className="space-y-2 pt-3 border-t border-border">
-                        <p className="font-display text-[13px] font-semibold text-ink">
-                          Keputusan Verifikasi
-                        </p>
-                        <p className="text-[12px] text-ink-secondary">
-                          Pilih keputusan Approve atau Revisi pada bilah aksi tetap di bagian bawah layar.
-                        </p>
+                      {/* Keputusan Approval Dispatch & Dropdown Status WO Baru */}
+                      <div className="space-y-3 pt-3 border-t border-border">
+                        <div>
+                          <p className="font-display text-[13px] font-semibold text-ink">
+                            Keputusan Approval Dispatch
+                          </p>
+                          <p className="text-[12px] text-ink-secondary">
+                            Pilih keputusan Approve atau Revisi pada bilah aksi tetap di bagian bawah layar.
+                          </p>
+                        </div>
+
+                        <DispatchOutcomeDropdown
+                          role={user?.role}
+                          decision={decision}
+                          qcChecklistComplete={allQcChecked}
+                          value={dispatchOutcome}
+                          savedOutcome={savedDispatchOutcome}
+                          loading={loadingDetail || submitting || submitSucceeded}
+                          unavailable={Boolean(detailError) || dispatchOutcomesTableMissing}
+                          error={outcomeError}
+                          onChange={(next) => {
+                            setDispatchOutcome(next);
+                            if (outcomeError) setOutcomeError(null);
+                          }}
+                        />
+
+                        {dispatchOutcomesTableMissing && (
+                          <p role="alert" className="text-[11.5px] font-medium text-status-cancel">
+                            Tabel audit <code>wo_dispatch_outcomes</code> belum tersedia di Supabase. Jalankan migrasi SQL 20261229 sebelum menyimpan Approval Dispatch.
+                          </p>
+                        )}
+
                         {decision === 'approve' && (
                           <div className="rounded-[12px] bg-secondary/55 border border-border px-3.5 py-2.5 text-[12px] text-ink-secondary space-y-2">
                             <p>
-                              Status akhir WO mengikuti hasil laporan:{' '}
+                              Referensi hasil laporan teknisi:{' '}
                               <span className="font-semibold text-ink">
                                 {approveOutcome.label}
                               </span>
                             </p>
-                            {approveOutcome.statusKey === 'rescheduled' && (
+                            {approveOutcome.statusKey === 'reschedule' && (
                               <div className="space-y-1">
                                 <div className="flex flex-wrap items-center gap-2">
                                   <span className="text-[11.5px] text-ink-secondary whitespace-nowrap">
@@ -1596,7 +1687,7 @@ export function VerificationPage({
                                   </span>
                                 </div>
                                 <p className="text-[11px] text-ink-muted">
-                                  Hanya-baca. Jika perlu tanggal lain, gunakan tombol Reschedule setelah approve.
+                                  Hanya referensi. Jika perlu tanggal lain, gunakan tombol Reschedule setelah approve.
                                 </p>
                               </div>
                             )}
@@ -1698,13 +1789,18 @@ export function VerificationPage({
               {(() => {
                 const isBusy = submitting || submitSucceeded || morphBusy;
                 const isRevisionMode = decision === 'revision';
-                const approveStatusText = formatApproveStatusName(
-                  activeReport?.status,
-                  approveOutcome.label,
-                );
+                const selectedOutcomeLabel = dispatchOutcome
+                  ? DISPATCH_OUTCOME_LABELS[dispatchOutcome]
+                  : '';
+                const approveStatusText =
+                  selectedOutcomeLabel ||
+                  formatApproveStatusName(activeReport?.status, approveOutcome.label);
                 const liquidVariant: LiquidSubmitVariant = isRevisionMode
                   ? 'revision'
-                  : resolveApproveLiquidVariant(activeReport?.status);
+                  : resolveApproveLiquidVariant(dispatchOutcome || activeReport?.status);
+                const approveDisabled =
+                  !isRevisionMode &&
+                  (!allQcChecked || !dispatchOutcome || dispatchOutcomesTableMissing || Boolean(detailError));
                 return (
                   <div className="flex flex-col gap-2 overflow-visible">
                     <GlowButton
@@ -1734,16 +1830,18 @@ export function VerificationPage({
 
                     <LiquidSubmitButton
                       variant={liquidVariant}
-                      disabled={isRevisionMode && !note.trim()}
+                      disabled={isRevisionMode ? !note.trim() : approveDisabled}
                       beforeSubmit={validateBeforeSubmitVerification}
                       onSubmit={handleSubmitVerification}
                       onDone={handleSubmitVerificationDone}
                       onStateChange={(st) => setMorphBusy(st !== 'idle')}
-                      resetRetryKey={`${selectedItem.order.id}-${decision}`}
+                      resetRetryKey={`${selectedItem.order.id}-${decision}-${dispatchOutcome}`}
                     >
                       {isRevisionMode
                         ? 'Kirim Revisi'
-                        : `Simpan Approve ${approveStatusText}`}
+                        : selectedOutcomeLabel
+                          ? `Simpan Approve ${approveStatusText}`
+                          : 'Simpan Approve'}
                     </LiquidSubmitButton>
                   </div>
                 );

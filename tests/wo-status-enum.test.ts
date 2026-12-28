@@ -23,9 +23,10 @@ const EXPECTED_ENUM = [
   'on_progress',
   'waiting_verification',
   'revision',
-  'approved',
+  'done',
   'pending',
   'cancelled',
+  'reschedule',
 ] as const;
 
 const EXPECTED_ENUM_SET = new Set<string>(EXPECTED_ENUM);
@@ -100,7 +101,6 @@ async function runTests(): Promise<void> {
     'batal',
     'Batal',
     'canceled',
-    'done',
     'rejected',
     'need_revision',
     'returned',
@@ -116,6 +116,10 @@ async function runTests(): Promise<void> {
       `Should normalize ${String(bad)} to null`,
     );
   }
+  // Legacy DB value 'approved' is strictly rejected by isWoStatus, but normalized to 'done' for compatibility
+  assert.equal(isWoStatus('approved'), false);
+  assert.equal(normalizeWoStatusFilter('approved'), 'done');
+  assert.equal(normalizeWoStatusFilter('  APPROVED  '), 'done');
 
   // 4. Static scan across src/ and api/: no ilike/like on status, no invalid literals in eq/neq/in on cols.status
   const filesToScan = [
@@ -229,7 +233,8 @@ async function runTests(): Promise<void> {
     assert.equal(mod.isRevisionWorkOrder(makeWo('pending', { revision_count: 1 })), true);
     assert.equal(mod.isRevisionWorkOrder(makeWo('assigned')), false);
     assert.equal(mod.isRevisionWorkOrder(makeWo('on_progress')), false);
-    assert.equal(mod.isRevisionWorkOrder(makeWo('approved')), false);
+    assert.equal(mod.isRevisionWorkOrder(makeWo('done')), false);
+    assert.equal(mod.isRevisionWorkOrder(makeWo('reschedule')), false);
   } finally {
     await fs.rm(outFile, { force: true });
   }

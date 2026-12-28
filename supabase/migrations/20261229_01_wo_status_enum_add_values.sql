@@ -1,0 +1,32 @@
+-- ============================================================================
+-- MoraJaws Migration 1/2: Additive Enum Values for public.wo_status
+-- Task: NEWC-WO-STATUS-DISPATCH-OUTCOME-01
+-- ============================================================================
+-- PENTING:
+--   1. Jalankan skrip audit read-only terlebih dahulu:
+--        supabase/audit/20261229_wo_status_dispatch_outcomes_audit.sql
+--   2. PostgreSQL mengharuskan ALTER TYPE ... ADD VALUE di-commit dalam
+--      transaksi terpisah sebelum nilai enum baru digunakan di DML/UPDATE.
+--      Karena itu, jalankan file ini sebagai migrasi pertama, lalu lanjutkan
+--      dengan 20261229_02_dispatch_outcomes_and_kpi_rpcs.sql.
+--   3. Migration ini STRICTLY ADDITIVE / NON-DESTRUCTIVE.
+--      Nilai legacy 'approved' TIDAK dihapus dari enum PostgreSQL karena
+--      PostgreSQL tidak mendukung DROP VALUE secara langsung.
+--
+-- RENCANA PENGHAPUSAN ENUM 'approved' (TERPISAH / OPSIONAL SETELAH AUDIT):
+--   Setelah seluruh environment production dikonfirmasi bebas dari baris
+--   status = 'approved', default kolom, view, trigger, constraint, dan RPC
+--   lama yang mereferensikan 'approved':
+--     a. Buat tipe baru public.wo_status_v2 dengan tepat 9 nilai:
+--        ('unassigned','assigned','on_progress','waiting_verification',
+--         'revision','done','pending','cancelled','reschedule').
+--     b. Drop/recreate sementara view & RPC dependen dalam transaksi maintenance.
+--     c. ALTER TABLE public.work_orders ALTER COLUMN status TYPE public.wo_status_v2
+--        USING status::text::public.wo_status_v2.
+--     d. Rename public.wo_status -> wo_status_legacy dan wo_status_v2 -> wo_status.
+--     e. Recreate seluruh view, trigger, index parsial, dan RPC lalu verifikasi.
+--     f. Drop public.wo_status_legacy hanya setelah observasi production aman.
+-- ============================================================================
+
+ALTER TYPE public.wo_status ADD VALUE IF NOT EXISTS 'done';
+ALTER TYPE public.wo_status ADD VALUE IF NOT EXISTS 'reschedule';

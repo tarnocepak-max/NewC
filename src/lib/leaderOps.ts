@@ -22,10 +22,11 @@ import type {
 export const DEFAULT_QUOTA_FALLBACK = 6;
 export const DEFAULT_SLA_HOURS_FALLBACK = 24;
 
-const LOCKED_ASSIGN_STATUSES = new Set(['approved', 'cancelled', 'waiting_verification']);
+const LOCKED_ASSIGN_STATUSES = new Set(['done', 'cancelled', 'waiting_verification']);
 
 export function isWoAssignableStatus(status: string | null | undefined): boolean {
-  const normalized = (status ?? '').trim().toLowerCase();
+  const raw = (status ?? '').trim().toLowerCase();
+  const normalized = raw === 'approved' ? 'done' : raw;
   return !LOCKED_ASSIGN_STATUSES.has(normalized);
 }
 
@@ -36,7 +37,12 @@ export function isWoCancelled(status: string | null | undefined): boolean {
 
 export function isWoCompleted(status: string | null | undefined): boolean {
   const normalized = (status ?? '').trim().toLowerCase();
-  return normalized === 'approved' || normalized === 'selesai' || normalized === 'done' || normalized === 'verified';
+  return normalized === 'done' || normalized === 'approved' || normalized === 'selesai' || normalized === 'verified';
+}
+
+export function isWoReschedule(status: string | null | undefined): boolean {
+  const normalized = (status ?? '').trim().toLowerCase();
+  return normalized === 'reschedule' || normalized === 'rescheduled';
 }
 
 export function isWoWaitingVerification(status: string | null | undefined): boolean {

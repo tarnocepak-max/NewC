@@ -2,6 +2,12 @@ import { addDaysIsoWIB, formatDateWIB, getTodayIsoWIB, isPureIsoDate } from './d
 import { SCHEMA_MAPPING } from './schema';
 import { getSupabaseClient, isSupabaseConfigured } from './supabase';
 import type { ReportResultType } from '../types/app';
+import {
+  DISPATCH_OUTCOME_LABELS,
+  DISPATCH_OUTCOME_VALUES,
+  normalizeDispatchOutcome,
+  type DispatchOutcome,
+} from './woStatus';
 
 /**
  * Nilai enum public.report_result sesuai skema aktual database.
@@ -375,6 +381,242 @@ export async function fetchLatestReportKpiCounts(
       done: toSafeCount(row?.done),
       pending: toSafeCount(row?.pending),
       cancel: toSafeCount(row?.cancel),
+      reschedule: toSafeCount(row?.reschedule),
+    },
+    error: null,
+  };
+}
+
+// ============================================================================
+// KPI Hasil Approval Dispatch (sumber otoritatif: public.wo_dispatch_outcomes)
+// ============================================================================
+
+export { DISPATCH_OUTCOME_LABELS, DISPATCH_OUTCOME_VALUES, normalizeDispatchOutcome };
+export type { DispatchOutcome };
+
+export const DISPATCH_OUTCOME_BADGE_VARIANT: Record<DispatchOutcome, ReportResultNeonVariant> = {
+  done: 'neon-success',
+  pending: 'neon-pending',
+  cancelled: 'neon-danger',
+  reschedule: 'neon-reschedule',
+};
+
+export interface DispatchOutcomeCounts {
+  done: number;
+  pending: number;
+  cancelled: number;
+  reschedule: number;
+}
+
+export const EMPTY_DISPATCH_OUTCOME_COUNTS: DispatchOutcomeCounts = {
+  done: 0,
+  pending: 0,
+  cancelled: 0,
+  reschedule: 0,
+};
+
+export interface ParsedDispatchOutcomeFilter {
+  outcome: DispatchOutcome;
+  from: string;
+  to: string;
+}
+
+export function formatDispatchOutcomeChipValue(
+  outcome: DispatchOutcome,
+  from: string,
+  to: string,
+  todayIso?: string,
+): string {
+  const outcomeLabel = DISPATCH_OUTCOME_LABELS[outcome];
+  const periodLabel = resolveReportPeriodLabel(from, to, todayIso);
+  return periodLabel ? `${outcomeLabel} · ${periodLabel}` : outcomeLabel;
+}
+
+export function parseDispatchOutcomeFilterParams(
+  input: string | URLSearchParams,
+): ParsedDispatchOutcomeFilter | null {
+  const params = typeof input === 'string' ? new URLSearchParams(input) : input;
+  const outcome = normalizeDispatchOutcome(params.get('dispatch_outcome'));
+  const from = (params.get('decision_from') || '').trim();
+  const to = (params.get('decision_to') || '').trim();
+  if (!outcome || !isValidCalendarIsoDate(from) || !isValidCalendarIsoDate(to)) {
+    return null;
+  }
+  if (from > to) return null;
+  return { outcome, from, to };
+}
+
+export function buildTiketWoDispatchOutcomePath(
+  outcome: DispatchOutcome,
+  from: string,
+  to: string,
+): string {
+  const params = new URLSearchParams({
+    dispatch_outcome: outcome,
+    decision_from: from,
+    decision_to: to,
+  });
+  return `/tiket-wo?${params.toString()}`;
+}
+
+export function hasActiveDispatchOutcomeFilter(filter: {
+  dispatchOutcome?: string | null;
+  decisionDateFrom?: string | null;
+  decisionDateTo?: string | null;
+}): boolean {
+  const outcome = normalizeDispatchOutcome(filter.dispatchOutcome);
+  const from = (filter.decisionDateFrom || '').trim();
+  const to = (filter.decisionDateTo || '').trim();
+  return Boolean(outcome && isValidCalendarIsoDate(from) && isValidCalendarIsoDate(to) && from <= to);
+}
+
+// ---------- Reference parity helpers (mirrors get_dispatch_outcome_kpi_counts) ----------
+
+export interface MinimalDispatchOutcomeRow {
+  id: string;
+  wo_id: string;
+  outcome: DispatchOutcome;
+  decided_at: string;
+}
+
+export interface LatestDispatchOutcomeEntry {
+  wo_id: string;
+  outcome_id: string;
+  outcome: DispatchOutcome;
+  decided_at: string;
+  decided_ms: number;
+}
+
+/**
+ * Memilih keputusan Dispatch terbaru per WO aktif (tidak soft-deleted)
+ * STRICTLY dalam rentang waktu WIB [from 00:00:00 WIB, (to + 1) 00:00:00 WIB).
+ * Satu WO dihitung tepat satu kali; tidak memakai reports.result atau work_orders.updated_at.
+ */
+export function selectLatestDispatchOutcomesInRangeWIB(
+  outcomes: readonly MinimalDispatchOutcomeRow[],
+  workOrders: readonly MinimalWoRow[],
+  from: string,
+  to: string,
+): LatestDispatchOutcomeEntry[] {
+  const bounds = getWibRangeEpochBounds(from, to);
+  if (!bounds) return [];
+
+  const activeWoIds = new Set<string>();
+  for (const wo of workOrders) {
+    if (!wo.id) continue;
+    const isDeleted =
+      wo.deleted_at !== null &&
+      wo.deleted_at !== undefined &&
+      String(wo.deleted_at).trim() !== '';
+    if (!isDeleted) {
+      activeWoIds.add(wo.id);
+    }
+  }
+
+  const latestByWo = new Map<string, LatestDispatchOutcomeEntry>();
+  for (const row of outcomes) {
+    if (!row.wo_id || !activeWoIds.has(row.wo_id)) continue;
+    const ms = Date.parse(row.decided_at);
+    if (Number.isNaN(ms) || ms < bounds.startMs || ms >= bounds.endExclusiveMs) continue;
+
+    const current = latestByWo.get(row.wo_id);
+    if (
+      !current ||
+      ms > current.decided_ms ||
+      (ms === current.decided_ms && row.id > current.outcome_id)
+    ) {
+      latestByWo.set(row.wo_id, {
+        wo_id: row.wo_id,
+        outcome_id: row.id,
+        outcome: row.outcome,
+        decided_at: row.decided_at,
+        decided_ms: ms,
+      });
+    }
+  }
+
+  return Array.from(latestByWo.values());
+}
+
+export function countDispatchOutcomesInRangeWIB(
+  outcomes: readonly MinimalDispatchOutcomeRow[],
+  workOrders: readonly MinimalWoRow[],
+  from: string,
+  to: string,
+): DispatchOutcomeCounts {
+  const counts: DispatchOutcomeCounts = { ...EMPTY_DISPATCH_OUTCOME_COUNTS };
+  const latest = selectLatestDispatchOutcomesInRangeWIB(outcomes, workOrders, from, to);
+  for (const entry of latest) {
+    counts[entry.outcome] += 1;
+  }
+  return counts;
+}
+
+export function filterDispatchOutcomesInRangeWIB(
+  outcomes: readonly MinimalDispatchOutcomeRow[],
+  workOrders: readonly MinimalWoRow[],
+  outcome: DispatchOutcome,
+  from: string,
+  to: string,
+): LatestDispatchOutcomeEntry[] {
+  return selectLatestDispatchOutcomesInRangeWIB(outcomes, workOrders, from, to).filter(
+    (entry) => entry.outcome === outcome,
+  );
+}
+
+export function formatMissingDispatchOutcomeRpcError(
+  rpcName: string,
+  error: { code?: string; message?: string },
+): string {
+  const code = (error.code ?? '').toUpperCase();
+  const msg = error.message ?? '';
+  if (
+    code === 'PGRST202' ||
+    code === '42883' ||
+    code === '42P01' ||
+    /could not find the function/i.test(msg) ||
+    /function .* does not exist/i.test(msg) ||
+    /relation .*wo_dispatch_outcomes.* does not exist/i.test(msg)
+  ) {
+    return `Fungsi SQL "${rpcName}" / tabel "wo_dispatch_outcomes" belum tersedia di Supabase. Jalankan migrasi SQL 20261229_01_wo_status_enum_add_values.sql dan 20261229_02_dispatch_outcomes_and_kpi_rpcs.sql terlebih dahulu.`;
+  }
+  return msg || `Gagal memanggil fungsi SQL "${rpcName}".`;
+}
+
+export async function fetchDispatchOutcomeKpiCounts(
+  from: string,
+  to: string,
+): Promise<{ counts: DispatchOutcomeCounts; error: string | null }> {
+  if (!isSupabaseConfigured) {
+    return { counts: { ...EMPTY_DISPATCH_OUTCOME_COUNTS }, error: 'Supabase belum dikonfigurasi.' };
+  }
+  if (!isValidCalendarIsoDate(from) || !isValidCalendarIsoDate(to) || from > to) {
+    return { counts: { ...EMPTY_DISPATCH_OUTCOME_COUNTS }, error: 'Rentang tanggal tidak valid.' };
+  }
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    return { counts: { ...EMPTY_DISPATCH_OUTCOME_COUNTS }, error: 'Klien Supabase belum siap.' };
+  }
+
+  const rpcName = SCHEMA_MAPPING.rpcs.dispatchOutcomeKpiCounts;
+  const { data, error } = await supabase.rpc(rpcName, {
+    p_from: from,
+    p_to: to,
+  });
+
+  if (error) {
+    return {
+      counts: { ...EMPTY_DISPATCH_OUTCOME_COUNTS },
+      error: formatMissingDispatchOutcomeRpcError(rpcName, error),
+    };
+  }
+
+  const row = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | undefined;
+  return {
+    counts: {
+      done: toSafeCount(row?.done),
+      pending: toSafeCount(row?.pending),
+      cancelled: toSafeCount(row?.cancelled),
       reschedule: toSafeCount(row?.reschedule),
     },
     error: null,

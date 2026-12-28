@@ -67,7 +67,7 @@ const EVIDENCE_PROBE_STATUSES = new Set<string>([
   'on_progress',
   'waiting_verification',
   'revision',
-  'approved',
+  'done',
 ]);
 
 function hasMeaningfulText(value: unknown): boolean {

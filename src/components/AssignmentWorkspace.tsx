@@ -520,7 +520,7 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
               {/* Helper caption */}
               <div className={`${TABLE_DESKTOP_FLEX} items-center justify-between px-3.5 py-1.5 border-b border-border bg-canvas/50 text-[11px] text-ink-muted`}>
                 <span>
-                  Status approved, cancelled, dan waiting_verification tidak dapat diubah.
+                  Status done, cancelled, dan waiting_verification tidak dapat diubah.
                 </span>
                 <span className="tabular-nums">
                   {selectedDate ? `Tanggal: ${formatDateWIB(selectedDate)}` : 'Semua tanggal jadwal'}

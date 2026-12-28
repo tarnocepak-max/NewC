@@ -8,36 +8,36 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import {
+  DISPATCH_OUTCOME_BADGE_VARIANT,
+  DISPATCH_OUTCOME_LABELS,
+  DISPATCH_OUTCOME_VALUES,
   REPORT_KPI_PERIOD_OPTIONS,
-  REPORT_RESULT_BADGE_VARIANT,
-  REPORT_RESULT_LABELS,
-  REPORT_RESULT_VALUES,
+  type DispatchOutcome,
+  type DispatchOutcomeCounts,
   type ReportKpiPeriod,
   type ReportPeriodRange,
-  type ReportResultCounts,
 } from '../../lib/reportResultKpi';
 import { computeProgressState } from '../../lib/kpiMotion';
 import { formatDateWIB } from '../../lib/date';
 import { AnimatedCount } from './AnimatedCount';
 import { KpiProgressBar } from './KpiProgressBar';
 import { KpiLiftBox } from './KpiLiftBox';
-import type { ReportResultType } from '../../types/app';
 
-const RESULT_ICONS: Record<ReportResultType, LucideIcon> = {
+const OUTCOME_ICONS: Record<DispatchOutcome, LucideIcon> = {
   done: CheckCircle2,
   pending: PauseCircle,
-  cancel: XCircle,
+  cancelled: XCircle,
   reschedule: CalendarClock,
 };
 
 interface ReportResultKpiSectionProps {
   period: ReportKpiPeriod;
   periodRange: ReportPeriodRange;
-  counts: ReportResultCounts | null;
+  counts: DispatchOutcomeCounts | null;
   loading: boolean;
   error: string | null;
   onPeriodChange: (next: ReportKpiPeriod) => void;
-  onSelectResult: (result: ReportResultType) => void;
+  onSelectOutcome: (outcome: DispatchOutcome) => void;
   onRetry: () => void;
 }
 
@@ -48,7 +48,7 @@ export function ReportResultKpiSection({
   loading,
   error,
   onPeriodChange,
-  onSelectResult,
+  onSelectOutcome,
   onRetry,
 }: ReportResultKpiSectionProps) {
   const rangeSummary =
@@ -56,29 +56,29 @@ export function ReportResultKpiSection({
       ? formatDateWIB(periodRange.from)
       : `${formatDateWIB(periodRange.from)} – ${formatDateWIB(periodRange.to)}`;
 
-  const totalAllResults = counts
-    ? counts.done + counts.pending + counts.cancel + counts.reschedule
+  const totalAllOutcomes = counts
+    ? counts.done + counts.pending + counts.cancelled + counts.reschedule
     : 0;
 
   return (
     <section
-      aria-label={`Hasil report installer (${periodRange.label}, ${rangeSummary} WIB)`}
+      aria-label={`Hasil Approval Dispatch (${periodRange.label}, ${rangeSummary} WIB)`}
       className="kpi-glass-section space-y-3"
     >
       {/* Header + Pemilih Periode WIB */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="min-w-0">
           <h2 className="font-display text-[14px] font-semibold text-[#27334D] leading-5">
-            Hasil Report
+            Hasil Approval Dispatch
           </h2>
           <p className="text-[12px] text-[#75829B] tabular-nums">
-            Report terbaru per WO · {rangeSummary} WIB
+            Keputusan Dispatch per WO · {rangeSummary} WIB
           </p>
         </div>
 
         <div
           role="group"
-          aria-label="Periode hasil report"
+          aria-label="Periode hasil approval dispatch"
           className="kpi-glass-period-track inline-flex items-center gap-1 p-1 rounded-[13px]"
         >
           {REPORT_KPI_PERIOD_OPTIONS.map((opt) => {
@@ -122,21 +122,21 @@ export function ReportResultKpiSection({
 
       {/* Grid 2x2 di HP, 4 kolom di desktop */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-3.5 items-stretch">
-        {REPORT_RESULT_VALUES.map((result) => {
-          const Icon = RESULT_ICONS[result];
-          const label = REPORT_RESULT_LABELS[result];
-          const neonVariant = REPORT_RESULT_BADGE_VARIANT[result];
-          const rawValue = counts ? counts[result] : null;
+        {DISPATCH_OUTCOME_VALUES.map((outcome) => {
+          const Icon = OUTCOME_ICONS[outcome];
+          const label = DISPATCH_OUTCOME_LABELS[outcome];
+          const neonVariant = DISPATCH_OUTCOME_BADGE_VARIANT[outcome];
+          const rawValue = counts ? counts[outcome] : null;
           const showSkeleton = loading;
           const showErrorDash = !loading && Boolean(error);
-          const { percent } = computeProgressState(rawValue ?? 0, totalAllResults);
+          const { percent } = computeProgressState(rawValue ?? 0, totalAllOutcomes);
 
           return (
             <KpiLiftBox
-              key={result}
+              key={outcome}
               tone="tinted"
-              onClick={() => onSelectResult(result)}
-              aria-label={`Lihat Tiket WO hasil report ${label}, periode ${periodRange.label}${
+              onClick={() => onSelectOutcome(outcome)}
+              aria-label={`Lihat Tiket WO keputusan Dispatch ${label}, periode ${periodRange.label}${
                 showSkeleton || showErrorDash || rawValue === null
                   ? ''
                   : `, jumlah ${rawValue} (${percent}% dari total)`
@@ -199,14 +199,14 @@ export function ReportResultKpiSection({
                 )}
               </div>
 
-              {/* Baris bawah: Progress bar porsi terhadap total keempat hasil report */}
+              {/* Baris bawah: Progress bar porsi terhadap total keempat keputusan Dispatch */}
               <KpiProgressBar
                 value={rawValue ?? 0}
-                total={totalAllResults}
+                total={totalAllOutcomes}
                 variant={neonVariant}
                 loading={showSkeleton}
                 error={showErrorDash || rawValue === null}
-                label={`Porsi hasil report ${label}: ${rawValue ?? 0} dari ${totalAllResults} report`}
+                label={`Porsi keputusan Dispatch ${label}: ${rawValue ?? 0} dari ${totalAllOutcomes} WO`}
               />
             </KpiLiftBox>
           );

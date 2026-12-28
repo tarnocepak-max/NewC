@@ -97,9 +97,12 @@ export function getFilenameStampWIB(): string {
   return `${datePart}_${timePart}WIB`;
 }
 
+const NON_OVERDUE_FINAL_SET = new Set(['done', 'cancelled', 'waiting_verification']);
+
 export function isOverdueStatusFinal(status: string | null | undefined): boolean {
-  const normalized = (status ?? '').trim().toLowerCase();
-  return normalized === 'approved' || normalized === 'cancelled';
+  const raw = (status ?? '').trim().toLowerCase();
+  const normalized = raw === 'approved' ? 'done' : raw;
+  return NON_OVERDUE_FINAL_SET.has(normalized);
 }
 
 export function getOverdueDaysWIB(

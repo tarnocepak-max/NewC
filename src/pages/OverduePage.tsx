@@ -55,7 +55,7 @@ export function OverduePage({ onNavigate }: OverduePageProps) {
               )}
             </>
           ) : (
-            <span>Jadwal lewat (WIB) dan belum approved / cancelled</span>
+            <span>Jadwal lewat (WIB) dan belum done / cancelled / verifikasi (reschedule dinilai dari jadwal baru)</span>
           )}
         </div>
       </div>

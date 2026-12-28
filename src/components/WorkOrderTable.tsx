@@ -26,9 +26,13 @@ import {
   resolveServerWorkOrderFilter,
 } from '../lib/workOrders';
 import {
+  DISPATCH_OUTCOME_BADGE_VARIANT,
   REPORT_RESULT_BADGE_VARIANT,
+  formatDispatchOutcomeChipValue,
   formatReportResultChipValue,
+  hasActiveDispatchOutcomeFilter,
   hasActiveReportResultFilter,
+  parseDispatchOutcomeFilterParams,
   parseReportFilterParams,
   type ReportResultNeonVariant,
 } from '../lib/reportResultKpi';
@@ -143,9 +147,14 @@ export function WorkOrderTable({
   const [filter, setFilter] = useState<WorkOrderFilter>(() => {
     const params = new URLSearchParams(window.location.search);
     const initialToday = getTodayIsoWIB();
-    const parsedReport = isOverdueMode ? null : parseReportFilterParams(params);
+    const parsedDispatch = isOverdueMode ? null : parseDispatchOutcomeFilterParams(params);
+    const parsedReport =
+      isOverdueMode || parsedDispatch ? null : parseReportFilterParams(params);
     const dateParam = params.get('date') || '';
-    const resolvedDate = parsedReport ? '' : dateParam || (isTodayActiveMode ? initialToday : '');
+    const resolvedDate =
+      parsedDispatch || parsedReport
+        ? ''
+        : dateParam || (isTodayActiveMode ? initialToday : '');
     const statusParam = params.get('status') || 'SEMUA';
     const contractorParam = params.get('contractor') || '';
     return {
@@ -165,6 +174,9 @@ export function WorkOrderTable({
       reportResult: parsedReport?.result ?? '',
       reportDateFrom: parsedReport?.from ?? '',
       reportDateTo: parsedReport?.to ?? '',
+      dispatchOutcome: parsedDispatch?.outcome ?? '',
+      decisionDateFrom: parsedDispatch?.from ?? '',
+      decisionDateTo: parsedDispatch?.to ?? '',
     };
   });
 
@@ -319,16 +331,26 @@ export function WorkOrderTable({
   const clearReportParamsFromUrl = useCallback(() => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
-    if (!params.has('hasil') && !params.has('dari') && !params.has('sampai')) return;
+    const hasLegacy = params.has('hasil') || params.has('dari') || params.has('sampai');
+    const hasDispatch =
+      params.has('dispatch_outcome') ||
+      params.has('decision_from') ||
+      params.has('decision_to');
+    if (!hasLegacy && !hasDispatch) return;
     params.delete('hasil');
     params.delete('dari');
     params.delete('sampai');
+    params.delete('dispatch_outcome');
+    params.delete('decision_from');
+    params.delete('decision_to');
     const nextSearch = params.toString();
     const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
     window.history.replaceState(window.history.state, '', nextUrl);
   }, []);
 
-  const isReportFilterActive = hasActiveReportResultFilter(filter);
+  const isDispatchOutcomeFilterActive = hasActiveDispatchOutcomeFilter(filter);
+  const isReportFilterActive = !isDispatchOutcomeFilterActive && hasActiveReportResultFilter(filter);
+  const isOutcomeOrReportFilterActive = isDispatchOutcomeFilterActive || isReportFilterActive;
 
   const effectiveQueryFilter = useMemo(
     () => resolveServerWorkOrderFilter(filter, isTodayActiveMode),
@@ -436,14 +458,38 @@ export function WorkOrderTable({
     </span>
   );
 
-  const isSearchingAll = isTodayActiveMode && !isReportFilterActive && Boolean(filter.search.trim());
+  const isSearchingAll =
+    isTodayActiveMode && !isOutcomeOrReportFilterActive && Boolean(filter.search.trim());
   const isViewingToday =
     isTodayActiveMode &&
-    !isReportFilterActive &&
+    !isOutcomeOrReportFilterActive &&
     filter.dateFrom === todayIso &&
     filter.dateTo === todayIso;
   const isDefaultActiveStatus = !filter.status || filter.status === 'SEMUA';
   const todayLabelText = useMemo(() => formatTodayLabelWIB(todayIso), [todayIso]);
+
+  const dispatchChipValue = useMemo(() => {
+    if (
+      !isDispatchOutcomeFilterActive ||
+      !filter.dispatchOutcome ||
+      !filter.decisionDateFrom ||
+      !filter.decisionDateTo
+    ) {
+      return '';
+    }
+    return formatDispatchOutcomeChipValue(
+      filter.dispatchOutcome,
+      filter.decisionDateFrom,
+      filter.decisionDateTo,
+      todayIso,
+    );
+  }, [
+    isDispatchOutcomeFilterActive,
+    filter.dispatchOutcome,
+    filter.decisionDateFrom,
+    filter.decisionDateTo,
+    todayIso,
+  ]);
 
   const reportChipValue = useMemo(() => {
     if (!isReportFilterActive || !filter.reportResult || !filter.reportDateFrom || !filter.reportDateTo) {
@@ -464,6 +510,9 @@ export function WorkOrderTable({
       reportResult: '',
       reportDateFrom: '',
       reportDateTo: '',
+      dispatchOutcome: '',
+      decisionDateFrom: '',
+      decisionDateTo: '',
       dateFrom: isTodayActiveMode ? todayIso : '',
       dateTo: isTodayActiveMode ? todayIso : '',
       page: 1,
@@ -472,6 +521,9 @@ export function WorkOrderTable({
 
   const dateContextLabel = useMemo(() => {
     if (!isTodayActiveMode) return '';
+    if (isDispatchOutcomeFilterActive && dispatchChipValue) {
+      return `Keputusan Dispatch: ${dispatchChipValue}`;
+    }
     if (isReportFilterActive && reportChipValue) {
       return `Hasil report: ${reportChipValue}`;
     }
@@ -495,6 +547,8 @@ export function WorkOrderTable({
     return 'Semua tanggal';
   }, [
     isTodayActiveMode,
+    isDispatchOutcomeFilterActive,
+    dispatchChipValue,
     isReportFilterActive,
     reportChipValue,
     isSearchingAll,
@@ -506,7 +560,15 @@ export function WorkOrderTable({
 
   const activeChips = useMemo<ActiveFilterChip[]>(() => {
     const list: ActiveFilterChip[] = [];
-    if (isReportFilterActive && filter.reportResult && reportChipValue) {
+    if (isDispatchOutcomeFilterActive && filter.dispatchOutcome && dispatchChipValue) {
+      list.push({
+        id: 'dispatch_outcome',
+        label: 'Keputusan Dispatch',
+        value: dispatchChipValue,
+        neonVariant: DISPATCH_OUTCOME_BADGE_VARIANT[filter.dispatchOutcome],
+        onRemove: clearReportFilterToDefault,
+      });
+    } else if (isReportFilterActive && filter.reportResult && reportChipValue) {
       list.push({
         id: 'report_result',
         label: 'Hasil report',
@@ -571,7 +633,7 @@ export function WorkOrderTable({
       });
     }
     if (isTodayActiveMode) {
-      if (!isReportFilterActive && !isSearchingAll && !isViewingToday) {
+      if (!isOutcomeOrReportFilterActive && !isSearchingAll && !isViewingToday) {
         const rangeText =
           filter.dateFrom && filter.dateTo
             ? filter.dateFrom === filter.dateTo
@@ -595,7 +657,7 @@ export function WorkOrderTable({
             })),
         });
       }
-    } else if (!isReportFilterActive && (filter.dateFrom || filter.dateTo)) {
+    } else if (!isOutcomeOrReportFilterActive && (filter.dateFrom || filter.dateTo)) {
       const rangeText =
         filter.dateFrom && filter.dateTo
           ? filter.dateFrom === filter.dateTo
@@ -613,7 +675,10 @@ export function WorkOrderTable({
   }, [
     filter,
     isTodayActiveMode,
+    isDispatchOutcomeFilterActive,
+    dispatchChipValue,
     isReportFilterActive,
+    isOutcomeOrReportFilterActive,
     reportChipValue,
     clearReportFilterToDefault,
     isSearchingAll,
@@ -718,6 +783,9 @@ export function WorkOrderTable({
       reportResult: '',
       reportDateFrom: '',
       reportDateTo: '',
+      dispatchOutcome: '',
+      decisionDateFrom: '',
+      decisionDateTo: '',
       dateFrom: todayIso,
       dateTo: todayIso,
       page: 1,
@@ -758,11 +826,14 @@ export function WorkOrderTable({
       reportResult: '',
       reportDateFrom: '',
       reportDateTo: '',
+      dispatchOutcome: '',
+      decisionDateFrom: '',
+      decisionDateTo: '',
     });
   };
 
   const handleExport = async () => {
-    if (!isTodayActiveMode && !isReportFilterActive) {
+    if (!isTodayActiveMode && !isOutcomeOrReportFilterActive) {
       exportWorkOrdersToExcel(rows, visibleColumns, exportPrefix);
       return;
     }
@@ -799,6 +870,9 @@ export function WorkOrderTable({
     if (isOverdueMode) {
       return 'Tidak ada tiket overdue saat ini.';
     }
+    if (isDispatchOutcomeFilterActive) {
+      return 'Tidak ada Work Order dengan keputusan Dispatch tersebut pada periode ini.';
+    }
     if (isReportFilterActive) {
       return 'Tidak ada Work Order dengan hasil report tersebut pada periode ini.';
     }
@@ -815,6 +889,7 @@ export function WorkOrderTable({
     resultState,
     stateMessage,
     isOverdueMode,
+    isDispatchOutcomeFilterActive,
     isReportFilterActive,
     isTodayActiveMode,
     isSearchingAll,
@@ -931,24 +1006,24 @@ export function WorkOrderTable({
                   <span className="font-semibold text-[var(--wo-text)] tabular-nums">
                     {dateContextLabel}
                   </span>
-                  {isReportFilterActive && (
+                  {isOutcomeOrReportFilterActive && (
                     <>
                       <span className="text-[var(--wo-primary-border)]" aria-hidden="true">·</span>
                       <span className="text-[var(--wo-text-muted)]">
-                        Termasuk Approved, Cancelled &amp; Reschedule
+                        Termasuk Done, Cancelled &amp; Reschedule
                       </span>
                     </>
                   )}
-                  {!isReportFilterActive && !isSearchingAll && isDefaultActiveStatus && (
+                  {!isOutcomeOrReportFilterActive && !isSearchingAll && isDefaultActiveStatus && (
                     <>
                       <span className="text-[var(--wo-primary-border)]" aria-hidden="true">·</span>
                       <span className="text-[var(--wo-text-muted)]">Hanya WO aktif</span>
                     </>
                   )}
-                  {!isReportFilterActive && isSearchingAll && (
+                  {!isOutcomeOrReportFilterActive && isSearchingAll && (
                     <>
                       <span className="text-[var(--wo-primary-border)]" aria-hidden="true">·</span>
-                      <span className="text-[var(--wo-text-muted)]">Termasuk Approved &amp; Cancelled</span>
+                      <span className="text-[var(--wo-text-muted)]">Termasuk Done &amp; Cancelled</span>
                     </>
                   )}
                 </div>
@@ -1078,7 +1153,7 @@ export function WorkOrderTable({
               </form>
 
               <div className="flex flex-wrap items-center gap-2">
-                {!isReportFilterActive && (
+                {!isOutcomeOrReportFilterActive && (
                   <label className="inline-flex items-center gap-1.5 text-[12px] text-[var(--wo-text-secondary)]">
                     <span className="font-medium whitespace-nowrap">Tanggal:</span>
                     <input

@@ -679,7 +679,7 @@ export interface FlatRecapRow {
   menunggu: number;
   proses: number;
   verifikasi: number;
-  approved: number;
+  done: number;
   overdue: number;
   cancelled: number;
   completionPct: number;
@@ -736,7 +736,7 @@ export function buildFlatRecapRows(
         menunggu: 0,
         proses: 0,
         verifikasi: 0,
-        approved: 0,
+        done: 0,
         overdue: 0,
         cancelled: 0,
         completionPct: 0,
@@ -760,7 +760,7 @@ export function buildFlatRecapRows(
       row.belumAssign += 1;
     }
     if (completed) {
-      row.approved += 1;
+      row.done += 1;
     } else if (waiting) {
       row.verifikasi += 1;
     } else if (inProg) {
@@ -788,7 +788,7 @@ export function buildFlatRecapRows(
       menunggu: 0,
       proses: 0,
       verifikasi: 0,
-      approved: 0,
+      done: 0,
       overdue: 0,
       cancelled: 0,
       completionPct: 0,
@@ -800,7 +800,7 @@ export function buildFlatRecapRows(
       const denom = Math.max(0, r.total - r.cancelled);
       return {
         ...r,
-        completionPct: denom > 0 ? Math.round((r.approved / denom) * 100) : 0,
+        completionPct: denom > 0 ? Math.round((r.done / denom) * 100) : 0,
       };
     })
     .sort(
@@ -1127,7 +1127,7 @@ export function exportFlatRecapExcel(rows: FlatRecapRow[]): void {
     'Menunggu',
     'Proses',
     'Verifikasi',
-    'Approved',
+    'Done',
     'Overdue',
     'Batal',
     '% Selesai',
@@ -1142,7 +1142,7 @@ export function exportFlatRecapExcel(rows: FlatRecapRow[]): void {
     Menunggu: r.menunggu,
     Proses: r.proses,
     Verifikasi: r.verifikasi,
-    Approved: r.approved,
+    Done: r.done,
     Overdue: r.overdue,
     Batal: r.cancelled,
     '% Selesai': r.completionPct,
