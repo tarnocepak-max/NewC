@@ -26,9 +26,13 @@ import { formatDateTimeWIB, formatDateWIB, formatOverdueDuration } from '../../l
 import {
   buildReportSessions,
   getDefaultExpandedSessionKeys,
-  getDispatchDecisionLabel,
   type ReportSessionItem,
 } from '../../lib/reportSessions';
+import {
+  WO_STATUS_LABELS,
+  normalizeWoStatusFilter,
+  type WoStatus,
+} from '../../lib/woStatus';
 import {
   fetchWoEvents,
   fetchWoHistoryReportBundle,
@@ -602,13 +606,64 @@ export function TicketPhotosSection({
 }
 
 /* =========================================================================
+ * Authoritative Status WO Glass Badge (9 Status Resmi MoraJaws)
+ * Sumber tunggal: public.work_orders.status (BUKAN verification_result,
+ * report_result, decision, atau label "APPROVE").
+ * ========================================================================= */
+export const WO_STATUS_GLASS_STYLES: Record<WoStatus, string> = {
+  unassigned:
+    'border-slate-500/38 bg-slate-500/12 text-slate-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.82),0_4px_12px_-6px_rgba(71,85,105,0.22)] dark:border-slate-400/42 dark:bg-slate-400/18 dark:text-slate-100',
+  assigned:
+    'border-indigo-600/42 bg-indigo-500/12 text-indigo-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.82),0_4px_12px_-6px_rgba(79,70,229,0.24)] dark:border-indigo-400/48 dark:bg-indigo-500/22 dark:text-indigo-100',
+  on_progress:
+    'border-blue-600/42 bg-blue-500/12 text-blue-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.82),0_4px_12px_-6px_rgba(37,99,235,0.24)] dark:border-blue-400/48 dark:bg-blue-500/22 dark:text-blue-100',
+  waiting_verification:
+    'border-[#7135B5]/48 bg-[#7135B5]/12 text-[#54228C] shadow-[inset_0_1px_0_rgba(255,255,255,0.86),0_4px_12px_-6px_rgba(113,53,181,0.28)] dark:border-[#B588F0]/52 dark:bg-[#7135B5]/28 dark:text-[#EADBFF]',
+  revision:
+    'border-orange-600/45 bg-orange-500/13 text-orange-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.82),0_4px_12px_-6px_rgba(234,88,12,0.24)] dark:border-orange-400/50 dark:bg-orange-500/22 dark:text-orange-100',
+  done:
+    'border-emerald-600/45 bg-emerald-500/14 text-emerald-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.84),0_4px_12px_-6px_rgba(22,163,74,0.26)] dark:border-emerald-400/50 dark:bg-emerald-500/22 dark:text-emerald-100',
+  pending:
+    'border-amber-600/48 bg-amber-500/15 text-amber-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.84),0_4px_12px_-6px_rgba(217,119,6,0.26)] dark:border-amber-400/52 dark:bg-amber-500/22 dark:text-amber-100',
+  cancelled:
+    'border-red-600/45 bg-red-500/13 text-red-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.82),0_4px_12px_-6px_rgba(220,38,38,0.26)] dark:border-red-400/50 dark:bg-red-500/22 dark:text-red-100',
+  reschedule:
+    'border-violet-600/48 bg-violet-500/14 text-violet-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.84),0_4px_12px_-6px_rgba(124,58,237,0.28)] dark:border-violet-400/52 dark:bg-violet-500/24 dark:text-violet-100',
+};
+
+export function resolveAuthoritativeWoStatus(rawStatus: string | null | undefined): WoStatus | null {
+  return normalizeWoStatusFilter(rawStatus);
+}
+
+export function WoStatusGlassBadge({ status }: { status: WoStatus | null }) {
+  if (!status) {
+    return (
+      <span className="text-[12px] font-medium text-ink-muted">
+        Belum tersedia
+      </span>
+    );
+  }
+
+  return (
+    <span
+      data-wo-status={status}
+      className={`inline-flex items-center max-w-full min-h-[24px] px-2.5 py-0.5 rounded-[8px] border backdrop-blur-md font-display text-[11px] font-bold tracking-[0.02em] leading-snug whitespace-nowrap truncate ${WO_STATUS_GLASS_STYLES[status]}`}
+    >
+      {WO_STATUS_LABELS[status]}
+    </span>
+  );
+}
+
+/* =========================================================================
  * History Report — Satu Accordion per Sesi Report (Reusable Global)
- * Menggabungkan Report Installer & Report Dispatch dalam satu container
- * berdasarkan relasi eksak `report_id`, untuk seluruh role & halaman Detail WO.
+ * Menggabungkan Installer Results & Dispatch Results dalam tata letak
+ * dua kolom horizontal Premium Glassmorphism MoraJaws.
  * ========================================================================= */
 export interface TicketReportsSectionProps {
   orderId: string;
   scrollRoot: HTMLElement | null;
+  /** Status operasional WO terkini dari sumber otoritatif `public.work_orders.status`. */
+  woStatus?: string | null;
   onLoadedCount?: (orderId: string, count: number) => void;
   /** Mode terkontrol (mis. VerificationPage) agar tidak fetch ulang data bundle */
   prefetchedReports?: WoReportRecord[];
@@ -623,21 +678,26 @@ export interface TicketReportsSectionProps {
   sectionId?: string;
   /** Fallback nama teknisi bila field author di record report kosong */
   defaultInstallerName?: string;
-  /** Gunakan 'stacked' pada panel samping sempit agar bagian A dan B tidak terlalu sempit di desktop */
+  /** Opsi legacy tata letak (default horizontal dua kolom responsif via @container). */
   layout?: 'responsive' | 'stacked';
 }
+
+const GLASS_RESULT_CARD_CLASS =
+  'relative min-w-0 flex flex-col h-full rounded-[15px] border border-white/88 dark:border-[#A77BE5]/28 bg-white/78 dark:bg-[#241A38]/78 backdrop-blur-xl p-3.5 @[540px]:p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.96),inset_0_-1px_0_rgba(113,53,181,0.06),0_10px_26px_-14px_rgba(113,53,181,0.2)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),inset_0_-1px_0_rgba(0,0,0,0.28),0_12px_28px_-14px_rgba(0,0,0,0.58)] overflow-hidden';
 
 function ReportSessionAccordionItem({
   session,
   isExpanded,
   onToggle,
   defaultInstallerName,
+  authoritativeWoStatus,
   layout = 'responsive',
 }: {
   session: ReportSessionItem;
   isExpanded: boolean;
   onToggle: () => void;
   defaultInstallerName?: string;
+  authoritativeWoStatus: WoStatus | null;
   layout?: 'responsive' | 'stacked';
 }) {
   const safeId = session.sessionKey.replace(/[^a-zA-Z0-9_-]/g, '-');
@@ -645,35 +705,38 @@ function ReportSessionAccordionItem({
   const panelId = `history-session-panel-${safeId}`;
   const rep = session.installerReport;
   const hasInstaller = Boolean(rep);
-  const hasDispatch = session.dispatchReports.length > 0;
-  const showBothSections = hasInstaller && hasDispatch;
+  const latestDispatch = session.dispatchReports[0] ?? null;
+  const previousDispatches = session.dispatchReports.slice(1);
   const timestampLabel = formatDateTimeWIB(session.sessionTimestamp);
 
   return (
     <article
-      className={`rounded-[14px] border overflow-hidden transition-colors ${
-        isExpanded ? 'border-lilac-soft bg-surface' : 'border-border bg-surface hover:border-lilac-soft'
+      className={`rounded-[18px] border backdrop-blur-xl overflow-hidden transition-[border-color,box-shadow,background-color] duration-150 ${
+        isExpanded
+          ? 'border-[#7135B5]/32 bg-white/88 shadow-[inset_0_1px_0_rgba(255,255,255,0.96),0_12px_30px_-14px_rgba(113,53,181,0.22)] dark:border-[#A77BE5]/42 dark:bg-[#1E162E]/88 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_14px_32px_-16px_rgba(0,0,0,0.65)]'
+          : 'border-[#7135B5]/16 bg-white/80 hover:border-[#7135B5]/32 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_4px_14px_-10px_rgba(113,53,181,0.16)] dark:border-[#9E6EE0]/24 dark:bg-[#1A1328]/80 dark:hover:border-[#B588F0]/42'
       }`}
     >
-      {/* Header Accordion: Report | Status | Tanggal & Waktu WIB | Chevron */}
+      {/* Header Accordion: Report | Status Sesi | Tanggal & Waktu WIB | Chevron */}
       <button
         id={headerId}
         type="button"
         aria-expanded={isExpanded}
         aria-controls={panelId}
         onClick={onToggle}
-        className={`w-full min-h-[48px] px-3.5 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-left cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px] ${
-          isExpanded ? 'bg-secondary/55 hover:bg-secondary/80' : 'bg-surface hover:bg-hover/60'
+        className={`w-full min-h-[50px] px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-left cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-[#7135B5] focus-visible:outline-offset-[-2px] ${
+          isExpanded
+            ? 'bg-gradient-to-r from-[#F6F0FF]/92 via-white/85 to-[#F3ECFF]/92 hover:from-[#F2E9FF] hover:to-[#EFE5FF] dark:from-[#2B1D45]/88 dark:via-[#221737]/86 dark:to-[#281A40]/88'
+            : 'bg-white/65 hover:bg-[#F7F2FF]/80 dark:bg-transparent dark:hover:bg-[#251A3A]/70'
         }`}
       >
         <div className="flex items-center justify-between sm:justify-start gap-2 min-w-0 flex-1">
-          <span className="font-display text-[13px] sm:text-[13.5px] font-bold text-ink min-w-0">
+          <span className="font-display text-[13.5px] font-bold text-[#21152F] dark:text-[#F4EEFF] tracking-[-0.01em] min-w-0">
             Report
           </span>
-          {/* Chevron di kanan baris atas pada mobile agar mudah dijangkau */}
           <ChevronDown
             data-open={isExpanded ? 'true' : 'false'}
-            className="accordion-chevron w-4 h-4 text-primary shrink-0 sm:hidden"
+            className="accordion-chevron w-4 h-4 text-[#7135B5] dark:text-[#C8A3FF] shrink-0 sm:hidden"
             strokeWidth={2}
             aria-hidden="true"
           />
@@ -681,137 +744,210 @@ function ReportSessionAccordionItem({
 
         <div className="flex items-center justify-between sm:justify-end gap-2.5 flex-wrap sm:flex-nowrap shrink-0">
           {session.headerStatus && <StatusText status={session.headerStatus} />}
-          <span className="font-code text-[11.5px] text-ink-secondary tabular-nums whitespace-nowrap">
+          <span className="font-code text-[11.5px] text-[#5D4F72] dark:text-[#C8BCDD] tabular-nums whitespace-nowrap">
             {timestampLabel}
           </span>
           <ChevronDown
             data-open={isExpanded ? 'true' : 'false'}
-            className="accordion-chevron hidden sm:block w-4 h-4 text-primary shrink-0"
+            className="accordion-chevron hidden sm:block w-4 h-4 text-[#7135B5] dark:text-[#C8A3FF] shrink-0"
             strokeWidth={2}
             aria-hidden="true"
           />
         </div>
       </button>
 
-      {/* Isi Accordion: Installer Results & Dispatch Results dalam satu container */}
-      {(hasInstaller || hasDispatch) && (
-        <CollapsiblePanel
-          id={panelId}
-          open={isExpanded}
-          variant="nested"
-          lazyMount
-          role="region"
-          ariaLabelledBy={headerId}
-        >
-            <div
-              className={`border-t border-border bg-surface grid grid-cols-1 divide-y divide-border ${
-                showBothSections && layout !== 'stacked'
-                  ? 'lg:grid-cols-2 lg:divide-y-0 lg:divide-x'
-                  : ''
-              }`}
-            >
-          {/* Installer Results */}
-          {hasInstaller && rep && (
-            <section aria-label="Installer Results" className="p-4 space-y-3 min-w-0">
-              <h3 className="font-display text-[12.5px] font-bold text-primary pb-2 border-b border-border/70">
+      {/* Isi Accordion: Dua Kolom Horizontal Premium Glassmorphism MoraJaws */}
+      <CollapsiblePanel
+        id={panelId}
+        open={isExpanded}
+        variant="nested"
+        lazyMount
+        role="region"
+        ariaLabelledBy={headerId}
+      >
+        <div className="@container border-t border-[#7135B5]/14 dark:border-[#A77BE5]/20 bg-gradient-to-br from-[#F7F2FF] via-[#EFE7FC] to-[#E9DFFA] dark:from-[#1A122A] dark:via-[#150E23] dark:to-[#110B1C] p-3 @[540px]:p-4">
+          <div
+            className={`grid gap-3 @[540px]:gap-4 items-stretch ${
+              layout === 'stacked' ? 'grid-cols-1' : 'grid-cols-1 @[420px]:grid-cols-2'
+            }`}
+          >
+            {/* Kolom Kiri: Installer Results */}
+            <section aria-label="Installer Results" className={GLASS_RESULT_CARD_CLASS}>
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-white to-transparent dark:via-white/30"
+              />
+
+              <h3 className="font-display text-[13px] font-bold text-[#7135B5] dark:text-[#D5B8FF] pb-2.5 mb-3 border-b border-[#7135B5]/14 dark:border-[#A77BE5]/20">
                 Installer Results
               </h3>
 
-              <dl className="space-y-2.5 text-[12.5px]">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
-                  <div className="min-w-0 space-y-0.5">
-                    <dt className="text-[11px] font-medium text-ink-muted">Hasil / Status</dt>
-                    <dd className="flex items-center gap-2 flex-wrap">
-                      {rep.status ? (
-                        <StatusText status={rep.status} />
-                      ) : (
-                        <span className="font-semibold text-ink">—</span>
-                      )}
-                    </dd>
-                  </div>
-                  <div className="min-w-0 space-y-0.5">
-                    <dt className="text-[11px] font-medium text-ink-muted">Nama Installer</dt>
-                    <dd className="font-semibold text-ink break-words">
-                      {rep.author || defaultInstallerName || '—'}
-                    </dd>
-                  </div>
-                </div>
-
-                <div className="min-w-0 space-y-0.5">
-                  <dt className="text-[11px] font-medium text-ink-muted">Summary / Remarks</dt>
-                  <dd className="text-[13px] text-ink-secondary whitespace-pre-wrap break-words leading-relaxed">
-                    {rep.summary || '—'}
-                  </dd>
-                </div>
-
-                <div className="pt-2 border-t border-border/70 flex items-center justify-between gap-2 text-[11px] text-ink-muted">
-                  <span>Waktu Kirim</span>
-                  <span className="font-code tabular-nums text-ink-secondary">
-                    {formatDateTimeWIB(rep.createdAt)}
-                  </span>
-                </div>
-              </dl>
-            </section>
-          )}
-
-          {/* Dispatch Results */}
-          {hasDispatch && (
-            <section aria-label="Dispatch Results" className="p-4 space-y-3 min-w-0">
-              <h3 className="font-display text-[12.5px] font-bold text-ink pb-2 border-b border-border/70">
-                Dispatch Results
-              </h3>
-
-              <div className="divide-y divide-border/80">
-                {session.dispatchReports.map((ver, idx) => (
-                  <dl
-                    key={ver.id}
-                    className={`space-y-2.5 text-[12.5px] ${idx > 0 ? 'pt-3' : ''} ${
-                      idx < session.dispatchReports.length - 1 ? 'pb-3' : ''
-                    }`}
-                  >
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
-                      <div className="min-w-0 space-y-0.5">
-                        <dt className="text-[11px] font-medium text-ink-muted">Hasil Verifikasi</dt>
-                        <dd className="flex items-center gap-2 flex-wrap">
-                          <StatusText status={getDispatchDecisionLabel(ver.decision)} />
-                        </dd>
-                      </div>
-                      <div className="min-w-0 space-y-0.5">
-                        <dt className="text-[11px] font-medium text-ink-muted">Nama Dispatch</dt>
-                        <dd className="font-semibold text-ink break-words">
-                          {ver.verifiedByName || 'Dispatch'}
-                        </dd>
-                      </div>
-                    </div>
-
-                    {ver.resultStatus && (
-                      <div className="min-w-0 space-y-0.5">
-                        <dt className="text-[11px] font-medium text-ink-muted">Result Status</dt>
-                        <dd className="font-semibold text-ink break-words">{ver.resultStatus}</dd>
-                      </div>
-                    )}
-
-                    <div className="min-w-0 space-y-0.5">
-                      <dt className="text-[11px] font-medium text-ink-muted">Remarks Dispatch</dt>
-                      <dd className="text-[13px] text-ink-secondary whitespace-pre-wrap break-words leading-relaxed">
-                        {ver.note || '—'}
+              {hasInstaller && rep ? (
+                <dl className="flex-1 flex flex-col gap-3 text-[12.5px] min-w-0">
+                  <div className="grid grid-cols-1 @[290px]:grid-cols-2 gap-x-3 gap-y-2.5 min-w-0">
+                    <div className="min-w-0 space-y-1">
+                      <dt className="text-[11px] font-medium text-[#655B72] dark:text-[#B9ACCE]">
+                        Hasil / Status
+                      </dt>
+                      <dd className="flex items-center gap-2 flex-wrap min-w-0">
+                        {rep.status ? (
+                          <StatusText status={rep.status} />
+                        ) : (
+                          <span className="font-semibold text-[#21152F] dark:text-[#F4EEFF]">—</span>
+                        )}
                       </dd>
                     </div>
 
-                    <div className="pt-2 border-t border-border/70 flex items-center justify-between gap-2 text-[11px] text-ink-muted">
-                      <span>Waktu Verifikasi</span>
-                      <span className="font-code tabular-nums text-ink-secondary">
-                        {formatDateTimeWIB(ver.createdAt)}
+                    <div className="min-w-0 space-y-1">
+                      <dt className="text-[11px] font-medium text-[#655B72] dark:text-[#B9ACCE]">
+                        Nama Installer
+                      </dt>
+                      <dd className="text-[13px] font-semibold text-[#21152F] dark:text-[#F5F0FF] break-words leading-snug">
+                        {rep.author || defaultInstallerName || '—'}
+                      </dd>
+                    </div>
+                  </div>
+
+                  <div className="min-w-0 space-y-1">
+                    <dt className="text-[11px] font-medium text-[#655B72] dark:text-[#B9ACCE]">
+                      Summary / Remarks
+                    </dt>
+                    <dd className="text-[13px] text-[#352847] dark:text-[#E2D9F0] whitespace-pre-wrap break-words leading-relaxed">
+                      {rep.summary || '—'}
+                    </dd>
+                  </div>
+
+                  <div className="mt-auto pt-2.5 border-t border-[#7135B5]/12 dark:border-white/10 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] text-[#655B72] dark:text-[#B9ACCE]">
+                    <span>Waktu Kirim</span>
+                    <span className="font-code font-medium tabular-nums text-[#352847] dark:text-[#E2D9F0] whitespace-nowrap">
+                      {formatDateTimeWIB(rep.createdAt)}
+                    </span>
+                  </div>
+                </dl>
+              ) : (
+                <div className="flex-1 flex flex-col min-w-0">
+                  <p className="my-auto py-4 text-[12.5px] text-[#655B72] dark:text-[#B9ACCE] leading-relaxed">
+                    Belum ada laporan Installer untuk sesi ini.
+                  </p>
+                  <div className="mt-auto pt-2.5 border-t border-[#7135B5]/12 dark:border-white/10 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] text-[#655B72] dark:text-[#B9ACCE]">
+                    <span>Waktu Kirim</span>
+                    <span className="font-code tabular-nums text-[#655B72] dark:text-[#B9ACCE]">—</span>
+                  </div>
+                </div>
+              )}
+            </section>
+
+            {/* Kolom Kanan: Dispatch Results */}
+            <section aria-label="Dispatch Results" className={GLASS_RESULT_CARD_CLASS}>
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-white to-transparent dark:via-white/30"
+              />
+
+              <div className="flex items-baseline justify-between gap-2 pb-2.5 mb-3 border-b border-[#7135B5]/14 dark:border-[#A77BE5]/20 min-w-0">
+                <h3 className="font-display text-[13px] font-bold text-[#21152F] dark:text-[#F4EEFF] truncate">
+                  Dispatch Results
+                </h3>
+                {previousDispatches.length > 0 && (
+                  <span className="text-[11px] font-medium text-[#655B72] dark:text-[#B9ACCE] whitespace-nowrap tabular-nums shrink-0">
+                    {session.dispatchReports.length} catatan
+                  </span>
+                )}
+              </div>
+
+              {latestDispatch ? (
+                <div className="flex-1 flex flex-col min-w-0">
+                  <dl className="flex-1 flex flex-col gap-3 text-[12.5px] min-w-0">
+                    <div className="grid grid-cols-1 @[290px]:grid-cols-2 gap-x-3 gap-y-2.5 min-w-0">
+                      <div className="min-w-0 space-y-1">
+                        <dt className="text-[11px] font-medium text-[#655B72] dark:text-[#B9ACCE]">
+                          Status WO
+                        </dt>
+                        <dd className="flex items-center gap-2 flex-wrap min-w-0">
+                          <WoStatusGlassBadge status={authoritativeWoStatus} />
+                        </dd>
+                      </div>
+
+                      <div className="min-w-0 space-y-1">
+                        <dt className="text-[11px] font-medium text-[#655B72] dark:text-[#B9ACCE]">
+                          Nama Dispatch
+                        </dt>
+                        <dd className="text-[13px] font-semibold text-[#21152F] dark:text-[#F5F0FF] break-words leading-snug">
+                          {latestDispatch.verifiedByName || '—'}
+                        </dd>
+                      </div>
+                    </div>
+
+                    <div className="min-w-0 space-y-1">
+                      <dt className="text-[11px] font-medium text-[#655B72] dark:text-[#B9ACCE]">
+                        Remarks Dispatch
+                      </dt>
+                      <dd className="text-[13px] text-[#352847] dark:text-[#E2D9F0] whitespace-pre-wrap break-words leading-relaxed">
+                        {latestDispatch.note || '—'}
+                      </dd>
+                    </div>
+
+                    {previousDispatches.length > 0 && (
+                      <div className="pt-2.5 border-t border-[#7135B5]/12 dark:border-white/10 space-y-2.5 min-w-0">
+                        <p className="text-[11px] font-semibold text-[#655B72] dark:text-[#B9ACCE]">
+                          Riwayat Keputusan Sebelumnya
+                        </p>
+                        <div className="space-y-2.5 divide-y divide-[#7135B5]/10 dark:divide-white/8">
+                          {previousDispatches.map((ver, idx) => (
+                            <div
+                              key={ver.id}
+                              className={`space-y-1 text-[12px] min-w-0 ${idx > 0 ? 'pt-2.5' : ''}`}
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 min-w-0">
+                                <span className="font-semibold text-[#21152F] dark:text-[#F4EEFF] break-words min-w-0">
+                                  {ver.verifiedByName || '—'}
+                                </span>
+                                <span className="font-code text-[11px] tabular-nums text-[#655B72] dark:text-[#B9ACCE] whitespace-nowrap">
+                                  {formatDateTimeWIB(ver.createdAt)}
+                                </span>
+                              </div>
+                              <p className="text-[#352847] dark:text-[#D9CFE8] whitespace-pre-wrap break-words leading-relaxed">
+                                {ver.note || '—'}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="mt-auto pt-2.5 border-t border-[#7135B5]/12 dark:border-white/10 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] text-[#655B72] dark:text-[#B9ACCE]">
+                      <span>Waktu Keputusan</span>
+                      <span className="font-code font-medium tabular-nums text-[#352847] dark:text-[#E2D9F0] whitespace-nowrap">
+                        {formatDateTimeWIB(latestDispatch.createdAt)}
                       </span>
                     </div>
                   </dl>
-                ))}
-              </div>
+                </div>
+              ) : (
+                <div className="flex-1 flex flex-col gap-3 text-[12.5px] min-w-0">
+                  <div className="min-w-0 space-y-1">
+                    <p className="text-[11px] font-medium text-[#655B72] dark:text-[#B9ACCE]">
+                      Status WO
+                    </p>
+                    <div className="flex items-center gap-2 flex-wrap min-w-0">
+                      <WoStatusGlassBadge status={authoritativeWoStatus} />
+                    </div>
+                  </div>
+
+                  <p className="my-auto py-2 text-[12.5px] text-[#655B72] dark:text-[#B9ACCE] leading-relaxed">
+                    Belum ada keputusan Dispatch untuk sesi ini.
+                  </p>
+
+                  <div className="mt-auto pt-2.5 border-t border-[#7135B5]/12 dark:border-white/10 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] text-[#655B72] dark:text-[#B9ACCE]">
+                    <span>Waktu Keputusan</span>
+                    <span className="font-code tabular-nums text-[#655B72] dark:text-[#B9ACCE]">—</span>
+                  </div>
+                </div>
+              )}
             </section>
-          )}
-            </div>
-        </CollapsiblePanel>
-      )}
+          </div>
+        </div>
+      </CollapsiblePanel>
     </article>
   );
 }
@@ -819,6 +955,7 @@ function ReportSessionAccordionItem({
 export function TicketReportsSection({
   orderId,
   scrollRoot,
+  woStatus,
   onLoadedCount,
   prefetchedReports,
   prefetchedVerifications,
@@ -864,9 +1001,47 @@ export function TicketReportsSection({
   const activeError = isControlled ? prefetchedError : null;
   const reportsError = isControlled ? null : (bundle?.reportsError ?? null);
   const verificationsError = isControlled ? null : (bundle?.verificationsError ?? null);
+  const woStatusError = isControlled ? null : (bundle?.woStatusError ?? null);
   const verificationsTableMissing = isControlled
     ? prefetchedVerificationsTableMissing
     : Boolean(bundle?.verificationsTableMissing);
+
+  // Resolusi status WO otoritatif (public.work_orders.status):
+  // - Mode terkontrol: gunakan prop `woStatus` dari state order aktif (realtime).
+  // - Mode lazy/uncontrolled: prioritaskan hasil fetch langsung `work_orders.status`
+  //   saat tersedia, dan segera sinkron bila prop `woStatus` berubah dari parent.
+  const [statusSync, setStatusSync] = useState<{
+    orderId: string;
+    lastPropStatus: string | null | undefined;
+    preferProp: boolean;
+  }>({
+    orderId,
+    lastPropStatus: woStatus,
+    preferProp: false,
+  });
+
+  useEffect(() => {
+    setStatusSync((prev) => {
+      if (prev.orderId !== orderId) {
+        return { orderId, lastPropStatus: woStatus, preferProp: false };
+      }
+      if (prev.lastPropStatus !== woStatus) {
+        return { orderId, lastPropStatus: woStatus, preferProp: true };
+      }
+      return prev;
+    });
+  }, [orderId, woStatus]);
+
+  const rawAuthoritativeWoStatus = isControlled
+    ? (woStatus ?? null)
+    : statusSync.orderId === orderId && statusSync.preferProp
+      ? (woStatus ?? bundle?.woStatus ?? null)
+      : (bundle?.woStatus ?? woStatus ?? null);
+
+  const authoritativeWoStatus = useMemo(
+    () => resolveAuthoritativeWoStatus(rawAuthoritativeWoStatus),
+    [rawAuthoritativeWoStatus],
+  );
 
   const sessions = useMemo(
     () => buildReportSessions(activeReports, activeVerifications),
@@ -947,6 +1122,7 @@ export function TicketReportsSection({
     if (isControlled) {
       onRefresh?.();
     } else {
+      setStatusSync((prev) => ({ ...prev, orderId, preferProp: false }));
       refresh();
     }
   };
@@ -1004,7 +1180,7 @@ export function TicketReportsSection({
       </div>
 
       {/* Peringatan terisolasi bila hanya salah satu sumber mengalami kendala */}
-      {!activeLoading && !hasFatalSectionError && (reportsError || verificationsError || verificationsTableMissing) && (
+      {!activeLoading && !hasFatalSectionError && (reportsError || verificationsError || woStatusError || verificationsTableMissing) && (
         <div
           role="status"
           className="rounded-[12px] border border-status-pending-border bg-status-pending-bg px-3.5 py-2.5 text-[12px] text-status-pending flex items-start gap-2"
@@ -1013,6 +1189,7 @@ export function TicketReportsSection({
           <div className="min-w-0 space-y-0.5">
             {reportsError && <p className="break-words">{reportsError}</p>}
             {verificationsError && <p className="break-words">{verificationsError}</p>}
+            {woStatusError && <p className="break-words">{woStatusError}</p>}
             {verificationsTableMissing && !verificationsError && (
               <p className="break-words">Tabel verifications belum tersedia di Supabase.</p>
             )}
@@ -1050,6 +1227,7 @@ export function TicketReportsSection({
               isExpanded={activeExpandedKeys.has(session.sessionKey)}
               onToggle={() => toggleSession(session.sessionKey)}
               defaultInstallerName={defaultInstallerName}
+              authoritativeWoStatus={authoritativeWoStatus}
               layout={layout}
             />
           ))}

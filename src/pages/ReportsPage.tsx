@@ -1667,8 +1667,8 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
               <TicketReportsSection
                 orderId={selectedWo.id}
                 scrollRoot={woDetailScrollRoot}
+                woStatus={selectedWo.status}
                 defaultInstallerName={selectedWo.installer || undefined}
-                layout="stacked"
               />
 
               {!isLeader && (

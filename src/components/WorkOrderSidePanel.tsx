@@ -352,6 +352,7 @@ export function WorkOrderSidePanel({
           <TicketReportsSection
             orderId={displayOrder.id}
             scrollRoot={scrollRoot}
+            woStatus={displayOrder.status}
             onLoadedCount={handleReportsLoadedCount}
             defaultInstallerName={displayOrder.installer || undefined}
           />

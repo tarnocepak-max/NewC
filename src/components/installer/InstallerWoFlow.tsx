@@ -404,6 +404,7 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
       <TicketReportsSection
         orderId={order.id}
         scrollRoot={isMobileFullscreen ? scrollRootEl : null}
+        woStatus={order.status}
         defaultInstallerName={installerName}
       />
     </>

@@ -146,8 +146,10 @@ const UUID_LIKE_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 export interface WoHistoryReportBundle {
   reports: WoReportRecord[];
   verifications: VerificationRecord[];
+  woStatus: string | null;
   reportsError: string | null;
   verificationsError: string | null;
+  woStatusError: string | null;
   verificationsTableMissing: boolean;
 }
 
@@ -252,9 +254,38 @@ export async function fetchWoReports(woId: string): Promise<DetailFetchResult<Wo
   return { items: [], state: 'ready', message: null };
 }
 
+async function fetchWoAuthoritativeStatus(woId: string): Promise<{
+  status: string | null;
+  error: string | null;
+}> {
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    return { status: null, error: 'Klien Supabase belum siap.' };
+  }
+  const statusCol = SCHEMA_MAPPING.woColumns.status;
+  const { data, error } = await supabase
+    .from(SCHEMA_MAPPING.workOrdersTable)
+    .select(statusCol)
+    .eq(SCHEMA_MAPPING.woColumns.id, woId)
+    .maybeSingle();
+
+  if (error) {
+    return { status: null, error: error.message };
+  }
+  if (!data || typeof data !== 'object') {
+    return { status: null, error: null };
+  }
+  const rawStatus = (data as Record<string, unknown>)[statusCol];
+  return {
+    status: rawStatus === null || rawStatus === undefined ? null : String(rawStatus).trim() || null,
+    error: null,
+  };
+}
+
 /**
- * Memuat gabungan Report Installer dan Report Dispatch secara paralel
- * untuk satu WO tanpa mengubah schema, API, atau hak akses RLS existing.
+ * Memuat gabungan Report Installer, Report Dispatch, dan status WO otoritatif
+ * dari `public.work_orders.status` secara paralel tanpa mengubah schema, API,
+ * atau hak akses RLS existing.
  * Bila salah satu sumber gagal atau tabel verifications belum tersedia,
  * data dari sumber lainnya tetap dikembalikan agar tidak hilang.
  */
@@ -269,9 +300,10 @@ export async function fetchWoHistoryReportBundle(
     return { items: [], state: 'unconfigured', message: 'Klien Supabase belum siap.' };
   }
 
-  const [reportsRes, verRes] = await Promise.all([
+  const [reportsRes, verRes, statusRes] = await Promise.all([
     fetchWoReports(woId),
     fetchVerificationsByWoId(woId),
+    fetchWoAuthoritativeStatus(woId),
   ]);
 
   const reportsFailed = reportsRes.state === 'error' || reportsRes.state === 'unconfigured';
@@ -292,10 +324,12 @@ export async function fetchWoHistoryReportBundle(
       {
         reports: reportsRes.state === 'ready' ? reportsRes.items : [],
         verifications: !verRes.error && !verRes.tableMissing ? verRes.items : [],
+        woStatus: statusRes.status,
         reportsError: reportsFailed ? reportsRes.message || 'Gagal memuat laporan Installer.' : null,
         verificationsError: verificationsFailed
           ? `Gagal memuat verifikasi Dispatch: ${verRes.error}`
           : null,
+        woStatusError: statusRes.error ? `Gagal memuat status WO: ${statusRes.error}` : null,
         verificationsTableMissing: verRes.tableMissing,
       },
     ],

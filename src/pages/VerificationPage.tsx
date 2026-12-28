@@ -1751,6 +1751,7 @@ export function VerificationPage({
                     <TicketReportsSection
                       orderId={selectedItem.order.id}
                       scrollRoot={bodyScrollRef.current}
+                      woStatus={selectedItem.order.status}
                       sectionId="ver-section-history"
                       prefetchedReports={reports}
                       prefetchedVerifications={verifications}
