@@ -2,45 +2,16 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react';
+import {
+  useOptionalThemePreference,
+  type ThemePreference,
+} from '../../context/ThemePreferenceCore';
 
-export type LiveChatTheme = 'light' | 'dark';
-
-export const LIVECHAT_THEME_STORAGE_KEY = 'mj-livechat-theme';
-const LIVECHAT_THEME_EVENT = 'mj-livechat-theme-change';
-
-function normalizeLiveChatTheme(value: unknown): LiveChatTheme {
-  return value === 'dark' ? 'dark' : 'light';
-}
-
-export function readStoredLiveChatTheme(): LiveChatTheme {
-  if (typeof window === 'undefined') return 'light';
-  try {
-    return normalizeLiveChatTheme(window.localStorage.getItem(LIVECHAT_THEME_STORAGE_KEY));
-  } catch {
-    return 'light';
-  }
-}
-
-export function writeStoredLiveChatTheme(theme: LiveChatTheme): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(LIVECHAT_THEME_STORAGE_KEY, theme);
-  } catch {
-    // Abaikan jika penyimpanan lokal diblokir (mode privat/kuota penuh)
-  }
-  try {
-    window.dispatchEvent(
-      new CustomEvent<LiveChatTheme>(LIVECHAT_THEME_EVENT, { detail: theme }),
-    );
-  } catch {
-    // Abaikan bila CustomEvent tidak tersedia
-  }
-}
+export type LiveChatTheme = ThemePreference;
 
 interface LiveChatThemeContextValue {
   theme: LiveChatTheme;
@@ -51,58 +22,47 @@ interface LiveChatThemeContextValue {
 
 const LiveChatThemeContext = createContext<LiveChatThemeContextValue | null>(null);
 
-function useSyncedLiveChatThemeState(enabled: boolean): LiveChatThemeContextValue {
-  const [theme, setThemeState] = useState<LiveChatTheme>(() => readStoredLiveChatTheme());
+function normalizeTheme(value: unknown): LiveChatTheme {
+  return value === 'dark' ? 'dark' : 'light';
+}
 
-  useEffect(() => {
-    if (!enabled || typeof window === 'undefined') return;
+/**
+ * Bridge ke ThemePreferenceProvider global agar LiveChat, Pengaturan -> Tampilan,
+ * Profil Saya -> Tampilan, dan Loading Screen selalu memakai satu preferensi per-user.
+ * Jika dirender terisolasi di luar provider (mis. pengujian unit), fallback aman ke state lokal 'light'.
+ */
+function useBridgedLiveChatThemeState(): LiveChatThemeContextValue {
+  const globalTheme = useOptionalThemePreference();
+  const [localTheme, setLocalTheme] = useState<LiveChatTheme>('light');
 
-    const handleStorage = (e: StorageEvent) => {
-      if (e.key === LIVECHAT_THEME_STORAGE_KEY) {
-        setThemeState(normalizeLiveChatTheme(e.newValue));
-      }
-    };
-
-    const handleCustom = (e: Event) => {
-      const custom = e as CustomEvent<LiveChatTheme>;
-      setThemeState(normalizeLiveChatTheme(custom.detail));
-    };
-
-    window.addEventListener('storage', handleStorage);
-    window.addEventListener(LIVECHAT_THEME_EVENT, handleCustom);
-    return () => {
-      window.removeEventListener('storage', handleStorage);
-      window.removeEventListener(LIVECHAT_THEME_EVENT, handleCustom);
-    };
-  }, [enabled]);
-
-  const setTheme = useCallback((next: LiveChatTheme) => {
-    const normalized = normalizeLiveChatTheme(next);
-    setThemeState(normalized);
-    writeStoredLiveChatTheme(normalized);
+  const setFallbackTheme = useCallback((next: LiveChatTheme) => {
+    setLocalTheme(normalizeTheme(next));
   }, []);
 
-  const toggleTheme = useCallback(() => {
-    setThemeState((prev) => {
-      const next: LiveChatTheme = prev === 'light' ? 'dark' : 'light';
-      writeStoredLiveChatTheme(next);
-      return next;
-    });
+  const toggleFallbackTheme = useCallback(() => {
+    setLocalTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
   }, []);
 
-  return useMemo(
-    () => ({
-      theme,
-      isDark: theme === 'dark',
-      setTheme,
-      toggleTheme,
-    }),
-    [theme, setTheme, toggleTheme],
-  );
+  return useMemo(() => {
+    if (globalTheme) {
+      return {
+        theme: globalTheme.theme,
+        isDark: globalTheme.isDark,
+        setTheme: globalTheme.setTheme,
+        toggleTheme: globalTheme.toggleTheme,
+      };
+    }
+    return {
+      theme: localTheme,
+      isDark: localTheme === 'dark',
+      setTheme: setFallbackTheme,
+      toggleTheme: toggleFallbackTheme,
+    };
+  }, [globalTheme, localTheme, setFallbackTheme, toggleFallbackTheme]);
 }
 
 export function LiveChatThemeProvider({ children }: { children: ReactNode }) {
-  const value = useSyncedLiveChatThemeState(true);
+  const value = useBridgedLiveChatThemeState();
   return (
     <LiveChatThemeContext.Provider value={value}>
       {children}
@@ -112,6 +72,6 @@ export function LiveChatThemeProvider({ children }: { children: ReactNode }) {
 
 export function useLiveChatTheme(): LiveChatThemeContextValue {
   const ctx = useContext(LiveChatThemeContext);
-  const fallback = useSyncedLiveChatThemeState(!ctx);
+  const fallback = useBridgedLiveChatThemeState();
   return ctx ?? fallback;
 }

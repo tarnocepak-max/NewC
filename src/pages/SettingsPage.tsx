@@ -16,6 +16,7 @@ import { playNotificationChime } from '../lib/sound';
 import { sendWoEmailNotification } from '../lib/notifyClient';
 import { MenuColumnsEditor } from '../components/settings/MenuColumnsEditor';
 import { SessionPanel, SystemHealthPanel } from '../components/settings/SessionHealthPanels';
+import { ThemePreferenceToggle } from '../components/ThemePreferenceToggle';
 import type {
   DroplistItem,
   EmailNotifySettings,
@@ -31,6 +32,7 @@ type SettingsTabId =
   | 'wa_email'
   | 'menu_columns'
   | 'sound'
+  | 'appearance'
   | 'sessions'
   | 'health';
 
@@ -125,6 +127,7 @@ export function SettingsPage() {
     { id: 'wa_email', label: 'Template WA & Email' },
     { id: 'menu_columns', label: 'Menu & Kolom' },
     { id: 'sound', label: 'Suara Notifikasi' },
+    { id: 'appearance', label: 'Tampilan' },
     { id: 'sessions', label: 'Kelola Sesi' },
     { id: 'health', label: 'Kesehatan Sistem' },
   ];
@@ -1154,7 +1157,14 @@ export function SettingsPage() {
         </section>
       )}
 
-      {/* TAB 6: Kelola Sesi */}
+      {/* TAB 6: Tampilan */}
+      {tab === 'appearance' && (
+        <section className="bg-white border border-border rounded-[6px] p-5 max-w-2xl">
+          <ThemePreferenceToggle idPrefix="settings" />
+        </section>
+      )}
+
+      {/* TAB 7: Kelola Sesi */}
       {tab === 'sessions' && (
         <SessionPanel
           user={user}

@@ -8,6 +8,7 @@ import {
   validatePasswordPair,
 } from '../lib/accountUtils';
 import { PasswordPairFields } from '../components/AccountFormControls';
+import { MoraJawsBrand } from '../components/MoraJawsBrand';
 
 export function ForcePasswordChangePage() {
   const { user, changeOwnPassword, signOut } = useAuth();
@@ -40,17 +41,18 @@ export function ForcePasswordChangePage() {
       <div className="w-full max-w-[420px] tactile-card rounded-[18px] p-6">
         <div className="mb-5">
           <div className="flex items-center gap-2 mb-1">
-            <img
-              src="/brand/morajaws-rocket.svg"
-              alt=""
-              width="24"
-              height="24"
-              aria-hidden="true"
-              className="w-6 h-6 object-contain shrink-0"
+            <MoraJawsBrand
+              variant="horizontal"
+              size="header"
+              tone="light"
+              reflection={false}
+              animated={false}
             />
-            <p className="text-[12px] text-ink-muted">
-              MoraJaws · {user ? ROLE_LABELS[user.role] : ''}
-            </p>
+            {user && (
+              <p className="text-[12px] text-ink-muted truncate">
+                · {ROLE_LABELS[user.role]}
+              </p>
+            )}
           </div>
           <h1 className="mt-1 font-display text-[18px] font-semibold text-ink leading-6">
             Wajib ganti kata sandi

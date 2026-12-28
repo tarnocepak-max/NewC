@@ -5482,3 +5482,93 @@
     transition: none;
   }
 }
+
+/* Strictly scoped Dark Theme (Cosmic Night) for MoraJawsLoadingScreen only */
+.mj-cosmic-root[data-loading-theme="dark"] {
+  --mj-cosmic-bg: #0b061a;
+  --mj-cosmic-surface: #0b061a;
+  --mj-cosmic-surface-variant: #1f1438;
+  --mj-cosmic-on-surface: #f7f3ff;
+  --mj-cosmic-on-surface-variant: #d5c9ee;
+  --mj-cosmic-primary: #d8b4fe;
+  --mj-cosmic-primary-container: #7135b5;
+  --mj-cosmic-secondary: #4de8ff;
+  --mj-cosmic-tertiary: #f472b6;
+  --mj-cosmic-outline: #7e6b9c;
+}
+
+.mj-cosmic-root[data-loading-theme="dark"] .mj-cosmic-base-sky {
+  background:
+    radial-gradient(ellipse 84% 46% at 22% 16%, rgba(77, 232, 255, 0.24) 0%, transparent 62%),
+    radial-gradient(ellipse 76% 42% at 82% 18%, rgba(163, 128, 254, 0.30) 0%, transparent 64%),
+    radial-gradient(ellipse 78% 28% at 32% 80%, rgba(255, 174, 82, 0.22) 0%, rgba(192, 132, 252, 0.14) 44%, transparent 74%),
+    linear-gradient(180deg, #070414 0%, #100926 32%, #180f36 58%, #281b44 76%, #130b29 88%, #0a0518 100%);
+}
+
+.mj-cosmic-root[data-loading-theme="dark"] .mj-cosmic-scrim {
+  background: radial-gradient(
+    circle at 50% 44%,
+    rgba(11, 6, 26, 0.42) 0%,
+    rgba(11, 6, 26, 0.22) 56%,
+    rgba(7, 4, 20, 0.38) 100%
+  );
+}
+
+.mj-cosmic-root[data-loading-theme="dark"] .mj-solar-rays {
+  background: radial-gradient(
+    ellipse 56% 36% at 50% 34%,
+    rgba(163, 128, 254, 0.20) 0%,
+    rgba(77, 232, 255, 0.12) 44%,
+    transparent 74%
+  );
+  mix-blend-mode: screen;
+}
+
+.mj-cosmic-root[data-loading-theme="dark"] .mj-cosmic-status {
+  color: var(--mj-cosmic-on-surface);
+  text-shadow: 0 2px 12px rgba(7, 4, 20, 0.92);
+}
+
+.mj-cosmic-root[data-loading-theme="dark"] .mj-cosmic-wordmark-fallback {
+  color: #f3eeff;
+  text-shadow: 0 2px 18px rgba(163, 128, 254, 0.65);
+}
+
+/* ============================================================================
+   ArchitectureMorph (khusus Superadmin) — View Transitions API & Scoped Tokens
+   Menggunakan token @theme MoraJaws dari src/index.css.
+   ============================================================================ */
+.mj-arch-morph {
+  --arch-canvas: var(--color-canvas);
+  --arch-card: var(--color-card);
+  --arch-ink: var(--color-ink);
+  --arch-muted: var(--color-ink-secondary);
+  --arch-line: var(--color-line);
+  --arch-accent: var(--color-primary);
+  --arch-hover: var(--color-hover);
+}
+
+.mj-arch-morph[data-arch-theme='dark'] {
+  --arch-canvas: #15111d;
+  --arch-card: #211b2c;
+  --arch-ink: #f1edf7;
+  --arch-muted: #b3abc0;
+  --arch-line: #3a3248;
+  --arch-accent: #7135b5;
+  --arch-hover: #2d243c;
+}
+
+::view-transition-group(*) {
+  animation-duration: 0.42s;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Eye, EyeOff, KeyRound } from 'lucide-react';
 import { GlowButton } from '../components/ui';
+import { MoraJawsBrand } from '../components/MoraJawsBrand';
 import { useAuth } from '../context/AuthContext';
 import { ROLE_LABELS } from '../config/navigation';
 import type { AppRole } from '../types/app';
@@ -122,12 +123,15 @@ export function LoginPage({ onNavigateSetPassword }: LoginPageProps) {
         className={`login-glass-panel ${isShaking ? 'login-error-shake' : ''}`}
       >
         <div className="login-glass-content">
-          <div className="mb-6 flex justify-center sm:justify-start">
-            <h1 className="sr-only">MoraJaws</h1>
-            <img
-              src="/brand/morajaws-logo-light.svg"
-              alt="MoraJaws"
-              className="h-10 w-auto object-contain"
+          <div className="mb-3 flex justify-center">
+            <MoraJawsBrand
+              variant="stacked"
+              size="login"
+              tone="light"
+              reflection
+              animated
+              asHeading
+              className="w-full"
             />
           </div>
 

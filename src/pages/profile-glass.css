@@ -1,0 +1,509 @@
+/* ============================================================================
+   MoraJaws Profile Saya — Liquid Glass Stylesheet
+   STRICT NAMESPACE: Every selector is scoped under .mj-profile-glass-page.
+   Palette: Deep Purple, Violet, and Lilac (zero cyan/teal accents).
+   Zero global selectors, zero :root/html/body edits, zero impact on other pages.
+   ============================================================================ */
+
+@keyframes mj-pg-pool-drift-a {
+  0%,
+  100% {
+    transform: translate3d(0%, 0%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(4%, 3%, 0) scale(1.06);
+  }
+}
+
+@keyframes mj-pg-pool-drift-b {
+  0%,
+  100% {
+    transform: translate3d(0%, 0%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-4%, -3%, 0) scale(1.08);
+  }
+}
+
+/* Base container & Light Mode optical theme tokens */
+.mj-profile-glass-page {
+  --pg-canvas: #f5f0fc;
+  --pg-ink: #1c1030;
+  --pg-ink-secondary: #514068;
+  --pg-ink-muted: #6e5d84;
+  --pg-divider: rgba(113, 53, 181, 0.14);
+
+  --pg-panel-bg: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(250, 245, 255, 0.56) 48%,
+    rgba(241, 232, 255, 0.52) 100%
+  );
+  --pg-panel-bg-fallback: rgba(252, 249, 255, 0.94);
+  --pg-panel-border: rgba(255, 255, 255, 0.86);
+  --pg-panel-shadow:
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.98),
+    inset 0 -1px 0 0 rgba(113, 53, 181, 0.14),
+    inset 1.5px 0 0 0 rgba(218, 185, 255, 0.52),
+    inset -1.5px 0 0 0 rgba(244, 114, 182, 0.16),
+    0 24px 56px -18px rgba(28, 16, 48, 0.18),
+    0 8px 22px -10px rgba(113, 53, 181, 0.18);
+
+  --pg-control-bg: rgba(255, 255, 255, 0.68);
+  --pg-control-hover: rgba(255, 255, 255, 0.88);
+  --pg-control-border: rgba(255, 255, 255, 0.92);
+  --pg-control-ring: rgba(113, 53, 181, 0.14);
+
+  --pg-input-bg: rgba(255, 255, 255, 0.78);
+  --pg-input-border: rgba(113, 53, 181, 0.22);
+  --pg-accent-text: #5e2a99;
+  --pg-meta-key: #6e5d84;
+  --pg-meta-val: #2a1746;
+  --pg-table-head: rgba(113, 53, 181, 0.06);
+
+  /* Scoped semantic overrides so existing child components stay readable */
+  --color-ink: var(--pg-ink);
+  --color-ink-secondary: var(--pg-ink-secondary);
+  --color-ink-muted: var(--pg-ink-muted);
+  --color-surface: var(--pg-input-bg);
+  --color-border: var(--pg-input-border);
+
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  border-radius: 28px;
+  background-color: var(--pg-canvas);
+  color: var(--pg-ink);
+  padding: 16px;
+}
+
+@media (min-width: 640px) {
+  .mj-profile-glass-page {
+    padding: 24px;
+    border-radius: 32px;
+  }
+}
+
+/* Dark Mode optical theme tokens (strictly scoped to Profile Saya) */
+.mj-profile-glass-page[data-profile-theme='dark'] {
+  --pg-canvas: #120922;
+  --pg-ink: #f6f0ff;
+  --pg-ink-secondary: #d4c4ec;
+  --pg-ink-muted: #b09bc9;
+  --pg-divider: rgba(218, 185, 255, 0.16);
+
+  --pg-panel-bg: linear-gradient(
+    145deg,
+    rgba(42, 22, 74, 0.68) 0%,
+    rgba(28, 14, 52, 0.56) 52%,
+    rgba(48, 24, 86, 0.54) 100%
+  );
+  --pg-panel-bg-fallback: rgba(28, 15, 50, 0.94);
+  --pg-panel-border: rgba(218, 185, 255, 0.24);
+  --pg-panel-shadow:
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 0 rgba(163, 128, 254, 0.18),
+    inset 1.5px 0 0 0 rgba(218, 185, 255, 0.20),
+    inset -1.5px 0 0 0 rgba(244, 114, 182, 0.14),
+    0 26px 60px -18px rgba(7, 3, 15, 0.68),
+    0 8px 24px -10px rgba(113, 53, 181, 0.36);
+
+  --pg-control-bg: rgba(255, 255, 255, 0.10);
+  --pg-control-hover: rgba(255, 255, 255, 0.18);
+  --pg-control-border: rgba(218, 185, 255, 0.30);
+  --pg-control-ring: rgba(163, 128, 254, 0.22);
+
+  --pg-input-bg: rgba(20, 10, 38, 0.66);
+  --pg-input-border: rgba(218, 185, 255, 0.24);
+  --pg-accent-text: #dab9ff;
+  --pg-meta-key: #b09bc9;
+  --pg-meta-val: #f3ebff;
+  --pg-table-head: rgba(218, 185, 255, 0.08);
+}
+
+/* ============================================================================
+   Static Ambient Backdrop (layered violet/lilac orbs)
+   Pure deep-purple / violet / lilac optical sources — zero cyan/teal.
+   ============================================================================ */
+.mj-profile-glass-page .pg-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.mj-profile-glass-page .pg-pool-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(28px);
+  will-change: transform;
+}
+
+@media (min-width: 768px) {
+  .mj-profile-glass-page .pg-pool-orb {
+    filter: blur(38px);
+  }
+}
+
+.mj-profile-glass-page .pg-pool-orb-a {
+  top: -8%;
+  left: -6%;
+  width: 58%;
+  height: 58%;
+  max-width: 560px;
+  max-height: 560px;
+  background: radial-gradient(
+    circle at 42% 42%,
+    rgba(163, 128, 254, 0.50) 0%,
+    rgba(113, 53, 181, 0.24) 46%,
+    transparent 74%
+  );
+  animation: mj-pg-pool-drift-a 20s ease-in-out infinite;
+}
+
+.mj-profile-glass-page .pg-pool-orb-b {
+  top: 12%;
+  right: -8%;
+  width: 52%;
+  height: 52%;
+  max-width: 520px;
+  max-height: 520px;
+  background: radial-gradient(
+    circle at 55% 45%,
+    rgba(218, 185, 255, 0.62) 0%,
+    rgba(139, 92, 246, 0.24) 48%,
+    transparent 76%
+  );
+  animation: mj-pg-pool-drift-b 24s ease-in-out infinite;
+}
+
+.mj-profile-glass-page .pg-pool-orb-c {
+  bottom: -14%;
+  left: 26%;
+  width: 54%;
+  height: 48%;
+  max-width: 540px;
+  max-height: 480px;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(113, 53, 181, 0.30) 0%,
+    rgba(192, 132, 252, 0.20) 45%,
+    rgba(244, 114, 182, 0.12) 64%,
+    transparent 78%
+  );
+  animation: mj-pg-pool-drift-a 26s ease-in-out -8s infinite reverse;
+}
+
+.mj-profile-glass-page[data-profile-theme='dark'] .pg-pool-orb-a {
+  background: radial-gradient(
+    circle at 42% 42%,
+    rgba(143, 104, 240, 0.46) 0%,
+    rgba(113, 53, 181, 0.30) 48%,
+    transparent 76%
+  );
+}
+
+.mj-profile-glass-page[data-profile-theme='dark'] .pg-pool-orb-b {
+  background: radial-gradient(
+    circle at 55% 45%,
+    rgba(163, 128, 254, 0.34) 0%,
+    rgba(76, 29, 149, 0.36) 50%,
+    transparent 78%
+  );
+}
+
+.mj-profile-glass-page[data-profile-theme='dark'] .pg-pool-orb-c {
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(192, 132, 252, 0.24) 0%,
+    rgba(91, 33, 182, 0.30) 48%,
+    rgba(190, 24, 93, 0.14) 68%,
+    transparent 80%
+  );
+}
+
+/* ============================================================================
+   Optical Glass Panels (single-elevation refraction surface)
+   ============================================================================ */
+.mj-profile-glass-page .pg-content {
+  position: relative;
+  z-index: 1;
+}
+
+.mj-profile-glass-page .pg-glass-panel {
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px;
+  border: 1px solid var(--pg-panel-border);
+  background: var(--pg-panel-bg-fallback);
+  box-shadow: var(--pg-panel-shadow);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .mj-profile-glass-page .pg-glass-panel {
+    background: var(--pg-panel-bg);
+    -webkit-backdrop-filter: blur(10px) saturate(155%);
+    backdrop-filter: blur(10px) saturate(155%);
+  }
+
+  @media (min-width: 640px) {
+    .mj-profile-glass-page .pg-glass-panel {
+      -webkit-backdrop-filter: blur(14px) saturate(165%);
+      backdrop-filter: blur(14px) saturate(165%);
+    }
+  }
+}
+
+/* Subtle top specular ridge + soft RGB prism rim dispersion (violet/rose/amber) */
+.mj-profile-glass-page .pg-glass-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(90% 34% at 14% 0%, rgba(255, 255, 255, 0.48) 0%, transparent 66%),
+    radial-gradient(56% 28% at 92% 0%, rgba(218, 185, 255, 0.24) 0%, transparent 68%),
+    radial-gradient(48% 26% at 6% 100%, rgba(244, 114, 182, 0.10) 0%, transparent 72%),
+    radial-gradient(52% 24% at 94% 100%, rgba(251, 191, 36, 0.08) 0%, transparent 74%);
+  z-index: 0;
+}
+
+.mj-profile-glass-page[data-profile-theme='dark'] .pg-glass-panel::before {
+  background:
+    radial-gradient(90% 34% at 14% 0%, rgba(255, 255, 255, 0.14) 0%, transparent 66%),
+    radial-gradient(56% 28% at 92% 0%, rgba(163, 128, 254, 0.20) 0%, transparent 68%),
+    radial-gradient(48% 26% at 6% 100%, rgba(244, 114, 182, 0.10) 0%, transparent 72%),
+    radial-gradient(52% 24% at 94% 100%, rgba(251, 191, 36, 0.06) 0%, transparent 74%);
+}
+
+.mj-profile-glass-page .pg-glass-inner {
+  position: relative;
+  z-index: 1;
+}
+
+.mj-profile-glass-page .pg-divider {
+  border-color: var(--pg-divider);
+}
+
+/* ============================================================================
+   Circular Optical Glass Avatar Frame
+   ============================================================================ */
+.mj-profile-glass-page .pg-avatar-ring {
+  position: relative;
+  border-radius: 9999px;
+  padding: 4px;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(218, 185, 255, 0.72) 48%,
+    rgba(244, 114, 182, 0.38) 100%
+  );
+  box-shadow:
+    0 14px 28px -10px rgba(28, 16, 48, 0.28),
+    0 4px 12px -4px rgba(113, 53, 181, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+.mj-profile-glass-page[data-profile-theme='dark'] .pg-avatar-ring {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(163, 128, 254, 0.56) 52%,
+    rgba(244, 114, 182, 0.30) 100%
+  );
+  box-shadow:
+    0 16px 32px -10px rgba(7, 3, 15, 0.65),
+    0 4px 14px -4px rgba(143, 104, 240, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.52);
+}
+
+.mj-profile-glass-page .pg-avatar-fallback {
+  background: linear-gradient(150deg, #8c52ff 0%, #7135b5 54%, #2d1457 100%);
+  color: #ffffff;
+}
+
+/* ============================================================================
+   Large Pill Action Buttons (MoraJaws Deep Purple / Violet / Optical Glass)
+   ============================================================================ */
+.mj-profile-glass-page .pg-pill-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 24px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  background: linear-gradient(160deg, #8c52ff 0%, #7135b5 56%, #54228f 100%);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.46),
+    inset 0 -1px 0 rgba(22, 13, 41, 0.24),
+    0 10px 22px -8px rgba(113, 53, 181, 0.52);
+  transition:
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mj-profile-glass-page .pg-pill-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.56),
+    0 14px 26px -8px rgba(113, 53, 181, 0.62);
+}
+
+.mj-profile-glass-page .pg-pill-primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.mj-profile-glass-page .pg-pill-primary:disabled {
+  background: linear-gradient(160deg, rgba(163, 128, 254, 0.58) 0%, rgba(113, 53, 181, 0.48) 100%);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.mj-profile-glass-page .pg-pill-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: 9999px;
+  border: 1px solid var(--pg-control-border);
+  background: var(--pg-control-bg);
+  color: var(--pg-ink);
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.64),
+    0 0 0 1px var(--pg-control-ring),
+    0 6px 16px -8px rgba(22, 13, 41, 0.18);
+  transition:
+    background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mj-profile-glass-page .pg-pill-secondary:hover:not(:disabled) {
+  background: var(--pg-control-hover);
+  transform: translateY(-1px);
+}
+
+.mj-profile-glass-page .pg-pill-secondary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.mj-profile-glass-page .pg-pill-secondary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.mj-profile-glass-page .pg-pill-primary:focus-visible,
+.mj-profile-glass-page .pg-pill-secondary:focus-visible {
+  outline: 2px solid #8c52ff;
+  outline-offset: 2px;
+}
+
+/* Form input optical tuning strictly inside Profile Saya */
+.mj-profile-glass-page input[type='password'],
+.mj-profile-glass-page input[type='text'] {
+  border-radius: 14px;
+  background-color: var(--pg-input-bg);
+  border-color: var(--pg-input-border);
+  color: var(--pg-ink);
+  box-shadow: inset 0 1px 2px rgba(22, 13, 41, 0.06);
+  transition:
+    border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mj-profile-glass-page input[type='password']:focus,
+.mj-profile-glass-page input[type='text']:focus {
+  outline: none;
+  border-color: #8c52ff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 0 0 3px rgba(140, 82, 255, 0.22);
+}
+
+/* Semantic feedback notices legible in both light and dark modes */
+.mj-profile-glass-page .pg-notice-error {
+  border-radius: 16px;
+  border: 1px solid rgba(220, 38, 38, 0.38);
+  background: rgba(254, 242, 242, 0.88);
+  color: #991b1b;
+}
+
+.mj-profile-glass-page[data-profile-theme='dark'] .pg-notice-error {
+  border-color: rgba(248, 113, 113, 0.42);
+  background: rgba(127, 29, 29, 0.36);
+  color: #fecaca;
+}
+
+.mj-profile-glass-page .pg-notice-success {
+  border-radius: 16px;
+  border: 1px solid rgba(21, 128, 61, 0.34);
+  background: rgba(238, 251, 243, 0.88);
+  color: #166534;
+}
+
+.mj-profile-glass-page[data-profile-theme='dark'] .pg-notice-success {
+  border-color: rgba(74, 222, 128, 0.38);
+  background: rgba(20, 83, 45, 0.38);
+  color: #bbf7d0;
+}
+
+.mj-profile-glass-page .pg-meta-key {
+  color: var(--pg-meta-key);
+}
+
+.mj-profile-glass-page .pg-meta-val {
+  color: var(--pg-meta-val);
+}
+
+.mj-profile-glass-page .pg-status-active {
+  color: #15803d;
+}
+
+.mj-profile-glass-page[data-profile-theme='dark'] .pg-status-active {
+  color: #86efac;
+}
+
+.mj-profile-glass-page .pg-status-pending {
+  color: #b45309;
+}
+
+.mj-profile-glass-page[data-profile-theme='dark'] .pg-status-pending {
+  color: #fcd34d;
+}
+
+.mj-profile-glass-page .pg-table-head {
+  background: var(--pg-table-head);
+}
+
+/* Reduced motion & limited GPU comfort */
+@media (prefers-reduced-motion: reduce) {
+  .mj-profile-glass-page .pg-pool-orb {
+    animation: none;
+  }
+
+  .mj-profile-glass-page .pg-pill-primary,
+  .mj-profile-glass-page .pg-pill-secondary,
+  .mj-profile-glass-page input[type='password'],
+  .mj-profile-glass-page input[type='text'] {
+    transition: none;
+  }
+}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { ThemePreferenceProvider } from './context/ThemePreferenceContext';
 import { SettingsProvider } from './context/SettingsContext';
 import { InstallerRuntimeProvider } from './context/InstallerRuntimeContext';
 import { OfflineSyncFeedbackProvider } from './context/OfflineSyncFeedbackContext';
@@ -46,6 +47,7 @@ import { DatabasePage } from './pages/DatabasePage';
 import { AuditLogPage } from './pages/AuditLogPage';
 import { LoginLogPage } from './pages/LoginLogPage';
 import { SyncStatusPage } from './pages/SyncStatusPage';
+import { ArchitectureMorphPage } from './pages/ArchitectureMorphPage';
 import { ModulePlaceholderPage } from './pages/ModulePlaceholderPage';
 import type { WorkOrderRow } from './types/app';
 
@@ -366,6 +368,9 @@ function MoraJawsWorkspace() {
     if (activeMenu.id === 'login_log' && user.role === 'superadmin') {
       return <LoginLogPage />;
     }
+    if (activeMenu.id === 'arsitektur' && user.role === 'superadmin') {
+      return <ArchitectureMorphPage />;
+    }
     return <ModulePlaceholderPage menu={activeMenu} />;
   };
 
@@ -392,7 +397,9 @@ export default function App() {
   return (
     <ToastProvider>
       <AuthProvider>
-        <MoraJawsWorkspace />
+        <ThemePreferenceProvider>
+          <MoraJawsWorkspace />
+        </ThemePreferenceProvider>
       </AuthProvider>
     </ToastProvider>
   );

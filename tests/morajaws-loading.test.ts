@@ -178,8 +178,9 @@ async function main() {
     });
 
     await testCase('Wiring statis: cleanup, pause/resume tab, font lokal, hapus loading.html, simpan wallpaper lain', async () => {
-      const [compSrc, appSrc, gateSrc, authSrc, cssSrc] = await Promise.all([
+      const [compSrc, brandSrc, appSrc, gateSrc, authSrc, cssSrc] = await Promise.all([
         fs.readFile(path.resolve('src/components/MoraJawsLoadingScreen.tsx'), 'utf8'),
+        fs.readFile(path.resolve('src/components/MoraJawsBrand.tsx'), 'utf8'),
         fs.readFile(path.resolve('src/App.tsx'), 'utf8'),
         fs.readFile(path.resolve('src/components/AttendanceGate.tsx'), 'utf8'),
         fs.readFile(path.resolve('src/context/AuthContext.tsx'), 'utf8'),
@@ -192,9 +193,13 @@ async function main() {
       assert.ok(compSrc.includes('removeEventListener(\'resize\''));
       assert.ok(compSrc.includes('removeEventListener(\'visibilitychange\''));
       assert.ok(compSrc.includes('startLoop()'));
-      assert.ok(compSrc.includes('if (cancelled) return;'));
+      assert.ok(compSrc.includes('MoraJawsBrand'));
       assert.ok(compSrc.includes('prefers-reduced-motion: reduce'));
       assert.ok(compSrc.includes('mql.addEventListener(\'change\''));
+      assert.ok(brandSrc.includes('if (cancelled) return;'));
+      assert.ok(brandSrc.includes('removeEventListener(\'visibilitychange\''));
+      assert.ok(brandSrc.includes('prefers-reduced-motion: reduce'));
+      assert.ok(brandSrc.includes('cachedWordmark'));
 
       // App & AttendanceGate wiring
       assert.ok(appSrc.includes('MoraJawsLoadingScreen'));
@@ -227,6 +232,45 @@ async function main() {
       await assert.rejects(fs.access(path.resolve('public/loading.html')));
       await fs.access(path.resolve('public/brand/wallpaper-desktop.jpg'));
       await fs.access(path.resolve('public/brand/wallpaper-mobile.jpg'));
+    });
+
+    await testCase('Tema Dark Mode Cosmic Night pada session & attendance memakai aset gelap asli dan 13 pulse bars', async () => {
+      await fs.access(path.resolve('public/brand/cosmic-launch/desktop-dark.jpg'));
+      await fs.access(path.resolve('public/brand/cosmic-launch/mobile-dark.jpg'));
+
+      const sessionDarkHtml = renderToStaticMarkup(
+        React.createElement(mod.MoraJawsLoadingScreen, { variant: 'session', theme: 'dark' }),
+      );
+      const attendanceDarkHtml = renderToStaticMarkup(
+        React.createElement(mod.MoraJawsLoadingScreen, {
+          variant: 'attendance',
+          theme: 'dark',
+          isTimeout: true,
+          onRetry: () => {},
+        }),
+      );
+
+      for (const [label, html] of [
+        ['session-dark', sessionDarkHtml],
+        ['attendance-dark', attendanceDarkHtml],
+      ] as const) {
+        assert.equal(html.includes('data-loading-theme="dark"'), true, `${label}: wajib atribut data-loading-theme="dark"`);
+        assert.equal(html.includes('/brand/cosmic-launch/desktop-dark.jpg'), true, `${label}: wajib desktop-dark.jpg`);
+        assert.equal(html.includes('/brand/cosmic-launch/mobile-dark.jpg'), true, `${label}: wajib mobile-dark.jpg`);
+        assert.equal(html.includes('/brand/cosmic-launch/desktop.webp'), false, `${label}: tidak boleh memuat aset Light Mode`);
+        assert.equal(html.includes('brightness('), false, `${label}: tidak boleh memakai filter brightness`);
+        assert.equal(countPulseBars(html), 13, `${label}: harus tepat 13 pulse bars`);
+        assert.equal(html.includes('bg-[#A380FE]'), true, `${label}: wajib palet Dark Theme pulse bars`);
+        assert.equal(html.includes('bg-[#4DE8FF]'), true, `${label}: wajib palet Dark Theme pulse bars`);
+      }
+
+      assert.equal(attendanceDarkHtml.includes(mod.TIMEOUT_LOADING_MESSAGE.attendance), true);
+      assert.equal(attendanceDarkHtml.includes('bg-[#7135B5]'), true);
+      assert.equal(attendanceDarkHtml.includes('Coba Lagi'), true);
+
+      const cssSrc = await fs.readFile(path.resolve('src/index.css'), 'utf8');
+      assert.ok(cssSrc.includes('.mj-cosmic-root[data-loading-theme="dark"]'));
+      assert.ok(cssSrc.includes('--mj-cosmic-bg: #0b061a;'));
     });
   });
 

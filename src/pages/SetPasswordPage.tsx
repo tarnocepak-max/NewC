@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowLeft, CheckCircle2, KeyRound } from 'lucide-react';
 import { GlowButton } from '../components/ui';
+import { MoraJawsBrand } from '../components/MoraJawsBrand';
 import { useAuth } from '../context/AuthContext';
 import { getSupabaseClient, isSupabaseConfigured } from '../lib/supabase';
 import {
@@ -212,10 +213,13 @@ export function SetPasswordPage({ onBackToLogin }: SetPasswordPageProps) {
     <div className="min-h-[100dvh] mj-auth-wallpaper flex flex-col justify-center items-center px-4 py-8">
       <div className="w-full max-w-[440px] tactile-card rounded-[18px] p-6 space-y-4">
         <div>
-          <img
-            src="/brand/morajaws-logo-light.svg"
-            alt="MoraJaws"
-            className="h-8 w-auto object-contain mb-1.5"
+          <MoraJawsBrand
+            variant="horizontal"
+            size="gate"
+            tone="light"
+            reflection={false}
+            animated={false}
+            className="mb-1.5"
           />
           <h1 className="mt-1 font-display text-[19px] font-semibold text-ink leading-6">
             Atur Kata Sandi

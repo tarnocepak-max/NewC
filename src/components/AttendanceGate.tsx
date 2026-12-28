@@ -15,6 +15,7 @@ import { formatDateWIB } from '../lib/date';
 import { useToast } from '../context/ToastContext';
 import { AttendanceSelfieCamera } from './installer/AttendanceSelfieCamera';
 import { MoraJawsLoadingScreen } from './MoraJawsLoadingScreen';
+import { MoraJawsBrand } from './MoraJawsBrand';
 import { LOADING_TIMEOUT_MS, resolveAttendanceStageText } from '../lib/loadingState';
 import { Button } from './ui';
 import type { GeoFix } from '../types/app';
@@ -150,10 +151,13 @@ export function AttendanceGate({ children }: AttendanceGateProps) {
           {/* Header identitas */}
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <img
-                src="/brand/morajaws-logo-light.svg"
-                alt="MoraJaws"
-                className="h-7 w-auto object-contain mb-1"
+              <MoraJawsBrand
+                variant="horizontal"
+                size="gate"
+                tone="light"
+                reflection={false}
+                animated={false}
+                className="mb-1"
               />
               <h1
                 id="attendance-gate-title"

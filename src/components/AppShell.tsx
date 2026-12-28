@@ -23,6 +23,7 @@ import { useSettings } from '../context/SettingsContext';
 import { formatClockWIB } from '../lib/date';
 import { NotificationBell } from './NotificationBell';
 import { FloatingTopBar, TopBarButton } from './FloatingTopBar';
+import { MoraJawsBrand } from './MoraJawsBrand';
 import { SidebarNeonButton } from './SidebarNeonButton';
 import { MenuBadge, MenuNeonDot } from './MenuBadge';
 import { InstallerFloatingGlassNav } from './installer/InstallerFloatingGlassNav';
@@ -251,16 +252,14 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
         {!isMobileFullscreen && (
           <FloatingTopBar innerClassName="px-1 sm:px-2">
             <div className="min-w-0 flex items-center gap-2 flex-1 pl-1 sm:pl-1.5">
-              <img
-                src="/brand/morajaws-rocket.svg"
-                alt="MoraJaws"
-                width="26"
-                height="26"
-                className="w-[26px] h-[26px] object-contain shrink-0"
+              <MoraJawsBrand
+                variant="horizontal"
+                size="header"
+                tone="light"
+                reflection={false}
+                animated={false}
+                hideTextOnXs
               />
-              <span className="hidden sm:inline font-display text-[14px] font-semibold text-[#527BFF] whitespace-nowrap shrink-0">
-                MoraJaws
-              </span>
               <span className="hidden sm:inline text-[#C9B9FF]" aria-hidden="true">
                 /
               </span>
@@ -351,26 +350,16 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
         className="mj-sidebar-rail ios-glass-surface mj-glass-sidebar flex flex-row sticky top-0 h-[100dvh] rounded-r-[24px] z-sticky-cell pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
       >
         <div className="mj-sidebar-rail-inner">
-          <div className="h-[64px] md:h-[68px] px-2.5 sm:px-3.5 border-b border-[#527BFF]/14 flex items-center justify-between gap-1.5 sm:gap-2 shrink-0 bg-transparent">
-            <div className="min-w-0 flex items-center gap-1.5 sm:gap-2">
-              <span className="w-[28px] h-[28px] sm:w-[32px] sm:h-[32px] rounded-full bg-white/80 border border-white/95 shadow-[0_2px_10px_-2px_rgba(82,123,255,0.22)] inline-flex items-center justify-center shrink-0">
-                <img
-                  src="/brand/morajaws-rocket.svg"
-                  alt=""
-                  width="20"
-                  height="20"
-                  aria-hidden="true"
-                  className="w-[19px] h-[19px] sm:w-[22px] sm:h-[22px] object-contain shrink-0"
-                />
-              </span>
-              <div className="min-w-0 flex flex-col">
-                <span className="font-display text-[13.5px] sm:text-[15px] font-bold tracking-[-0.02em] text-[#27334D] leading-tight truncate">
-                  MoraJaws
-                </span>
-                <span className="hidden md:block text-[10.5px] font-medium text-[#75829B] leading-tight truncate">
-                  {ROLE_LABELS[user.role]}
-                </span>
-              </div>
+          <div className="h-[64px] md:h-[68px] px-2.5 sm:px-3 border-b border-[#527BFF]/14 flex items-center gap-2 sm:gap-2.5 shrink-0 bg-transparent overflow-hidden">
+            <div className="flex-1 min-w-0 flex items-center overflow-hidden">
+              <MoraJawsBrand
+                variant="horizontal"
+                size="sidebar"
+                tone="light"
+                reflection={false}
+                animated={false}
+                subtitle={ROLE_LABELS[user.role]}
+              />
             </div>
 
             <button
@@ -378,7 +367,7 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
               onClick={() => setSidebarOpen(false)}
               aria-label="Ciutkan sidebar"
               title="Ciutkan sidebar"
-              className="mj-sidebar-collapse-btn cursor-pointer"
+              className="mj-sidebar-collapse-btn shrink-0 cursor-pointer"
             >
               <ChevronsLeft className="w-4 h-4 shrink-0" strokeWidth={2} aria-hidden="true" />
             </button>

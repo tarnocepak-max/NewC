@@ -12,6 +12,7 @@ import {
   DatabaseBackup,
   FileText,
   Gauge,
+  GitFork,
   HardHat,
   LayoutDashboard,
   LogIn,
@@ -261,6 +262,14 @@ const ALL_MENUS: Record<string, MenuItem> = {
     icon: ScrollText,
     implementedInStage1: true,
   },
+  arsitektur: {
+    id: 'arsitektur',
+    label: 'Arsitektur Sistem',
+    path: '/arsitektur',
+    description: 'Peta interaktif lapisan dan alur komponen MoraJaws (khusus superadmin).',
+    icon: GitFork,
+    implementedInStage1: true,
+  },
   login_log: {
     id: 'login_log',
     label: 'Login Log',
@@ -317,6 +326,7 @@ export const SUPERADMIN_DATA_SYSTEM_IDS = [
   'audit_data_backup',
   'audit_log',
   'login_log',
+  'arsitektur',
   'hapus_data',
 ];
 

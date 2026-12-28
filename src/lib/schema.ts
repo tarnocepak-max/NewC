@@ -16,11 +16,13 @@ export interface SchemaMapping {
   profileActiveColumn: string;
   profileContractorIdColumn: string;
   profileQuotaColumn: string;
+  profileAvatarPathColumn: string;
   contractorsTable: string;
   basecampsTable: string;
   leaderScopesTable: string;
   auditLogsTable: string;
   settingsTable: string;
+  userPreferencesTable: string;
   attendanceTable: string;
   leavesTable: string;
   evidenceTable: string;
@@ -36,6 +38,7 @@ export interface SchemaMapping {
     evidence: string;
     attendance: string;
     chatAttachments: string;
+    avatars: string;
   };
   detailTables: {
     photos: string;
@@ -79,6 +82,7 @@ export interface SchemaMapping {
     wosByLatestReport: string;
     unreadCount: string;
     verificationSummary: string;
+    setOwnAvatarPath: string;
   };
 }
 
@@ -96,11 +100,13 @@ export const SCHEMA_MAPPING: SchemaMapping = {
   profileActiveColumn: 'active',
   profileContractorIdColumn: 'contractor_id',
   profileQuotaColumn: quotaColOverride || 'daily_quota',
+  profileAvatarPathColumn: 'avatar_path',
   contractorsTable: 'contractors',
   basecampsTable: 'basecamps',
   leaderScopesTable: 'leader_scopes',
   auditLogsTable: 'audit_logs',
   settingsTable: 'settings',
+  userPreferencesTable: 'user_preferences',
   attendanceTable: 'attendance',
   leavesTable: 'leaves',
   evidenceTable: 'evidence',
@@ -116,6 +122,7 @@ export const SCHEMA_MAPPING: SchemaMapping = {
     evidence: 'evidence',
     attendance: 'attendance',
     chatAttachments: 'chat-attachments',
+    avatars: 'avatars',
   },
   detailTables: {
     photos: 'wo_photos',
@@ -159,6 +166,7 @@ export const SCHEMA_MAPPING: SchemaMapping = {
     wosByLatestReport: 'get_wos_by_latest_report',
     unreadCount: 'get_unread_count',
     verificationSummary: 'get_verification_summary',
+    setOwnAvatarPath: 'set_own_avatar_path',
   },
 };
 
