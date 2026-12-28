@@ -160,12 +160,12 @@ export const WorkOrderMobileCard = memo(function WorkOrderMobileCard({
           <div className="flex items-start gap-2.5 min-w-0 flex-1">
             {selectable && (
               <label
-                className={`mt-0.5 shrink-0 inline-flex items-center justify-center min-w-[36px] min-h-[36px] -ml-1.5 -my-1 rounded-[10px] ${
+                className={`mt-0.5 shrink-0 inline-flex items-center justify-center min-w-[44px] min-h-[44px] -ml-2 -my-1.5 rounded-[10px] ${
                   selectDisabled ? 'cursor-not-allowed opacity-55' : 'cursor-pointer'
                 }`}
                 onClick={(e) => e.stopPropagation()}
               >
-                <span className="inline-flex items-center justify-center w-6 h-6 rounded-[8px] border-[1.5px] border-[var(--neu-border)] bg-[var(--neu-surface)] shadow-[var(--neu-shadow-inset-sm)]">
+                <span className="wo-card-check-box inline-flex items-center justify-center w-6 h-6 rounded-[8px] border-[1.5px] border-[var(--neu-border)] bg-[var(--neu-surface)] shadow-[var(--neu-shadow-inset-sm)]">
                   <input
                     type="checkbox"
                     disabled={selectDisabled}
@@ -329,7 +329,7 @@ export const WorkOrderMobileCard = memo(function WorkOrderMobileCard({
                   <a
                     href={`tel:${phone}`}
                     onClick={(e) => e.stopPropagation()}
-                    className="inline-flex items-center gap-1.5 font-code text-primary hover:underline tabular-nums min-h-[40px]"
+                    className="inline-flex items-center gap-1.5 font-code text-primary hover:underline tabular-nums min-h-[44px]"
                   >
                     <Phone className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
                     <span>{phone}</span>

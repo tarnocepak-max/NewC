@@ -1388,8 +1388,8 @@ export function WorkOrderTable({
         </div>
 
         {/* Grouped Table (always renders thead across loading, error, empty, and ready states) */}
-        <div ref={tableScrollRef} className={`${TABLE_DESKTOP_BLOCK} wo-table-scroll`}>
-          <table className="wo-table">
+        <div ref={tableScrollRef} className={`${TABLE_DESKTOP_BLOCK} wo-table-scroll wo-table-neu-wrap`}>
+          <table className="wo-table wo-table-neu">
             <thead className="wo-thead">
               <tr>
                 {effectiveEnableReschedule && (
