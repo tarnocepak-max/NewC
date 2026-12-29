@@ -24,11 +24,13 @@ import { formatClockWIB } from '../lib/date';
 import { NotificationBell } from './NotificationBell';
 import { FloatingTopBar, TopBarButton } from './FloatingTopBar';
 import {
+  TOPBAR_SEARCH_MORPH_MS,
   TopBarGlobalSearchInline,
   TopBarGlobalSearchTrigger,
 } from './TopBarGlobalSearch';
 import { LogoutConfirmModal } from './LogoutConfirmModal';
 import { WorkOrderSidePanel } from './WorkOrderSidePanel';
+import { prefersReducedMotion } from './ui/GlowButton';
 import { MoraJawsBrand } from './MoraJawsBrand';
 import { SidebarNeonButton } from './SidebarNeonButton';
 import { MenuBadge, MenuNeonDot } from './MenuBadge';
@@ -75,7 +77,9 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
   const [clockText, setClockText] = useState(() => formatClockWIB());
   const [globalSelectedOrder, setGlobalSelectedOrder] = useState<WorkOrderRow | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchClosing, setSearchClosing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const searchCollapseTimerRef = useRef<number | null>(null);
   const searchTriggerRef = useRef<HTMLButtonElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
@@ -194,7 +198,24 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
     }
   };
 
+  const clearSearchCollapseTimer = () => {
+    if (searchCollapseTimerRef.current !== null) {
+      window.clearTimeout(searchCollapseTimerRef.current);
+      searchCollapseTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (searchCollapseTimerRef.current !== null) {
+        window.clearTimeout(searchCollapseTimerRef.current);
+      }
+    };
+  }, []);
+
   const handleOpenSearch = () => {
+    clearSearchCollapseTimer();
+    setSearchClosing(false);
     setSearchOpen(true);
     // Fokus langsung pada frame klik untuk memicu keyboard Android.
     window.requestAnimationFrame(() => {
@@ -202,14 +223,37 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
     });
   };
 
-  const handleCloseSearch = (options?: { restoreFocus?: boolean }) => {
+  const finishCloseSearch = (restoreFocus: boolean) => {
+    clearSearchCollapseTimer();
+    setSearchClosing(false);
     setSearchOpen(false);
-    if (options?.restoreFocus !== false) {
+    setSearchQuery('');
+    if (restoreFocus) {
       window.requestAnimationFrame(() => {
         searchTriggerRef.current?.focus({ preventScroll: true });
       });
     }
   };
+
+  const handleCloseSearch = (options?: { restoreFocus?: boolean }) => {
+    const restoreFocus = options?.restoreFocus !== false;
+    if (!searchOpen && !searchClosing) return;
+    if (searchClosing) return;
+
+    if (prefersReducedMotion()) {
+      finishCloseSearch(restoreFocus);
+      return;
+    }
+
+    setSearchClosing(true);
+    clearSearchCollapseTimer();
+    searchCollapseTimerRef.current = window.setTimeout(() => {
+      searchCollapseTimerRef.current = null;
+      finishCloseSearch(restoreFocus);
+    }, TOPBAR_SEARCH_MORPH_MS);
+  };
+
+  const searchMounted = searchOpen || searchClosing;
 
   const unreadChatCount = isInstaller ? badgeCounts.chat : badgeCounts.livechat;
   const sidebarResetKey = `${sidebarOpen}`;
@@ -320,7 +364,7 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
                 animated={false}
                 hideTextOnXs
               />
-              {!searchOpen ? (
+              {!searchMounted ? (
                 <>
                   <span className="hidden sm:inline text-[#C9B9FF]" aria-hidden="true">
                     /
@@ -336,6 +380,7 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
                   </h1>
                   <TopBarGlobalSearchInline
                     open={searchOpen}
+                    closing={searchClosing}
                     onClose={handleCloseSearch}
                     onSelectOrder={setGlobalSelectedOrder}
                     query={searchQuery}
@@ -348,7 +393,7 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
             </div>
 
             <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 overflow-visible">
-              {isPreviewMode && !searchOpen && (
+              {isPreviewMode && !searchMounted && (
                 <select
                   aria-label="Ganti peran pratinjau"
                   value={user.role}
@@ -365,7 +410,7 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
                   ))}
                 </select>
               )}
-              {!searchOpen && (
+              {!searchMounted && (
                 <TopBarGlobalSearchTrigger
                   open={searchOpen}
                   onClick={handleOpenSearch}
@@ -525,15 +570,16 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
 
             <h1
               className={`font-display text-[13.5px] sm:text-[15px] font-semibold text-[#27334D] truncate pl-0.5 tracking-[-0.01em] min-w-0 ${
-                searchOpen ? 'hidden md:block shrink' : ''
+                searchMounted ? 'hidden md:block shrink' : ''
               }`}
             >
               {activeMenu.label}
             </h1>
 
-            {searchOpen && (
+            {searchMounted && (
               <TopBarGlobalSearchInline
                 open={searchOpen}
+                closing={searchClosing}
                 onClose={handleCloseSearch}
                 onSelectOrder={setGlobalSelectedOrder}
                 query={searchQuery}
@@ -546,7 +592,7 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
 
           <div className="mj-app-topbar-actions flex items-center gap-1 sm:gap-2 shrink-0 overflow-visible">
             {isPreviewMode ? (
-              !searchOpen && (
+              !searchMounted && (
                 <select
                   aria-label="Ganti peran pratinjau"
                   value={user.role}
@@ -568,7 +614,7 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
                 type="button"
                 onClick={() => onNavigate('/profil')}
                 className={`${
-                  searchOpen ? 'hidden xl:inline-flex' : 'hidden md:inline-flex'
+                  searchMounted ? 'hidden xl:inline-flex' : 'hidden md:inline-flex'
                 } items-center gap-2 text-[12.5px] font-medium text-[#75829B] hover:text-[#27334D] cursor-pointer h-[44px] px-2.5 rounded-[14px] hover:bg-[#EEF4FF]/75 transition-colors`}
               >
                 <span className="truncate max-w-[180px]">{user.email}</span>
@@ -581,7 +627,7 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
               </button>
             )}
 
-            {!searchOpen && (
+            {!searchMounted && (
               <TopBarGlobalSearchTrigger
                 open={searchOpen}
                 onClick={handleOpenSearch}

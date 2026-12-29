@@ -21,6 +21,7 @@ import {
 import type { WorkOrderRow } from '../types/app';
 
 const SEARCH_DEBOUNCE_MS = 260;
+export const TOPBAR_SEARCH_MORPH_MS = 250;
 
 export interface TopBarGlobalSearchTriggerProps {
   onClick: () => void;
@@ -29,8 +30,8 @@ export interface TopBarGlobalSearchTriggerProps {
 }
 
 /**
- * Tombol icon Search normal state (44x44px) yang diletakkan di antara
- * tombol Notifikasi dan Profil Saya pada satu baris FloatingTopBar.
+ * Tombol icon Search normal state (44x44px) di sebelah kiri tombol Notifikasi
+ * dan Profil Saya pada satu baris FloatingTopBar.
  */
 export function TopBarGlobalSearchTrigger({
   onClick,
@@ -55,6 +56,7 @@ export function TopBarGlobalSearchTrigger({
 
 export interface TopBarGlobalSearchInlineProps {
   open: boolean;
+  closing?: boolean;
   onClose: (options?: { restoreFocus?: boolean }) => void;
   onSelectOrder: (order: WorkOrderRow) => void;
   query: string;
@@ -66,17 +68,18 @@ export interface TopBarGlobalSearchInlineProps {
 type SearchStatus = 'idle' | 'loading' | 'ready' | 'empty' | 'error';
 
 /**
- * Kapsul Search Inline yang melakukan morph horizontal di dalam SATU baris
- * FloatingTopBar yang sama (batas kiri: setelah tombol Sidebar/Menu/Brand;
- * batas kanan: sebelum tombol Notifikasi dan Profil Saya).
+ * Kapsul Search Inline dengan SATU ikon Close (×) di ujung kanan dan animasi
+ * morph expand/collapse horizontal di dalam SATU baris FloatingTopBar.
  *
- * - Tidak pernah membuka baris kedua, overlay full-width, atau modal.
- * - Dropdown suggestion hanya tampil ketika ada status aktif (loading/empty/error/ready)
- *   dan dibatasi visualViewport agar tidak tertutup keyboard Android.
+ * - Tidak ada tombol Clear terpisah dan tidak ada tombol clear bawaan browser
+ *   (memakai type="text" + inputMode="search" + CSS hide pseudo-elements).
  * - Pencarian ketat HANYA pada wo_number dan customer_id dengan RLS existing.
+ * - Dropdown suggestion tertutup saat animasi collapse dimulai dan dibatasi
+ *   visualViewport agar tidak tertutup keyboard Android.
  */
 export function TopBarGlobalSearchInline({
   open,
+  closing = false,
   onClose,
   onSelectOrder,
   query,
@@ -155,18 +158,40 @@ export function TopBarGlobalSearchInline({
     }
   }, [inputRef]);
 
+  // Saat mulai collapse, batalkan request tertunda agar state bersih.
+  useEffect(() => {
+    if (!closing) return;
+    cancelPendingSearch();
+    requestSeqRef.current += 1;
+    setActiveIndex(-1);
+    setSelectError(null);
+  }, [closing, cancelPendingSearch]);
+
+  // Reset state hasil ketika komponen ditutup penuh.
+  useEffect(() => {
+    if (!open && !closing) {
+      cancelPendingSearch();
+      requestSeqRef.current += 1;
+      setStatus('idle');
+      setResults([]);
+      setErrorMsg(null);
+      setSelectError(null);
+      setActiveIndex(-1);
+    }
+  }, [open, closing, cancelPendingSearch]);
+
   // Fokus otomatis saat inline expansion aktif agar cursor & keyboard Android langsung siap.
   useEffect(() => {
-    if (!open) return;
+    if (!open || closing) return;
     const raf = window.requestAnimationFrame(() => {
       focusInputNow();
     });
     return () => window.cancelAnimationFrame(raf);
-  }, [open, focusInputNow]);
+  }, [open, closing, focusInputNow]);
 
   // Hitung posisi dan tinggi maksimum suggestion berdasarkan visualViewport agar tidak tertutup keyboard Android.
   useEffect(() => {
-    if (!open || typeof window === 'undefined') return;
+    if (!open || closing || typeof window === 'undefined') return;
     const updateMetrics = () => {
       const vv = window.visualViewport;
       const visibleHeight = vv ? vv.height : window.innerHeight;
@@ -189,11 +214,11 @@ export function TopBarGlobalSearchInline({
       window.visualViewport?.removeEventListener('resize', updateMetrics);
       window.visualViewport?.removeEventListener('scroll', updateMetrics);
     };
-  }, [open, isMobileView]);
+  }, [open, closing, isMobileView]);
 
   // Eksekusi pencarian ter-debounce hanya pada wo_number dan customer_id.
   useEffect(() => {
-    if (!open) return;
+    if (!open || closing) return;
     setSelectError(null);
 
     const cleaned = sanitizeStrictWoSearchTerm(query);
@@ -254,11 +279,11 @@ export function TopBarGlobalSearchInline({
     return () => {
       cancelPendingSearch();
     };
-  }, [open, query, user, isPreviewMode, cancelPendingSearch]);
+  }, [open, closing, query, user, isPreviewMode, cancelPendingSearch]);
 
   // Escape & klik di luar menutup search kecuali sedang memproses pilihan hasil.
   useEffect(() => {
-    if (!open) return;
+    if (!open || closing) return;
     const onPointerDown = (e: MouseEvent | TouchEvent) => {
       if (selectingRef.current) return;
       const target = e.target as Node | null;
@@ -283,19 +308,7 @@ export function TopBarGlobalSearchInline({
       document.removeEventListener('touchstart', onPointerDown, true);
       window.removeEventListener('keydown', onKeyDown, true);
     };
-  }, [open, onClose, triggerRef]);
-
-  const handleClearQuery = () => {
-    cancelPendingSearch();
-    requestSeqRef.current += 1;
-    onQueryChange('');
-    setResults([]);
-    setStatus('idle');
-    setErrorMsg(null);
-    setSelectError(null);
-    setActiveIndex(-1);
-    focusInputNow();
-  };
+  }, [open, closing, onClose, triggerRef]);
 
   const handleSelectItem = useCallback(
     async (item: GlobalWoSearchItem) => {
@@ -345,14 +358,15 @@ export function TopBarGlobalSearchInline({
     }
   };
 
-  if (!open) return null;
+  if (!open && !closing) return null;
 
   const showDropdown =
-    status === 'loading' ||
-    status === 'empty' ||
-    status === 'error' ||
-    status === 'ready' ||
-    Boolean(selectError);
+    !closing &&
+    (status === 'loading' ||
+      status === 'empty' ||
+      status === 'error' ||
+      status === 'ready' ||
+      Boolean(selectError));
 
   const dropdownContent = showDropdown ? (
     <div
@@ -465,6 +479,7 @@ export function TopBarGlobalSearchInline({
     <div
       ref={containerRef}
       role="search"
+      data-state={closing ? 'closing' : 'open'}
       className="mj-topbar-search-inline relative flex-1 min-w-0 sm:max-w-[360px] ml-auto"
     >
       <div className="mj-search-morph mj-topbar-search-pill flex items-center h-[44px] w-full min-w-0 rounded-[14px] pl-2.5 sm:pl-3 border overflow-hidden">
@@ -479,7 +494,7 @@ export function TopBarGlobalSearchInline({
         <input
           ref={inputRef}
           id={inputId}
-          type="search"
+          type="text"
           autoFocus
           inputMode="search"
           enterKeyHint="search"
@@ -495,27 +510,14 @@ export function TopBarGlobalSearchInline({
           placeholder="WO Number / Customer ID"
           className="min-w-0 flex-1 bg-transparent text-[13px] text-[#27334D] placeholder:text-[#75829B] focus:outline-none focus-visible:outline-none focus-visible:!shadow-none"
         />
-        {query && (
-          <button
-            type="button"
-            onClick={handleClearQuery}
-            aria-label="Hapus kata kunci pencarian"
-            title="Hapus"
-            className="w-[34px] sm:w-[40px] h-[44px] shrink-0 inline-flex items-center justify-center text-[#75829B] hover:text-[#7135B5] hover:bg-[#E9E4FF]/65 transition-colors cursor-pointer"
-          >
-            <X className="w-[15px] h-[15px]" strokeWidth={2.2} aria-hidden="true" />
-          </button>
-        )}
         <button
           type="button"
           onClick={() => onClose({ restoreFocus: true })}
           aria-label="Tutup pencarian"
           title="Tutup pencarian (Esc)"
-          className={`${
-            query ? 'w-[34px] sm:w-[40px]' : 'w-[44px]'
-          } h-[44px] shrink-0 rounded-r-[14px] inline-flex items-center justify-center text-[#5A4E75] hover:text-[#7135B5] hover:bg-[#E9E4FF]/70 transition-colors cursor-pointer`}
+          className="w-[44px] h-[44px] shrink-0 rounded-r-[14px] inline-flex items-center justify-center text-[#5A4E75] hover:text-[#7135B5] hover:bg-[#E9E4FF]/70 transition-colors cursor-pointer"
         >
-          <X className="w-[17px] h-[17px]" strokeWidth={2.1} aria-hidden="true" />
+          <X className="w-[18px] h-[18px]" strokeWidth={2.1} aria-hidden="true" />
         </button>
       </div>
 
