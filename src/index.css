@@ -7689,3 +7689,761 @@ input.mj-search-morph:focus-visible {
     animation: none;
   }
 }
+
+/* ============================================================================
+   PHASE 4 — Monitoring Maps: Raised Neumorphic Markers & Liquid Glass Popups
+   Strictly scoped to .mj-map-surface (MapPage only).
+   No cyan, teal, or dominant pink. Full Light/Dark & non-blur fallback support.
+   ============================================================================ */
+.mj-map-surface {
+  --mj-map-brand-purple: #7135b5;
+  --mj-map-brand-purple-hover: #5e2a99;
+  --mj-map-brand-deep: #160d29;
+  --mj-map-brand-lilac: #a380fe;
+  --mj-map-brand-tint: #fdf7ff;
+
+  /* Raised Neumorphic Pin — Light Mode */
+  --mj-pin-surface: #fdf7ff;
+  --mj-pin-surface-top: #ffffff;
+  --mj-pin-well: #f2eafb;
+  --mj-pin-border: rgba(113, 53, 181, 0.28);
+  --mj-pin-shadow-dark: rgba(22, 13, 41, 0.24);
+  --mj-pin-shadow-light: rgba(255, 255, 255, 0.92);
+  --mj-pin-label-bg: rgba(253, 247, 255, 0.94);
+  --mj-pin-label-border: rgba(113, 53, 181, 0.24);
+  --mj-pin-label-ink: #160d29;
+  --mj-pin-active-ring: #7135b5;
+
+  /* Category semantic accents — Light Mode */
+  --mj-cat-online: var(--color-status-done);
+  --mj-cat-online-soft: rgba(21, 128, 61, 0.14);
+  --mj-cat-offline: #3d3152;
+  --mj-cat-offline-soft: rgba(22, 13, 41, 0.1);
+  --mj-cat-ev-checkin: #7135b5;
+  --mj-cat-ev-checkin-soft: rgba(113, 53, 181, 0.13);
+  --mj-cat-ev-other: #5e4b7a;
+  --mj-cat-ev-other-soft: rgba(94, 75, 122, 0.13);
+  --mj-cat-basecamp: var(--color-status-pending);
+  --mj-cat-basecamp-soft: rgba(180, 83, 9, 0.14);
+
+  /* Liquid Glass Popup — Light Mode (fallback first) */
+  --mj-popup-bg-fallback: rgba(253, 247, 255, 0.97);
+  --mj-popup-bg-glass: linear-gradient(
+    145deg,
+    rgba(253, 247, 255, 0.84) 0%,
+    rgba(246, 238, 255, 0.74) 55%,
+    rgba(239, 229, 252, 0.78) 100%
+  );
+  --mj-popup-tip-bg: #f6eeff;
+  --mj-popup-border: rgba(113, 53, 181, 0.22);
+  --mj-popup-inner-hi: rgba(255, 255, 255, 0.92);
+  --mj-popup-divider: rgba(113, 53, 181, 0.14);
+  --mj-popup-ink: #160d29;
+  --mj-popup-ink-secondary: #534666;
+  --mj-popup-ink-muted: #655b72;
+  --mj-popup-shadow:
+    0 18px 40px -12px rgba(22, 13, 41, 0.28),
+    0 4px 12px -2px rgba(113, 53, 181, 0.14);
+
+  /* Popup controls — Light Mode */
+  --mj-popup-btn-sec-bg: rgba(255, 255, 255, 0.76);
+  --mj-popup-btn-sec-hover: rgba(163, 128, 254, 0.16);
+  --mj-popup-btn-sec-border: rgba(113, 53, 181, 0.28);
+  --mj-popup-btn-sec-ink: #4a2378;
+  --mj-popup-close-bg: rgba(255, 255, 255, 0.72);
+  --mj-popup-close-hover: rgba(113, 53, 181, 0.12);
+  --mj-popup-close-border: rgba(113, 53, 181, 0.18);
+  --mj-popup-close-ink: #4a2378;
+  --mj-popup-focus: #7135b5;
+}
+
+.dark .mj-map-surface,
+[data-theme="dark"] .mj-map-surface {
+  /* Raised Neumorphic Pin — Dark Mode */
+  --mj-pin-surface: #231938;
+  --mj-pin-surface-top: #2f224b;
+  --mj-pin-well: #160d29;
+  --mj-pin-border: rgba(163, 128, 254, 0.42);
+  --mj-pin-shadow-dark: rgba(6, 3, 14, 0.68);
+  --mj-pin-shadow-light: rgba(163, 128, 254, 0.18);
+  --mj-pin-label-bg: rgba(22, 13, 41, 0.94);
+  --mj-pin-label-border: rgba(163, 128, 254, 0.36);
+  --mj-pin-label-ink: #fdf7ff;
+  --mj-pin-active-ring: #a380fe;
+
+  /* Category semantic accents — Dark Mode */
+  --mj-cat-online: #4ade80;
+  --mj-cat-online-soft: rgba(74, 222, 128, 0.18);
+  --mj-cat-offline: #cbd5e1;
+  --mj-cat-offline-soft: rgba(148, 163, 184, 0.16);
+  --mj-cat-ev-checkin: #a380fe;
+  --mj-cat-ev-checkin-soft: rgba(163, 128, 254, 0.2);
+  --mj-cat-ev-other: #c9b9eb;
+  --mj-cat-ev-other-soft: rgba(201, 185, 235, 0.16);
+  --mj-cat-basecamp: #fbbf24;
+  --mj-cat-basecamp-soft: rgba(251, 191, 36, 0.18);
+
+  /* Liquid Glass Popup — Dark Mode (fallback first) */
+  --mj-popup-bg-fallback: rgba(22, 13, 41, 0.96);
+  --mj-popup-bg-glass: linear-gradient(
+    145deg,
+    rgba(28, 17, 51, 0.86) 0%,
+    rgba(22, 13, 41, 0.8) 60%,
+    rgba(36, 22, 64, 0.82) 100%
+  );
+  --mj-popup-tip-bg: #1e1336;
+  --mj-popup-border: rgba(163, 128, 254, 0.32);
+  --mj-popup-inner-hi: rgba(253, 247, 255, 0.12);
+  --mj-popup-divider: rgba(163, 128, 254, 0.18);
+  --mj-popup-ink: #fdf7ff;
+  --mj-popup-ink-secondary: #dcd2f0;
+  --mj-popup-ink-muted: #b5a7d0;
+  --mj-popup-shadow:
+    0 22px 46px -12px rgba(4, 2, 12, 0.68),
+    0 4px 14px -2px rgba(113, 53, 181, 0.22);
+
+  /* Popup controls — Dark Mode */
+  --mj-popup-btn-sec-bg: rgba(253, 247, 255, 0.08);
+  --mj-popup-btn-sec-hover: rgba(163, 128, 254, 0.22);
+  --mj-popup-btn-sec-border: rgba(163, 128, 254, 0.38);
+  --mj-popup-btn-sec-ink: #fdf7ff;
+  --mj-popup-close-bg: rgba(253, 247, 255, 0.08);
+  --mj-popup-close-hover: rgba(163, 128, 254, 0.24);
+  --mj-popup-close-border: rgba(163, 128, 254, 0.26);
+  --mj-popup-close-ink: #fdf7ff;
+  --mj-popup-focus: #a380fe;
+}
+
+/* --- DivIcon container reset & keyboard focus --- */
+.mj-map-surface .mj-map-div-icon {
+  background: transparent;
+  border: 0;
+  overflow: visible;
+}
+
+.mj-map-surface .mj-map-div-icon:focus-visible {
+  outline: none;
+}
+
+.mj-map-surface .mj-map-pin {
+  --pin-accent: var(--mj-map-brand-purple);
+  --pin-accent-soft: var(--mj-cat-ev-checkin-soft);
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  width: 36px;
+  transform: translate(-50%, -100%);
+  transform-origin: 50% 100%;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--motion-fast) var(--ease-out-soft);
+}
+
+.mj-map-surface .mj-map-pin-glyph {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--pin-accent);
+  transition:
+    box-shadow var(--motion-fast) var(--ease-out-soft),
+    border-color var(--motion-fast) var(--ease-out-soft),
+    transform var(--motion-fast) var(--ease-out-soft);
+}
+
+.mj-map-surface .mj-map-pin-glyph svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+
+/* 1. Installer — classic teardrop location pin + person icon */
+.mj-map-surface .mj-map-pin--installer {
+  --pin-accent: var(--mj-cat-offline);
+  --pin-accent-soft: var(--mj-cat-offline-soft);
+}
+
+.mj-map-surface .mj-map-pin--installer.is-online {
+  --pin-accent: var(--mj-cat-online);
+  --pin-accent-soft: var(--mj-cat-online-soft);
+}
+
+.mj-map-surface .mj-map-pin--installer .mj-map-pin-shell {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 50% 50% 50% 6px;
+  transform: rotate(-45deg);
+  background: linear-gradient(145deg, var(--mj-pin-surface-top) 0%, var(--mj-pin-surface) 100%);
+  border: 1.5px solid var(--pin-accent);
+  box-shadow:
+    3px 3px 8px var(--mj-pin-shadow-dark),
+    -2px -2px 6px var(--mj-pin-shadow-light),
+    inset 0 1px 0 var(--mj-pin-shadow-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 5px;
+  transition:
+    box-shadow var(--motion-fast) var(--ease-out-soft),
+    border-color var(--motion-fast) var(--ease-out-soft);
+}
+
+.mj-map-surface .mj-map-pin--installer .mj-map-pin-core {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  transform: rotate(45deg);
+  background-color: var(--pin-accent-soft);
+  box-shadow: inset 1px 1px 2px rgba(22, 13, 41, 0.08);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mj-map-surface .mj-map-pin-status-dot {
+  position: absolute;
+  top: -1px;
+  right: 0;
+  z-index: 4;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background-color: var(--pin-accent);
+  border: 1.5px solid var(--mj-pin-surface-top);
+  box-shadow: 0 1px 3px rgba(22, 13, 41, 0.25);
+}
+
+/* 2. Evidence Photo — rounded circular badge pin + image icon */
+.mj-map-surface .mj-map-pin--evidence {
+  --pin-accent: var(--mj-cat-ev-other);
+  --pin-accent-soft: var(--mj-cat-ev-other-soft);
+}
+
+.mj-map-surface .mj-map-pin--evidence.is-checkin {
+  --pin-accent: var(--mj-cat-ev-checkin);
+  --pin-accent-soft: var(--mj-cat-ev-checkin-soft);
+}
+
+.mj-map-surface .mj-map-pin--evidence .mj-map-pin-shell {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  background: linear-gradient(145deg, var(--mj-pin-surface-top) 0%, var(--mj-pin-surface) 100%);
+  border: 1.5px solid var(--pin-accent);
+  box-shadow:
+    3px 3px 8px var(--mj-pin-shadow-dark),
+    -2px -2px 6px var(--mj-pin-shadow-light),
+    inset 0 1px 0 var(--mj-pin-shadow-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    box-shadow var(--motion-fast) var(--ease-out-soft),
+    border-color var(--motion-fast) var(--ease-out-soft);
+}
+
+.mj-map-surface .mj-map-pin--evidence .mj-map-pin-core {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background-color: var(--pin-accent-soft);
+  box-shadow: inset 1px 1px 2px rgba(22, 13, 41, 0.08);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mj-map-surface .mj-map-pin-stem {
+  position: relative;
+  z-index: 1;
+  width: 9px;
+  height: 9px;
+  margin-top: -5px;
+  margin-bottom: 1px;
+  transform: rotate(45deg);
+  border-radius: 1px 0 2px 0;
+  background-color: var(--mj-pin-surface);
+  border-right: 1.5px solid var(--pin-accent);
+  border-bottom: 1.5px solid var(--pin-accent);
+  box-shadow: 2px 2px 4px rgba(22, 13, 41, 0.16);
+}
+
+/* 3. Basecamp — rounded geometric squircle pin + building/warehouse icon */
+.mj-map-surface .mj-map-pin--basecamp {
+  --pin-accent: var(--mj-cat-basecamp);
+  --pin-accent-soft: var(--mj-cat-basecamp-soft);
+}
+
+.mj-map-surface .mj-map-pin--basecamp .mj-map-pin-shell {
+  position: relative;
+  width: 34px;
+  height: 32px;
+  border-radius: 10px;
+  background: linear-gradient(145deg, var(--mj-pin-surface-top) 0%, var(--mj-pin-surface) 100%);
+  border: 1.5px solid var(--pin-accent);
+  box-shadow:
+    3px 3px 8px var(--mj-pin-shadow-dark),
+    -2px -2px 6px var(--mj-pin-shadow-light),
+    inset 0 1px 0 var(--mj-pin-shadow-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    box-shadow var(--motion-fast) var(--ease-out-soft),
+    border-color var(--motion-fast) var(--ease-out-soft);
+}
+
+.mj-map-surface .mj-map-pin--basecamp .mj-map-pin-core {
+  width: 24px;
+  height: 22px;
+  border-radius: 7px;
+  background-color: var(--pin-accent-soft);
+  box-shadow: inset 1px 1px 2px rgba(22, 13, 41, 0.08);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Hover, Focus & Active Marker States */
+@media (hover: hover) {
+  .mj-map-surface .mj-map-div-icon:hover .mj-map-pin {
+    transform: translate(-50%, calc(-100% - 2px));
+  }
+}
+
+.mj-map-surface .mj-map-div-icon:focus-visible .mj-map-pin-shell {
+  outline: 2px solid var(--mj-popup-focus);
+  outline-offset: 3px;
+}
+
+.mj-map-surface .mj-map-pin.is-active {
+  transform: translate(-50%, calc(-100% - 2px)) scale(1.08);
+}
+
+.mj-map-surface .mj-map-pin.is-active .mj-map-pin-shell {
+  border-color: var(--mj-pin-active-ring);
+  box-shadow:
+    0 0 0 2.5px rgba(113, 53, 181, 0.34),
+    4px 6px 12px var(--mj-pin-shadow-dark),
+    -2px -2px 6px var(--mj-pin-shadow-light);
+}
+
+.dark .mj-map-surface .mj-map-pin.is-active .mj-map-pin-shell,
+[data-theme="dark"] .mj-map-surface .mj-map-pin.is-active .mj-map-pin-shell {
+  box-shadow:
+    0 0 0 2.5px rgba(163, 128, 254, 0.5),
+    4px 6px 14px var(--mj-pin-shadow-dark),
+    -2px -2px 6px var(--mj-pin-shadow-light);
+}
+
+.mj-map-surface .mj-map-pin.is-active .mj-map-pin-stem {
+  border-right-color: var(--mj-pin-active-ring);
+  border-bottom-color: var(--mj-pin-active-ring);
+}
+
+/* Zoom- & proximity-aware compact label chip */
+.mj-map-surface .mj-map-pin-label {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-2px);
+  max-width: 118px;
+  padding: 2px 7px;
+  border-radius: 7px;
+  background-color: var(--mj-pin-label-bg);
+  border: 1px solid var(--mj-pin-label-border);
+  color: var(--mj-pin-label-ink);
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 2px 6px rgba(22, 13, 41, 0.16);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--motion-fast) var(--ease-out-soft),
+    transform var(--motion-fast) var(--ease-out-soft);
+}
+
+/* Visible at close zoom when not colliding */
+.mj-map-surface.mj-map-zoom-labels .mj-map-pin:not(.is-label-collided) .mj-map-pin-label {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Always visible on hover, keyboard focus, or active/selected marker */
+.mj-map-surface .mj-map-div-icon:hover .mj-map-pin-label,
+.mj-map-surface .mj-map-div-icon:focus-visible .mj-map-pin-label,
+.mj-map-surface .mj-map-pin.is-active .mj-map-pin-label {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+  z-index: 6;
+}
+
+.mj-map-surface .mj-map-pin.is-active .mj-map-pin-label {
+  border-color: var(--mj-pin-active-ring);
+  font-weight: 700;
+}
+
+/* --- Liquid Glass Leaflet Popup (scoped override) --- */
+.mj-map-surface .leaflet-popup.mj-map-popup {
+  margin-bottom: 14px;
+}
+
+.mj-map-surface .leaflet-popup.mj-map-popup .leaflet-popup-content-wrapper {
+  background: var(--mj-popup-bg-fallback);
+  border: 1px solid var(--mj-popup-border);
+  border-radius: 18px;
+  color: var(--mj-popup-ink);
+  padding: 0;
+  overflow: hidden;
+  box-shadow:
+    inset 0 1px 0 0 var(--mj-popup-inner-hi),
+    var(--mj-popup-shadow);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .mj-map-surface .leaflet-popup.mj-map-popup .leaflet-popup-content-wrapper {
+    background: var(--mj-popup-bg-glass);
+    backdrop-filter: blur(18px) saturate(165%);
+    -webkit-backdrop-filter: blur(18px) saturate(165%);
+  }
+}
+
+.mj-map-surface .leaflet-popup.mj-map-popup .leaflet-popup-content {
+  margin: 0;
+  width: auto !important;
+  max-width: min(300px, calc(100vw - 44px));
+  font-family: var(--font-sans);
+  line-height: 1.45;
+  color: var(--mj-popup-ink);
+}
+
+.mj-map-surface .leaflet-popup.mj-map-popup .leaflet-popup-tip-container {
+  width: 34px;
+  height: 16px;
+}
+
+.mj-map-surface .leaflet-popup.mj-map-popup .leaflet-popup-tip {
+  background: var(--mj-popup-tip-bg);
+  border: 1px solid var(--mj-popup-border);
+  box-shadow: 0 6px 14px -4px rgba(22, 13, 41, 0.2);
+}
+
+.mj-map-surface .leaflet-popup.mj-map-popup a.leaflet-popup-close-button {
+  top: 10px;
+  right: 10px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 9999px;
+  background-color: var(--mj-popup-close-bg);
+  border: 1px solid var(--mj-popup-close-border);
+  color: var(--mj-popup-close-ink);
+  font-family: var(--font-sans);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  transition:
+    background-color var(--motion-fast) var(--ease-out-soft),
+    border-color var(--motion-fast) var(--ease-out-soft),
+    transform var(--motion-press) var(--ease-out-soft);
+}
+
+.mj-map-surface .leaflet-popup.mj-map-popup a.leaflet-popup-close-button:hover {
+  background-color: var(--mj-popup-close-hover);
+  color: var(--mj-popup-ink);
+}
+
+.mj-map-surface .leaflet-popup.mj-map-popup a.leaflet-popup-close-button:focus-visible {
+  outline: 2px solid var(--mj-popup-focus);
+  outline-offset: 2px;
+}
+
+.mj-map-surface .mj-map-popup-card {
+  width: 100%;
+  min-width: 220px;
+  max-width: min(296px, calc(100vw - 44px));
+  padding: 14px 16px 14px;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.mj-map-surface .mj-map-popup-header {
+  padding-right: 38px;
+}
+
+.mj-map-surface .mj-map-popup-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--mj-popup-ink-secondary);
+  margin-bottom: 4px;
+}
+
+.mj-map-surface .mj-map-popup-kicker svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.mj-map-surface .mj-map-popup-kicker--installer {
+  color: var(--mj-cat-offline);
+}
+
+.mj-map-surface .mj-map-popup-kicker--installer.is-online {
+  color: var(--mj-cat-online);
+}
+
+.mj-map-surface .mj-map-popup-kicker--evidence {
+  color: var(--mj-cat-ev-checkin);
+}
+
+.mj-map-surface .mj-map-popup-kicker--evidence.is-other {
+  color: var(--mj-cat-ev-other);
+}
+
+.mj-map-surface .mj-map-popup-kicker--basecamp {
+  color: var(--mj-cat-basecamp);
+}
+
+.mj-map-surface .mj-map-popup-title {
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--mj-popup-ink);
+  overflow-wrap: anywhere;
+}
+
+.mj-map-surface .mj-map-popup-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.mj-map-surface .mj-map-popup-status-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--mj-popup-ink-muted);
+}
+
+.mj-map-surface .mj-map-popup-status-text.is-online {
+  color: var(--mj-cat-online);
+}
+
+.mj-map-surface .mj-map-popup-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background-color: currentColor;
+  flex-shrink: 0;
+}
+
+.mj-map-surface .mj-map-popup-signal {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--mj-popup-ink-secondary);
+}
+
+.mj-map-surface .mj-map-popup-meta {
+  margin-top: 5px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--mj-popup-ink-secondary);
+  overflow-wrap: anywhere;
+}
+
+.mj-map-surface .mj-map-popup-address {
+  margin-top: 5px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--mj-popup-ink);
+  overflow-wrap: anywhere;
+}
+
+.mj-map-surface .mj-map-popup-tech {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--mj-popup-divider);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mj-map-surface .mj-map-popup-coords {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  color: var(--mj-popup-ink);
+}
+
+.mj-map-surface .mj-map-popup-time {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  color: var(--mj-popup-ink-muted);
+}
+
+.mj-map-surface .mj-map-popup-actions {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.mj-map-surface .mj-map-btn-primary,
+.mj-map-surface .mj-map-btn-secondary {
+  flex: 1 1 auto;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition:
+    background-color var(--motion-fast) var(--ease-out-soft),
+    border-color var(--motion-fast) var(--ease-out-soft),
+    box-shadow var(--motion-fast) var(--ease-out-soft),
+    transform var(--motion-press) var(--ease-out-soft);
+}
+
+.mj-map-surface .mj-map-btn-primary svg,
+.mj-map-surface .mj-map-btn-secondary svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.mj-map-surface .mj-map-btn-primary {
+  border-radius: 9999px;
+  background-color: var(--mj-map-brand-purple);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 6px 14px -4px rgba(113, 53, 181, 0.48);
+}
+
+@media (hover: hover) {
+  .mj-map-surface .mj-map-btn-primary:hover {
+    background-color: var(--mj-map-brand-purple-hover);
+  }
+}
+
+.mj-map-surface .mj-map-btn-primary:active {
+  transform: scale(0.97);
+}
+
+.mj-map-surface .mj-map-btn-primary:focus-visible {
+  outline: 2px solid var(--mj-popup-focus);
+  outline-offset: 2px;
+}
+
+.mj-map-surface .mj-map-btn-secondary {
+  border-radius: 12px;
+  background-color: var(--mj-popup-btn-sec-bg);
+  border: 1px solid var(--mj-popup-btn-sec-border);
+  color: var(--mj-popup-btn-sec-ink);
+  box-shadow: inset 0 1px 0 var(--mj-popup-inner-hi);
+}
+
+@media (hover: hover) {
+  .mj-map-surface .mj-map-btn-secondary:hover {
+    background-color: var(--mj-popup-btn-sec-hover);
+    color: var(--mj-popup-ink);
+  }
+}
+
+.mj-map-surface .mj-map-btn-secondary:active {
+  transform: scale(0.97);
+}
+
+.mj-map-surface .mj-map-btn-secondary:focus-visible {
+  outline: 2px solid var(--mj-popup-focus);
+  outline-offset: 2px;
+}
+
+/* Mobile 360–430px & Landscape safety */
+@media (max-width: 639px) {
+  .mj-map-surface .leaflet-popup.mj-map-popup a.leaflet-popup-close-button {
+    top: 4px;
+    right: 4px;
+    width: 44px;
+    height: 44px;
+    background-color: transparent;
+    border-color: transparent;
+  }
+
+  .mj-map-surface .leaflet-popup.mj-map-popup a.leaflet-popup-close-button:hover {
+    background-color: var(--mj-popup-close-hover);
+  }
+
+  .mj-map-surface .mj-map-popup-header {
+    padding-right: 42px;
+  }
+
+  .mj-map-surface .mj-map-popup-card {
+    padding: 13px 14px;
+    max-width: calc(100vw - 44px);
+  }
+
+  .mj-map-surface .mj-map-popup-actions {
+    gap: 8px;
+  }
+}
+
+@media (max-height: 480px) {
+  .mj-map-surface .mj-map-popup-card {
+    max-height: calc(100dvh - 118px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mj-map-surface .mj-map-pin,
+  .mj-map-surface .mj-map-pin-shell,
+  .mj-map-surface .mj-map-pin-glyph,
+  .mj-map-surface .mj-map-pin-label,
+  .mj-map-surface .mj-map-btn-primary,
+  .mj-map-surface .mj-map-btn-secondary,
+  .mj-map-surface .leaflet-popup.mj-map-popup a.leaflet-popup-close-button {
+    transition: none;
+  }
+}
+

@@ -33,13 +33,67 @@ function escapeHtml(text: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function makeMarkerIcon(label: string, bg: string, border: string): L.DivIcon {
+const LABEL_ZOOM_THRESHOLD = 15;
+
+const POPUP_OPTIONS: L.PopupOptions = {
+  className: 'mj-map-popup',
+  minWidth: 220,
+  maxWidth: 296,
+  autoPan: true,
+  autoPanPaddingTopLeft: [48, 28],
+  autoPanPaddingBottomRight: [24, 28],
+  closeButton: true,
+};
+
+type MarkerCategory =
+  | 'installer-online'
+  | 'installer-offline'
+  | 'evidence-checkin'
+  | 'evidence-other'
+  | 'basecamp';
+
+// Static inline SVG glyphs (no dynamic user input)
+const ICON_PERSON_SVG =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>';
+
+const ICON_IMAGE_SVG =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-4.5-4.5L7 20"/></svg>';
+
+const ICON_BUILDING_SVG =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-5h6v5"/><path d="M9 10h.01M15 10h.01"/></svg>';
+
+const ICON_EXTERNAL_SVG =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>';
+
+function makeMarkerIcon(label: string, category: MarkerCategory): L.DivIcon {
+  const safeLabel = escapeHtml(label);
+  const isInstaller = category === 'installer-online' || category === 'installer-offline';
+
+  let categoryClass = 'mj-map-pin--evidence is-other';
+  let glyphSvg = ICON_IMAGE_SVG;
+
+  if (isInstaller) {
+    categoryClass = `mj-map-pin--installer ${category === 'installer-online' ? 'is-online' : 'is-offline'}`;
+    glyphSvg = ICON_PERSON_SVG;
+  } else if (category === 'evidence-checkin') {
+    categoryClass = 'mj-map-pin--evidence is-checkin';
+    glyphSvg = ICON_IMAGE_SVG;
+  } else if (category === 'basecamp') {
+    categoryClass = 'mj-map-pin--basecamp';
+    glyphSvg = ICON_BUILDING_SVG;
+  }
+
+  const accentEl = isInstaller
+    ? '<span class="mj-map-pin-status-dot" aria-hidden="true"></span>'
+    : '';
+  const stemEl = isInstaller ? '' : '<span class="mj-map-pin-stem" aria-hidden="true"></span>';
+
   return L.divIcon({
-    className: 'morajaws-map-pin',
-    html: `<div style="display:inline-flex;align-items:center;padding:2px 7px;border-radius:5px;background:${bg};border:1px solid ${border};color:var(--color-card);font-size:11px;font-weight:600;line-height:1.25;white-space:nowrap;transform:translate(-50%,-100%);">${escapeHtml(label)}</div>`,
+    className: 'mj-map-div-icon',
+    html: `<div class="mj-map-pin ${categoryClass}">${accentEl}<div class="mj-map-pin-shell"><span class="mj-map-pin-core"><span class="mj-map-pin-glyph">${glyphSvg}</span></span></div>${stemEl}<span class="mj-map-pin-label">${safeLabel}</span></div>`,
     iconSize: [0, 0],
     iconAnchor: [0, 0],
-    popupAnchor: [0, -24],
+    popupAnchor: [0, -40],
   });
 }
 
@@ -60,10 +114,14 @@ export function MapPage() {
   const { user, accessToken, isPreviewMode } = useAuth();
   const { onlineUserIds } = usePresence();
 
+  const mapSurfaceRef = useRef<HTMLDivElement | null>(null);
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
   const markersByIdRef = useRef<Map<string, L.Marker>>(new Map());
+  const markerBaseZRef = useRef<Map<string, number>>(new Map());
+  const activeMarkerKeyRef = useRef<string | null>(null);
+  const updateLabelVisibilityRef = useRef<() => void>(() => {});
 
   const [showInstallers, setShowInstallers] = useState(true);
   const [showPhotos, setShowPhotos] = useState(true);
@@ -259,10 +317,67 @@ export function MapPage() {
     layerGroupRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
 
-    const timer = window.setTimeout(() => map.invalidateSize(), 150);
+    const updateLabelVisibility = () => {
+      const surface = mapSurfaceRef.current;
+      if (!surface) return;
+      const showZoomLabels = map.getZoom() >= LABEL_ZOOM_THRESHOLD;
+      surface.classList.toggle('mj-map-zoom-labels', showZoomLabels);
+
+      const entries = Array.from(markersByIdRef.current.entries());
+      if (!showZoomLabels) {
+        for (const [, m] of entries) {
+          m.getElement()?.querySelector('.mj-map-pin')?.classList.remove('is-label-collided');
+        }
+        return;
+      }
+
+      // Active marker always wins label visibility
+      const activeKey = activeMarkerKeyRef.current;
+      entries.sort((a, b) => {
+        if (a[0] === activeKey) return -1;
+        if (b[0] === activeKey) return 1;
+        return 0;
+      });
+
+      const placed: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
+      const halfW = 60;
+      const labelH = 22;
+
+      for (const [key, m] of entries) {
+        const pin = m.getElement()?.querySelector('.mj-map-pin');
+        if (!pin) continue;
+
+        if (key === activeKey) {
+          pin.classList.remove('is-label-collided');
+          const pt = map.latLngToContainerPoint(m.getLatLng());
+          placed.push({ x1: pt.x - halfW, y1: pt.y + 2, x2: pt.x + halfW, y2: pt.y + 2 + labelH });
+          continue;
+        }
+
+        const pt = map.latLngToContainerPoint(m.getLatLng());
+        const rect = { x1: pt.x - halfW, y1: pt.y + 2, x2: pt.x + halfW, y2: pt.y + 2 + labelH };
+        const collides = placed.some(
+          (r) => rect.x1 < r.x2 && rect.x2 > r.x1 && rect.y1 < r.y2 && rect.y2 > r.y1,
+        );
+
+        pin.classList.toggle('is-label-collided', collides);
+        if (!collides) placed.push(rect);
+      }
+    };
+
+    updateLabelVisibilityRef.current = updateLabelVisibility;
+    map.on('zoomend moveend', updateLabelVisibility);
+    updateLabelVisibility();
+
+    const timer = window.setTimeout(() => {
+      map.invalidateSize();
+      updateLabelVisibility();
+    }, 150);
 
     return () => {
       window.clearTimeout(timer);
+      map.off('zoomend moveend', updateLabelVisibility);
+      updateLabelVisibilityRef.current = () => {};
       map.remove();
       mapRef.current = null;
       layerGroupRef.current = null;
@@ -300,27 +415,89 @@ export function MapPage() {
     if (!layerGroup) return;
     layerGroup.clearLayers();
     markersByIdRef.current.clear();
+    markerBaseZRef.current.clear();
+
+    const syncActiveClass = (activeKey: string | null) => {
+      for (const [k, m] of markersByIdRef.current.entries()) {
+        const isActive = k === activeKey;
+        m.getElement()?.querySelector('.mj-map-pin')?.classList.toggle('is-active', isActive);
+        m.setZIndexOffset(isActive ? 1000 : markerBaseZRef.current.get(k) ?? 0);
+      }
+    };
+
+    const registerMarker = (
+      key: string,
+      marker: L.Marker,
+      ariaLabel: string,
+      baseZOffset: number,
+    ) => {
+      markerBaseZRef.current.set(key, baseZOffset);
+      marker.setZIndexOffset(baseZOffset);
+
+      marker.on('add', () => {
+        const el = marker.getElement();
+        if (el) {
+          el.setAttribute('aria-label', ariaLabel);
+          el.setAttribute('title', ariaLabel);
+          if (activeMarkerKeyRef.current === key) {
+            el.querySelector('.mj-map-pin')?.classList.add('is-active');
+          }
+        }
+      });
+
+      marker.on('popupopen', (ev) => {
+        activeMarkerKeyRef.current = key;
+        syncActiveClass(key);
+        const closeBtn = ev.popup.getElement()?.querySelector('a.leaflet-popup-close-button');
+        if (closeBtn) {
+          closeBtn.setAttribute('aria-label', 'Tutup detail titik peta');
+          closeBtn.setAttribute('title', 'Tutup');
+        }
+        updateLabelVisibilityRef.current();
+      });
+
+      marker.on('popupclose', () => {
+        if (activeMarkerKeyRef.current === key) {
+          activeMarkerKeyRef.current = null;
+          syncActiveClass(null);
+          updateLabelVisibilityRef.current();
+        }
+      });
+
+      marker.addTo(layerGroup);
+      markersByIdRef.current.set(key, marker);
+    };
 
     if (showBasecamps) {
       for (const bc of filteredBasecamps) {
         if (bc.lat === null || bc.lng === null) continue;
         const gmapsUrl = buildGoogleMapsUrl({ lat: bc.lat, lng: bc.lng });
+        const metaText = `${bc.contractorName || 'Umum'}${bc.area ? ` · ${bc.area}` : ''}`;
         const popupHtml = `
-          <div style="font-size:12px;line-height:1.45;color:var(--color-ink);min-width:190px;">
-            <div style="font-weight:600;margin-bottom:2px;">Basecamp: ${escapeHtml(bc.name)}</div>
-            <div style="color:var(--color-ink-secondary);">${escapeHtml(bc.contractorName || 'Umum')}${bc.area ? ` · ${escapeHtml(bc.area)}` : ''}</div>
-            ${bc.address ? `<div style="margin-top:4px;">${escapeHtml(bc.address)}</div>` : ''}
-            <div style="margin-top:4px;font-variant-numeric:tabular-nums;">${escapeHtml(formatCoords(bc.lat, bc.lng))}</div>
-            <div style="margin-top:6px;">
-              <a href="${escapeHtml(gmapsUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--color-primary);text-decoration:underline;font-weight:500;">Buka di Google Maps</a>
+          <div class="mj-map-popup-card">
+            <div class="mj-map-popup-header">
+              <div class="mj-map-popup-kicker mj-map-popup-kicker--basecamp">${ICON_BUILDING_SVG}<span>Basecamp</span></div>
+              <div class="mj-map-popup-title">${escapeHtml(bc.name)}</div>
+            </div>
+            <div class="mj-map-popup-meta">${escapeHtml(metaText)}</div>
+            ${bc.address ? `<div class="mj-map-popup-address">${escapeHtml(bc.address)}</div>` : ''}
+            <div class="mj-map-popup-tech">
+              <div class="mj-map-popup-coords">${escapeHtml(formatCoords(bc.lat, bc.lng))}</div>
+            </div>
+            <div class="mj-map-popup-actions">
+              <a class="mj-map-btn-secondary" href="${escapeHtml(gmapsUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Buka lokasi basecamp ${escapeHtml(bc.name)} di Google Maps">
+                ${ICON_EXTERNAL_SVG}<span>Buka di Google Maps</span>
+              </a>
             </div>
           </div>
         `;
+        const ariaLabel = `Basecamp ${bc.name}${bc.area ? `, ${bc.area}` : ''}`;
         const marker = L.marker([bc.lat, bc.lng], {
-          icon: makeMarkerIcon(`BC · ${bc.name}`, 'var(--color-status-pending)', 'var(--color-status-pending)'),
-        }).bindPopup(popupHtml);
-        marker.addTo(layerGroup);
-        markersByIdRef.current.set(`bc:${bc.id}`, marker);
+          icon: makeMarkerIcon(`BC · ${bc.name}`, 'basecamp'),
+          title: ariaLabel,
+          alt: ariaLabel,
+        }).bindPopup(popupHtml, POPUP_OPTIONS);
+        registerMarker(`bc:${bc.id}`, marker, ariaLabel, 200);
       }
     }
 
@@ -328,44 +505,51 @@ export function MapPage() {
       for (const pt of filteredPhotos) {
         const gmapsUrl = buildGoogleMapsUrl({ lat: pt.lat, lng: pt.lng });
         const lbl = slotLabel(pt.slot, pt.kind);
-        const color =
-          pt.kind === 'checkin'
-            ? { bg: 'var(--color-primary)', border: 'var(--color-deep)' }
-            : { bg: 'var(--color-status-neutral)', border: 'var(--color-ink-secondary)' };
+        const isCheckin = pt.kind === 'checkin';
+        const metaText = `${pt.installerName || 'Installer'}${pt.area ? ` · ${pt.area}` : ''}`;
 
         const popupEl = document.createElement('div');
-        popupEl.style.cssText = 'font-size:12px;line-height:1.45;color:var(--color-ink);min-width:200px;';
+        popupEl.className = 'mj-map-popup-card';
         popupEl.innerHTML = `
-          <div style="font-weight:600;margin-bottom:2px;">${escapeHtml(lbl)} · WO ${escapeHtml(pt.woNumber)}</div>
-          <div style="color:var(--color-ink-secondary);">${escapeHtml(pt.installerName || 'Installer')}${pt.area ? ` · ${escapeHtml(pt.area)}` : ''}</div>
-          <div style="margin-top:4px;font-variant-numeric:tabular-nums;">${escapeHtml(formatCoords(pt.lat, pt.lng))} (${escapeHtml(formatAccuracy(pt.accuracyM))})</div>
-          <div style="color:var(--color-ink-muted);font-variant-numeric:tabular-nums;">${escapeHtml(formatDateTimeWIB(pt.createdAt))}</div>
+          <div class="mj-map-popup-header">
+            <div class="mj-map-popup-kicker mj-map-popup-kicker--evidence ${isCheckin ? '' : 'is-other'}">${ICON_IMAGE_SVG}<span>Bukti Foto · ${escapeHtml(lbl)}</span></div>
+            <div class="mj-map-popup-title">WO ${escapeHtml(pt.woNumber)}</div>
+          </div>
+          <div class="mj-map-popup-meta">${escapeHtml(metaText)}</div>
+          <div class="mj-map-popup-tech">
+            <div class="mj-map-popup-coords">${escapeHtml(formatCoords(pt.lat, pt.lng))} (${escapeHtml(formatAccuracy(pt.accuracyM))})</div>
+            <div class="mj-map-popup-time">${escapeHtml(formatDateTimeWIB(pt.createdAt))}</div>
+          </div>
         `;
         const actions = document.createElement('div');
-        actions.style.cssText = 'margin-top:6px;display:flex;gap:10px;align-items:center;';
+        actions.className = 'mj-map-popup-actions';
+
         const previewBtn = document.createElement('button');
         previewBtn.type = 'button';
-        previewBtn.textContent = 'Lihat Foto';
-        previewBtn.style.cssText =
-          'color:var(--color-primary);font-weight:600;text-decoration:underline;background:none;border:none;padding:0;cursor:pointer;font-size:12px;';
+        previewBtn.className = 'mj-map-btn-primary';
+        previewBtn.setAttribute('aria-label', `Lihat foto bukti ${lbl} untuk WO ${pt.woNumber}`);
+        previewBtn.innerHTML = `${ICON_IMAGE_SVG}<span>Lihat Foto</span>`;
         previewBtn.onclick = () => void openPhotoModal(pt);
 
         const link = document.createElement('a');
         link.href = gmapsUrl;
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
-        link.textContent = 'Google Maps';
-        link.style.cssText = 'color:var(--color-ink-secondary);text-decoration:underline;font-size:12px;';
+        link.className = 'mj-map-btn-secondary';
+        link.setAttribute('aria-label', `Buka lokasi bukti foto WO ${pt.woNumber} di Google Maps`);
+        link.innerHTML = `${ICON_EXTERNAL_SVG}<span>Google Maps</span>`;
 
         actions.appendChild(previewBtn);
         actions.appendChild(link);
         popupEl.appendChild(actions);
 
+        const ariaLabel = `Bukti Foto ${lbl}, WO ${pt.woNumber}`;
         const marker = L.marker([pt.lat, pt.lng], {
-          icon: makeMarkerIcon(lbl, color.bg, color.border),
-        }).bindPopup(popupEl);
-        marker.addTo(layerGroup);
-        markersByIdRef.current.set(`ev:${pt.id}`, marker);
+          icon: makeMarkerIcon(lbl, isCheckin ? 'evidence-checkin' : 'evidence-other'),
+          title: ariaLabel,
+          alt: ariaLabel,
+        }).bindPopup(popupEl, POPUP_OPTIONS);
+        registerMarker(`ev:${pt.id}`, marker, ariaLabel, isCheckin ? 150 : 100);
       }
     }
 
@@ -383,30 +567,46 @@ export function MapPage() {
           .join(' + ');
 
         const popupHtml = `
-          <div style="font-size:12px;line-height:1.45;color:var(--color-ink);min-width:200px;">
-            <div style="font-weight:600;margin-bottom:2px;">${escapeHtml(displayName)}</div>
-            <div style="color:${item.isOnline ? 'var(--color-status-done)' : 'var(--color-ink-muted)'};font-weight:500;">${escapeHtml(statusText)}${signals ? ` · ${escapeHtml(signals)}` : ''}</div>
-            <div style="color:var(--color-ink-secondary);">${escapeHtml(item.staff.contractorName || 'Internal')}</div>
-            <div style="margin-top:4px;font-variant-numeric:tabular-nums;">${escapeHtml(formatCoords(item.loc.lat, item.loc.lng))} (${escapeHtml(formatAccuracy(item.loc.accuracyM))})</div>
-            <div style="color:var(--color-ink-muted);font-variant-numeric:tabular-nums;">Update: ${escapeHtml(formatDateTimeWIB(item.loc.recordedAt))}</div>
-            <div style="margin-top:6px;">
-              <a href="${escapeHtml(gmapsUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--color-primary);text-decoration:underline;font-weight:500;">Buka di Google Maps</a>
+          <div class="mj-map-popup-card">
+            <div class="mj-map-popup-header">
+              <div class="mj-map-popup-kicker mj-map-popup-kicker--installer ${item.isOnline ? 'is-online' : ''}">${ICON_PERSON_SVG}<span>Installer</span></div>
+              <div class="mj-map-popup-title">${escapeHtml(displayName)}</div>
+            </div>
+            <div class="mj-map-popup-status-row">
+              <span class="mj-map-popup-status-text ${item.isOnline ? 'is-online' : ''}">
+                <span class="mj-map-popup-status-dot" aria-hidden="true"></span>
+                <span>${escapeHtml(statusText)}</span>
+              </span>
+              ${signals ? `<span class="mj-map-popup-signal">· ${escapeHtml(signals)}</span>` : ''}
+            </div>
+            <div class="mj-map-popup-meta">${escapeHtml(item.staff.contractorName || 'Internal')}</div>
+            <div class="mj-map-popup-tech">
+              <div class="mj-map-popup-coords">${escapeHtml(formatCoords(item.loc.lat, item.loc.lng))} (${escapeHtml(formatAccuracy(item.loc.accuracyM))})</div>
+              <div class="mj-map-popup-time">Update: ${escapeHtml(formatDateTimeWIB(item.loc.recordedAt))}</div>
+            </div>
+            <div class="mj-map-popup-actions">
+              <a class="mj-map-btn-secondary" href="${escapeHtml(gmapsUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Buka lokasi installer ${escapeHtml(displayName)} di Google Maps">
+                ${ICON_EXTERNAL_SVG}<span>Buka di Google Maps</span>
+              </a>
             </div>
           </div>
         `;
+        const ariaLabel = `Installer ${displayName}, ${statusText}`;
         const marker = L.marker([item.loc.lat, item.loc.lng], {
-          icon: makeMarkerIcon(
-            shortName,
-            item.isOnline ? 'var(--color-status-done)' : 'var(--color-deep)',
-            item.isOnline ? 'var(--color-status-done)' : 'var(--color-deep)',
-          ),
-        }).bindPopup(popupHtml);
-        marker.addTo(layerGroup);
-        markersByIdRef.current.set(`inst:${item.staff.id}`, marker);
+          icon: makeMarkerIcon(shortName, item.isOnline ? 'installer-online' : 'installer-offline'),
+          title: ariaLabel,
+          alt: ariaLabel,
+        }).bindPopup(popupHtml, POPUP_OPTIONS);
+        registerMarker(`inst:${item.staff.id}`, marker, ariaLabel, item.isOnline ? 400 : 250);
       }
     }
 
+    if (activeMarkerKeyRef.current && !markersByIdRef.current.has(activeMarkerKeyRef.current)) {
+      activeMarkerKeyRef.current = null;
+    }
+
     fitAllVisible();
+    updateLabelVisibilityRef.current();
   }, [
     filteredBasecamps,
     filteredInstallers,
@@ -701,7 +901,10 @@ export function MapPage() {
       </aside>
 
       {/* Area Peta Leaflet */}
-      <div className="isolate flex-1 min-w-0 bg-white border border-border rounded-[6px] overflow-hidden min-h-[360px] sm:min-h-[460px] lg:h-full relative">
+      <div
+        ref={mapSurfaceRef}
+        className="mj-map-surface isolate flex-1 min-w-0 bg-white border border-border rounded-[6px] overflow-hidden min-h-[360px] sm:min-h-[460px] lg:h-full relative"
+      >
         <div
           ref={mapContainerRef}
           aria-label="Peta operasional Leaflet MoraJaws"
