@@ -55,9 +55,11 @@ Use existing purple/lilac tokens:
 Use semantic status tokens for Done, Pending, Cancelled, Info, Neutral. Reschedule remains distinct. Never rely on color alone.
 
 ### Typography
-- Poppins for headings/display.
-- Lato for body/UI.
-- Red Hat Mono for identifiers, technical values, tabular numbers.
+- Plus Jakarta Sans for display/headings and body/UI (`--font-display`, `--font-sans`).
+- JetBrains Mono for identifiers, technical values, and tabular numbers (`--font-mono`).
+- Brand wordmark exception: `Montserrat` (self-hosted `400–800`) with `Poppins` (`800` only) as fallback for `public/brand/morajaws-logo-*.svg` and `MoraJawsBrand.tsx`. Do not redesign the logo.
+- Lato and Red Hat Mono have been removed from app font loading.
+- Root size 14px; use `font-variant-numeric: tabular-nums` for KPIs, table numbers, counters, coordinates, and timestamps.
 
 ### Surface
 Reuse tactile card/control/menu classes and radius/shadow tokens. Prefer deliberate depth and subtle inset highlights over generic flat admin UI. Avoid unnecessary gradients, glows, borders, and decorative labels.

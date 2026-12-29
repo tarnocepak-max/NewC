@@ -74,8 +74,9 @@ Sesuai `package.json`:
 - `npm run preview` — pratinjau hasil build dengan `vite preview`.
 - `npm run start` — menjalankan server produksi (`tsx server.ts`).
 - `npm run lint` — pengecekan tipe TypeScript (`tsc --noEmit`).
+- `npm test` — menjalankan seluruh file test MoraJaws (`tests/*.test.ts`) sampai selesai melalui `tsx`, lalu exit non-zero jika ada yang gagal.
 
-Belum ada script `npm test`. File test MoraJaws di `tests/*.test.ts` dapat dijalankan per file dengan:
+Untuk menjalankan satu file tertentu:
 
 ```bash
 npx tsx tests/<nama-file>.test.ts

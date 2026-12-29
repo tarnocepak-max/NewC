@@ -316,7 +316,7 @@ Verified in source:
 - Test script includes installer nav, mandatory check-in, upload retry, WO flow, KPI motion, loading, theme preference, Dispatch outcome, and related regression tests. Tests were not run in this audit.
 
 UI validation limitations:
-- Screenshot fixtures exist under `.verify-screenshots/` for desktop/mobile states, but no browser automation, device execution, or pixel-diff was performed.
+- Screenshot fixtures under `.verify-screenshots/` were removed during repository cleanup; no browser automation, device execution, or pixel-diff was performed.
 - No FPS, memory, battery, GPU, or low-end Android measurements were taken.
 - Accessibility observations are source-level patterns, not WCAG 2.2 certification.
 

@@ -4,7 +4,7 @@ Repository ini menyertakan materi skill pihak ketiga di bawah lisensi masing-mas
 
 ## Unslop
 
-- **Lokasi:** `.agents/skills/unslop/` (serta pengujian terkait di `test/*.mjs` sebelum Fase 5)
+- **Lokasi:** `.agents/skills/unslop/` (termasuk pengujian terkait di `.agents/skills/unslop/tests/`)
 - **Kreator:** Damir Sokolovsky ([@heydamir](https://x.com/heydamir))
 - **Situs:** https://heydamir.design/unslop
 - **Sumber:** https://github.com/heydamir/unslop
