@@ -110,6 +110,7 @@ interface TicketDetailHeaderProps {
   extraActions?: ReactNode;
   compactCopyOnMobile?: boolean;
   stickyMode?: 'fixed' | 'inline';
+  surfaceVariant?: 'default' | 'fullview';
 }
 
 export function TicketDetailHeader({
@@ -124,7 +125,9 @@ export function TicketDetailHeader({
   extraActions,
   compactCopyOnMobile = false,
   stickyMode = 'fixed',
+  surfaceVariant = 'default',
 }: TicketDetailHeaderProps) {
+  const isFullview = surfaceVariant === 'fullview';
   return (
     <FloatingTopBar
       position={stickyMode === 'inline' ? 'sticky' : 'fixed'}
@@ -142,12 +145,24 @@ export function TicketDetailHeader({
         </TopBarButton>
 
         <div className="min-w-0 flex-1">
-          <h1 className="font-display text-[14px] sm:text-[15px] font-semibold text-ink leading-tight truncate">
+          <h1
+            className={`font-display text-[14px] sm:text-[15px] font-semibold text-ink leading-tight truncate ${
+              isFullview ? 'dark:text-[#F4EEFF]' : ''
+            }`}
+          >
             {title}
           </h1>
           {subtitle ?? (
-            <p className="text-[11.5px] text-ink-secondary leading-tight truncate tabular-nums">
-              <span className="font-code font-semibold text-primary">
+            <p
+              className={`text-[11.5px] text-ink-secondary leading-tight truncate tabular-nums ${
+                isFullview ? 'dark:text-[#C8BCDD]' : ''
+              }`}
+            >
+              <span
+                className={`font-code font-semibold text-primary ${
+                  isFullview ? 'dark:text-[#DAB9FF]' : ''
+                }`}
+              >
                 {order.ticketCode || '—'}
               </span>
             </p>
@@ -223,6 +238,7 @@ interface TicketSummaryCardProps {
   extraBadges?: ReactNode;
   actions?: ReactNode;
   footerContent?: ReactNode;
+  surfaceVariant?: 'default' | 'fullview';
 }
 
 export function TicketSummaryCard({
@@ -230,7 +246,9 @@ export function TicketSummaryCard({
   extraBadges,
   actions,
   footerContent,
+  surfaceVariant = 'default',
 }: TicketSummaryCardProps) {
+  const isFullview = surfaceVariant === 'fullview';
   const statusMeta = getWoStatusMeta(order);
   const mitraArea = [order.contractor, order.area].filter(Boolean).join(' · ');
 
@@ -261,7 +279,7 @@ export function TicketSummaryCard({
       aria-label="Ringkasan Work Order"
       padding="md"
       radius="md"
-      className="space-y-4"
+      className={isFullview ? 'mj-wo-fullview-summary space-y-4' : 'space-y-4'}
     >
       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
         <div className="space-y-1.5 min-w-0 flex-1">
@@ -292,11 +310,23 @@ export function TicketSummaryCard({
           </div>
 
           <div>
-            <p className="font-code text-[22px] sm:text-[26px] font-bold text-primary tracking-tight tabular-nums break-all leading-tight">
+            <p
+              className={`font-code font-bold text-primary tracking-tight tabular-nums break-all leading-tight ${
+                isFullview
+                  ? 'text-[24px] sm:text-[28px] dark:text-[#DAB9FF]'
+                  : 'text-[22px] sm:text-[26px]'
+              }`}
+            >
               {order.ticketCode || '—'}
             </p>
             {mitraArea && (
-              <p className="text-[13px] font-medium text-ink-secondary mt-0.5">{mitraArea}</p>
+              <p
+                className={`text-[13px] font-medium text-ink-secondary mt-0.5 ${
+                  isFullview ? 'dark:text-[#C8BCDD]' : ''
+                }`}
+              >
+                {mitraArea}
+              </p>
             )}
           </div>
         </div>
@@ -308,19 +338,32 @@ export function TicketSummaryCard({
         )}
       </div>
 
-      <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-3 pt-3 border-t border-border">
+      <dl
+        className={`grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-3 pt-3 border-t border-border ${
+          isFullview ? 'dark:border-[#A380FE]/22' : ''
+        }`}
+      >
         {summaryItems.map((item) => {
           const Icon = item.icon;
           return (
             <div key={item.label} className="min-w-0 space-y-0.5">
-              <dt className="text-[11px] font-medium text-ink-secondary flex items-center gap-1.5">
-                <Icon className="w-3.5 h-3.5 text-primary shrink-0" strokeWidth={1.75} />
+              <dt
+                className={`text-[11px] font-medium text-ink-secondary flex items-center gap-1.5 ${
+                  isFullview ? 'dark:text-[#C8BCDD]' : ''
+                }`}
+              >
+                <Icon
+                  className={`w-3.5 h-3.5 text-primary shrink-0 ${
+                    isFullview ? 'dark:text-[#DAB9FF]' : ''
+                  }`}
+                  strokeWidth={1.75}
+                />
                 <span className="truncate">{item.label}</span>
               </dt>
               <dd
                 className={`text-[13px] font-semibold text-ink break-words ${
                   item.mono ? 'font-code tabular-nums' : ''
-                }`}
+                } ${isFullview ? 'dark:text-[#F4EEFF]' : ''}`}
               >
                 {item.value}
               </dd>
@@ -348,6 +391,8 @@ export interface CollapsibleCardSectionProps {
   onToggle: (open: boolean) => void;
   detailsRef?: React.RefObject<HTMLElement | null>;
   className?: string;
+  headerClassName?: string;
+  bodyClassName?: string;
   children: ReactNode;
 }
 
@@ -362,6 +407,8 @@ export function CollapsibleCardSection({
   onToggle,
   detailsRef,
   className = '',
+  headerClassName,
+  bodyClassName,
   children,
 }: CollapsibleCardSectionProps) {
   return (
@@ -377,6 +424,8 @@ export function CollapsibleCardSection({
       containerRef={detailsRef}
       lazyMount
       className={className}
+      headerClassName={headerClassName}
+      bodyClassName={bodyClassName}
     >
       {children}
     </CollapsibleCard>
@@ -386,7 +435,14 @@ export function CollapsibleCardSection({
 /* =========================================================================
  * Informasi Teknis & Detail Tiket Lengkap (Read-Only)
  * ========================================================================= */
-export function TicketTechnicalSection({ order }: { order: WorkOrderRow }) {
+export function TicketTechnicalSection({
+  order,
+  surfaceVariant = 'default',
+}: {
+  order: WorkOrderRow;
+  surfaceVariant?: 'default' | 'fullview';
+}) {
+  const isFullview = surfaceVariant === 'fullview';
   const [open, setOpen] = useState(true);
   const phoneValues = [order.phone1, order.phone2, order.phone3].filter(Boolean);
 
@@ -422,31 +478,78 @@ export function TicketTechnicalSection({ order }: { order: WorkOrderRow }) {
       icon={<SlidersHorizontal className="w-4 h-4" strokeWidth={1.75} />}
       open={open}
       onToggle={setOpen}
+      className={
+        isFullview
+          ? 'dark:[--color-card:#1B1629] dark:[--color-border:#6B57A0] dark:[--color-ink:#F4EEFF] dark:[--color-ink-secondary:#C8BCDD] dark:[--color-ink-muted:#9B8CB5] dark:[--color-selected:#281D42] dark:[--color-secondary:#231C35] dark:[--color-primary:#DAB9FF] dark:[--shadow-tactile-card:var(--neu-shadow-raised)]'
+          : ''
+      }
+      headerClassName={isFullview ? 'dark:hover:bg-[#241D37]' : undefined}
+      bodyClassName={
+        isFullview
+          ? 'border-t border-border dark:border-[#A380FE]/22 p-4 space-y-4'
+          : undefined
+      }
       metaRight={
-        <span className="font-code text-[12px] font-bold text-primary tabular-nums whitespace-nowrap">
+        <span
+          className={`font-code text-[12px] font-bold text-primary tabular-nums whitespace-nowrap ${
+            isFullview ? 'dark:text-[#DAB9FF]' : ''
+          }`}
+        >
           {filledCount}/{fields.length}
         </span>
       }
     >
-      <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
-        {fields.map((field) => (
-          <div
-            key={field.label}
-            className={`min-w-0 rounded-[12px] bg-secondary/45 border border-border px-3 py-2.5 space-y-0.5 ${
-              field.full ? 'sm:col-span-2' : ''
-            }`}
-          >
-            <dt className="text-[11px] font-medium text-ink-secondary">{field.label}</dt>
-            <dd
-              className={`text-[13px] font-semibold text-ink break-words ${
-                field.mono ? 'font-code tabular-nums' : ''
+      {isFullview ? (
+        <dl className="mj-wo-fullview-tech-well grid grid-cols-1 sm:grid-cols-2 overflow-hidden">
+          {fields.map((field, index) => {
+            const isLast = index === fields.length - 1;
+            const showRightDivider = !field.full && index % 2 === 0;
+            return (
+              <div
+                key={field.label}
+                className={`min-w-0 px-3.5 py-2.5 space-y-0.5 ${
+                  field.full ? 'sm:col-span-2' : ''
+                } ${
+                  isLast ? '' : 'border-b border-[#7135B5]/12 dark:border-[#A380FE]/18'
+                } ${
+                  showRightDivider ? 'sm:border-r sm:border-[#7135B5]/12 dark:sm:border-[#A380FE]/18' : ''
+                }`}
+              >
+                <dt className="text-[11px] font-medium text-ink-secondary dark:text-[#C8BCDD]">
+                  {field.label}
+                </dt>
+                <dd
+                  className={`text-[13px] font-semibold text-ink dark:text-[#F4EEFF] break-words ${
+                    field.mono ? 'font-code tabular-nums' : ''
+                  }`}
+                >
+                  {field.value}
+                </dd>
+              </div>
+            );
+          })}
+        </dl>
+      ) : (
+        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+          {fields.map((field) => (
+            <div
+              key={field.label}
+              className={`min-w-0 rounded-[12px] bg-secondary/45 border border-border px-3 py-2.5 space-y-0.5 ${
+                field.full ? 'sm:col-span-2' : ''
               }`}
             >
-              {field.value}
-            </dd>
-          </div>
-        ))}
-      </dl>
+              <dt className="text-[11px] font-medium text-ink-secondary">{field.label}</dt>
+              <dd
+                className={`text-[13px] font-semibold text-ink break-words ${
+                  field.mono ? 'font-code tabular-nums' : ''
+                }`}
+              >
+                {field.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
     </CollapsibleCardSection>
   );
 }
@@ -458,13 +561,16 @@ interface TicketPhotosSectionProps {
   orderId: string;
   scrollRoot: HTMLElement | null;
   onSelectPhoto: (photo: WoPhotoRecord) => void;
+  surfaceVariant?: 'default' | 'fullview';
 }
 
 export function TicketPhotosSection({
   orderId,
   scrollRoot,
   onSelectPhoto,
+  surfaceVariant = 'default',
 }: TicketPhotosSectionProps) {
+  const isFullview = surfaceVariant === 'fullview';
   const [open, setOpen] = useState(true);
   const [brokenPhotoIds, setBrokenPhotoIds] = useState<Set<string>>(() => new Set());
 
@@ -494,14 +600,33 @@ export function TicketPhotosSection({
       open={open}
       onToggle={setOpen}
       detailsRef={containerRef}
+      className={
+        isFullview
+          ? 'dark:[--color-card:#1B1629] dark:[--color-border:#6B57A0] dark:[--color-ink:#F4EEFF] dark:[--color-ink-secondary:#C8BCDD] dark:[--color-ink-muted:#9B8CB5] dark:[--color-selected:#281D42] dark:[--color-secondary:#231C35] dark:[--color-primary:#DAB9FF] dark:[--shadow-tactile-card:var(--neu-shadow-raised)]'
+          : ''
+      }
+      headerClassName={isFullview ? 'dark:hover:bg-[#241D37]' : undefined}
+      bodyClassName={
+        isFullview
+          ? 'border-t border-border dark:border-[#A380FE]/22 p-4 space-y-4'
+          : undefined
+      }
       metaRight={
-        <span className="font-code text-[12px] font-bold text-primary tabular-nums whitespace-nowrap">
+        <span
+          className={`font-code text-[12px] font-bold text-primary tabular-nums whitespace-nowrap ${
+            isFullview ? 'dark:text-[#DAB9FF]' : ''
+          }`}
+        >
           {countLabel}
         </span>
       }
     >
-      <div className="flex items-center justify-between gap-2 pb-2 border-b border-border">
-        <p className="text-[12px] text-ink-secondary">
+      <div
+        className={`flex items-center justify-between gap-2 pb-2 border-b border-border ${
+          isFullview ? 'dark:border-[#A380FE]/22' : ''
+        }`}
+      >
+        <p className={`text-[12px] text-ink-secondary ${isFullview ? 'dark:text-[#C8BCDD]' : ''}`}>
           {data?.state === 'ready'
             ? `${data.items.length} foto ditemukan untuk tiket ini.`
             : 'Dimuat otomatis saat section terlihat.'}
@@ -511,6 +636,7 @@ export function TicketPhotosSection({
           size="sm"
           disabled={loading}
           onClick={refresh}
+          className={isFullview ? 'dark:[--color-ink:#21152F]' : undefined}
           leftIcon={
             <RefreshCw
               className={`w-3.5 h-3.5 shrink-0 ${loading ? 'animate-spin' : ''}`}
@@ -529,18 +655,95 @@ export function TicketPhotosSection({
         </div>
       ) : !data || data.state !== 'ready' ? (
         data ? (
-          <SectionNotice result={data} onRetry={refresh} />
+          isFullview ? (
+            <div className="dark:[--color-ink:#21152F] dark:[--color-ink-secondary:#4B3F5A]">
+              <SectionNotice result={data} onRetry={refresh} />
+            </div>
+          ) : (
+            <SectionNotice result={data} onRetry={refresh} />
+          )
         ) : null
       ) : data.items.length === 0 ? (
         <EmptyState
           icon={<Camera className="w-5 h-5" strokeWidth={1.75} />}
           title="Belum ada foto"
           description="Belum ada foto yang diunggah untuk tiket ini."
+          className={
+            isFullview
+              ? 'dark:[--color-card:#231C35] dark:[--color-border:rgba(163,128,254,0.24)]'
+              : undefined
+          }
         />
       ) : (
         <div className="grid grid-cols-2 gap-3">
           {data.items.map((photo) => {
             const isBroken = !photo.url || brokenPhotoIds.has(photo.id);
+            if (isFullview) {
+              return (
+                <div
+                  key={photo.id}
+                  className={`mj-wo-fullview-photo mj-ev-frame mj-ev-frame-primary min-w-0 flex flex-col ${
+                    isBroken ? 'mj-ev-frame-error' : ''
+                  }`}
+                >
+                  <button
+                    type="button"
+                    disabled={isBroken}
+                    onClick={() => {
+                      if (!isBroken) onSelectPhoto(photo);
+                    }}
+                    aria-label={
+                      isBroken
+                        ? 'Gambar tidak tersedia'
+                        : `Lihat pratinjau ${photo.caption || photo.category || 'Foto Work Order'}`
+                    }
+                    className={`mj-ev-frame-btn text-left ${isBroken ? '!cursor-default' : ''}`}
+                  >
+                    <span className="mj-ev-frame-media aspect-[4/3] bg-secondary dark:bg-[#231C35]">
+                      {isBroken ? (
+                        <span className="w-full h-full flex flex-col items-center justify-center gap-1.5 text-ink-muted dark:text-[#C8BCDD] text-[12px] px-2 text-center">
+                          <ImageOff className="w-5 h-5" strokeWidth={1.5} />
+                          <span>Gambar tidak tersedia</span>
+                        </span>
+                      ) : (
+                        <img
+                          src={photo.url}
+                          alt={photo.caption || photo.category || 'Foto Work Order'}
+                          referrerPolicy="no-referrer"
+                          loading="lazy"
+                          onError={() =>
+                            setBrokenPhotoIds((prev) => {
+                              const next = new Set(prev);
+                              next.add(photo.id);
+                              return next;
+                            })
+                          }
+                          className="w-full h-full object-cover"
+                        />
+                      )}
+                    </span>
+                  </button>
+                  <div className="mj-ev-frame-status flex items-center justify-between gap-2 px-1.5 pt-1.5 pb-0.5 min-w-0">
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <p className="text-[12px] font-semibold text-ink dark:text-[#F4EEFF] truncate">
+                        {photo.caption || photo.category || 'Foto Lapangan'}
+                      </p>
+                      <p className="text-[11px] text-ink-muted dark:text-[#C8BCDD] truncate tabular-nums">
+                        {[photo.category, formatDateTimeWIB(photo.createdAt)]
+                          .filter((v) => v && v !== '—')
+                          .join(' · ') || '—'}
+                      </p>
+                    </div>
+                    {!isBroken && (
+                      <span aria-hidden="true" className="mj-ev-zoom-cue">
+                        <ZoomIn className="w-3.5 h-3.5" strokeWidth={1.9} />
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            }
+
             return (
               <button
                 key={photo.id}
@@ -1364,6 +1567,7 @@ interface TicketActionFooterProps {
   canReschedule: boolean;
   onReschedule: () => void;
   onBack: () => void;
+  surfaceVariant?: 'default' | 'fullview';
 }
 
 export function TicketActionFooter({
@@ -1371,25 +1575,51 @@ export function TicketActionFooter({
   canReschedule,
   onReschedule,
   onBack,
+  surfaceVariant = 'default',
 }: TicketActionFooterProps) {
+  const isFullview = surfaceVariant === 'fullview';
   const statusMeta = getWoStatusMeta(order);
 
   return (
-    <footer className="fixed bottom-0 left-0 right-0 z-app-chrome bg-surface/95 backdrop-blur-sm border-t border-border pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_-8px_rgba(22,13,41,0.14)]">
+    <footer
+      className={
+        isFullview
+          ? 'mj-wo-fullview-footer fixed bottom-0 left-0 right-0 z-app-chrome pb-[max(0.75rem,env(safe-area-inset-bottom))]'
+          : 'fixed bottom-0 left-0 right-0 z-app-chrome bg-surface/95 backdrop-blur-sm border-t border-border pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_-8px_rgba(22,13,41,0.14)]'
+      }
+    >
       <div className="max-w-[1240px] mx-auto px-3 sm:px-5 lg:px-6 pt-2.5 flex items-center justify-between gap-3">
-        <div className="min-w-0 hidden sm:flex items-center gap-2 text-[12px] text-ink-secondary">
+        <div
+          className={`min-w-0 hidden sm:flex items-center gap-2 text-[12px] text-ink-secondary ${
+            isFullview ? 'dark:text-[#C8BCDD]' : ''
+          }`}
+        >
           {statusMeta.locked ? (
             <>
-              <Lock className="w-4 h-4 text-primary shrink-0" strokeWidth={1.75} />
+              <Lock
+                className={`w-4 h-4 text-primary shrink-0 ${
+                  isFullview ? 'dark:text-[#DAB9FF]' : ''
+                }`}
+                strokeWidth={1.75}
+              />
               <span className="truncate font-medium">
-                Tiket berstatus <strong className="text-ink">{statusMeta.label}</strong> (tidak
-                dapat dijadwalkan ulang).
+                Tiket berstatus{' '}
+                <strong className={`text-ink ${isFullview ? 'dark:text-[#F4EEFF]' : ''}`}>
+                  {statusMeta.label}
+                </strong>{' '}
+                (tidak dapat dijadwalkan ulang).
               </span>
             </>
           ) : (
             <span className="truncate tabular-nums">
-              WO <strong className="font-code text-ink">{order.ticketCode}</strong>
-              <span className="mx-1.5 text-border" aria-hidden="true">
+              WO{' '}
+              <strong className={`font-code text-ink ${isFullview ? 'dark:text-[#F4EEFF]' : ''}`}>
+                {order.ticketCode}
+              </strong>
+              <span
+                className={`mx-1.5 text-border ${isFullview ? 'dark:text-[#A380FE]/45' : ''}`}
+                aria-hidden="true"
+              >
                 ·
               </span>
               Jadwal {formatDateWIB(order.scheduledAt)}

@@ -8447,3 +8447,136 @@ input.mj-search-morph:focus-visible {
   }
 }
 
+/* ============================================================================
+   PHASE 5 — Work Order Fullview (Scoped)
+   Raised Neumorphism + Liquid Glass + Scoped Dark Mode
+   Reuses baseline --neu-* tokens without altering global :root, .dark,
+   --neu-* definitions, global .floating-topbar, or shared components.
+   ============================================================================ */
+.mj-wo-fullview {
+  background-color: var(--neu-bg);
+}
+
+/* Scoped Dark Mode FloatingTopBar — deep plum glass with readable light ink
+   and high-contrast fallback when backdrop-filter is unavailable. */
+.dark .mj-wo-fullview .floating-topbar,
+[data-theme="dark"] .mj-wo-fullview .floating-topbar {
+  color: #f4eeff;
+  background: rgba(22, 13, 41, 0.94);
+  border: 1px solid rgba(163, 128, 254, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(218, 185, 255, 0.16),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.36),
+    0 14px 32px -12px rgba(9, 6, 17, 0.72),
+    0 4px 14px -4px rgba(113, 53, 181, 0.28);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .dark .mj-wo-fullview .floating-topbar,
+  [data-theme="dark"] .mj-wo-fullview .floating-topbar {
+    background: linear-gradient(
+      180deg,
+      rgba(34, 21, 59, 0.86) 0%,
+      rgba(22, 13, 41, 0.82) 100%
+    );
+    backdrop-filter: blur(22px) saturate(165%);
+    -webkit-backdrop-filter: blur(22px) saturate(165%);
+  }
+}
+
+/* A. Work Order Summary — Selective Raised Neumorphism */
+.mj-wo-fullview-summary {
+  background-color: var(--neu-surface);
+  border: 1.5px solid var(--neu-border);
+  box-shadow: var(--neu-shadow-raised);
+  color: #21152f;
+}
+
+.dark .mj-wo-fullview-summary,
+[data-theme="dark"] .mj-wo-fullview-summary {
+  color: #f4eeff;
+}
+
+/* B. Customer & Location — Local Fullview Wrapper (WoCustomerLocationCards untouched) */
+.mj-wo-fullview-customer > div > section {
+  background-color: var(--neu-surface);
+  border: 1.5px solid var(--neu-border);
+  box-shadow: var(--neu-shadow-raised);
+}
+
+.dark .mj-wo-fullview-customer,
+[data-theme="dark"] .mj-wo-fullview-customer {
+  --color-border: rgba(163, 128, 254, 0.24);
+  --color-secondary: #231c35;
+  --color-primary: #dab9ff;
+  --color-ink: #f4eeff;
+  --color-ink-secondary: #c8bcdd;
+  --color-ink-muted: #9b8cb5;
+}
+
+.dark .mj-wo-fullview-customer > div > section a[href^="tel:"],
+.dark .mj-wo-fullview-customer > div > section a[target="_blank"]:not([href*="wa.me"]),
+.dark .mj-wo-fullview-customer > div > section button[type="button"]:not(.bg-status-done-bg),
+[data-theme="dark"] .mj-wo-fullview-customer > div > section a[href^="tel:"],
+[data-theme="dark"] .mj-wo-fullview-customer > div > section a[target="_blank"]:not([href*="wa.me"]),
+[data-theme="dark"] .mj-wo-fullview-customer > div > section button[type="button"]:not(.bg-status-done-bg) {
+  background: var(--neu-surface-header);
+  border-color: rgba(163, 128, 254, 0.30);
+  box-shadow: var(--neu-shadow-raised-sm);
+}
+
+/* C. Technical Information — Single Neumorphic Inset Well */
+.mj-wo-fullview-tech-well {
+  background-color: var(--neu-surface);
+  border: 1px solid var(--neu-border);
+  border-radius: 14px;
+  box-shadow: var(--neu-shadow-inset);
+}
+
+/* D. Evidence Photos — Explicit marker paired with Phase 3 .mj-ev-frame (no image filter/overlay) */
+.mj-wo-fullview-photo {
+  background-color: var(--neu-surface);
+}
+
+/* G. Fixed Action Footer — Liquid Glass (Light/Dark) with no-backdrop-filter fallback */
+.mj-wo-fullview-footer {
+  background: rgba(248, 246, 252, 0.96);
+  border-top: 1px solid rgba(169, 150, 214, 0.48);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 -8px 24px -10px rgba(22, 13, 41, 0.16);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .mj-wo-fullview-footer {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.80) 0%,
+      rgba(236, 233, 246, 0.86) 100%
+    );
+    backdrop-filter: blur(20px) saturate(165%);
+    -webkit-backdrop-filter: blur(20px) saturate(165%);
+  }
+}
+
+.dark .mj-wo-fullview-footer,
+[data-theme="dark"] .mj-wo-fullview-footer {
+  background: rgba(22, 13, 41, 0.96);
+  border-top: 1px solid rgba(163, 128, 254, 0.30);
+  box-shadow:
+    inset 0 1px 0 rgba(218, 185, 255, 0.14),
+    0 -10px 28px -10px rgba(9, 6, 17, 0.72);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .dark .mj-wo-fullview-footer,
+  [data-theme="dark"] .mj-wo-fullview-footer {
+    background: linear-gradient(
+      180deg,
+      rgba(34, 21, 59, 0.86) 0%,
+      rgba(22, 13, 41, 0.88) 100%
+    );
+    backdrop-filter: blur(22px) saturate(165%);
+    -webkit-backdrop-filter: blur(22px) saturate(165%);
+  }
+}

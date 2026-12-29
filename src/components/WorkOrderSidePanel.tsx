@@ -306,7 +306,7 @@ export function WorkOrderSidePanel({
           ? { top: `${viewportStyle.top}px`, height: `${viewportStyle.height}px` }
           : undefined
       }
-      className={`drawer-panel-right fixed inset-x-0 top-0 z-drawer ${
+      className={`mj-wo-fullview drawer-panel-right fixed inset-x-0 top-0 z-drawer ${
         viewportStyle ? '' : 'h-[100dvh]'
       } w-full bg-canvas text-ink flex flex-col overflow-hidden`}
     >
@@ -317,6 +317,7 @@ export function WorkOrderSidePanel({
         copyError={copyError}
         onCopySummary={() => void handleCopySummary()}
         onBack={onClose}
+        surfaceVariant="fullview"
       />
 
       {/* Body Dapat Digulir */}
@@ -327,24 +328,27 @@ export function WorkOrderSidePanel({
         <div className="max-w-[1240px] mx-auto px-3 sm:px-5 lg:px-6 space-y-4">
           <TicketOverdueBanner overdueDays={overdueDays} scheduledAt={displayOrder.scheduledAt} />
 
-          <TicketSummaryCard order={displayOrder} />
+          <TicketSummaryCard order={displayOrder} surfaceVariant="fullview" />
 
           {/* Reuse Langsung Kartu Data Pelanggan & Lokasi dari Installer Fullview */}
-          <WoCustomerLocationCards
-            order={displayOrder}
-            installerName={contactName}
-            fullAddress={fullAddress}
-          />
+          <div className="mj-wo-fullview-customer">
+            <WoCustomerLocationCards
+              order={displayOrder}
+              installerName={contactName}
+              fullAddress={fullAddress}
+            />
+          </div>
 
           {/* Grid 2 Kolom di Desktop untuk Informasi Teknis & Foto — hanya tampil bila WO memiliki progress */}
           {hasProgress && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-              <TicketTechnicalSection order={displayOrder} />
+              <TicketTechnicalSection order={displayOrder} surfaceVariant="fullview" />
 
               <TicketPhotosSection
                 orderId={displayOrder.id}
                 scrollRoot={scrollRoot}
                 onSelectPhoto={setLightboxPhoto}
+                surfaceVariant="fullview"
               />
             </div>
           )}
@@ -412,6 +416,7 @@ export function WorkOrderSidePanel({
         canReschedule={canReschedule}
         onReschedule={() => onReschedule?.(displayOrder)}
         onBack={onClose}
+        surfaceVariant="fullview"
       />
 
       {/* Lightbox Foto (Modal existing dengan z-[55]) */}
