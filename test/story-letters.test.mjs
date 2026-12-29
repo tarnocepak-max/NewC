@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { letterPieces } from "../skills/unslop/scripts/story-letters.mjs";
+import { letterPieces } from "../.agents/skills/unslop/scripts/story-letters.mjs";
 
 // Each piece of a swap's new text animates in its own inline-block, so a
 // piece that starts with a combining mark renders apart from its letter.

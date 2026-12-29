@@ -30,3 +30,14 @@ Take the first option that fully works:
 Never cut: validation at trust boundaries, error handling that prevents data loss, security, accessibility, the calibration real hardware needs, anything the user asked for.
 
 (Yes, this file also applies to agents working on the ponytail repo itself. Especially to them.)
+
+## MoraJaws
+
+- **Konteks proyek:** Aplikasi operasional Work Order FTTH internal (`superadmin`, `dispatch`, `leader`, `installer`, waktu `Asia/Jakarta`) menggunakan React, Vite, Tailwind CSS, Express (`server.ts` + `api/`), dan Supabase (`supabase/`).
+- **Acuan desain UI:** Ikuti `design-spec.md` dan `.agents/skills/morajaws-design/SKILL.md` sebagai sumber utama (warna brand ungu/lilac, `Plus Jakarta Sans` + `JetBrains Mono`, pengecualian wordmark `Montserrat` dengan fallback `Poppins:800`, motion tokens, dan pemisahan konsep report result / verification decision / Dispatch outcome / WO status).
+- **Batasan:** Jangan mengubah ruang lingkup otorisasi/RLS dari client atau menghapus pengecualian font wordmark tanpa verifikasi penuh.
+- **Verifikasi:**
+  - `npm run lint` (`tsc --noEmit`)
+  - `npm run build` (`vite build`)
+  - `npx tsx tests/<file>.test.ts` untuk test MoraJaws
+
