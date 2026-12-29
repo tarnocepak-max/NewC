@@ -10,6 +10,8 @@ import type { InstallerWoDraft } from '../src/types/app.js';
 
 interface Stage2ComponentsModule {
   EvidenceLightboxModal: React.ComponentType<Record<string, unknown>>;
+  formatEvidenceCounter: (index: number, total: number) => string;
+  getWrappedEvidenceIndex: (currentIndex: number, delta: number, total: number) => number;
   WoCheckinCard: React.ComponentType<Record<string, unknown>>;
   WoEvidenceSection: React.ComponentType<Record<string, unknown>>;
   WoTechnicalSection: React.ComponentType<Record<string, unknown>>;
@@ -19,7 +21,7 @@ interface Stage2ComponentsModule {
 async function withStage2Components<T>(fn: (mods: Stage2ComponentsModule) => T | Promise<T>): Promise<T> {
   const outFile = path.resolve('tests/.stage2-components.tmp.mjs');
   const virtualEntry = `
-    export { EvidenceLightboxModal } from ${JSON.stringify(path.resolve('src/components/installer/detail/EvidenceLightboxModal.tsx'))};
+    export { EvidenceLightboxModal, formatEvidenceCounter, getWrappedEvidenceIndex } from ${JSON.stringify(path.resolve('src/components/installer/detail/EvidenceLightboxModal.tsx'))};
     export { WoCheckinCard } from ${JSON.stringify(path.resolve('src/components/installer/detail/WoCheckinCard.tsx'))};
     export { WoEvidenceSection } from ${JSON.stringify(path.resolve('src/components/installer/detail/WoEvidenceSection.tsx'))};
     export { WoTechnicalSection } from ${JSON.stringify(path.resolve('src/components/installer/detail/WoTechnicalSection.tsx'))};
@@ -129,7 +131,21 @@ function runCase(name: string, fn: () => void): void {
 
 async function main(): Promise<void> {
   await withStage2Components(
-    ({ EvidenceLightboxModal, WoCheckinCard, WoEvidenceSection, WoTechnicalSection, WoCheckoutResultSection }) => {
+    async ({
+      EvidenceLightboxModal,
+      formatEvidenceCounter,
+      getWrappedEvidenceIndex,
+      WoCheckinCard,
+      WoEvidenceSection,
+      WoTechnicalSection,
+      WoCheckoutResultSection,
+    }) => {
+      const lightboxSource = await fs.readFile(
+        path.resolve('src/components/installer/detail/EvidenceLightboxModal.tsx'),
+        'utf8',
+      );
+      const indexCssSource = await fs.readFile(path.resolve('src/index.css'), 'utf8');
+
       runCase(
         'WoEvidenceSection merender matriks 8 slot bukti, strip 3 wajib, progressbar, dan input speedtest',
         () => {
@@ -202,7 +218,7 @@ async function main(): Promise<void> {
             }),
           );
 
-          assert.equal(html.includes('1 / 2'), true);
+          assert.equal(html.includes('01 / 02'), true);
           assert.equal(html.includes('aria-label="Foto sebelumnya"'), true);
           assert.equal(html.includes('aria-label="Foto berikutnya"'), true);
           assert.equal(html.includes('aria-label="Perbesar foto"'), true);
@@ -211,6 +227,85 @@ async function main(): Promise<void> {
           assert.equal(html.includes('DL 102.5 Mbps'), true);
           assert.equal(html.includes('UL 51.2 Mbps'), true);
           assert.equal(html.includes('Ping 5 ms'), true);
+        },
+      );
+
+      runCase(
+        'EvidenceLightboxModal: counter zero-padded (01 / 02 dan 10 / 10) serta wrap-around navigasi',
+        () => {
+          assert.equal(formatEvidenceCounter(0, 2), '01 / 02');
+          assert.equal(formatEvidenceCounter(1, 5), '02 / 05');
+          assert.equal(formatEvidenceCounter(9, 10), '10 / 10');
+
+          assert.equal(getWrappedEvidenceIndex(0, -1, 3), 2);
+          assert.equal(getWrappedEvidenceIndex(2, 1, 3), 0);
+          assert.equal(getWrappedEvidenceIndex(1, -1, 3), 0);
+          assert.equal(getWrappedEvidenceIndex(0, 1, 1), 0);
+          assert.equal(getWrappedEvidenceIndex(0, -1, 0), 0);
+
+          const tenEntries: CheckinEntry[] = Array.from({ length: 10 }, (_, idx) =>
+            makeRemoteEntry(`e-${idx + 1}`, 'fat_pole', `wo-1/fat_${idx + 1}.jpg`),
+          );
+          const htmlTen = renderToStaticMarkup(
+            React.createElement(EvidenceLightboxModal, {
+              open: true,
+              label: 'FAT Pole',
+              entries: tenEntries,
+              initialIndex: 9,
+              onClose: () => {},
+            }),
+          );
+          assert.equal(htmlTen.includes('10 / 10'), true);
+          assert.equal(htmlTen.includes('aria-label="Foto 10 dari 10"'), true);
+        },
+      );
+
+      runCase(
+        'EvidenceLightboxModal: updater state murni, keyboard ArrowLeft/ArrowRight, tombol zoom foto semantik, dan guard :has()',
+        () => {
+          // Updater state purity: onIndexChange tidak pernah dipanggil di dalam setCurrentIndex(prev => ...)
+          assert.equal(
+            /setCurrentIndex\s*\(\s*\([^)]*\)\s*=>/.test(lightboxSource),
+            false,
+            'setCurrentIndex tidak boleh memakai callback updater dengan side effect',
+          );
+          assert.equal(lightboxSource.includes('setCurrentIndex(next);'), true);
+          assert.equal(lightboxSource.includes('onIndexChangeRef.current?.(next);'), true);
+          assert.equal(lightboxSource.includes('setZoomed(false);'), true);
+
+          // Keyboard ArrowLeft/ArrowRight dan Previous/Next melewati navigateBy yang sama
+          assert.equal(lightboxSource.includes("event.key === 'ArrowLeft'"), true);
+          assert.equal(lightboxSource.includes("event.key === 'ArrowRight'"), true);
+          assert.equal(lightboxSource.includes('navigateBy(-1)'), true);
+          assert.equal(lightboxSource.includes('navigateBy(1)'), true);
+
+          // Native semantic button untuk zoom foto tanpa duplikasi keyDown handler pada canvas
+          const entries: CheckinEntry[] = [
+            makeRemoteEntry('e1', 'speedtest', 'wo-1/speed_1.jpg'),
+            makeRemoteEntry('e2', 'speedtest', 'wo-1/speed_2.jpg'),
+          ];
+          const html = renderToStaticMarkup(
+            React.createElement(EvidenceLightboxModal, {
+              open: true,
+              label: 'Speedtest',
+              entries,
+              initialIndex: 0,
+              onClose: () => {},
+            }),
+          );
+          assert.match(
+            html,
+            /<div\b[^>]*class="mj-ev-lb-canvas"[^>]*>\s*<button\b[^>]*type="button"[^>]*aria-pressed="false"[^>]*aria-label="Perbesar foto Speedtest"[^>]*class="mj-ev-lb-zoom-trigger"/,
+          );
+          // Tidak ada nested button di dalam tombol zoom foto maupun side nav di dalam canvas
+          const canvasMatch = html.match(/<div\b[^>]*class="mj-ev-lb-canvas"[^>]*>([\s\S]*?)<\/div>/);
+          assert.ok(canvasMatch, 'Container .mj-ev-lb-canvas tidak ditemukan');
+          assert.equal(canvasMatch[1].includes('mj-ev-lb-nav-side'), false);
+          assert.equal((canvasMatch[1].match(/<button\b/g) ?? []).length, 1);
+          assert.equal(/class="mj-ev-lb-zoom-trigger"[\s\S]*?onKeyDown/.test(lightboxSource), false);
+
+          // CSS :has() dibungkus @supports selector(:has(*)) sebagai progressive enhancement
+          assert.equal(indexCssSource.includes('@supports selector(:has(*))'), true);
         },
       );
 

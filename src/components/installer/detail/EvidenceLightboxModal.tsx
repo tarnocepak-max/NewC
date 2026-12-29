@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -26,6 +26,15 @@ interface EvidenceLightboxModalProps {
   onClose: () => void;
 }
 
+export function formatEvidenceCounter(index: number, total: number): string {
+  return `${String(index + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
+}
+
+export function getWrappedEvidenceIndex(currentIndex: number, delta: number, total: number): number {
+  if (total <= 0) return 0;
+  return (((currentIndex + delta) % total) + total) % total;
+}
+
 export function EvidenceLightboxModal({
   open,
   label,
@@ -43,35 +52,44 @@ export function EvidenceLightboxModal({
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const [zoomed, setZoomed] = useState(false);
 
+  const currentIndexRef = useRef(currentIndex);
+  const listLengthRef = useRef(list.length);
+  const onIndexChangeRef = useRef(onIndexChange);
+
+  currentIndexRef.current = Math.max(0, Math.min(currentIndex, Math.max(0, list.length - 1)));
+  listLengthRef.current = list.length;
+  onIndexChangeRef.current = onIndexChange;
+
   useEffect(() => {
     if (!open) return;
     const clamped = Math.max(0, Math.min(initialIndex, Math.max(0, list.length - 1)));
+    currentIndexRef.current = clamped;
     setCurrentIndex(clamped);
     setZoomed(false);
   }, [initialIndex, list.length, open]);
 
+  const navigateBy = useCallback((delta: number) => {
+    const total = listLengthRef.current;
+    if (total <= 1) return;
+    const next = getWrappedEvidenceIndex(currentIndexRef.current, delta, total);
+    currentIndexRef.current = next;
+    setZoomed(false);
+    setCurrentIndex(next);
+    onIndexChangeRef.current?.(next);
+  }, []);
+
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'ArrowLeft' && list.length > 1) {
-        setZoomed(false);
-        setCurrentIndex((prev) => {
-          const next = (prev - 1 + list.length) % list.length;
-          onIndexChange?.(next);
-          return next;
-        });
-      } else if (event.key === 'ArrowRight' && list.length > 1) {
-        setZoomed(false);
-        setCurrentIndex((prev) => {
-          const next = (prev + 1) % list.length;
-          onIndexChange?.(next);
-          return next;
-        });
+      if (event.key === 'ArrowLeft' && listLengthRef.current > 1) {
+        navigateBy(-1);
+      } else if (event.key === 'ArrowRight' && listLengthRef.current > 1) {
+        navigateBy(1);
       }
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [list.length, onIndexChange, open]);
+  }, [navigateBy, open]);
 
   if (!open || list.length === 0) return null;
 
@@ -100,25 +118,11 @@ export function EvidenceLightboxModal({
     Number.isFinite(lat) &&
     Number.isFinite(lng);
 
-  const handlePrev = () => {
-    setZoomed(false);
-    setCurrentIndex((prev) => {
-      const next = (prev - 1 + list.length) % list.length;
-      onIndexChange?.(next);
-      return next;
-    });
-  };
+  const handlePrev = () => navigateBy(-1);
+  const handleNext = () => navigateBy(1);
+  const handleToggleZoom = () => setZoomed((prev) => !prev);
 
-  const handleNext = () => {
-    setZoomed(false);
-    setCurrentIndex((prev) => {
-      const next = (prev + 1) % list.length;
-      onIndexChange?.(next);
-      return next;
-    });
-  };
-
-  const counterText = `${String(safeIndex + 1).padStart(2, '0')} / ${String(list.length).padStart(2, '0')}`;
+  const counterText = formatEvidenceCounter(safeIndex, list.length);
   const subtitleText = isQueue ? 'Menunggu sinkronisasi offline' : 'Tersimpan di server';
 
   return (
@@ -144,32 +148,37 @@ export function EvidenceLightboxModal({
         {/* Recessed Deep Plum Preview Stage */}
         <div className="mj-ev-lb-stage-wrap">
           <div className="mj-ev-lb-stage">
-            <div
-              onClick={() => setZoomed((prev) => !prev)}
-              data-zoomed={zoomed ? 'true' : undefined}
-              className="mj-ev-lb-canvas"
-            >
-              {isQueue ? (
-                <SignedEvidenceImage
-                  blob={activeEntry.item.blob}
-                  alt={`Foto ${label} (${safeIndex + 1} dari ${list.length})`}
-                  className={
-                    zoomed
-                      ? 'w-[175%] max-w-none h-auto object-contain shrink-0'
-                      : 'w-full max-h-[52dvh] sm:max-h-[56dvh] object-contain'
-                  }
-                />
-              ) : (
-                <SignedEvidenceImage
-                  storagePath={activeEntry.record.storagePath}
-                  alt={`Foto ${label} (${safeIndex + 1} dari ${list.length})`}
-                  className={
-                    zoomed
-                      ? 'w-[175%] max-w-none h-auto object-contain shrink-0'
-                      : 'w-full max-h-[52dvh] sm:max-h-[56dvh] object-contain'
-                  }
-                />
-              )}
+            <div data-zoomed={zoomed ? 'true' : undefined} className="mj-ev-lb-canvas">
+              <button
+                type="button"
+                onClick={handleToggleZoom}
+                aria-pressed={zoomed}
+                aria-label={zoomed ? `Perkecil foto ${label}` : `Perbesar foto ${label}`}
+                data-zoomed={zoomed ? 'true' : undefined}
+                className="mj-ev-lb-zoom-trigger"
+              >
+                {isQueue ? (
+                  <SignedEvidenceImage
+                    blob={activeEntry.item.blob}
+                    alt={`Foto ${label} (${safeIndex + 1} dari ${list.length})`}
+                    className={
+                      zoomed
+                        ? 'w-full max-w-none h-auto object-contain shrink-0'
+                        : 'w-full max-h-[52dvh] sm:max-h-[56dvh] object-contain'
+                    }
+                  />
+                ) : (
+                  <SignedEvidenceImage
+                    storagePath={activeEntry.record.storagePath}
+                    alt={`Foto ${label} (${safeIndex + 1} dari ${list.length})`}
+                    className={
+                      zoomed
+                        ? 'w-full max-w-none h-auto object-contain shrink-0'
+                        : 'w-full max-h-[52dvh] sm:max-h-[56dvh] object-contain'
+                    }
+                  />
+                )}
+              </button>
             </div>
 
             {hasMultiple && (
@@ -212,7 +221,7 @@ export function EvidenceLightboxModal({
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
-              onClick={() => setZoomed((prev) => !prev)}
+              onClick={handleToggleZoom}
               aria-pressed={zoomed}
               aria-label={zoomed ? 'Perkecil foto' : 'Perbesar foto'}
               className="mj-ev-lb-btn"

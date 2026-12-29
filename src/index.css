@@ -7339,60 +7339,65 @@ input.mj-search-morph:focus-visible {
   color: var(--color-ink-secondary);
 }
 
-/* Lightbox modal shell override scoped exclusively to panels hosting EvidenceLightboxModal */
-.modal-panel:has(.mj-ev-lightbox-root) {
-  background-color: var(--neu-surface);
-  border: 1.5px solid var(--neu-border);
-  box-shadow:
-    0 24px 56px -16px rgba(16, 11, 25, 0.42),
-    0 6px 18px -6px rgba(113, 53, 181, 0.14);
-}
+/* Lightbox modal shell enhancement scoped exclusively to panels hosting EvidenceLightboxModal.
+   Fallback: browsers without :has() safely ignore this @supports block and retain the standard
+   Modal shell (functional dialog, header, close button, and z-lightbox = 90) while all inner
+   .mj-ev-lightbox-* styles continue to apply normally. */
+@supports selector(:has(*)) {
+  .modal-panel:has(.mj-ev-lightbox-root) {
+    background-color: var(--neu-surface);
+    border: 1.5px solid var(--neu-border);
+    box-shadow:
+      0 24px 56px -16px rgba(16, 11, 25, 0.42),
+      0 6px 18px -6px rgba(113, 53, 181, 0.14);
+  }
 
-.modal-panel:has(.mj-ev-lightbox-root)::before {
-  display: none;
-}
+  .modal-panel:has(.mj-ev-lightbox-root)::before {
+    display: none;
+  }
 
-.modal-panel:has(.mj-ev-lightbox-root) > div:first-child {
-  background-color: var(--neu-surface);
-}
+  .modal-panel:has(.mj-ev-lightbox-root) > div:first-child {
+    background-color: var(--neu-surface);
+  }
 
-.modal-panel:has(.mj-ev-lightbox-root) > header {
-  background-color: var(--neu-surface);
-  border-bottom: 1px solid var(--neu-border);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.45);
-}
+  .modal-panel:has(.mj-ev-lightbox-root) > header {
+    background-color: var(--neu-surface);
+    border-bottom: 1px solid var(--neu-border);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.45);
+  }
 
-.dark .modal-panel:has(.mj-ev-lightbox-root) > header,
-[data-theme="dark"] .modal-panel:has(.mj-ev-lightbox-root) > header {
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05);
-}
+  .dark .modal-panel:has(.mj-ev-lightbox-root) > header,
+  [data-theme="dark"] .modal-panel:has(.mj-ev-lightbox-root) > header {
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
 
-/* Ensure header close button hits >= 44px touch target on both mobile & desktop */
-.modal-panel:has(.mj-ev-lightbox-root) > header button[aria-label='Tutup dialog'] {
-  min-width: 44px;
-  min-height: 44px;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: var(--neu-surface);
-  border: 1px solid var(--neu-border);
-  color: var(--color-ink);
-  box-shadow:
-    2.5px 2.5px 6px rgba(173, 164, 206, 0.52),
-    -2px -2px 5px rgba(255, 255, 255, 0.85);
-}
+  /* Ensure header close button hits >= 44px touch target on both mobile & desktop */
+  .modal-panel:has(.mj-ev-lightbox-root) > header button[aria-label='Tutup dialog'] {
+    min-width: 44px;
+    min-height: 44px;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--neu-surface);
+    border: 1px solid var(--neu-border);
+    color: var(--color-ink);
+    box-shadow:
+      2.5px 2.5px 6px rgba(173, 164, 206, 0.52),
+      -2px -2px 5px rgba(255, 255, 255, 0.85);
+  }
 
-.dark .modal-panel:has(.mj-ev-lightbox-root) > header button[aria-label='Tutup dialog'],
-[data-theme="dark"] .modal-panel:has(.mj-ev-lightbox-root) > header button[aria-label='Tutup dialog'] {
-  box-shadow:
-    2.5px 2.5px 6px rgba(9, 6, 17, 0.68),
-    -2px -2px 5px rgba(52, 41, 78, 0.42);
-}
+  .dark .modal-panel:has(.mj-ev-lightbox-root) > header button[aria-label='Tutup dialog'],
+  [data-theme="dark"] .modal-panel:has(.mj-ev-lightbox-root) > header button[aria-label='Tutup dialog'] {
+    box-shadow:
+      2.5px 2.5px 6px rgba(9, 6, 17, 0.68),
+      -2px -2px 5px rgba(52, 41, 78, 0.42);
+  }
 
-.modal-panel:has(.mj-ev-lightbox-root) > header button[aria-label='Tutup dialog']:focus-visible {
-  outline: 2px solid #7135B5;
-  outline-offset: 2px;
+  .modal-panel:has(.mj-ev-lightbox-root) > header button[aria-label='Tutup dialog']:focus-visible {
+    outline: 2px solid #7135B5;
+    outline-offset: 2px;
+  }
 }
 
 .mj-ev-lightbox-root {
@@ -7468,7 +7473,6 @@ input.mj-search-morph:focus-visible {
   align-items: center;
   justify-content: center;
   overflow: auto;
-  cursor: zoom-in;
 }
 
 @media (min-width: 640px) {
@@ -7481,7 +7485,33 @@ input.mj-search-morph:focus-visible {
   align-items: flex-start;
   justify-content: flex-start;
   padding: 12px;
+}
+
+.mj-ev-lb-zoom-trigger {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  cursor: zoom-in;
+}
+
+.mj-ev-lb-zoom-trigger[data-zoomed='true'] {
+  width: 175%;
+  max-width: none;
+  flex-shrink: 0;
   cursor: zoom-out;
+}
+
+.mj-ev-lb-zoom-trigger:focus-visible {
+  outline: 2px solid #A380FE;
+  outline-offset: 3px;
 }
 
 .mj-ev-lb-nav-side {
