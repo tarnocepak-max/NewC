@@ -12,7 +12,7 @@ import {
 import { formatDateTimeWIB } from '../../../lib/date';
 import { buildGoogleMapsUrl, formatAccuracy, formatCoords } from '../../../lib/geo';
 import type { SpeedtestMeta } from '../../../types/app';
-import { Button, Modal } from '../../ui';
+import { Modal } from '../../ui';
 import { SignedEvidenceImage } from '../SignedEvidenceImage';
 import type { CheckinEntry } from './WoCheckinCard';
 
@@ -22,6 +22,7 @@ interface EvidenceLightboxModalProps {
   entries?: CheckinEntry[];
   initialIndex?: number;
   entry?: CheckinEntry | null;
+  onIndexChange?: (index: number) => void;
   onClose: () => void;
 }
 
@@ -31,6 +32,7 @@ export function EvidenceLightboxModal({
   entries,
   initialIndex = 0,
   entry = null,
+  onIndexChange,
   onClose,
 }: EvidenceLightboxModalProps) {
   const list = useMemo<CheckinEntry[]>(() => {
@@ -53,15 +55,23 @@ export function EvidenceLightboxModal({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'ArrowLeft' && list.length > 1) {
         setZoomed(false);
-        setCurrentIndex((prev) => (prev - 1 + list.length) % list.length);
+        setCurrentIndex((prev) => {
+          const next = (prev - 1 + list.length) % list.length;
+          onIndexChange?.(next);
+          return next;
+        });
       } else if (event.key === 'ArrowRight' && list.length > 1) {
         setZoomed(false);
-        setCurrentIndex((prev) => (prev + 1) % list.length);
+        setCurrentIndex((prev) => {
+          const next = (prev + 1) % list.length;
+          onIndexChange?.(next);
+          return next;
+        });
       }
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [list.length, open]);
+  }, [list.length, onIndexChange, open]);
 
   if (!open || list.length === 0) return null;
 
@@ -92,153 +102,207 @@ export function EvidenceLightboxModal({
 
   const handlePrev = () => {
     setZoomed(false);
-    setCurrentIndex((prev) => (prev - 1 + list.length) % list.length);
+    setCurrentIndex((prev) => {
+      const next = (prev - 1 + list.length) % list.length;
+      onIndexChange?.(next);
+      return next;
+    });
   };
 
   const handleNext = () => {
     setZoomed(false);
-    setCurrentIndex((prev) => (prev + 1) % list.length);
+    setCurrentIndex((prev) => {
+      const next = (prev + 1) % list.length;
+      onIndexChange?.(next);
+      return next;
+    });
   };
 
-  const titleText = hasMultiple ? `${label} (${safeIndex + 1}/${list.length})` : label;
+  const counterText = `${String(safeIndex + 1).padStart(2, '0')} / ${String(list.length).padStart(2, '0')}`;
   const subtitleText = isQueue ? 'Menunggu sinkronisasi offline' : 'Tersimpan di server';
 
   return (
     <Modal
       open={open}
       onClose={onClose}
-      title={titleText}
+      title={label}
       subtitle={subtitleText}
       ariaLabel={`Pratinjau foto ${label}`}
       size="xl"
       noBodyPadding
       zIndexClass="z-lightbox"
       headerRight={
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          onClick={() => setZoomed((prev) => !prev)}
-          aria-pressed={zoomed}
-          aria-label={zoomed ? 'Perkecil foto' : 'Perbesar foto'}
-          leftIcon={
-            zoomed ? (
-              <ZoomOut className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-            ) : (
-              <ZoomIn className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-            )
-          }
-          className="min-w-[44px] sm:min-w-0"
+        <span
+          className="mj-ev-lb-counter"
+          aria-label={`Foto ${safeIndex + 1} dari ${list.length}`}
         >
-          <span className="hidden sm:inline">{zoomed ? 'Normal' : 'Perbesar'}</span>
-        </Button>
+          {counterText}
+        </span>
       }
     >
-      {/* Viewport */}
-      <div className="relative flex-1 min-h-[240px] bg-deep flex items-center justify-center overflow-auto">
-        <div
-          onClick={() => setZoomed((prev) => !prev)}
-          className={`w-full h-full flex items-center justify-center ${
-            zoomed ? 'cursor-zoom-out overflow-auto' : 'cursor-zoom-in'
-          }`}
-        >
-          {isQueue ? (
-            <SignedEvidenceImage
-              blob={activeEntry.item.blob}
-              alt={`Foto ${label} (${safeIndex + 1} dari ${list.length})`}
-              className={
-                zoomed
-                  ? 'w-[175%] max-w-none h-auto object-contain transition-transform duration-150'
-                  : 'w-full max-h-[58dvh] object-contain transition-transform duration-150'
-              }
-            />
-          ) : (
-            <SignedEvidenceImage
-              storagePath={activeEntry.record.storagePath}
-              alt={`Foto ${label} (${safeIndex + 1} dari ${list.length})`}
-              className={
-                zoomed
-                  ? 'w-[175%] max-w-none h-auto object-contain transition-transform duration-150'
-                  : 'w-full max-h-[58dvh] object-contain transition-transform duration-150'
-              }
-            />
-          )}
+      <div className="mj-ev-lightbox-root">
+        {/* Recessed Deep Plum Preview Stage */}
+        <div className="mj-ev-lb-stage-wrap">
+          <div className="mj-ev-lb-stage">
+            <div
+              onClick={() => setZoomed((prev) => !prev)}
+              data-zoomed={zoomed ? 'true' : undefined}
+              className="mj-ev-lb-canvas"
+            >
+              {isQueue ? (
+                <SignedEvidenceImage
+                  blob={activeEntry.item.blob}
+                  alt={`Foto ${label} (${safeIndex + 1} dari ${list.length})`}
+                  className={
+                    zoomed
+                      ? 'w-[175%] max-w-none h-auto object-contain shrink-0'
+                      : 'w-full max-h-[52dvh] sm:max-h-[56dvh] object-contain'
+                  }
+                />
+              ) : (
+                <SignedEvidenceImage
+                  storagePath={activeEntry.record.storagePath}
+                  alt={`Foto ${label} (${safeIndex + 1} dari ${list.length})`}
+                  className={
+                    zoomed
+                      ? 'w-[175%] max-w-none h-auto object-contain shrink-0'
+                      : 'w-full max-h-[52dvh] sm:max-h-[56dvh] object-contain'
+                  }
+                />
+              )}
+            </div>
+
+            {hasMultiple && (
+              <>
+                <button
+                  type="button"
+                  onClick={handlePrev}
+                  aria-label="Foto sebelumnya"
+                  className="mj-ev-lb-nav-side left-3"
+                >
+                  <ChevronLeft className="w-5 h-5" strokeWidth={2} />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  aria-label="Foto berikutnya"
+                  className="mj-ev-lb-nav-side right-3"
+                >
+                  <ChevronRight className="w-5 h-5" strokeWidth={2} />
+                </button>
+              </>
+            )}
+          </div>
         </div>
 
-        {hasMultiple && (
-          <>
+        {/* Bottom Tactile Control Toolbar (Zoom + Mobile Prev/Next) */}
+        <div className="mj-ev-lb-toolbar">
+          {hasMultiple && (
             <button
               type="button"
               onClick={handlePrev}
               aria-label="Foto sebelumnya"
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 w-11 h-11 rounded-[10px] bg-deep/75 hover:bg-deep/90 border border-white/20 text-white flex items-center justify-center cursor-pointer transition-colors"
+              className="mj-ev-lb-btn mj-ev-lb-nav-mobile"
             >
-              <ChevronLeft className="w-5 h-5" strokeWidth={2} />
+              <ChevronLeft className="w-4 h-4 shrink-0" strokeWidth={2} />
+              <span className="hidden min-[380px]:inline">Prev</span>
             </button>
+          )}
+
+          <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
-              onClick={handleNext}
-              aria-label="Foto berikutnya"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 w-11 h-11 rounded-[10px] bg-deep/75 hover:bg-deep/90 border border-white/20 text-white flex items-center justify-center cursor-pointer transition-colors"
+              onClick={() => setZoomed((prev) => !prev)}
+              aria-pressed={zoomed}
+              aria-label={zoomed ? 'Perkecil foto' : 'Perbesar foto'}
+              className="mj-ev-lb-btn"
             >
-              <ChevronRight className="w-5 h-5" strokeWidth={2} />
+              {zoomed ? (
+                <ZoomOut className="w-4 h-4 shrink-0" strokeWidth={1.85} />
+              ) : (
+                <ZoomIn className="w-4 h-4 shrink-0" strokeWidth={1.85} />
+              )}
+              <span>{zoomed ? 'Normal' : 'Perbesar'}</span>
             </button>
-          </>
-        )}
-      </div>
 
-      {/* Metadata */}
-      <div className="px-4 py-3 bg-secondary/60 border-t border-border space-y-2 text-[12px] shrink-0">
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <div className="flex items-center gap-2 text-ink tabular-nums">
-            <Clock className="w-3.5 h-3.5 text-primary shrink-0" strokeWidth={1.75} />
-            <span>{capturedIso ? formatDateTimeWIB(capturedIso) : 'Waktu tidak tercatat'}</span>
+            <span className="hidden sm:inline-block font-mono text-[11.5px] font-semibold text-ink-secondary tabular-nums px-1">
+              {zoomed ? '175%' : '100%'}
+            </span>
           </div>
 
-          {installerName && (
-            <div className="flex items-center gap-1.5 text-ink-secondary min-w-0">
-              <User className="w-3.5 h-3.5 text-primary shrink-0" strokeWidth={1.75} />
-              <span className="truncate">{installerName}</span>
+          {hasMultiple && (
+            <>
+              <span className="hidden sm:inline-block text-[11.5px] text-ink-secondary tabular-nums">
+                Gunakan tombol panah kiri / kanan untuk navigasi
+              </span>
+              <button
+                type="button"
+                onClick={handleNext}
+                aria-label="Foto berikutnya"
+                className="mj-ev-lb-btn mj-ev-lb-nav-mobile"
+              >
+                <span className="hidden min-[380px]:inline">Next</span>
+                <ChevronRight className="w-4 h-4 shrink-0" strokeWidth={2} />
+              </button>
+            </>
+          )}
+        </div>
+
+        {/* Raised Metadata Panel */}
+        <div className="mj-ev-lb-meta space-y-2 text-[12px]">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-2 text-ink tabular-nums min-w-0">
+              <Clock className="w-3.5 h-3.5 text-primary shrink-0" strokeWidth={1.75} />
+              <span className="truncate">
+                {capturedIso ? formatDateTimeWIB(capturedIso) : 'Waktu tidak tercatat'}
+              </span>
+            </div>
+
+            {installerName && (
+              <div className="flex items-center gap-1.5 text-ink-secondary min-w-0">
+                <User className="w-3.5 h-3.5 text-primary shrink-0" strokeWidth={1.75} />
+                <span className="truncate">{installerName}</span>
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2 text-ink-secondary font-mono text-[11.5px] tabular-nums min-w-0">
+              <MapPin className="w-3.5 h-3.5 text-primary shrink-0" strokeWidth={1.75} />
+              <span className="truncate">
+                {hasCoords
+                  ? `${formatCoords(lat, lng)} · ${formatAccuracy(accuracyM)}`
+                  : 'GPS tidak tersedia'}
+              </span>
+            </div>
+
+            {hasCoords && (
+              <a
+                href={buildGoogleMapsUrl({ lat, lng })}
+                target="_blank"
+                rel="noreferrer"
+                className="min-h-[44px] sm:min-h-[32px] px-2 -my-1.5 sm:my-0 rounded-[8px] text-[11.5px] font-semibold text-primary hover:underline inline-flex items-center gap-1 shrink-0 whitespace-nowrap"
+              >
+                <span>Buka Maps</span>
+                <ExternalLink className="w-3 h-3" strokeWidth={2} />
+              </a>
+            )}
+          </div>
+
+          {speedtest && (
+            <div className="pt-2 border-t border-border/80 flex items-center gap-3 font-mono text-[11.5px] text-primary font-semibold tabular-nums flex-wrap">
+              <span>DL {speedtest.download_mbps ?? '—'} Mbps</span>
+              <span aria-hidden="true" className="text-lilac-soft">
+                ·
+              </span>
+              <span>UL {speedtest.upload_mbps ?? '—'} Mbps</span>
+              <span aria-hidden="true" className="text-lilac-soft">
+                ·
+              </span>
+              <span>Ping {speedtest.ping_ms ?? '—'} ms</span>
             </div>
           )}
         </div>
-
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-2 text-ink-secondary font-mono text-[11.5px] tabular-nums min-w-0">
-            <MapPin className="w-3.5 h-3.5 text-primary shrink-0" strokeWidth={1.75} />
-            <span className="truncate">
-              {hasCoords
-                ? `${formatCoords(lat, lng)} · ${formatAccuracy(accuracyM)}`
-                : 'GPS tidak tersedia'}
-            </span>
-          </div>
-
-          {hasCoords && (
-            <a
-              href={buildGoogleMapsUrl({ lat, lng })}
-              target="_blank"
-              rel="noreferrer"
-              className="text-[11.5px] font-semibold text-primary hover:underline inline-flex items-center gap-1 shrink-0 whitespace-nowrap"
-            >
-              <span>Buka Maps</span>
-              <ExternalLink className="w-3 h-3" strokeWidth={2} />
-            </a>
-          )}
-        </div>
-
-        {speedtest && (
-          <div className="pt-1.5 border-t border-border flex items-center gap-3 font-mono text-[11.5px] text-primary font-semibold tabular-nums flex-wrap">
-            <span>DL {speedtest.download_mbps ?? '—'} Mbps</span>
-            <span aria-hidden="true" className="text-lilac-soft">
-              ·
-            </span>
-            <span>UL {speedtest.upload_mbps ?? '—'} Mbps</span>
-            <span aria-hidden="true" className="text-lilac-soft">
-              ·
-            </span>
-            <span>Ping {speedtest.ping_ms ?? '—'} ms</span>
-          </div>
-        )}
       </div>
     </Modal>
   );

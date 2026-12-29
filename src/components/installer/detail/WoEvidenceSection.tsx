@@ -101,6 +101,7 @@ export function WoEvidenceSection({
     else setInternalOpen(nextOpen);
   };
   const [lightbox, setLightbox] = useState<{
+    slot: EvidenceSlot;
     label: string;
     entries: CheckinEntry[];
     index: number;
@@ -305,88 +306,117 @@ export function WoEvidenceSection({
 
           {/* Matrix Preview Area */}
           {primaryEntry ? (
-            <div className="space-y-2">
-              <div
-                className={`rounded-[10px] border overflow-hidden transition-colors ${
-                  primaryEntry.source === 'queue' && primaryEntry.item.status === 'error'
-                    ? 'border-status-cancel-border bg-status-cancel-bg/50'
-                    : primaryEntry.source === 'queue'
-                      ? 'border-status-pending-border bg-status-pending-bg/70'
-                      : 'border-border bg-surface'
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => setLightbox({ label: def.label, entries, index: 0 })}
-                  className="group block w-full text-left cursor-pointer"
-                >
-                  <div className="relative">
-                    {primaryEntry.source === 'queue' ? (
-                      <SignedEvidenceImage
-                        blob={primaryEntry.item.blob}
-                        alt={`Foto ${def.label} menunggu sinkron`}
-                        className={`w-full object-cover ${spanFull ? 'h-40 sm:h-44' : 'h-32 sm:h-36'}`}
-                      />
-                    ) : (
-                      <SignedEvidenceImage
-                        storagePath={primaryEntry.record.storagePath}
-                        alt={`Foto ${def.label}`}
-                        className={`w-full object-cover ${spanFull ? 'h-40 sm:h-44' : 'h-32 sm:h-36'}`}
-                      />
-                    )}
-                    <span
-                      aria-hidden="true"
-                      className="absolute bottom-2 right-2 w-7 h-7 rounded-[8px] bg-deep/75 text-white flex items-center justify-center opacity-90 group-hover:opacity-100 transition-opacity"
+            <div className="space-y-2.5">
+              {(() => {
+                const isPrimaryQueue = primaryEntry.source === 'queue';
+                const primaryStatus = resolvePhotoUploadStatus(primaryEntry);
+                const isPrimaryActive = lightbox?.slot === def.slot && lightbox?.index === 0;
+                const primaryStateClass =
+                  primaryStatus === 'error'
+                    ? 'mj-ev-frame-error'
+                    : isPrimaryQueue
+                      ? 'mj-ev-frame-queue'
+                      : '';
+                return (
+                  <div
+                    data-active={isPrimaryActive ? 'true' : undefined}
+                    className={`mj-ev-frame mj-ev-frame-primary ${primaryStateClass}`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setLightbox({ slot: def.slot, label: def.label, entries, index: 0 })
+                      }
+                      aria-label={`Lihat foto utama ${def.label}`}
+                      aria-current={isPrimaryActive ? 'true' : undefined}
+                      className="mj-ev-frame-btn text-left"
                     >
-                      <ZoomIn className="w-3.5 h-3.5" strokeWidth={2} />
-                    </span>
+                      <span className="mj-ev-frame-media">
+                        {isPrimaryQueue ? (
+                          <SignedEvidenceImage
+                            blob={primaryEntry.item.blob}
+                            alt={`Foto ${def.label} menunggu sinkron`}
+                            className={`w-full object-cover ${spanFull ? 'h-40 sm:h-44' : 'h-32 sm:h-36'}`}
+                          />
+                        ) : (
+                          <SignedEvidenceImage
+                            storagePath={primaryEntry.record.storagePath}
+                            alt={`Foto ${def.label}`}
+                            className={`w-full object-cover ${spanFull ? 'h-40 sm:h-44' : 'h-32 sm:h-36'}`}
+                          />
+                        )}
+                      </span>
+                    </button>
+                    <div className="mj-ev-frame-status flex items-center justify-between gap-1 min-w-0">
+                      <PhotoUploadStatus
+                        entry={primaryEntry}
+                        caption={
+                          primaryEntry.source === 'remote' ? getEntryCaption(primaryEntry) : undefined
+                        }
+                        isOnline={isOnline}
+                        syncing={syncing}
+                        onRetry={onRetrySync}
+                        className="flex-1 min-w-0"
+                      />
+                      {primaryStatus !== 'error' && (
+                        <span aria-hidden="true" className="mj-ev-zoom-cue mr-1">
+                          <ZoomIn className="w-3.5 h-3.5" strokeWidth={1.9} />
+                        </span>
+                      )}
+                    </div>
                   </div>
-                </button>
-                <PhotoUploadStatus
-                  entry={primaryEntry}
-                  caption={primaryEntry.source === 'remote' ? getEntryCaption(primaryEntry) : undefined}
-                  isOnline={isOnline}
-                  syncing={syncing}
-                  onRetry={onRetrySync}
-                />
-              </div>
+                );
+              })()}
 
               {extraEntries.length > 0 && (
-                <div className={`grid gap-1.5 ${spanFull ? 'grid-cols-3 sm:grid-cols-4' : 'grid-cols-3'}`}>
+                <div className={`grid gap-2 ${spanFull ? 'grid-cols-3 sm:grid-cols-4' : 'grid-cols-3'}`}>
                   {extraEntries.map((entry, idx) => {
                     const realIndex = idx + 1;
                     const isQueue = entry.source === 'queue';
                     const visualStatus = resolvePhotoUploadStatus(entry);
+                    const isExtraActive =
+                      lightbox?.slot === def.slot && lightbox?.index === realIndex;
+                    const extraStateClass =
+                      visualStatus === 'error'
+                        ? 'mj-ev-frame-error'
+                        : isQueue
+                          ? 'mj-ev-frame-queue'
+                          : '';
                     return (
                       <div
                         key={isQueue ? entry.item.id : entry.record.id}
-                        className={`rounded-[8px] border overflow-hidden transition-colors bg-surface ${
-                          visualStatus === 'error'
-                            ? 'border-status-cancel-border'
-                            : isQueue
-                              ? 'border-status-pending-border'
-                              : 'border-border'
-                        }`}
+                        data-active={isExtraActive ? 'true' : undefined}
+                        className={`mj-ev-frame mj-ev-frame-thumb ${extraStateClass}`}
                       >
                         <button
                           type="button"
-                          onClick={() => setLightbox({ label: def.label, entries, index: realIndex })}
+                          onClick={() =>
+                            setLightbox({
+                              slot: def.slot,
+                              label: def.label,
+                              entries,
+                              index: realIndex,
+                            })
+                          }
                           aria-label={`Lihat foto ${def.label} ke-${realIndex + 1}`}
-                          className="relative block w-full cursor-pointer"
+                          aria-current={isExtraActive ? 'true' : undefined}
+                          className="mj-ev-frame-btn"
                         >
-                          {isQueue ? (
-                            <SignedEvidenceImage
-                              blob={entry.item.blob}
-                              alt={`Foto ${def.label} ${realIndex + 1} antrean`}
-                              className="w-full h-14 object-cover"
-                            />
-                          ) : (
-                            <SignedEvidenceImage
-                              storagePath={entry.record.storagePath}
-                              alt={`Foto ${def.label} ${realIndex + 1}`}
-                              className="w-full h-14 object-cover"
-                            />
-                          )}
+                          <span className="mj-ev-frame-media">
+                            {isQueue ? (
+                              <SignedEvidenceImage
+                                blob={entry.item.blob}
+                                alt={`Foto ${def.label} ${realIndex + 1} antrean`}
+                                className="w-full h-14 min-h-[44px] object-cover"
+                              />
+                            ) : (
+                              <SignedEvidenceImage
+                                storagePath={entry.record.storagePath}
+                                alt={`Foto ${def.label} ${realIndex + 1}`}
+                                className="w-full h-14 min-h-[44px] object-cover"
+                              />
+                            )}
+                          </span>
                         </button>
                         <PhotoUploadStatus
                           entry={entry}
@@ -394,6 +424,7 @@ export function WoEvidenceSection({
                           isOnline={isOnline}
                           syncing={syncing}
                           onRetry={onRetrySync}
+                          className="mj-ev-frame-status"
                         />
                       </div>
                     );
@@ -586,6 +617,9 @@ export function WoEvidenceSection({
         label={lightbox?.label ?? ''}
         entries={lightbox?.entries ?? []}
         initialIndex={lightbox?.index ?? 0}
+        onIndexChange={(nextIndex) =>
+          setLightbox((prev) => (prev ? { ...prev, index: nextIndex } : prev))
+        }
         onClose={() => setLightbox(null)}
       />
     </>
