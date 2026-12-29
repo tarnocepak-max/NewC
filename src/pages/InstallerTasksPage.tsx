@@ -15,6 +15,7 @@ import {
 } from '../lib/installerOps';
 import type { WorkOrderRow } from '../types/app';
 import { SyncStatusBanner } from '../components/installer/SyncStatusBanner';
+import { LegacyOfflineBanner } from '../components/installer/LegacyOfflineBanner';
 import { InstallerWoFlow } from '../components/installer/InstallerWoFlow';
 import { WorkOrderMobileCard } from '../components/table/WorkOrderMobileCard';
 import { Button, EmptyState, LoadingSkeleton } from '../components/ui';
@@ -86,7 +87,7 @@ function classifyInstallerWoTab(order: WorkOrderRow, currentUserId?: string): Wo
 
 export function InstallerTasksPage() {
   const { user, isPreviewMode } = useAuth();
-  const { syncSnapshot } = useInstallerRuntime();
+  const { isOnline, syncSnapshot } = useInstallerRuntime();
 
   const [tasks, setTasks] = useState<WorkOrderRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -271,6 +272,14 @@ export function InstallerTasksPage() {
   return (
     <div className="space-y-4">
       <SyncStatusBanner />
+      {user && !isPreviewMode && (
+        <LegacyOfflineBanner
+          userId={user.id}
+          userLabel={installerName}
+          isOnline={isOnline}
+          onClaimed={() => void loadTasks({ silent: true })}
+        />
+      )}
 
       <section aria-label="Daftar Tugas Hari Ini" className="space-y-2.5">
         <div className="flex items-center justify-between gap-3 px-0.5 pb-1">

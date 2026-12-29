@@ -6,6 +6,7 @@ import { hydrateWorkOrderRows } from './woRelations';
 import { isWoCancelled, isWoCompleted } from './leaderOps';
 import { ACTIVE_REVISION_STATUSES } from './woStatus';
 import {
+  claimLegacyItemsForWo,
   deleteDraft,
   deleteQueuedReport,
   deleteQueuedUpload,
@@ -15,6 +16,8 @@ import {
   putQueuedReport,
   putQueuedUpload,
   saveCachedDroplists,
+  type ClaimLegacyResult,
+  type LegacyDraftResolution,
 } from './installerDb';
 import type {
   AttendanceRecord,
@@ -1605,3 +1608,134 @@ export async function discardQueuedReport(id: string): Promise<void> {
   await deleteQueuedReport(id, activeQueueUserId);
   await emitSyncSnapshot();
 }
+
+export async function refreshSyncQueue(): Promise<void> {
+  await emitSyncSnapshot();
+}
+
+export interface VerifyLegacyWoAssignmentsResult {
+  status: 'ok' | 'offline' | 'error';
+  /** Map woId -> wo_number for WOs verified assigned to the active userId by the server. */
+  assignedWoNumbers: Map<string, string>;
+  error: string | null;
+}
+
+export async function verifyLegacyWoAssignments(
+  woIds: string[],
+  activeUserId: string | null | undefined,
+  deps?: {
+    supabase?: ReturnType<typeof getSupabaseClient>;
+    isOnline?: boolean;
+  },
+): Promise<VerifyLegacyWoAssignmentsResult> {
+  const userId = typeof activeUserId === 'string' ? activeUserId.trim() : '';
+  const uniqueIds = Array.from(new Set(woIds.map((id) => id.trim()).filter(Boolean)));
+  const online =
+    deps?.isOnline !== undefined
+      ? deps.isOnline
+      : typeof navigator === 'undefined'
+        ? true
+        : navigator.onLine !== false;
+
+  if (!online) {
+    return {
+      status: 'offline',
+      assignedWoNumbers: new Map(),
+      error: 'Sedang offline. Sambungkan internet untuk memverifikasi penugasan WO.',
+    };
+  }
+  if (!userId || uniqueIds.length === 0) {
+    return { status: 'ok', assignedWoNumbers: new Map(), error: null };
+  }
+
+  const supabase = deps?.supabase !== undefined ? deps.supabase : getSupabaseClient();
+  if (!supabase || (deps?.supabase === undefined && !isSupabaseConfigured)) {
+    return {
+      status: 'error',
+      assignedWoNumbers: new Map(),
+      error: 'Koneksi server belum tersedia untuk memverifikasi WO.',
+    };
+  }
+
+  const cols = SCHEMA_MAPPING.woColumns;
+  const assignedWoNumbers = new Map<string, string>();
+  try {
+    const chunkSize = 200;
+    for (let i = 0; i < uniqueIds.length; i += chunkSize) {
+      const chunk = uniqueIds.slice(i, i + chunkSize);
+      const { data, error } = await supabase
+        .from(SCHEMA_MAPPING.workOrdersTable)
+        .select(`${cols.id}, ${cols.ticketCode}, ${cols.installerId}`)
+        .in(cols.id, chunk)
+        .eq(cols.installerId, userId);
+
+      if (error) {
+        return {
+          status: isNetworkLikeError(error) ? 'offline' : 'error',
+          assignedWoNumbers: new Map(),
+          error: isNetworkLikeError(error)
+            ? 'Gagal menghubungi server karena koneksi terputus. Data lama tetap disimpan aman.'
+            : error.message || 'Gagal memverifikasi penugasan WO di server.',
+        };
+      }
+
+      for (const raw of (data ?? []) as unknown as Array<Record<string, unknown>>) {
+        const id = typeof raw[cols.id] === 'string' ? (raw[cols.id] as string).trim() : '';
+        const owner =
+          typeof raw[cols.installerId] === 'string' ? (raw[cols.installerId] as string).trim() : '';
+        if (id && owner === userId) {
+          const woNum =
+            typeof raw[cols.ticketCode] === 'string' && (raw[cols.ticketCode] as string).trim()
+              ? (raw[cols.ticketCode] as string).trim()
+              : id;
+          assignedWoNumbers.set(id, woNum);
+        }
+      }
+    }
+    return { status: 'ok', assignedWoNumbers, error: null };
+  } catch (err) {
+    return {
+      status: isNetworkLikeError(err) ? 'offline' : 'error',
+      assignedWoNumbers: new Map(),
+      error: isNetworkLikeError(err)
+        ? 'Koneksi terputus saat verifikasi WO. Data lama tetap disimpan aman.'
+        : err instanceof Error
+          ? err.message
+          : 'Gagal memverifikasi penugasan WO di server.',
+    };
+  }
+}
+
+export async function claimLegacyWoWithServerCheck(params: {
+  woId: string;
+  targetUserId: string;
+  draftResolution?: LegacyDraftResolution;
+  deps?: {
+    supabase?: ReturnType<typeof getSupabaseClient>;
+    isOnline?: boolean;
+  };
+}): Promise<ClaimLegacyResult> {
+  const verify = await verifyLegacyWoAssignments([params.woId], params.targetUserId, params.deps);
+  if (verify.status !== 'ok') {
+    return {
+      ok: false,
+      claimedDrafts: 0,
+      claimedUploads: 0,
+      claimedReports: 0,
+      conflict: false,
+      error: verify.error || 'Tidak dapat memverifikasi penugasan WO ke server.',
+    };
+  }
+  const verifiedIds = new Set(verify.assignedWoNumbers.keys());
+  const result = await claimLegacyItemsForWo({
+    woId: params.woId,
+    targetUserId: params.targetUserId,
+    verifiedAssignedWoIds: verifiedIds,
+    draftResolution: params.draftResolution,
+  });
+  if (result.ok && (result.claimedUploads > 0 || result.claimedReports > 0)) {
+    await emitSyncSnapshot();
+  }
+  return result;
+}
+
