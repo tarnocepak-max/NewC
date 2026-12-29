@@ -300,7 +300,7 @@ export function DropupSelect({
                     {isSelected && (
                       <Check
                         className={`w-4 h-4 shrink-0 ${
-                          isDarkTheme ? 'text-[#D8ADFF]' : liveChatTheme ? 'text-[#8A0CFF]' : 'text-primary'
+                          isDarkTheme ? 'text-[#D8ADFF]' : 'text-primary'
                         }`}
                       />
                     )}

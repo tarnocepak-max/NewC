@@ -1014,8 +1014,8 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
               <option value="approve">Approve</option>
               <option value="revision">Revisi</option>
             </select>
-            <div className="relative flex-1 min-w-[180px]">
-              <Search className="w-3.5 h-3.5 text-ink-secondary absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} />
+            <div className="mj-search-morph mj-search-morph-wrap relative flex-1 min-w-[180px]">
+              <Search className="mj-search-morph-icon w-3.5 h-3.5 text-ink-secondary absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} />
               <input
                 type="text"
                 value={dispSearch}
@@ -1067,7 +1067,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                     >
                       <div className="neu-card-header">
                         <div className="min-w-0">
-                          <div className="font-code text-[13.5px] font-bold text-[#6D28D9] dark:text-[#C4B5FD] tabular-nums truncate">
+                          <div className="font-code text-[13.5px] font-bold text-primary dark:text-[#C4B5FD] tabular-nums truncate">
                             {row.woNumber}
                           </div>
                           <div className="text-[11.5px] text-ink-secondary tabular-nums truncate">
@@ -1243,8 +1243,8 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                 <option key={a} value={a}>{a}</option>
               ))}
             </select>
-            <div className="relative flex-1 min-w-[160px]">
-              <Search className="w-3.5 h-3.5 text-ink-secondary absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} />
+            <div className="mj-search-morph mj-search-morph-wrap relative flex-1 min-w-[160px]">
+              <Search className="mj-search-morph-icon w-3.5 h-3.5 text-ink-secondary absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} />
               <input
                 type="text"
                 value={recapSearch}
@@ -1458,8 +1458,8 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
             }}
             className="bg-white border border-border rounded-[6px] p-2.5 flex items-center gap-2"
           >
-            <div className="relative flex-1">
-              <Search className="w-3.5 h-3.5 text-ink-secondary absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} />
+            <div className="mj-search-morph mj-search-morph-wrap relative flex-1">
+              <Search className="mj-search-morph-icon w-3.5 h-3.5 text-ink-secondary absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} />
               <input
                 type="text"
                 value={histQuery}

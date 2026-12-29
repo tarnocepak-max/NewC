@@ -157,9 +157,9 @@ export function ColumnSearchPopover({
           <p className="text-[11px] font-semibold text-ink-secondary">
             Cari {label}
           </p>
-          <div className="relative">
+          <div className="mj-search-morph mj-search-morph-wrap relative">
             <Search
-              className="w-3.5 h-3.5 text-ink-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="mj-search-morph-icon w-3.5 h-3.5 text-ink-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
               strokeWidth={1.75}
             />
             <input
@@ -580,10 +580,10 @@ export function ActiveFilterChipsBar({
               e.preventDefault();
               mobileSearch.onSubmit?.();
             }}
-            className="relative flex-1 min-w-0"
+            className="mj-search-morph mj-search-morph-wrap relative flex-1 min-w-0"
           >
             <Search
-              className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="mj-search-morph-icon w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               strokeWidth={1.75}
             />
             <input

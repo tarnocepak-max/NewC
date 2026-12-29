@@ -96,7 +96,7 @@ export function AnimatedCount({
   }, [durationMs, value]);
 
   return (
-    <span className={`font-code tabular-nums ${className}`}>
+    <span className={`font-display tabular-nums ${className}`}>
       {formatAnimatedNumber(displayValue, {
         decimals: resolvedDecimals,
         prefix,

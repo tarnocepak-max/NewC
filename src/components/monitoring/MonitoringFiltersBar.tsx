@@ -200,9 +200,9 @@ export function MonitoringFiltersBar({
 
       {/* Row 2: Search, Contractor, Area, Status, Sort */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 pt-2 border-t border-border">
-        <div className="lg:col-span-4 relative">
+        <div className="mj-search-morph mj-search-morph-wrap lg:col-span-4 relative">
           <Search
-            className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            className="mj-search-morph-icon w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
             strokeWidth={1.75}
           />
           <input

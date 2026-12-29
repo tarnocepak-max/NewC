@@ -346,9 +346,9 @@ export function AttendancePage() {
                 <option value="leave">Sedang Cuti</option>
               </select>
 
-              <div className="relative flex-1 min-w-[190px]">
+              <div className="mj-search-morph mj-search-morph-wrap relative flex-1 min-w-[190px]">
                 <Search
-                  className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="mj-search-morph-icon w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                   strokeWidth={1.75}
                 />
                 <input

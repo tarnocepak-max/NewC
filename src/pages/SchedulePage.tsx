@@ -866,7 +866,7 @@ export function SchedulePage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari nama atau email staf..."
-              className="h-8 px-3 text-[12px] border border-border rounded-[6px] bg-white flex-1 min-w-[180px]"
+              className="mj-search-morph h-8 px-3 text-[12px] border border-border rounded-[6px] bg-white flex-1 min-w-[180px]"
             />
 
             {canManageRoster && isDirty && (

@@ -830,7 +830,7 @@ export function WhatsAppPage({ initialOrder }: WhatsAppPageProps) {
                 value={woSearch}
                 onChange={(e) => setWoSearch(e.target.value)}
                 placeholder="Cari nomor WO atau nama pelanggan..."
-                className="w-full h-8 px-2.5 text-[12px] border border-border rounded-[6px] text-ink"
+                className="mj-search-morph w-full h-8 px-2.5 text-[12px] border border-border rounded-[6px] text-ink"
               />
             </div>
             <div className="max-h-[320px] overflow-y-auto divide-y divide-border">

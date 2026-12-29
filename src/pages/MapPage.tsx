@@ -497,9 +497,9 @@ export function MapPage() {
             </label>
           </div>
 
-          <div className="relative">
+          <div className="mj-search-morph mj-search-morph-wrap relative">
             <Search
-              className="w-3.5 h-3.5 text-ink-muted absolute left-2.5 top-1/2 -translate-y-1/2"
+              className="mj-search-morph-icon w-3.5 h-3.5 text-ink-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
               strokeWidth={1.75}
             />
             <input

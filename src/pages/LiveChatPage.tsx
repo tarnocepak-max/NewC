@@ -282,7 +282,7 @@ function LiveChatPageInner({ initialWoId }: LiveChatPageProps) {
                 {totalUnread > 0 && (
                   <span
                     className={`mj-inbox-unread-pill text-[11px] font-semibold tabular-nums whitespace-nowrap ${
-                      isDark ? 'text-[#D8ADFF]' : 'text-[#8A0CFF]'
+                      isDark ? 'text-[#D8ADFF]' : 'text-primary'
                     }`}
                   >
                     {totalUnread} belum dibaca
@@ -331,10 +331,10 @@ function LiveChatPageInner({ initialWoId }: LiveChatPageProps) {
               </div>
             </div>
 
-            <div className="mj-inbox-search-wrap relative">
+            <div className="mj-search-morph mj-search-morph-wrap mj-inbox-search-wrap relative">
               <Search
                 style={isDark ? { color: 'var(--lc-panel-ink-muted)' } : undefined}
-                className="mj-inbox-search-icon w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="mj-search-morph-icon mj-inbox-search-icon w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 strokeWidth={1.9}
               />
               <input
@@ -617,7 +617,7 @@ function LiveChatPageInner({ initialWoId }: LiveChatPageProps) {
               <div
                 style={{
                   backgroundColor: isDark ? '#2A2140' : '#FFEAF0',
-                  color: isDark ? '#D8ADFF' : '#8A0CFF',
+                  color: isDark ? '#D8ADFF' : 'var(--color-primary)',
                   borderColor: 'var(--lc-panel-border)',
                 }}
                 className="w-14 h-14 rounded-full border inline-flex items-center justify-center mb-3"
@@ -746,8 +746,10 @@ function LiveChatPageInner({ initialWoId }: LiveChatPageProps) {
                   borderColor: 'var(--lc-modal-border)',
                   color: 'var(--lc-modal-ink)',
                 }}
-                className={`w-full h-10 px-3.5 text-[12.5px] border rounded-full focus:outline-none focus:ring-2 focus:ring-[#8A0CFF]/35 ${
-                  isDark ? 'placeholder:text-[#ABA0C7]' : 'placeholder:text-[#7D668A]'
+                className={`mj-search-morph w-full h-10 px-3.5 text-[12.5px] border rounded-full focus:outline-none focus:ring-2 ${
+                  isDark
+                    ? 'focus:ring-[#8A0CFF]/35 placeholder:text-[#ABA0C7]'
+                    : 'focus:ring-primary/35 placeholder:text-[#7D668A]'
                 }`}
               />
             </div>

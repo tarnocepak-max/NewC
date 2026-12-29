@@ -150,7 +150,7 @@ export function SessionPanel({
                 value={searchStaff}
                 onChange={(e) => setSearchStaff(e.target.value)}
                 placeholder="Cari nama / email / peran"
-                className="h-8 w-56 px-2.5 text-[12px] border border-border rounded-[6px] text-ink"
+                className="mj-search-morph h-8 w-56 px-2.5 text-[12px] border border-border rounded-[6px] text-ink"
               />
               <button
                 type="button"

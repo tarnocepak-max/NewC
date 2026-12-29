@@ -2098,9 +2098,9 @@ export function VerificationPage({
         <div className="wo-table-shell neu-mobile-seamless overflow-hidden">
           <div className="p-3 border-b border-border bg-secondary/45 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <div className="relative flex-1 min-w-[200px]">
+              <div className="mj-search-morph mj-search-morph-wrap relative flex-1 min-w-[200px]">
                 <Search
-                  className="w-4 h-4 md:w-3.5 md:h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="mj-search-morph-icon w-4 h-4 md:w-3.5 md:h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                   strokeWidth={1.75}
                 />
                 <input

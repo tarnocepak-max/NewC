@@ -1264,7 +1264,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
                     <article
                       key={row.contractor}
                       onClick={() => openContractorRow(row.contractor)}
-                      className={`neu-card space-y-3 ${row.contractor === 'Tanpa Kontraktor' ? '' : 'neu-card-interactive'}`}
+                      className={`neu-card dash-contractor-card space-y-3 ${row.contractor === 'Tanpa Kontraktor' ? '' : 'neu-card-interactive'}`}
                     >
                       <div className="neu-card-header">
                         <div className="text-[13.5px] font-bold text-ink truncate">{row.contractor}</div>

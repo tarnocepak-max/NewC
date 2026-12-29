@@ -130,8 +130,8 @@ export function AuditLogPage() {
         </div>
         <div>
           <label className="block text-[12px] text-ink-secondary mb-1">Cari</label>
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 text-ink-secondary absolute left-2.5 top-1/2 -translate-y-1/2" strokeWidth={1.75} />
+          <div className="mj-search-morph mj-search-morph-wrap relative">
+            <Search className="mj-search-morph-icon w-3.5 h-3.5 text-ink-secondary absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} />
             <input
               type="search"
               value={search}

@@ -59,7 +59,9 @@ export function ChatHeader({
             }}
             className={`${
               compact ? 'inline-flex' : 'inline-flex lg:hidden'
-            } w-[44px] h-[44px] min-w-[44px] min-h-[44px] items-center justify-center rounded-full border shrink-0 cursor-pointer transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A0CFF]/50`}
+            } w-[44px] h-[44px] min-w-[44px] min-h-[44px] items-center justify-center rounded-full border shrink-0 cursor-pointer transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 ${
+              isDark ? 'focus-visible:ring-[#8A0CFF]/50' : 'focus-visible:ring-primary/50'
+            }`}
           >
             <ArrowLeft className="w-5 h-5" strokeWidth={2} />
           </button>
@@ -133,7 +135,9 @@ export function ChatHeader({
                 color: 'var(--lc-header-fg)',
                 borderColor: 'var(--lc-header-btn-border)',
               }}
-              className="w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-full border inline-flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A0CFF]/50"
+              className={`w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-full border inline-flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 ${
+                isDark ? 'focus-visible:ring-[#8A0CFF]/50' : 'focus-visible:ring-primary/50'
+              }`}
             >
               <Info className="w-5 h-5" strokeWidth={2} />
             </button>
@@ -152,7 +156,9 @@ export function ChatHeader({
                 color: 'var(--lc-header-fg)',
                 borderColor: 'var(--lc-header-btn-border)',
               }}
-              className="relative w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-full border inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A0CFF]/50"
+              className={`relative w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-full border inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 ${
+                isDark ? 'focus-visible:ring-[#8A0CFF]/50' : 'focus-visible:ring-primary/50'
+              }`}
             >
               <span className="relative w-5 h-5 inline-flex items-center justify-center">
                 <Sun

@@ -382,7 +382,7 @@ export function WorkOrderTable({
     animTimerRef.current = window.setTimeout(() => {
       setIsAnimatingRows(false);
       animTimerRef.current = null;
-    }, 1250);
+    }, 500);
   }, [enableEnterMotion]);
 
   useEffect(() => {
@@ -496,6 +496,7 @@ export function WorkOrderTable({
   const tableColSpan =
     (effectiveEnableReschedule ? 1 : 0) +
     (showWoScheduleCol ? 1 : 0) +
+    1 + // ID Pelanggan (selalu tampil)
     (showCustomerAddressCol ? 1 : 0) +
     (showPhoneSlotCol ? 1 : 0) +
     (showAreaContractorCol ? 1 : 0) +
@@ -1194,10 +1195,10 @@ export function WorkOrderTable({
                   e.preventDefault();
                   applySearchValue(searchDraft);
                 }}
-                className="relative flex-1 min-w-[200px] sm:max-w-[360px]"
+                className="mj-search-morph mj-search-morph-wrap relative flex-1 min-w-[200px] sm:max-w-[360px]"
               >
                 <Search
-                  className="w-3.5 h-3.5 text-[var(--wo-text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="mj-search-morph-icon w-3.5 h-3.5 text-[var(--wo-text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                   strokeWidth={2}
                 />
                 <input
@@ -1546,6 +1547,19 @@ export function WorkOrderTable({
                   </th>
                 )}
 
+                <th className="text-left align-middle">
+                  <div className="inline-flex flex-nowrap items-center gap-1.5 whitespace-nowrap">
+                    <span>ID Pelanggan</span>
+                    <HeaderSearchPopover
+                      value={filter.search}
+                      onChange={applySearchValue}
+                      label="Cari ID pelanggan, WO, nama, telepon, alamat"
+                      placeholder="ID pelanggan, WO, nama..."
+                      ariaLabel="Cari pada kolom ID Pelanggan"
+                    />
+                  </div>
+                </th>
+
                 {showCustomerAddressCol && (
                   <th className="text-left align-middle max-w-[240px]">
                     <div className="inline-flex flex-nowrap items-center gap-1.5 whitespace-nowrap">
@@ -1804,6 +1818,12 @@ export function WorkOrderTable({
                             </div>
                           </td>
                         )}
+
+                        <td>
+                          <div className="font-code text-[12px] font-semibold tabular-nums whitespace-nowrap text-[var(--wo-text)]">
+                            {row.customerId?.trim() || '—'}
+                          </div>
+                        </td>
 
                         {showCustomerAddressCol && (
                           <td className="max-w-[240px]">

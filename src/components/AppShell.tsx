@@ -23,13 +23,19 @@ import { useSettings } from '../context/SettingsContext';
 import { formatClockWIB } from '../lib/date';
 import { NotificationBell } from './NotificationBell';
 import { FloatingTopBar, TopBarButton } from './FloatingTopBar';
+import {
+  TopBarGlobalSearchInline,
+  TopBarGlobalSearchTrigger,
+} from './TopBarGlobalSearch';
+import { LogoutConfirmModal } from './LogoutConfirmModal';
+import { WorkOrderSidePanel } from './WorkOrderSidePanel';
 import { MoraJawsBrand } from './MoraJawsBrand';
 import { SidebarNeonButton } from './SidebarNeonButton';
 import { MenuBadge, MenuNeonDot } from './MenuBadge';
 import { InstallerFloatingGlassNav } from './installer/InstallerFloatingGlassNav';
 import { Tooltip } from './ui';
 import { getBadgeCountForMenu, useBadgeCounts } from '../hooks/useBadgeCounts';
-import type { AppRole, MenuGroupId, MenuItem } from '../types/app';
+import type { AppRole, MenuGroupId, MenuItem, WorkOrderRow } from '../types/app';
 
 interface AppShellProps {
   activeMenu: MenuItem;
@@ -67,6 +73,15 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
   });
   const [openGroups, setOpenGroups] = useState<Partial<Record<MenuGroupId, boolean>>>({});
   const [clockText, setClockText] = useState(() => formatClockWIB());
+  const [globalSelectedOrder, setGlobalSelectedOrder] = useState<WorkOrderRow | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const searchTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const [logoutModalOpen, setLogoutModalOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
+  const signingOutRef = useRef(false);
   const badgeCounts = useBadgeCounts(user?.role ?? null);
 
   useEffect(() => {
@@ -149,6 +164,51 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
 
   const toggleGroup = (groupId: MenuGroupId) => {
     setOpenGroups((prev) => ({ ...prev, [groupId]: !prev[groupId] }));
+  };
+
+  const openLogoutModal = () => {
+    setLogoutError(null);
+    setLogoutModalOpen(true);
+  };
+
+  const closeLogoutModal = () => {
+    if (signingOutRef.current) return;
+    setLogoutModalOpen(false);
+    setLogoutError(null);
+  };
+
+  const confirmLogout = async () => {
+    if (signingOutRef.current) return;
+    signingOutRef.current = true;
+    setSigningOut(true);
+    setLogoutError(null);
+    try {
+      await signOut();
+      setLogoutModalOpen(false);
+    } catch (err) {
+      const msg = err instanceof Error && err.message ? err.message : 'Gagal keluar dari akun. Coba lagi.';
+      setLogoutError(msg);
+    } finally {
+      signingOutRef.current = false;
+      setSigningOut(false);
+    }
+  };
+
+  const handleOpenSearch = () => {
+    setSearchOpen(true);
+    // Fokus langsung pada frame klik untuk memicu keyboard Android.
+    window.requestAnimationFrame(() => {
+      searchInputRef.current?.focus({ preventScroll: true });
+    });
+  };
+
+  const handleCloseSearch = (options?: { restoreFocus?: boolean }) => {
+    setSearchOpen(false);
+    if (options?.restoreFocus !== false) {
+      window.requestAnimationFrame(() => {
+        searchTriggerRef.current?.focus({ preventScroll: true });
+      });
+    }
   };
 
   const unreadChatCount = isInstaller ? badgeCounts.chat : badgeCounts.livechat;
@@ -250,8 +310,8 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
     return (
       <div className="min-h-[100dvh] mj-app-wallpaper flex flex-col">
         {!isMobileFullscreen && (
-          <FloatingTopBar innerClassName="px-1 sm:px-2">
-            <div className="min-w-0 flex items-center gap-2 flex-1 pl-1 sm:pl-1.5">
+          <FloatingTopBar innerClassName="px-0.5 sm:px-2 gap-1 sm:gap-2">
+            <div className="min-w-0 flex items-center gap-1.5 sm:gap-2 flex-1 pl-0.5 sm:pl-1.5">
               <MoraJawsBrand
                 variant="horizontal"
                 size="header"
@@ -260,16 +320,35 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
                 animated={false}
                 hideTextOnXs
               />
-              <span className="hidden sm:inline text-[#C9B9FF]" aria-hidden="true">
-                /
-              </span>
-              <h1 className="font-display text-[15px] font-semibold text-[#27334D] truncate">
-                {activeMenu.label}
-              </h1>
+              {!searchOpen ? (
+                <>
+                  <span className="hidden sm:inline text-[#C9B9FF]" aria-hidden="true">
+                    /
+                  </span>
+                  <h1 className="font-display text-[15px] font-semibold text-[#27334D] truncate">
+                    {activeMenu.label}
+                  </h1>
+                </>
+              ) : (
+                <>
+                  <h1 className="hidden md:block font-display text-[15px] font-semibold text-[#27334D] truncate">
+                    {activeMenu.label}
+                  </h1>
+                  <TopBarGlobalSearchInline
+                    open={searchOpen}
+                    onClose={handleCloseSearch}
+                    onSelectOrder={setGlobalSelectedOrder}
+                    query={searchQuery}
+                    onQueryChange={setSearchQuery}
+                    inputRef={searchInputRef}
+                    triggerRef={searchTriggerRef}
+                  />
+                </>
+              )}
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0 overflow-visible">
-              {isPreviewMode && (
+            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 overflow-visible">
+              {isPreviewMode && !searchOpen && (
                 <select
                   aria-label="Ganti peran pratinjau"
                   value={user.role}
@@ -286,6 +365,13 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
                   ))}
                 </select>
               )}
+              {!searchOpen && (
+                <TopBarGlobalSearchTrigger
+                  open={searchOpen}
+                  onClick={handleOpenSearch}
+                  triggerRef={searchTriggerRef}
+                />
+              )}
               <NotificationBell onNavigate={onNavigate} onOpenWoChat={onOpenWoChat} />
               <Tooltip label="Profil Saya" placement="bottom" align="end">
                 <TopBarButton
@@ -294,15 +380,6 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
                   title="Profil Saya"
                 >
                   <User className="w-[19px] h-[19px] shrink-0" strokeWidth={1.85} />
-                </TopBarButton>
-              </Tooltip>
-              <Tooltip label="Keluar" placement="bottom" align="end">
-                <TopBarButton
-                  onClick={() => void signOut()}
-                  aria-label="Keluar"
-                  title="Keluar"
-                >
-                  <LogOut className="w-[19px] h-[19px] shrink-0" strokeWidth={1.85} />
                 </TopBarButton>
               </Tooltip>
             </div>
@@ -332,6 +409,11 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
             measureRef={bottomNavRef}
           />
         )}
+
+        <WorkOrderSidePanel
+          order={globalSelectedOrder}
+          onClose={() => setGlobalSelectedOrder(null)}
+        />
       </div>
     );
   }
@@ -380,6 +462,18 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
             {renderSidebarEntries()}
           </nav>
 
+          <div className="px-2.5 sm:px-3.5 lg:px-4 py-2.5 border-t border-[#527BFF]/14 shrink-0 bg-transparent">
+            <SidebarNeonButton
+              resetKey={sidebarResetKey}
+              onClick={openLogoutModal}
+              aria-label="Keluar"
+              className="mj-sidebar-nav-btn w-full min-h-[44px] px-2.5 sm:px-3 py-2 text-left rounded-[11px] text-[12.5px] sm:text-[13px] flex items-center gap-2.5 cursor-pointer border border-transparent text-status-cancel font-medium"
+            >
+              <LogOut className="w-[17px] h-[17px] sm:w-[18px] sm:h-[18px] shrink-0" strokeWidth={1.85} aria-hidden="true" />
+              <span className="mj-sidebar-label min-w-0 flex-1">Keluar</span>
+            </SidebarNeonButton>
+          </div>
+
           <div className="px-3 sm:px-4 py-3 border-t border-[#527BFF]/14 font-code text-[11.5px] sm:text-[12px] font-medium text-[#75829B] tabular-nums shrink-0 bg-transparent flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-gradient-to-br from-[#65DDF5] to-[#527BFF] shrink-0" aria-hidden="true" />
             <span className="truncate">{clockText}</span>
@@ -392,9 +486,9 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
         <FloatingTopBar
           wrapperClassName="mj-app-topbar-wrap"
           className="mj-app-topbar-header"
-          innerClassName="gap-1.5 sm:gap-3"
+          innerClassName="gap-1 sm:gap-2.5"
         >
-          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 overflow-visible">
+          <div className="flex items-center gap-1 sm:gap-2 min-w-0 flex-1 overflow-visible">
             {!sidebarOpen && (
               <>
                 <div className="hidden lg:block overflow-visible shrink-0">
@@ -429,33 +523,53 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
               </>
             )}
 
-            <h1 className="font-display text-[13.5px] sm:text-[15px] font-semibold text-[#27334D] truncate pl-0.5 tracking-[-0.01em] min-w-0">
+            <h1
+              className={`font-display text-[13.5px] sm:text-[15px] font-semibold text-[#27334D] truncate pl-0.5 tracking-[-0.01em] min-w-0 ${
+                searchOpen ? 'hidden md:block shrink' : ''
+              }`}
+            >
               {activeMenu.label}
             </h1>
+
+            {searchOpen && (
+              <TopBarGlobalSearchInline
+                open={searchOpen}
+                onClose={handleCloseSearch}
+                onSelectOrder={setGlobalSelectedOrder}
+                query={searchQuery}
+                onQueryChange={setSearchQuery}
+                inputRef={searchInputRef}
+                triggerRef={searchTriggerRef}
+              />
+            )}
           </div>
 
-          <div className="mj-app-topbar-actions flex items-center gap-1.5 sm:gap-2 shrink-0 overflow-visible">
+          <div className="mj-app-topbar-actions flex items-center gap-1 sm:gap-2 shrink-0 overflow-visible">
             {isPreviewMode ? (
-              <select
-                aria-label="Ganti peran pratinjau"
-                value={user.role}
-                onChange={(e) => {
-                  switchPreviewRole(e.target.value as AppRole);
-                  onNavigate('/');
-                }}
-                className="mj-app-topbar-preview-select min-h-[44px] px-2.5 text-[12px] font-medium bg-[#F8FAFF]/90 border border-[#C9B9FF]/60 rounded-[14px] text-[#27334D] max-w-[82px] sm:max-w-none shadow-[inset_0_1px_0_rgba(255,255,255,0.95)]"
-              >
-                {ALL_ROLES.map((r) => (
-                  <option key={r} value={r}>
-                    {ROLE_LABELS[r]}
-                  </option>
-                ))}
-              </select>
+              !searchOpen && (
+                <select
+                  aria-label="Ganti peran pratinjau"
+                  value={user.role}
+                  onChange={(e) => {
+                    switchPreviewRole(e.target.value as AppRole);
+                    onNavigate('/');
+                  }}
+                  className="mj-app-topbar-preview-select min-h-[44px] px-2.5 text-[12px] font-medium bg-[#F8FAFF]/90 border border-[#C9B9FF]/60 rounded-[14px] text-[#27334D] max-w-[82px] sm:max-w-none shadow-[inset_0_1px_0_rgba(255,255,255,0.95)]"
+                >
+                  {ALL_ROLES.map((r) => (
+                    <option key={r} value={r}>
+                      {ROLE_LABELS[r]}
+                    </option>
+                  ))}
+                </select>
+              )
             ) : (
               <button
                 type="button"
                 onClick={() => onNavigate('/profil')}
-                className="hidden md:inline-flex items-center gap-2 text-[12.5px] font-medium text-[#75829B] hover:text-[#27334D] cursor-pointer h-[44px] px-2.5 rounded-[14px] hover:bg-[#EEF4FF]/75 transition-colors"
+                className={`${
+                  searchOpen ? 'hidden xl:inline-flex' : 'hidden md:inline-flex'
+                } items-center gap-2 text-[12.5px] font-medium text-[#75829B] hover:text-[#27334D] cursor-pointer h-[44px] px-2.5 rounded-[14px] hover:bg-[#EEF4FF]/75 transition-colors`}
               >
                 <span className="truncate max-w-[180px]">{user.email}</span>
                 <span className="text-[#C9B9FF]" aria-hidden="true">
@@ -465,6 +579,14 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
                   {ROLE_LABELS[user.role]}
                 </span>
               </button>
+            )}
+
+            {!searchOpen && (
+              <TopBarGlobalSearchTrigger
+                open={searchOpen}
+                onClick={handleOpenSearch}
+                triggerRef={searchTriggerRef}
+              />
             )}
 
             <NotificationBell onNavigate={onNavigate} onOpenWoChat={onOpenWoChat} />
@@ -478,16 +600,6 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
                 <User className="w-[19px] h-[19px] shrink-0" strokeWidth={1.85} />
               </TopBarButton>
             </Tooltip>
-
-            <Tooltip label="Keluar" placement="bottom" align="end">
-              <TopBarButton
-                onClick={() => void signOut()}
-                aria-label="Keluar"
-                title="Keluar"
-              >
-                <LogOut className="w-[19px] h-[19px] shrink-0" strokeWidth={1.85} />
-              </TopBarButton>
-            </Tooltip>
           </div>
         </FloatingTopBar>
 
@@ -499,6 +611,19 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
           {children}
         </main>
       </div>
+
+      <LogoutConfirmModal
+        open={logoutModalOpen}
+        submitting={signingOut}
+        error={logoutError}
+        onCancel={closeLogoutModal}
+        onConfirm={() => void confirmLogout()}
+      />
+
+      <WorkOrderSidePanel
+        order={globalSelectedOrder}
+        onClose={() => setGlobalSelectedOrder(null)}
+      />
     </div>
   );
 }

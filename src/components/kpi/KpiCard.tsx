@@ -98,13 +98,13 @@ export function KpiCard({
             className="h-[30px] md:h-[38px] w-20 rounded-lg skeleton-shimmer"
           />
         ) : error || value === null ? (
-          <span className="font-code text-[26px] leading-[30px] md:text-[32px] md:leading-[38px] font-bold tracking-tight text-ink-muted tabular-nums">
+          <span className="font-display text-[26px] leading-[30px] md:text-[32px] md:leading-[38px] font-extrabold tracking-tight text-ink-muted tabular-nums">
             —
           </span>
         ) : (
           <AnimatedCount
             value={value}
-            className={`text-[26px] leading-[30px] md:text-[32px] md:leading-[38px] font-bold tracking-tight ${valueTextClass}`}
+            className={`text-[26px] leading-[30px] md:text-[32px] md:leading-[38px] font-extrabold tracking-tight ${valueTextClass}`}
           />
         )}
 

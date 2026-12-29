@@ -54,11 +54,14 @@ Reschedule adalah outcome terpisah dan harus tetap berbeda secara visual dari Do
 
 ### 2.3 Typography
 
-- Display/headings: Poppins (`--font-display`).
-- Body/UI: Lato (`--font-sans`).
-- Technical values/codes: Red Hat Mono (`--font-mono`).
+- Display/headings: Plus Jakarta Sans (`--font-display: "Plus Jakarta Sans", system-ui, sans-serif`).
+- Body/UI: Plus Jakarta Sans (`--font-sans: "Plus Jakarta Sans", system-ui, sans-serif`).
+- Technical values/codes (WO Number, Customer ID, GPS coordinates, timestamp, identifier): JetBrains Mono (`--font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace`).
+- Glass UI aliases: `--mj-font-glass-sans` merujuk ke `var(--font-sans)` dan `--mj-font-glass-mono` merujuk ke `var(--font-mono)` (single source of truth).
+- Brand wordmark exception: SVG wordmark (`public/brand/morajaws-logo-*.svg`) dan `MoraJawsBrand.tsx` menggunakan `Montserrat` (self-hosted lokal `400–800`) dengan fallback `Poppins` (weight `800` saja di `index.html`). Jangan mengubah desain logo.
+- Lato dan Red Hat Mono sudah dihapus dari pemuatan font aplikasi.
 - Root size: 14px.
-- Gunakan tabular numerals untuk KPI, WO ID, timestamp, counter, dan koordinat.
+- Gunakan `font-variant-numeric: tabular-nums` untuk KPI, angka tabel, counter, koordinat, dan timestamp.
 
 ### 2.4 Shape, tactile depth, elevation
 

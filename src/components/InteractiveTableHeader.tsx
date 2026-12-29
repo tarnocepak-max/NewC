@@ -372,9 +372,9 @@ export function HeaderSearchPopover({
         >
           <p className="text-[12px] font-semibold text-[#1f1638] leading-snug">{label}</p>
 
-          <div className="relative">
+          <div className="mj-search-morph mj-search-morph-wrap relative">
             <Search
-              className="w-3.5 h-3.5 text-[#655c70] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="mj-search-morph-icon w-3.5 h-3.5 text-[#655c70] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
               strokeWidth={1.9}
             />
             <input

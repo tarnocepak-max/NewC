@@ -64,7 +64,7 @@ export function ChatAttachmentDraftBar({
         >
           <Loader2
             className="w-3.5 h-3.5 animate-spin shrink-0"
-            style={{ color: isDark ? '#D8ADFF' : '#8A0CFF' }}
+            style={{ color: isDark ? '#D8ADFF' : 'var(--color-primary)' }}
             strokeWidth={2}
           />
           <span>Menyiapkan & mengompres foto bila diperlukan...</span>

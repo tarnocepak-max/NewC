@@ -172,14 +172,14 @@ export const WorkOrderMobileCard = memo(function WorkOrderMobileCard({
                     checked={selected}
                     onChange={() => onToggleSelect?.()}
                     aria-label={selectAriaLabel ?? `Pilih ${ticketCode}`}
-                    className="w-4 h-4 accent-[#6D28D9] disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+                    className="w-4 h-4 accent-primary dark:accent-[#6D28D9] disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
                   />
                 </span>
               </label>
             )}
 
             <div className="min-w-0 flex-1 space-y-0.5">
-              <p className="font-code text-[15.5px] sm:text-[16.5px] font-bold tracking-tight text-[#6D28D9] dark:text-[#C4B5FD] tabular-nums leading-snug break-all sm:truncate">
+              <p className="font-code text-[15.5px] sm:text-[16.5px] font-bold tracking-tight text-primary dark:text-[#C4B5FD] tabular-nums leading-snug break-all sm:truncate">
                 {ticketCode || '—'}
               </p>
               <p className="font-display text-[13.5px] sm:text-[14.5px] font-semibold text-ink leading-snug line-clamp-2 break-words">
@@ -230,7 +230,7 @@ export const WorkOrderMobileCard = memo(function WorkOrderMobileCard({
               }}
               aria-label={primaryAction.ariaLabel ?? primaryAction.label}
               title={primaryAction.title ?? primaryAction.label}
-              className="wo-ticket-action-circle inline-flex items-center justify-center shrink-0 self-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9] disabled:opacity-45 disabled:cursor-not-allowed"
+              className="wo-ticket-action-circle inline-flex items-center justify-center shrink-0 self-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:focus-visible:outline-[#6D28D9] disabled:opacity-45 disabled:cursor-not-allowed"
             >
               {primaryAction.icon ?? <ArrowUpRight className="w-5 h-5" strokeWidth={2.2} />}
             </button>

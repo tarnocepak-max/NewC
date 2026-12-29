@@ -1077,9 +1077,9 @@ export function StaffManagementPage({ onNavigateInstallers }: StaffManagementPag
         <section className="wo-table-shell neu-mobile-seamless overflow-hidden">
           <div className="p-3 border-b-[1.5px] border-[var(--neu-border)] flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
+              <div className="mj-search-morph mj-search-morph-wrap relative">
                 <Search
-                  className="w-3.5 h-3.5 text-ink-muted absolute left-2.5 top-1/2 -translate-y-1/2"
+                  className="mj-search-morph-icon w-3.5 h-3.5 text-ink-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
                   strokeWidth={1.75}
                 />
                 <input

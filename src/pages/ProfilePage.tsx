@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   Clock,
   ImagePlus,
+  LogOut,
   RefreshCw,
   Trash2,
 } from 'lucide-react';
@@ -32,6 +33,7 @@ import {
 } from '../lib/profileAvatar';
 import { PasswordPairFields } from '../components/AccountFormControls';
 import { ThemePreferenceToggle } from '../components/ThemePreferenceToggle';
+import { LogoutConfirmModal } from '../components/LogoutConfirmModal';
 import './profile-glass.css';
 
 function getInitials(fullName: string | null | undefined, fallback: string): string {
@@ -44,7 +46,7 @@ function getInitials(fullName: string | null | undefined, fallback: string): str
 }
 
 export function ProfilePage() {
-  const { user, changeOwnPassword, refreshProfile, isPreviewMode } = useAuth();
+  const { user, signOut, changeOwnPassword, refreshProfile, isPreviewMode } = useAuth();
   const { isDark } = useThemePreference();
 
   const [newPassword, setNewPassword] = useState('');
@@ -63,6 +65,10 @@ export function ProfilePage() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const avatarReqSeqRef = useRef(0);
   const mountedRef = useRef(true);
+  const [logoutModalOpen, setLogoutModalOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
+  const signingOutRef = useRef(false);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -257,6 +263,43 @@ export function ProfilePage() {
     setNewPassword('');
     setConfirmPassword('');
     setSuccess('Kata sandi berhasil diperbarui.');
+  };
+
+  const handleOpenLogoutModal = () => {
+    setLogoutError(null);
+    setLogoutModalOpen(true);
+  };
+
+  const handleCloseLogoutModal = () => {
+    if (signingOutRef.current) return;
+    setLogoutModalOpen(false);
+    setLogoutError(null);
+  };
+
+  const handleConfirmLogout = async () => {
+    if (signingOutRef.current) return;
+    signingOutRef.current = true;
+    setSigningOut(true);
+    setLogoutError(null);
+    try {
+      await signOut();
+      if (mountedRef.current) {
+        setLogoutModalOpen(false);
+      }
+    } catch (err) {
+      if (mountedRef.current) {
+        const msg =
+          err instanceof Error && err.message
+            ? err.message
+            : 'Gagal keluar dari akun. Silakan coba lagi.';
+        setLogoutError(msg);
+      }
+    } finally {
+      signingOutRef.current = false;
+      if (mountedRef.current) {
+        setSigningOut(false);
+      }
+    }
   };
 
   const hasSavedPhoto = Boolean(avatarPath || avatarSignedUrl);
@@ -582,7 +625,38 @@ export function ProfilePage() {
             </div>
           </section>
         </div>
+
+        {/* Account session sign-out action */}
+        <section className="pg-glass-panel p-5 sm:p-6">
+          <div className="pg-glass-inner flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="min-w-0">
+              <h2 className="font-display text-[16px] font-semibold tracking-[-0.015em]">
+                Sesi Akun
+              </h2>
+              <p className="mt-1 text-[13px] pg-meta-key">
+                Keluar dari sesi MoraJaws pada perangkat ini.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={signingOut}
+              onClick={handleOpenLogoutModal}
+              className="pg-pill-danger shrink-0"
+            >
+              <LogOut className="w-4 h-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+              <span>{signingOut ? 'Memproses...' : 'Keluar dari Akun'}</span>
+            </button>
+          </div>
+        </section>
       </div>
+
+      <LogoutConfirmModal
+        open={logoutModalOpen}
+        submitting={signingOut}
+        error={logoutError}
+        onCancel={handleCloseLogoutModal}
+        onConfirm={() => void handleConfirmLogout()}
+      />
     </div>
   );
 }

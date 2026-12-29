@@ -363,7 +363,7 @@ export function DispatchReportPage() {
                 >
                   <div className="neu-card-header">
                     <div className="min-w-0">
-                      <div className="font-code text-[13.5px] font-bold text-[#6D28D9] dark:text-[#C4B5FD] tabular-nums truncate">
+                      <div className="font-code text-[13.5px] font-bold text-primary dark:text-[#C4B5FD] tabular-nums truncate">
                         {row.woNumber}
                       </div>
                       <div className="text-[13px] font-semibold text-ink truncate">

@@ -21,9 +21,9 @@ export function ChatTypingIndicator({ typers }: ChatTypingIndicatorProps) {
     >
       <div className="w-full max-w-[768px] mx-auto flex items-center gap-2 text-[11.5px]">
         <span className="inline-flex items-center gap-0.5 shrink-0" aria-hidden="true">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#8A0CFF] live-pulse [animation-delay:0ms]" />
-          <span className="w-1.5 h-1.5 rounded-full bg-[#8A0CFF] live-pulse [animation-delay:180ms]" />
-          <span className="w-1.5 h-1.5 rounded-full bg-[#8A0CFF] live-pulse [animation-delay:360ms]" />
+          <span className="w-1.5 h-1.5 rounded-full bg-[var(--lc-accent-bg)] live-pulse [animation-delay:0ms]" />
+          <span className="w-1.5 h-1.5 rounded-full bg-[var(--lc-accent-bg)] live-pulse [animation-delay:180ms]" />
+          <span className="w-1.5 h-1.5 rounded-full bg-[var(--lc-accent-bg)] live-pulse [animation-delay:360ms]" />
         </span>
         <span className="truncate font-medium">{label}</span>
       </div>

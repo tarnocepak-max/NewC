@@ -544,7 +544,7 @@ export function ContractorsBasecampsPage({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari nama basecamp, area, alamat..."
-            className="h-8 px-3 text-[12px] border border-border rounded-[6px] bg-white flex-1 min-w-[200px]"
+            className="mj-search-morph h-8 px-3 text-[12px] border border-border rounded-[6px] bg-white flex-1 min-w-[200px]"
           />
         </div>
 
