@@ -110,6 +110,7 @@ export function WoCheckinCard({
       {!locked && (
         <Button
           variant={isConfirmed ? 'secondary' : 'primary'}
+          liquidGlass
           size="lg"
           fullWidth
           loading={buttonBusy}

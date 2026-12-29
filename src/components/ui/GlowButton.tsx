@@ -176,6 +176,8 @@ export interface GlowButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>
   trackAsync?: boolean;
   /** Inner content wrapper class (ensures label/icons stay above the glow layer). */
   contentClassName?: string;
+  /** Optional clipped visual overlay rendered beneath content (z-index <= 1). */
+  overlay?: ReactNode;
   /** Optional override to keep children un-wrapped when a caller already handles z-index. */
   children?: ReactNode;
 }
@@ -189,6 +191,7 @@ export const GlowButton = forwardRef<HTMLButtonElement, GlowButtonProps>(functio
     loadingText,
     trackAsync = false,
     contentClassName = 'relative z-[2] inline-flex items-center justify-center gap-1.5',
+    overlay,
     className = '',
     children,
     onPointerDown,
@@ -260,6 +263,7 @@ export const GlowButton = forwardRef<HTMLButtonElement, GlowButtonProps>(functio
         touchGlowGradient={resolvedTouchGlow}
         markPartDone={markPartDone}
       />
+      {overlay}
       <span className={contentClassName}>
         {isLoading && loadingText !== undefined ? (
           <>

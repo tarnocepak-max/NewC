@@ -151,6 +151,7 @@ export function WoActionFooter({
           <div className="flex items-center" aria-busy={isCheckinBusy || undefined}>
             <Button
               variant="primary"
+              liquidGlass
               size="md"
               fullWidth
               loading={isCheckinBusy}

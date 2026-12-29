@@ -1,11 +1,16 @@
 import {
   forwardRef,
+  useCallback,
+  useEffect,
   useRef,
+  useState,
   type ButtonHTMLAttributes,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from 'react';
 import { Loader2 } from 'lucide-react';
+import { useOptionalThemePreference } from '../../context/ThemePreferenceCore';
+import { attachLiquidGlass } from '../installer/liquidGlass';
 import {
   GLOW_TOUCH_ON_DARK,
   GLOW_TOUCH_ON_LIGHT,
@@ -35,6 +40,8 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   rightIcon?: ReactNode;
   /** Override automatic glow behavior (defaults to true for primary md/lg or explicit glow=true). */
   glow?: boolean;
+  /** Attach full Chromium liquid glass refraction on standalone primary buttons in light mode. */
+  liquidGlass?: boolean;
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
@@ -89,6 +96,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     leftIcon,
     rightIcon,
     glow,
+    liquidGlass = false,
     disabled,
     type = 'button',
     className = '',
@@ -105,6 +113,61 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     variant === 'primary' && (size === 'md' || size === 'lg' || (size === 'sm' && fullWidth));
   const useGlow = glow !== undefined ? glow && size !== 'icon' : defaultGlow;
   const inFlightRef = useRef(false);
+  const elRef = useRef<HTMLButtonElement | null>(null);
+  const mergedRef = useCallback(
+    (node: HTMLButtonElement | null) => {
+      elRef.current = node;
+      if (typeof ref === 'function') {
+        ref(node);
+      } else if (ref) {
+        ref.current = node;
+      }
+    },
+    [ref],
+  );
+  const themePref = useOptionalThemePreference();
+  const [domDark, setDomDark] = useState<boolean>(false);
+  const enableLiquid = liquidGlass && variant === 'primary';
+  const isDark = Boolean(themePref?.isDark) || domDark;
+
+  useEffect(() => {
+    const el = elRef.current;
+    if (!enableLiquid || typeof document === 'undefined' || !el) return;
+    const sync = () => {
+      const root = document.documentElement;
+      const dark =
+        root.classList.contains('dark') ||
+        root.getAttribute('data-theme') === 'dark' ||
+        Boolean(el.closest('.dark, [data-theme="dark"]'));
+      setDomDark(dark);
+    };
+    sync();
+    if (typeof MutationObserver === 'undefined') return;
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class', 'data-theme'],
+    });
+    return () => observer.disconnect();
+  }, [enableLiquid]);
+
+  useEffect(() => {
+    const el = elRef.current;
+    if (!enableLiquid || !el || isDark || isDisabled) return;
+    const computedRadius =
+      typeof window !== 'undefined'
+        ? Number.parseFloat(window.getComputedStyle(el).borderTopLeftRadius)
+        : Number.NaN;
+    const radius = Number.isFinite(computedRadius) ? computedRadius : undefined;
+    return attachLiquidGlass(el, { bezel: 16, strength: 30, radius });
+  }, [enableLiquid, isDark, isDisabled]);
+
+  const liquidOverlay =
+    enableLiquid && !isDark && !isDisabled ? (
+      <span className="mj-btn-liquid-fx" aria-hidden="true">
+        <span className="mj-btn-liquid-glow" />
+      </span>
+    ) : undefined;
 
   const innerContent = loading ? (
     <>
@@ -130,13 +193,15 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     const gapClass = size === 'sm' ? 'gap-1.5' : 'gap-2';
     return (
       <GlowButton
-        ref={ref}
+        ref={mergedRef}
         type={type}
         disabled={isDisabled}
         loading={loading}
+        data-btn-theme={isDark ? 'dark' : 'light'}
         outerGlowColor={glowTheme.outer}
         touchGlowGradient={glowTheme.touch}
         contentClassName={`relative z-[2] inline-flex items-center justify-center ${gapClass}`}
+        overlay={liquidOverlay}
         className={sharedClasses}
         onClick={onClick}
         {...rest}
@@ -163,14 +228,16 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 
   return (
     <button
-      ref={ref}
+      ref={mergedRef}
       type={type}
       disabled={isDisabled}
       aria-busy={loading || undefined}
+      data-btn-theme={isDark ? 'dark' : 'light'}
       onClick={handleStandardClick}
       className={`btn-press ${sharedClasses}`}
       {...rest}
     >
+      {liquidOverlay}
       <span
         className={`relative z-[2] inline-flex items-center justify-center ${
           size === 'sm' ? 'gap-1.5' : size === 'icon' ? 'gap-0' : 'gap-2'

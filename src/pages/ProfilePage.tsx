@@ -34,6 +34,7 @@ import {
 import { PasswordPairFields } from '../components/AccountFormControls';
 import { ThemePreferenceToggle } from '../components/ThemePreferenceToggle';
 import { LogoutConfirmModal } from '../components/LogoutConfirmModal';
+import { attachLiquidGlass } from '../components/installer/liquidGlass';
 import './profile-glass.css';
 
 function getInitials(fullName: string | null | undefined, fallback: string): string {
@@ -63,12 +64,28 @@ export function ProfilePage() {
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [photoSuccess, setPhotoSuccess] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const photoBtnRef = useRef<HTMLButtonElement | null>(null);
+  const passwordBtnRef = useRef<HTMLButtonElement | null>(null);
   const avatarReqSeqRef = useRef(0);
   const mountedRef = useRef(true);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const signingOutRef = useRef(false);
+  const photoBtnDisabled = photoBusy || photoLoading;
+  const passwordBtnDisabled = saving || isPreviewMode || !isPasswordPairValid(newPassword, confirmPassword);
+
+  useEffect(() => {
+    const el = photoBtnRef.current;
+    if (!el || isDark || photoBtnDisabled) return;
+    return attachLiquidGlass(el, { bezel: 16, strength: 30, radius: 9999 });
+  }, [isDark, photoBtnDisabled]);
+
+  useEffect(() => {
+    const el = passwordBtnRef.current;
+    if (!el || isDark || passwordBtnDisabled) return;
+    return attachLiquidGlass(el, { bezel: 16, strength: 30, radius: 9999 });
+  }, [isDark, passwordBtnDisabled]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -386,11 +403,18 @@ export function ProfilePage() {
 
                 <div className="mt-4 flex flex-wrap items-center justify-center md:justify-start gap-3">
                   <button
+                    ref={photoBtnRef}
                     type="button"
-                    disabled={photoBusy || photoLoading}
+                    disabled={photoBtnDisabled}
                     onClick={handlePickPhoto}
                     className="pg-pill-primary"
                   >
+                    {!isDark && !photoBtnDisabled && (
+                      <span className="pg-pill-liquid-fx" aria-hidden="true">
+                        <span className="pg-pill-liquid-sheen" />
+                        <span className="pg-pill-liquid-glow" />
+                      </span>
+                    )}
                     <ImagePlus className="w-4 h-4 shrink-0" strokeWidth={2} aria-hidden="true" />
                     <span>
                       {photoBusy
@@ -615,11 +639,18 @@ export function ProfilePage() {
                 )}
 
                 <button
+                  ref={passwordBtnRef}
                   type="submit"
-                  disabled={saving || isPreviewMode || !isPasswordPairValid(newPassword, confirmPassword)}
+                  disabled={passwordBtnDisabled}
                   className="pg-pill-primary"
                 >
-                  {saving ? 'Menyimpan...' : 'Perbarui Kata Sandi'}
+                  {!isDark && !passwordBtnDisabled && (
+                    <span className="pg-pill-liquid-fx" aria-hidden="true">
+                      <span className="pg-pill-liquid-sheen" />
+                      <span className="pg-pill-liquid-glow" />
+                    </span>
+                  )}
+                  <span>{saving ? 'Menyimpan...' : 'Perbarui Kata Sandi'}</span>
                 </button>
               </form>
             </div>

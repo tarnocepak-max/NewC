@@ -91,6 +91,7 @@ export function SyncStatusPage() {
           <Button
             type="button"
             variant="primary"
+            liquidGlass
             size="sm"
             loading={checking}
             loadingText="Memeriksa…"

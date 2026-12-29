@@ -1410,6 +1410,7 @@ export function TicketActionFooter({
           {canReschedule && (
             <Button
               variant="primary"
+              liquidGlass
               size="lg"
               onClick={onReschedule}
               leftIcon={<CalendarClock className="w-4 h-4 shrink-0" strokeWidth={1.75} />}

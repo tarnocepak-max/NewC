@@ -214,6 +214,7 @@ export function AttendanceGate({ children }: AttendanceGateProps) {
                 <Button
                   type="button"
                   variant="primary"
+                  liquidGlass
                   size="md"
                   loading={retrying}
                   loadingText="Memeriksa…"

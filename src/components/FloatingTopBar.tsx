@@ -10,12 +10,23 @@ import {
   type ReactNode,
 } from 'react';
 import { prefersReducedMotion } from './ui/GlowButton';
+import { useOptionalThemePreference } from '../context/ThemePreferenceCore';
+import { attachLiquidGlass } from './installer/liquidGlass';
 
 const PRESS_DURATION_MS = 130;
 const ACTION_DELAY_MS = 180;
 const CANCEL_MOVE_THRESHOLD_PX = 10;
 
 type TopBarButtonState = 'idle' | 'lifted' | 'pressing';
+
+function isDomDarkMode(el: HTMLElement | null): boolean {
+  if (typeof document === 'undefined') return false;
+  const root = document.documentElement;
+  if (root.classList.contains('dark') || root.getAttribute('data-theme') === 'dark') {
+    return true;
+  }
+  return Boolean(el?.closest('.dark, [data-theme="dark"]'));
+}
 
 export interface FloatingTopBarProps {
   children: ReactNode;
@@ -49,6 +60,31 @@ export function FloatingTopBar({
   innerMaxWidthClassName = '',
   innerClassName = '',
 }: FloatingTopBarProps) {
+  const headerRef = useRef<HTMLElement | null>(null);
+  const themePref = useOptionalThemePreference();
+  const [domDark, setDomDark] = useState<boolean>(false);
+  const isDark = Boolean(themePref?.isDark) || domDark;
+
+  useEffect(() => {
+    const el = headerRef.current;
+    if (typeof document === 'undefined' || !el) return;
+    const sync = () => setDomDark(isDomDarkMode(el));
+    sync();
+    if (typeof MutationObserver === 'undefined') return;
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class', 'data-theme'],
+    });
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el || isDark) return;
+    return attachLiquidGlass(el, { bezel: 16, strength: 30, radius: 22 });
+  }, [isDark]);
+
   const positionClasses =
     position === 'fixed'
       ? 'fixed top-0 left-0 right-0 z-app-chrome'
@@ -59,11 +95,19 @@ export function FloatingTopBar({
       className={`${positionClasses} pt-[calc(8px+env(safe-area-inset-top))] px-[10px] pointer-events-none shrink-0 overflow-visible ${wrapperClassName}`}
     >
       <header
+        ref={headerRef}
         aria-label={ariaLabel}
+        data-topbar-theme={isDark ? 'dark' : 'light'}
         className={`floating-topbar pointer-events-auto relative overflow-visible w-full ${className}`}
       >
+        {!isDark && (
+          <div className="floating-topbar-fx" aria-hidden="true">
+            <span className="floating-topbar-sheen" />
+            <span className="floating-topbar-glow" />
+          </div>
+        )}
         <div
-          className={`flex items-center justify-between gap-2 overflow-visible ${innerMaxWidthClassName} ${innerClassName}`}
+          className={`relative z-[1] flex items-center justify-between gap-2 overflow-visible ${innerMaxWidthClassName} ${innerClassName}`}
         >
           {children}
         </div>

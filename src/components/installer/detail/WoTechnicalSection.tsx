@@ -114,6 +114,7 @@ export function WoTechnicalSection({
               <Button
                 type="button"
                 variant="primary"
+                liquidGlass
                 size="md"
                 onClick={onOpenScanner}
                 leftIcon={<ScanBarcode className="w-4 h-4 shrink-0" strokeWidth={1.75} />}

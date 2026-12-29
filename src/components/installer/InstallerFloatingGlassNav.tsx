@@ -13,6 +13,7 @@ import { getBadgeCountForMenu, type BadgeCounts } from '../../hooks/useBadgeCoun
 import { useVirtualKeyboardOpen } from '../../lib/useVirtualKeyboard';
 import { MenuBadge, MenuNeonDot } from '../MenuBadge';
 import type { AppRole, MenuItem } from '../../types/app';
+import { useOptionalThemePreference } from '../../context/ThemePreferenceCore';
 import { attachLiquidGlass } from './liquidGlass';
 import './liquid-glass.css';
 
@@ -105,12 +106,37 @@ export function InstallerFloatingGlassNav({
   const handledByPointerPathRef = useRef<string | null>(null);
   const resetHandledTimerRef = useRef<number | null>(null);
 
-  // Attach liquid glass refraction/dispersion & clean up on unmount
+  const themePref = useOptionalThemePreference();
+  const [domDark, setDomDark] = useState<boolean>(false);
+  const isDark = Boolean(themePref?.isDark) || domDark;
+
   useEffect(() => {
     const el = navRef.current;
-    if (!el) return;
-    return attachLiquidGlass(el);
+    if (typeof document === 'undefined' || !el) return;
+    const sync = () => {
+      const root = document.documentElement;
+      const dark =
+        root.classList.contains('dark') ||
+        root.getAttribute('data-theme') === 'dark' ||
+        Boolean(el.closest('.dark, [data-theme="dark"]'));
+      setDomDark(dark);
+    };
+    sync();
+    if (typeof MutationObserver === 'undefined') return;
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class', 'data-theme'],
+    });
+    return () => observer.disconnect();
   }, []);
+
+  // Attach liquid glass refraction/dispersion strictly in light mode & clean up on unmount or theme switch
+  useEffect(() => {
+    const el = navRef.current;
+    if (!el || isDark) return;
+    return attachLiquidGlass(el, { bezel: 16, strength: 30, radius: 37 });
+  }, [isDark]);
 
   const stopLoop = useCallback(() => {
     if (rafRef.current && typeof window !== 'undefined') {
@@ -331,13 +357,16 @@ export function InstallerFloatingGlassNav({
       <nav
         ref={navRef}
         aria-label="Navigasi bawah installer"
+        data-glass-theme={isDark ? 'dark' : 'light'}
         className="mj-installer-glass-capsule liquid-glass pointer-events-auto"
         style={{ gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))` }}
       >
         {/* Sliding specular highlight driven by --x from liquidGlass.js */}
-        <div className="mj-installer-glass-glow" aria-hidden="true">
-          <i />
-        </div>
+        {!isDark && (
+          <div className="mj-installer-glass-glow" aria-hidden="true">
+            <i />
+          </div>
+        )}
 
         {/* Active indicator pill with spring transform */}
         <div

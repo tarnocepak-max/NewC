@@ -110,6 +110,7 @@ export function SyncStatusBanner() {
           {pendingCount > 0 && isOnline && (
             <Button
               variant="primary"
+              liquidGlass
               size="sm"
               loading={syncSnapshot.syncing}
               loadingText="Mengirim…"
