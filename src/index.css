@@ -8484,24 +8484,48 @@ input.mj-search-morph:focus-visible {
   }
 }
 
-/* A. Work Order Summary — Selective Raised Neumorphism */
-.mj-wo-fullview-summary {
+/* A. Work Order Summary — Soft Raised Neumorphism (matched to .neu-card-wo family) */
+.mj-wo-fullview .mj-wo-fullview-summary {
   background-color: var(--neu-surface);
-  border: 1.5px solid var(--neu-border);
-  box-shadow: var(--neu-shadow-raised);
+  border: 1px solid transparent;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    6px 6px 14px rgba(195, 189, 219, 0.78),
+    -6px -6px 14px rgba(255, 255, 255, 0.92),
+    0 10px 22px -14px rgba(113, 53, 181, 0.14);
   color: #21152f;
 }
 
-.dark .mj-wo-fullview-summary,
-[data-theme="dark"] .mj-wo-fullview-summary {
+.dark .mj-wo-fullview .mj-wo-fullview-summary,
+[data-theme="dark"] .mj-wo-fullview .mj-wo-fullview-summary {
+  border-color: rgba(167, 139, 250, 0.08);
+  box-shadow:
+    inset 0 1px 0 rgba(218, 185, 255, 0.07),
+    7px 7px 16px rgba(14, 11, 23, 0.88),
+    -6px -6px 14px rgba(41, 33, 60, 0.78),
+    0 12px 24px -16px rgba(109, 40, 217, 0.2);
   color: #f4eeff;
 }
 
 /* B. Customer & Location — Local Fullview Wrapper (WoCustomerLocationCards untouched) */
-.mj-wo-fullview-customer > div > section {
+.mj-wo-fullview .mj-wo-fullview-customer > div > section {
   background-color: var(--neu-surface);
-  border: 1.5px solid var(--neu-border);
-  box-shadow: var(--neu-shadow-raised);
+  border: 1px solid transparent;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    6px 6px 14px rgba(195, 189, 219, 0.78),
+    -6px -6px 14px rgba(255, 255, 255, 0.92),
+    0 10px 22px -14px rgba(113, 53, 181, 0.14);
+}
+
+.dark .mj-wo-fullview .mj-wo-fullview-customer > div > section,
+[data-theme="dark"] .mj-wo-fullview .mj-wo-fullview-customer > div > section {
+  border-color: rgba(167, 139, 250, 0.08);
+  box-shadow:
+    inset 0 1px 0 rgba(218, 185, 255, 0.07),
+    7px 7px 16px rgba(14, 11, 23, 0.88),
+    -6px -6px 14px rgba(41, 33, 60, 0.78),
+    0 12px 24px -16px rgba(109, 40, 217, 0.2);
 }
 
 .dark .mj-wo-fullview-customer,
