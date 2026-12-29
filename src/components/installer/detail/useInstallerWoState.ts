@@ -22,9 +22,10 @@ import type { WatermarkCameraResult } from '../WatermarkCameraModal';
 import type { CheckinEntry } from './WoCheckinCard';
 import { resolveCheckinWorkflowStatus, validateReportSubmission } from './woDetailUtils';
 
-function createEmptyDraft(woId: string): InstallerWoDraft {
+function createEmptyDraft(woId: string, userId = ''): InstallerWoDraft {
   return {
     woId,
+    ...(userId ? { userId } : {}),
     step: 'detail',
     snOnt: '',
     opmDbm: '',
@@ -52,6 +53,7 @@ function parseOptionalNumber(raw: string): number | null {
 
 export function useInstallerWoState(params: {
   order: WorkOrderRow;
+  userId: string;
   installerName: string;
   syncSnapshot: {
     uploads: import('../../../types/app').QueuedUploadItem[];
@@ -62,8 +64,8 @@ export function useInstallerWoState(params: {
   onCompleted: () => void;
   deferOnCompleted?: boolean;
 }) {
-  const { order, installerName, syncSnapshot, onCompleted, deferOnCompleted = false } = params;
-  const [draft, setDraft] = useState<InstallerWoDraft>(() => createEmptyDraft(order.id));
+  const { order, userId, installerName, syncSnapshot, onCompleted, deferOnCompleted = false } = params;
+  const [draft, setDraft] = useState<InstallerWoDraft>(() => createEmptyDraft(order.id, userId));
   const [draftLoaded, setDraftLoaded] = useState(false);
   const [draftSaving, setDraftSaving] = useState(false);
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
@@ -97,23 +99,23 @@ export function useInstallerWoState(params: {
     setDraftLoaded(false);
     setDraftError(null);
     draftDirtyRef.current = false;
-    void getDraftByWoId(order.id).then((saved) => {
+    void getDraftByWoId(order.id, userId).then((saved) => {
       if (!active) return;
-      setDraft(saved ?? createEmptyDraft(order.id));
+      setDraft(saved ?? createEmptyDraft(order.id, userId));
       setDraftSavedAt(saved?.updatedAt ?? null);
       setDraftLoaded(true);
     });
     return () => { active = false; };
-  }, [order.id]);
+  }, [order.id, userId]);
 
   useEffect(() => {
-    if (!draftLoaded || !draftDirtyRef.current) return;
+    if (!draftLoaded || !draftDirtyRef.current || !userId) return;
     if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
     saveTimerRef.current = window.setTimeout(() => {
       saveTimerRef.current = null;
       const savedIso = new Date().toISOString();
       setDraftSaving(true);
-      void saveDraft({ ...draft, updatedAt: savedIso })
+      void saveDraft({ ...draft, userId, updatedAt: savedIso }, userId)
         .then(() => {
           setDraftSavedAt(savedIso);
           setDraftError(null);
@@ -131,7 +133,7 @@ export function useInstallerWoState(params: {
         saveTimerRef.current = null;
       }
     };
-  }, [draft, draftLoaded]);
+  }, [draft, draftLoaded, userId]);
 
   const loadEvidence = useCallback(async (opts?: { silent?: boolean }): Promise<EvidenceRecord[]> => {
     const targetWoId = order.id;
@@ -277,12 +279,12 @@ export function useInstallerWoState(params: {
       saveTimerRef.current = null;
     }
     const savedIso = new Date().toISOString();
-    const nextDraft: InstallerWoDraft = { ...draft, updatedAt: savedIso };
+    const nextDraft: InstallerWoDraft = { ...draft, userId, updatedAt: savedIso };
     draftDirtyRef.current = false;
     setDraftSaving(true);
     setDraftError(null);
     try {
-      await saveDraft(nextDraft);
+      await saveDraft(nextDraft, userId);
       setDraft(nextDraft);
       setDraftSavedAt(savedIso);
       setFeedback({ type: 'ok', text: `Draft berhasil disimpan di perangkat (${formatDateTimeWIB(savedIso)}).` });
@@ -293,7 +295,7 @@ export function useInstallerWoState(params: {
     } finally {
       setDraftSaving(false);
     }
-  }, [draft, draftSaving]);
+  }, [draft, draftSaving, userId]);
 
   const capturePhoto = async (target: { kind: 'checkin' | 'evidence'; slot: EvidenceSlot; title: string }, result: WatermarkCameraResult) => {
     if (target.kind === 'checkin') {
@@ -307,6 +309,7 @@ export function useInstallerWoState(params: {
       try {
         const res = await queueEvidencePhoto({
           woId: order.id,
+          userId,
           woNumber: order.ticketCode,
           kind: target.kind,
           slot: target.slot,
@@ -366,7 +369,7 @@ export function useInstallerWoState(params: {
       ? { download_mbps: parseOptionalNumber(draft.speedtestDownload), upload_mbps: parseOptionalNumber(draft.speedtestUpload), ping_ms: parseOptionalNumber(draft.speedtestPing) }
       : undefined;
     setFeedback({ type: 'info', text: 'Menyimpan foto...' });
-    const res = await queueEvidencePhoto({ woId: order.id, woNumber: order.ticketCode, kind: target.kind, slot: target.slot, blob: result.blob, fix: result.fix, installerName, speedtest });
+    const res = await queueEvidencePhoto({ woId: order.id, userId, woNumber: order.ticketCode, kind: target.kind, slot: target.slot, blob: result.blob, fix: result.fix, installerName, speedtest });
     if (res.syncedImmediately) {
       setFeedback({ type: 'ok', text: `Foto ${target.title} berhasil diunggah.` });
       await loadEvidence();
@@ -432,6 +435,7 @@ export function useInstallerWoState(params: {
     setFeedback(null);
     const res = await submitOrQueueReport({
       woId: order.id,
+      userId,
       woNumber: order.ticketCode,
       pResult: effectiveResult,
       pNote: effectiveNote.trim(),

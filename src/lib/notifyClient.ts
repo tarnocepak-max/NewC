@@ -1,17 +1,16 @@
-export interface NotifyEmailPayload {
-  event: 'assign' | 'revision' | 'test';
-  woId?: string;
-  woNumber?: string;
-  recipientUserId?: string;
-  recipientEmail?: string;
-  recipientName?: string;
-  customerName?: string;
-  contractor?: string;
-  area?: string;
-  appointmentDate?: string;
-  note?: string;
-  actorName?: string;
-}
+export type NotifyEmailPayload =
+  | {
+      event: 'assign' | 'revision';
+      woId: string;
+      recipientUserId: string;
+      note?: string;
+    }
+  | {
+      event: 'test';
+      recipientEmail?: string;
+      recipientName?: string;
+      actorName?: string;
+    };
 
 export interface NotifyEmailResult {
   ok: boolean;

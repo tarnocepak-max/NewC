@@ -69,43 +69,111 @@ function wrapTransaction(tx: IDBTransaction): Promise<void> {
   });
 }
 
+function belongsToUser(
+  item: { userId?: string } | null | undefined,
+  userId: string | null | undefined,
+): boolean {
+  const owner = typeof userId === 'string' ? userId.trim() : '';
+  return Boolean(item && owner && item.userId === owner);
+}
+
+function requireOwnerUserId(
+  itemUserId: string | null | undefined,
+  fallbackUserId?: string | null,
+): string {
+  const owner = (itemUserId ?? fallbackUserId ?? '').trim();
+  if (!owner) {
+    throw new Error('userId wajib diisi untuk menyimpan antrean offline.');
+  }
+  return owner;
+}
+
 // ---------- Drafts ----------
 
-export async function getDraftByWoId(woId: string): Promise<InstallerWoDraft | null> {
+export async function getDraftByWoId(
+  woId: string,
+  userId: string | null | undefined,
+): Promise<InstallerWoDraft | null> {
+  if (!userId || !userId.trim()) return null;
   try {
     const db = await openInstallerDb();
     const tx = db.transaction(STORE_DRAFTS, 'readonly');
-    const result = await wrapRequest(tx.objectStore(STORE_DRAFTS).get(woId));
-    return (result as InstallerWoDraft | undefined) ?? null;
+    const result = (await wrapRequest(tx.objectStore(STORE_DRAFTS).get(woId))) as
+      | InstallerWoDraft
+      | undefined;
+    return belongsToUser(result, userId) ? (result as InstallerWoDraft) : null;
   } catch {
     return null;
   }
 }
 
-export async function getAllDrafts(): Promise<InstallerWoDraft[]> {
+export async function getAllDrafts(
+  userId: string | null | undefined,
+): Promise<InstallerWoDraft[]> {
+  if (!userId || !userId.trim()) return [];
   try {
     const db = await openInstallerDb();
     const tx = db.transaction(STORE_DRAFTS, 'readonly');
-    const result = await wrapRequest(tx.objectStore(STORE_DRAFTS).getAll());
-    return (result as InstallerWoDraft[]) ?? [];
+    const result = (await wrapRequest(tx.objectStore(STORE_DRAFTS).getAll())) as
+      | InstallerWoDraft[]
+      | undefined;
+    return (result ?? []).filter((d) => belongsToUser(d, userId));
   } catch {
     return [];
   }
 }
 
-export async function saveDraft(draft: InstallerWoDraft): Promise<void> {
+export async function saveDraft(
+  draft: InstallerWoDraft,
+  activeUserId?: string | null,
+): Promise<void> {
+  const ownerId = requireOwnerUserId(draft.userId, activeUserId);
   const db = await openInstallerDb();
-  const tx = db.transaction(STORE_DRAFTS, 'readwrite');
-  tx.objectStore(STORE_DRAFTS).put(draft);
-  await wrapTransaction(tx);
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE_DRAFTS, 'readwrite');
+    const store = tx.objectStore(STORE_DRAFTS);
+    let rejection: Error | null = null;
+    tx.oncomplete = () => (rejection ? reject(rejection) : resolve());
+    tx.onerror = () => reject(rejection ?? tx.error ?? new Error('Transaksi IndexedDB gagal.'));
+    tx.onabort = () => reject(rejection ?? tx.error ?? new Error('Transaksi IndexedDB dibatalkan.'));
+    // shortcut: drafts keyPath is woId in v1; refuse overwrite of other-user/legacy draft until user approves composite key migration
+    const getReq = store.get(draft.woId);
+    getReq.onerror = () => {
+      rejection = getReq.error ?? new Error('Operasi IndexedDB gagal.');
+    };
+    getReq.onsuccess = () => {
+      const existing = getReq.result as InstallerWoDraft | undefined;
+      if (existing && existing.userId !== ownerId) {
+        rejection = new Error('Draft untuk WO ini dimiliki akun lain atau data lama tanpa pemilik.');
+        tx.abort();
+        return;
+      }
+      store.put({ ...draft, userId: ownerId });
+    };
+  });
 }
 
-export async function deleteDraft(woId: string): Promise<void> {
+export async function deleteDraft(
+  woId: string,
+  userId?: string | null,
+): Promise<void> {
+  if (!userId || !userId.trim()) return;
   try {
     const db = await openInstallerDb();
-    const tx = db.transaction(STORE_DRAFTS, 'readwrite');
-    tx.objectStore(STORE_DRAFTS).delete(woId);
-    await wrapTransaction(tx);
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_DRAFTS, 'readwrite');
+      const store = tx.objectStore(STORE_DRAFTS);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error('Transaksi IndexedDB gagal.'));
+      tx.onabort = () => reject(tx.error ?? new Error('Transaksi IndexedDB dibatalkan.'));
+      const getReq = store.get(woId);
+      getReq.onsuccess = () => {
+        const existing = getReq.result as InstallerWoDraft | undefined;
+        if (belongsToUser(existing, userId)) {
+          store.delete(woId);
+        }
+      };
+    });
   } catch {
     // Abaikan jika draft tidak ditemukan
   }
@@ -113,36 +181,61 @@ export async function deleteDraft(woId: string): Promise<void> {
 
 // ---------- Upload Queue (photos, signatures, attendance selfie) ----------
 
-export async function getAllQueuedUploads(): Promise<QueuedUploadItem[]> {
+export async function getAllQueuedUploads(
+  userId: string | null | undefined,
+): Promise<QueuedUploadItem[]> {
+  if (!userId || !userId.trim()) return [];
   try {
     const db = await openInstallerDb();
     const tx = db.transaction(STORE_UPLOADS, 'readonly');
-    const result = await wrapRequest(tx.objectStore(STORE_UPLOADS).getAll());
-    const items = (result as QueuedUploadItem[]) ?? [];
-    return items.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    const result = (await wrapRequest(tx.objectStore(STORE_UPLOADS).getAll())) as
+      | QueuedUploadItem[]
+      | undefined;
+    return (result ?? [])
+      .filter((item) => belongsToUser(item, userId))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   } catch {
     return [];
   }
 }
 
-export async function getQueuedUploadsForWo(woId: string): Promise<QueuedUploadItem[]> {
-  const all = await getAllQueuedUploads();
+export async function getQueuedUploadsForWo(
+  woId: string,
+  userId: string | null | undefined,
+): Promise<QueuedUploadItem[]> {
+  const all = await getAllQueuedUploads(userId);
   return all.filter((item) => item.woId === woId);
 }
 
 export async function putQueuedUpload(item: QueuedUploadItem): Promise<void> {
+  const ownerId = requireOwnerUserId(item.userId);
   const db = await openInstallerDb();
   const tx = db.transaction(STORE_UPLOADS, 'readwrite');
-  tx.objectStore(STORE_UPLOADS).put(item);
+  tx.objectStore(STORE_UPLOADS).put({ ...item, userId: ownerId });
   await wrapTransaction(tx);
 }
 
-export async function deleteQueuedUpload(id: string): Promise<void> {
+export async function deleteQueuedUpload(
+  id: string,
+  userId?: string | null,
+): Promise<void> {
+  if (!userId || !userId.trim()) return;
   try {
     const db = await openInstallerDb();
-    const tx = db.transaction(STORE_UPLOADS, 'readwrite');
-    tx.objectStore(STORE_UPLOADS).delete(id);
-    await wrapTransaction(tx);
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_UPLOADS, 'readwrite');
+      const store = tx.objectStore(STORE_UPLOADS);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error('Transaksi IndexedDB gagal.'));
+      tx.onabort = () => reject(tx.error ?? new Error('Transaksi IndexedDB dibatalkan.'));
+      const getReq = store.get(id);
+      getReq.onsuccess = () => {
+        const existing = getReq.result as QueuedUploadItem | undefined;
+        if (belongsToUser(existing, userId)) {
+          store.delete(id);
+        }
+      };
+    });
   } catch {
     // Abaikan jika sudah terhapus
   }
@@ -150,31 +243,53 @@ export async function deleteQueuedUpload(id: string): Promise<void> {
 
 // ---------- Report Queue (submit_report RPC) ----------
 
-export async function getAllQueuedReports(): Promise<QueuedReportItem[]> {
+export async function getAllQueuedReports(
+  userId: string | null | undefined,
+): Promise<QueuedReportItem[]> {
+  if (!userId || !userId.trim()) return [];
   try {
     const db = await openInstallerDb();
     const tx = db.transaction(STORE_REPORTS, 'readonly');
-    const result = await wrapRequest(tx.objectStore(STORE_REPORTS).getAll());
-    const items = (result as QueuedReportItem[]) ?? [];
-    return items.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    const result = (await wrapRequest(tx.objectStore(STORE_REPORTS).getAll())) as
+      | QueuedReportItem[]
+      | undefined;
+    return (result ?? [])
+      .filter((item) => belongsToUser(item, userId))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   } catch {
     return [];
   }
 }
 
 export async function putQueuedReport(item: QueuedReportItem): Promise<void> {
+  const ownerId = requireOwnerUserId(item.userId);
   const db = await openInstallerDb();
   const tx = db.transaction(STORE_REPORTS, 'readwrite');
-  tx.objectStore(STORE_REPORTS).put(item);
+  tx.objectStore(STORE_REPORTS).put({ ...item, userId: ownerId });
   await wrapTransaction(tx);
 }
 
-export async function deleteQueuedReport(id: string): Promise<void> {
+export async function deleteQueuedReport(
+  id: string,
+  userId?: string | null,
+): Promise<void> {
+  if (!userId || !userId.trim()) return;
   try {
     const db = await openInstallerDb();
-    const tx = db.transaction(STORE_REPORTS, 'readwrite');
-    tx.objectStore(STORE_REPORTS).delete(id);
-    await wrapTransaction(tx);
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_REPORTS, 'readwrite');
+      const store = tx.objectStore(STORE_REPORTS);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error('Transaksi IndexedDB gagal.'));
+      tx.onabort = () => reject(tx.error ?? new Error('Transaksi IndexedDB dibatalkan.'));
+      const getReq = store.get(id);
+      getReq.onsuccess = () => {
+        const existing = getReq.result as QueuedReportItem | undefined;
+        if (belongsToUser(existing, userId)) {
+          store.delete(id);
+        }
+      };
+    });
   } catch {
     // Abaikan jika sudah terhapus
   }

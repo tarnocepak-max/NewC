@@ -119,7 +119,7 @@ async function runTests(): Promise<void> {
   const outFile = path.resolve('tests/.work-orders-fetch-all.tmp.mjs');
   await build({
     stdin: {
-      contents: `export { fetchWorkOrdersAll } from ${JSON.stringify(path.resolve('src/lib/workOrders.ts'))};`,
+      contents: `export { fetchBatchedWorkOrders } from ${JSON.stringify(path.resolve('src/lib/workOrders.ts'))};`,
       resolveDir: path.resolve('.'),
       loader: 'ts',
     },
@@ -135,86 +135,85 @@ async function runTests(): Promise<void> {
     },
   });
 
-  const g = globalThis as typeof globalThis & {
-    __fakeSupabaseHandler?: (
-      table: string,
-      from: number,
-      to: number,
-    ) => Promise<FakeBatchResponse>;
-  };
-
   try {
     const mod = (await import(pathToFileURL(outFile).href)) as {
-      fetchWorkOrdersAll: (
-        filter: WorkOrderFilter,
-        maxRows?: number,
-      ) => Promise<WorkOrderQueryResult>;
+      fetchBatchedWorkOrders: <T>(params: {
+        batchSize?: number;
+        fetchBatch: (
+          from: number,
+          to: number,
+          batchIndex: number,
+        ) => Promise<{ rows: T[]; total: number | null; error: string | null }>;
+        onProgress?: (loaded: number, total: number) => void;
+      }) => Promise<{ ok: boolean; rows: T[]; error: string | null }>;
     };
 
     // Case 1: 0 baris
     {
       const calls: FakeQueryCall[] = [];
-      g.__fakeSupabaseHandler = async (_table, from, to) => {
-        calls.push({ from, to });
-        return { data: [], count: 0, error: null };
-      };
-
-      const res = await mod.fetchWorkOrdersAll(makeBaseFilter());
-      assert.equal(res.state, 'ready');
-      assert.equal(res.message, null);
-      assert.equal(res.total, 0);
+      const res = await mod.fetchBatchedWorkOrders<Record<string, unknown>>({
+        batchSize: 500,
+        fetchBatch: async (from, to) => {
+          calls.push({ from, to });
+          return { rows: [], total: 0, error: null };
+        },
+      });
+      assert.equal(res.ok, true);
+      assert.equal(res.error, null);
       assert.deepEqual(res.rows, []);
       assert.deepEqual(calls, [{ from: 0, to: 499 }]);
     }
 
-    // Case 2: 1200 baris -> stops at maxRows = 1000 (2 batches of 500, no batch 3)
+    // Case 2: 1200 baris -> tidak memotong data diam-diam (3 batch penuh)
     {
       const calls: FakeQueryCall[] = [];
       const dataset = Array.from({ length: 1200 }, (_, i) => makeRawWo(i + 1));
-      g.__fakeSupabaseHandler = async (_table, from, to) => {
-        calls.push({ from, to });
-        return {
-          data: dataset.slice(from, to + 1),
-          count: dataset.length,
-          error: null,
-        };
-      };
-
-      const res = await mod.fetchWorkOrdersAll(makeBaseFilter());
-      assert.equal(res.state, 'ready');
-      assert.equal(res.message, null);
-      assert.equal(res.total, 1200);
-      assert.equal(res.rows.length, 1000);
+      const res = await mod.fetchBatchedWorkOrders<Record<string, unknown>>({
+        batchSize: 500,
+        fetchBatch: async (from, to) => {
+          calls.push({ from, to });
+          return {
+            rows: dataset.slice(from, to + 1),
+            total: dataset.length,
+            error: null,
+          };
+        },
+      });
+      assert.equal(res.ok, true);
+      assert.equal(res.error, null);
+      assert.equal(res.rows.length, 1200);
       assert.equal(res.rows[0]?.id, 'wo-1');
-      assert.equal(res.rows[999]?.id, 'wo-1000');
+      assert.equal(res.rows[1199]?.id, 'wo-1200');
       assert.deepEqual(calls, [
         { from: 0, to: 499 },
         { from: 500, to: 999 },
+        { from: 1000, to: 1499 },
       ]);
     }
 
     // Case 2b: deduplikasi berdasarkan id pada batch kedua
     {
       const calls: FakeQueryCall[] = [];
-      g.__fakeSupabaseHandler = async (_table, from, to) => {
-        calls.push({ from, to });
-        if (from === 0) {
+      const res = await mod.fetchBatchedWorkOrders<Record<string, unknown>>({
+        batchSize: 500,
+        fetchBatch: async (from, to) => {
+          calls.push({ from, to });
+          if (from === 0) {
+            return {
+              rows: Array.from({ length: 500 }, (_, i) => makeRawWo(i + 1)),
+              total: 502,
+              error: null,
+            };
+          }
           return {
-            data: Array.from({ length: 500 }, (_, i) => makeRawWo(i + 1)),
-            count: 502,
+            rows: [makeRawWo(500), makeRawWo(501)],
+            total: 502,
             error: null,
           };
-        }
-        return {
-          data: [makeRawWo(500), makeRawWo(501)],
-          count: 502,
-          error: null,
-        };
-      };
-
-      const res = await mod.fetchWorkOrdersAll(makeBaseFilter());
-      assert.equal(res.state, 'ready');
-      assert.equal(res.total, 502);
+        },
+      });
+      assert.equal(res.ok, true);
+      assert.equal(res.error, null);
       assert.equal(res.rows.length, 501);
       assert.equal(new Set(res.rows.map((r) => r.id)).size, 501);
       assert.deepEqual(calls, [
@@ -226,34 +225,33 @@ async function runTests(): Promise<void> {
     // Case 3: error di batch kedua -> kembalikan error, tanpa data setengah
     {
       const calls: FakeQueryCall[] = [];
-      g.__fakeSupabaseHandler = async (_table, from, to) => {
-        calls.push({ from, to });
-        if (from === 0) {
+      const res = await mod.fetchBatchedWorkOrders<Record<string, unknown>>({
+        batchSize: 500,
+        fetchBatch: async (from, to) => {
+          calls.push({ from, to });
+          if (from === 0) {
+            return {
+              rows: Array.from({ length: 500 }, (_, i) => makeRawWo(i + 1)),
+              total: 1200,
+              error: null,
+            };
+          }
           return {
-            data: Array.from({ length: 500 }, (_, i) => makeRawWo(i + 1)),
-            count: 1200,
-            error: null,
+            rows: [],
+            total: null,
+            error: 'timeout batch 2',
           };
-        }
-        return {
-          data: null,
-          count: null,
-          error: { message: 'timeout batch 2' },
-        };
-      };
-
-      const res = await mod.fetchWorkOrdersAll(makeBaseFilter());
-      assert.equal(res.state, 'error');
+        },
+      });
+      assert.equal(res.ok, false);
       assert.deepEqual(res.rows, []);
-      assert.equal(res.total, 0);
-      assert.match(res.message ?? '', /timeout batch 2/i);
+      assert.match(res.error ?? '', /timeout batch 2/i);
       assert.deepEqual(calls, [
         { from: 0, to: 499 },
         { from: 500, to: 999 },
       ]);
     }
   } finally {
-    delete g.__fakeSupabaseHandler;
     await fs.rm(outFile, { force: true });
   }
 

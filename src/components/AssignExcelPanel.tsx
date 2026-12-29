@@ -256,14 +256,7 @@ export function AssignExcelPanel({
         void sendWoEmailNotification(accessToken, {
           event: 'assign',
           woId: order.id,
-          woNumber: order.ticketCode,
           recipientUserId: installer.id,
-          recipientEmail: installer.email || row.installerEmail || undefined,
-          recipientName: installer.fullName || undefined,
-          customerName: order.customerName,
-          contractor: order.contractor,
-          area: order.area,
-          appointmentDate: row.appointmentDate,
           note: mode === 'reassign' ? 'Work Order dipindahkan (reassign) via Excel.' : undefined,
         });
       }

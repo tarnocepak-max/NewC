@@ -20,6 +20,7 @@ import {
   fetchMyTodayAttendance,
   insertInstallerLocation,
   retrySyncNow,
+  setActiveQueueUserId,
   subscribeSyncQueue,
 } from '../lib/installerOps';
 import type { AttendanceRecord, GeoFix, LeaveRecord, SyncQueueSnapshot } from '../types/app';
@@ -123,6 +124,11 @@ export function InstallerRuntimeProvider({ children }: { children: ReactNode }) 
     };
   }, []);
 
+  // Ikat antrean offline IndexedDB ke akun aktif (jangan hapus saat logout)
+  useEffect(() => {
+    setActiveQueueUserId(isActiveInstaller ? user?.id ?? null : null);
+  }, [isActiveInstaller, user?.id]);
+
   // Subscribe ke IndexedDB offline queue
   useEffect(() => {
     const unsubscribe = subscribeSyncQueue((snap) => {
@@ -134,17 +140,17 @@ export function InstallerRuntimeProvider({ children }: { children: ReactNode }) 
   // Auto-sync antrean saat online
   const pendingCount = syncSnapshot.uploads.length + syncSnapshot.reports.length;
   useEffect(() => {
-    if (!isActiveInstaller || !isOnline || pendingCount === 0) return;
+    if (!isActiveInstaller || !isOnline || pendingCount === 0 || !user?.id) return;
 
-    void retrySyncNow();
+    void retrySyncNow(user.id);
     const timer = window.setInterval(() => {
       if (navigator.onLine) {
-        void retrySyncNow();
+        void retrySyncNow(user.id);
       }
     }, AUTO_SYNC_INTERVAL_MS);
 
     return () => window.clearInterval(timer);
-  }, [isActiveInstaller, isOnline, pendingCount]);
+  }, [isActiveInstaller, isOnline, pendingCount, user?.id]);
 
   // Ambil absensi dan cuti approved hari ini (WIB) untuk pengguna aktif
   const refreshAttendance = useCallback(async () => {
@@ -409,8 +415,8 @@ export function InstallerRuntimeProvider({ children }: { children: ReactNode }) 
   );
 
   const triggerSync = useCallback(async () => {
-    await retrySyncNow();
-  }, []);
+    await retrySyncNow(isActiveInstaller ? user?.id ?? null : null);
+  }, [isActiveInstaller, user?.id]);
 
   const value = useMemo<InstallerRuntimeValue>(
     () => ({

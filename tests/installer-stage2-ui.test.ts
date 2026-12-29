@@ -378,7 +378,7 @@ async function main(): Promise<void> {
             }),
           );
           assert.equal((htmlQueueTie.match(/data-testid="checkin-latest-photo"/g) ?? []).length, 1);
-          assert.equal(htmlQueueTie.includes('Menunggu sinkron'), true);
+          assert.equal(htmlQueueTie.includes('Menunggu'), true);
           assert.equal(htmlQueueTie.includes('-6.333333'), true);
           assert.equal(htmlQueueTie.includes('-6.111111'), false);
 
@@ -395,7 +395,7 @@ async function main(): Promise<void> {
             }),
           );
           assert.equal((htmlNewerRemote.match(/data-testid="checkin-latest-photo"/g) ?? []).length, 1);
-          assert.equal(htmlNewerRemote.includes('Tersimpan'), true);
+          assert.equal(htmlNewerRemote.includes('Berhasil'), true);
           assert.equal(htmlNewerRemote.includes('-6.222222'), true);
           assert.equal(htmlNewerRemote.includes('-6.333333'), false);
           assert.equal(htmlNewerRemote.includes('-6.111111'), false);

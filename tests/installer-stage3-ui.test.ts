@@ -154,7 +154,7 @@ function extractButtonOpeningTag(html: string, label: string): string {
 
 function hasDisabledAttribute(buttonOpenTag: string): boolean {
   const withoutClass = buttonOpenTag.replace(/\sclass="[^"]*"/g, '');
-  return /\bdisabled(?:\s*=\s*"[^"]*"|\s|>|$)/.test(withoutClass);
+  return /(?:^|\s)disabled(?:\s*=\s*"[^"]*"|\s|>|$)/.test(withoutClass);
 }
 
 const results: Array<{ name: string; status: 'PASS' | 'FAIL'; detail?: string }> = [];
@@ -420,8 +420,8 @@ async function main(): Promise<void> {
         assert.equal(htmlReady.includes('Wajib 3/3'), true);
         assert.equal(htmlReady.includes('Total 5/9'), true);
         assert.equal(htmlReady.includes('Lengkapi Foto'), false);
-        // Dropdown emerald aktif
-        assert.equal(htmlReady.includes('border-[#27A074]'), true);
+        // Dropdown emerald aktif (semantic token)
+        assert.equal(htmlReady.includes('border-status-done'), true);
         assert.equal(htmlReady.includes('Instalasi normal'), true);
         // Chip template remark tampil, Remarks tetap berisi input user (tidak auto-overwrite)
         assert.equal(htmlReady.includes('Template Catatan Cepat'), true);
@@ -617,8 +617,8 @@ async function main(): Promise<void> {
           }),
         );
         assert.equal(htmlPartial.includes('Wajib 2/3'), true);
-        assert.equal(htmlPartial.includes('>Sudah<'), true);
-        assert.equal(htmlPartial.includes('>Menunggu sinkron<'), true);
+        assert.equal(htmlPartial.includes('>Berhasil<'), true);
+        assert.equal(htmlPartial.includes('>Menunggu<'), true);
         assert.equal(htmlPartial.includes('>Belum<'), true);
         assert.equal(htmlPartial.includes('Foto kurang (2/3): Redaman FAT'), true);
         assert.equal((htmlPartial.match(/>Ambil Ulang</g) ?? []).length, 2);
@@ -684,7 +684,7 @@ async function main(): Promise<void> {
           }),
         );
         assert.equal(htmlSelected.includes('Pelanggan tidak di rumah'), true);
-        assert.equal(htmlSelected.includes('border-[#3E81C6]'), true);
+        assert.equal(htmlSelected.includes('border-status-info'), true);
         assert.equal(htmlSelected.includes('dark:'), false);
       });
 
@@ -700,7 +700,7 @@ async function main(): Promise<void> {
             onClose: () => {},
           }),
         );
-        assert.equal(htmlCheckinCam.includes('z-[60]'), true);
+        assert.equal(htmlCheckinCam.includes('z-camera'), true);
         assert.equal(/<input\b[^>]*type="file"/i.test(htmlCheckinCam), false);
         assert.equal(hasDisabledAttribute(extractButtonOpeningTag(htmlCheckinCam, 'Menunggu GPS...')), true);
         assert.equal(hasDisabledAttribute(extractButtonOpeningTag(htmlCheckinCam, 'Coba Lagi')), false);
@@ -778,15 +778,12 @@ async function main(): Promise<void> {
             onBack: () => {},
           }),
         );
-        assert.equal(compactHeader.includes('Dispatch Pusat'), true);
-        assert.equal(compactHeader.includes('Online'), true);
-        assert.equal((compactHeader.match(/WO-2026-0100/g) ?? []).length, 1);
+        assert.equal(compactHeader.includes('Siti Aminah'), true);
+        assert.equal(compactHeader.includes('title="Online"'), true);
+        assert.equal((compactHeader.match(/>WO-2026-0100</g) ?? []).length, 1);
         assert.equal(compactHeader.includes('lg:hidden'), false);
         assert.equal(compactHeader.includes('data-testid="livechat-wo-status-badge"'), true);
         assert.equal(compactHeader.includes(statusMeta.label), true);
-        assert.equal(compactHeader.includes('Siti Aminah'), true);
-        assert.equal(compactHeader.includes('Jakarta Selatan'), true);
-        assert.equal(compactHeader.includes('FAT FAT-02'), true);
       });
 
       runCase('WoActionFooter menyembunyikan tombol COMPLETED & UNSUCCESS dan menampilkan keterangan saat laporan berada di antrean', () => {

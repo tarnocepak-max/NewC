@@ -155,8 +155,9 @@ async function runTests() {
       assert.equal(zeroUnread.includes('min-w-[44px]'), true);
       assert.equal(zeroUnread.includes('min-h-[44px]'), true);
       assert.equal(zeroUnread.includes('belum dibaca'), false);
-      assert.equal(zeroUnread.includes('relative shrink-0 z-chrome-popover'), true);
-      assert.equal(zeroUnread.includes('pt-[env(safe-area-inset-top)]'), true);
+      assert.equal(zeroUnread.includes('z-chrome-popover'), true);
+      assert.equal(zeroUnread.includes('relative shrink-0 overflow-visible'), true);
+      assert.equal(zeroUnread.includes('pt-[calc(8px+env(safe-area-inset-top))]'), true);
 
       const withUnread = renderToStaticMarkup(
         React.createElement(WoDetailHeader, {
@@ -178,7 +179,8 @@ async function runTests() {
         }),
       );
       assert.equal(cappedUnread.includes('>150<'), true);
-      assert.equal(cappedUnread.includes('sticky top-[calc(56px+env(safe-area-inset-top))]'), true);
+      assert.equal(cappedUnread.includes('sticky'), true);
+      assert.equal(cappedUnread.includes('!top-[calc(78px+env(safe-area-inset-top))]'), true);
     });
 
     await testCase('WoActionFooter: fullview HP menempel bawah 100dvh + safe area; desktop sticky di atas nav', () => {

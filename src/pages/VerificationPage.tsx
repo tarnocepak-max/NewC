@@ -988,19 +988,14 @@ export function VerificationPage({
 
     if (
       currentDecision === 'revision' &&
+      selectedItem.order.installerId &&
       settings.emailNotify.enabled &&
       settings.emailNotify.onRevision
     ) {
       void sendWoEmailNotification(accessToken, {
         event: 'revision',
         woId,
-        woNumber: ticketCode,
-        recipientUserId: selectedItem.order.installerId || undefined,
-        recipientName: selectedItem.order.installer || undefined,
-        customerName: selectedItem.order.customerName,
-        contractor: selectedItem.order.contractor,
-        area: selectedItem.order.area,
-        appointmentDate: formatDateWIB(selectedItem.order.scheduledAt),
+        recipientUserId: selectedItem.order.installerId,
         note: trimmedNote,
       });
     }

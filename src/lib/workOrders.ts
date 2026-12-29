@@ -671,13 +671,24 @@ export interface ExportBatchResult<T> {
   error: string | null;
 }
 
+function defaultBatchRowId(row: unknown): string | null {
+  if (!row || typeof row !== 'object') return null;
+  const rawId = (row as Record<string, unknown>).id;
+  if (typeof rawId === 'string' && rawId.trim()) return rawId.trim();
+  if (typeof rawId === 'number' && Number.isFinite(rawId)) return String(rawId);
+  return null;
+}
+
 export async function fetchBatchedWorkOrders<T>(params: {
   batchSize?: number;
   fetchBatch: (from: number, to: number, batchIndex: number) => Promise<ExportBatchResult<T>>;
+  getRowId?: (row: T) => string | null | undefined;
   onProgress?: (loaded: number, total: number) => void;
 }): Promise<{ ok: boolean; rows: T[]; error: string | null }> {
   const batchSize = Math.max(1, params.batchSize ?? 500);
+  const getRowId = params.getRowId ?? defaultBatchRowId;
   const collected: T[] = [];
+  const seenIds = new Set<string>();
   let offset = 0;
   let knownTotal: number | null = null;
   let batchIndex = 1;
@@ -698,12 +709,20 @@ export async function fetchBatchedWorkOrders<T>(params: {
       knownTotal = res.total;
     }
 
-    collected.push(...res.rows);
+    for (const row of res.rows) {
+      const id = getRowId(row);
+      if (id) {
+        if (seenIds.has(id)) continue;
+        seenIds.add(id);
+      }
+      collected.push(row);
+    }
+
     const totalForProgress = knownTotal ?? collected.length;
     params.onProgress?.(collected.length, totalForProgress);
 
     if (res.rows.length === 0) break;
-    if (knownTotal !== null && collected.length >= knownTotal) break;
+    if (knownTotal !== null && offset + res.rows.length >= knownTotal) break;
     if (res.rows.length < batchSize) break;
 
     offset += batchSize;

@@ -51,6 +51,7 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
 
   const state = useInstallerWoState({
     order,
+    userId: user?.id ?? '',
     installerName,
     syncSnapshot,
     onCompleted,

@@ -155,7 +155,7 @@ export function InstallerTasksPage() {
     setError(null);
     const [taskRes, drafts] = await Promise.all([
       fetchInstallerTasksForToday(user),
-      getAllDrafts(),
+      getAllDrafts(user.id),
     ]);
     const isFirstLoad = !hasLoadedRef.current;
     hasLoadedRef.current = true;

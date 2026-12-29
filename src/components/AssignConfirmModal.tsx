@@ -317,14 +317,7 @@ export function AssignConfirmModal({
         void sendWoEmailNotification(accessToken, {
           event: 'assign',
           woId: item.order.id,
-          woNumber: item.order.ticketCode,
           recipientUserId: selectedInstaller.id,
-          recipientEmail: selectedInstaller.email || undefined,
-          recipientName: selectedInstaller.fullName || undefined,
-          customerName: item.order.customerName,
-          contractor: item.order.contractor,
-          area: item.order.area,
-          appointmentDate: item.dateIso,
           note: mode === 'reassign' ? 'Work Order dipindahkan (reassign) kepada Anda.' : undefined,
         });
       }

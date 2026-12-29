@@ -623,7 +623,7 @@ async function main() {
   assert.equal(verifOpsSrc.includes('fetchWorkOrderRawRowsByIdsChunked'), true);
   assert.equal(reportsSlaSrc.includes('fetchWorkOrderRawRowsByIdsChunked'), true);
   assert.equal(dashboardSrc.includes('status=proses'), false, 'Dashboard KPI link must not use invalid status=proses');
-  assert.equal(dashboardSrc.includes('status=on_progress'), true);
+  assert.equal(dashboardSrc.includes('scope=proses'), true);
   assert.equal(
     reportsPageSrc.includes('!isWoUnassigned(r) || isWoCancelled(r.status)'),
     true,

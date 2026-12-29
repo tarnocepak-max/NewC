@@ -939,9 +939,31 @@ const syncListeners = new Set<SyncListener>();
 let syncInProgress = false;
 let lastSyncAt: string | null = null;
 let lastSyncError: string | null = null;
+let activeQueueUserId: string | null = null;
 
-export async function getSyncSnapshot(): Promise<SyncQueueSnapshot> {
-  const [uploads, reports] = await Promise.all([getAllQueuedUploads(), getAllQueuedReports()]);
+export function setActiveQueueUserId(userId: string | null): void {
+  const next = typeof userId === 'string' && userId.trim() ? userId.trim() : null;
+  if (activeQueueUserId === next) return;
+  activeQueueUserId = next;
+  lastSyncError = null;
+  void emitSyncSnapshot();
+}
+
+export async function getSyncSnapshot(userId?: string | null): Promise<SyncQueueSnapshot> {
+  const targetUserId = userId !== undefined ? userId : activeQueueUserId;
+  if (!targetUserId) {
+    return {
+      uploads: [],
+      reports: [],
+      syncing: false,
+      lastSyncAt,
+      lastError: null,
+    };
+  }
+  const [uploads, reports] = await Promise.all([
+    getAllQueuedUploads(targetUserId),
+    getAllQueuedReports(targetUserId),
+  ]);
   return {
     uploads,
     reports,
@@ -1010,6 +1032,7 @@ export async function queueEvidencePhoto(params: {
   blob: Blob;
   fix: GeoFix | null;
   installerName: string;
+  userId?: string;
   speedtest?: SpeedtestMeta;
 }): Promise<{
   item: QueuedUploadItem;
@@ -1018,6 +1041,11 @@ export async function queueEvidencePhoto(params: {
   duplicateBlocked?: boolean;
   reconciledConfirmed?: boolean;
 }> {
+  const ownerId = (params.userId ?? activeQueueUserId ?? '').trim();
+  if (!ownerId) {
+    throw new Error('Akun aktif tidak ditemukan untuk menyimpan antrean foto.');
+  }
+
   // Prevent duplicate concurrent Check-in uploads for the same WO
   if (params.kind === CHECKIN_KIND) {
     const inFlight = inFlightCheckinByWo.get(params.woId);
@@ -1025,7 +1053,7 @@ export async function queueEvidencePhoto(params: {
       const existing = await inFlight;
       return { ...existing, duplicateBlocked: true };
     }
-    const existingUploads = await getAllQueuedUploads();
+    const existingUploads = await getAllQueuedUploads(ownerId);
     const activeQueuedCheckin = existingUploads.find(
       (u) =>
         u.woId === params.woId &&
@@ -1070,6 +1098,7 @@ export async function queueEvidencePhoto(params: {
     const item: QueuedUploadItem = {
       id: makeUniqueId('up'),
       woId: params.woId,
+      userId: ownerId,
       woNumber: params.woNumber,
       itemType: 'evidence',
       kind: params.kind,
@@ -1115,7 +1144,7 @@ export async function queueEvidencePhoto(params: {
       if (params.kind === CHECKIN_KIND && isNetworkLikeError(res.error)) {
         const reconciled = await reconcileCheckinEvidenceForWo(params.woId, item.storagePath);
         if (reconciled.confirmed && reconciled.items.some((r) => r.storagePath === item.storagePath)) {
-          await deleteQueuedUpload(item.id);
+          await deleteQueuedUpload(item.id, ownerId);
           await emitSyncSnapshot();
           return { item, syncedImmediately: true, error: null, reconciledConfirmed: true };
         }
@@ -1241,7 +1270,7 @@ export async function processUploadItem(
         }
       }
 
-      await removeUpload(item.id);
+      await removeUpload(item.id, item.userId);
       return { ok: true, error: null };
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Gagal mengirim berkas.';
@@ -1307,8 +1336,8 @@ export async function processReportItem(
       throw new Error(error.message);
     }
 
-    await removeReport(item.id);
-    await removeDraft(item.woId);
+    await removeReport(item.id, item.userId);
+    await removeDraft(item.woId, item.userId);
     return { ok: true, deferred: false, error: null };
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Gagal mengirim laporan.';
@@ -1321,12 +1350,16 @@ export async function processReportItem(
   }
 }
 
-export async function runSyncQueue(): Promise<SyncQueueSnapshot> {
+export async function runSyncQueue(explicitUserId?: string | null): Promise<SyncQueueSnapshot> {
+  const targetUserId = (explicitUserId ?? activeQueueUserId ?? '').trim() || null;
+  if (!targetUserId) {
+    return getSyncSnapshot(null);
+  }
   if (syncInProgress) {
-    return getSyncSnapshot();
+    return getSyncSnapshot(targetUserId);
   }
   if (!isSupabaseConfigured || (typeof navigator !== 'undefined' && !navigator.onLine)) {
-    return getSyncSnapshot();
+    return getSyncSnapshot(targetUserId);
   }
 
   syncInProgress = true;
@@ -1334,9 +1367,11 @@ export async function runSyncQueue(): Promise<SyncQueueSnapshot> {
   await emitSyncSnapshot();
 
   try {
-    const uploads = await getAllQueuedUploads();
+    const uploads = await getAllQueuedUploads(targetUserId);
     for (const up of uploads) {
       if (typeof navigator !== 'undefined' && !navigator.onLine) break;
+      if (activeQueueUserId && activeQueueUserId !== targetUserId) break;
+      if (!up.userId || up.userId !== targetUserId) continue;
       if (inFlightUploadPromises.has(up.id)) {
         await inFlightUploadPromises.get(up.id);
         continue;
@@ -1348,11 +1383,13 @@ export async function runSyncQueue(): Promise<SyncQueueSnapshot> {
       }
     }
 
-    const afterUploads = await getAllQueuedUploads();
+    const afterUploads = await getAllQueuedUploads(targetUserId);
     const remainingIds = new Set(afterUploads.map((u) => u.id));
-    const reports = await getAllQueuedReports();
+    const reports = await getAllQueuedReports(targetUserId);
     for (const rep of reports) {
       if (typeof navigator !== 'undefined' && !navigator.onLine) break;
+      if (activeQueueUserId && activeQueueUserId !== targetUserId) break;
+      if (!rep.userId || rep.userId !== targetUserId) continue;
       const res = await processReportItem(rep, remainingIds);
       if (!res.ok && !res.deferred) {
         lastSyncError = res.error;
@@ -1366,7 +1403,7 @@ export async function runSyncQueue(): Promise<SyncQueueSnapshot> {
     await emitSyncSnapshot();
   }
 
-  return getSyncSnapshot();
+  return getSyncSnapshot(targetUserId);
 }
 
 export interface SubmitOrQueueReportDeps {
@@ -1383,6 +1420,7 @@ export interface SubmitOrQueueReportDeps {
 export async function submitOrQueueReport(
   params: {
     woId: string;
+    userId?: string;
     woNumber: string;
     pResult: ReportResultType;
     pNote: string;
@@ -1404,6 +1442,14 @@ export async function submitOrQueueReport(
   queuedOffline: boolean;
   error: string | null;
 }> {
+  const ownerId = (params.userId ?? activeQueueUserId ?? '').trim() || undefined;
+  if (!ownerId && !deps?.putQueuedReport) {
+    return {
+      ok: false,
+      queuedOffline: false,
+      error: 'Akun aktif tidak ditemukan untuk menyimpan antrean laporan.',
+    };
+  }
   const loadQueuedUploads = deps?.getAllQueuedUploads ?? getAllQueuedUploads;
   const saveUpload = deps?.putQueuedUpload ?? putQueuedUpload;
   const saveReport = deps?.putQueuedReport ?? putQueuedReport;
@@ -1415,7 +1461,7 @@ export async function submitOrQueueReport(
     deps?.isOnline ?? (typeof navigator === 'undefined' ? true : navigator.onLine);
 
   // Validasi 3 foto wajib untuk semua hasil laporan baru (termasuk foto di antrean offline).
-  const queuedUploads = await loadQueuedUploads();
+  const queuedUploads = await loadQueuedUploads(ownerId);
   const queuedEvidenceForWo = queuedUploads.filter(
     (u) => u.woId === params.woId && u.itemType === 'evidence',
   );
@@ -1455,6 +1501,7 @@ export async function submitOrQueueReport(
     const sigItem: QueuedUploadItem = {
       id: makeUniqueId('sig'),
       woId: params.woId,
+      ...(ownerId ? { userId: ownerId } : {}),
       woNumber: params.woNumber,
       itemType: 'signature',
       kind: null,
@@ -1497,6 +1544,7 @@ export async function submitOrQueueReport(
   const reportItem: QueuedReportItem = {
     id: makeUniqueId('rep'),
     woId: params.woId,
+    ...(ownerId ? { userId: ownerId } : {}),
     woNumber: params.woNumber,
     pWo: params.woId,
     pResult: params.pResult,
@@ -1517,7 +1565,7 @@ export async function submitOrQueueReport(
 
   // Jika sedang offline, laporan aman di IndexedDB dan akan terkirim otomatis saat online
   if (!configured || !online) {
-    await removeDraft(params.woId);
+    await removeDraft(params.woId, ownerId);
     return {
       ok: true,
       queuedOffline: true,
@@ -1532,7 +1580,7 @@ export async function submitOrQueueReport(
   }
 
   if (isNetworkLikeError(stillQueued.lastError)) {
-    await removeDraft(params.woId);
+    await removeDraft(params.woId, ownerId);
     return { ok: true, queuedOffline: true, error: null };
   }
 
@@ -1544,16 +1592,16 @@ export async function submitOrQueueReport(
   };
 }
 
-export async function retrySyncNow(): Promise<SyncQueueSnapshot> {
-  return runSyncQueue();
+export async function retrySyncNow(userId?: string | null): Promise<SyncQueueSnapshot> {
+  return runSyncQueue(userId);
 }
 
 export async function discardQueuedUpload(id: string): Promise<void> {
-  await deleteQueuedUpload(id);
+  await deleteQueuedUpload(id, activeQueueUserId);
   await emitSyncSnapshot();
 }
 
 export async function discardQueuedReport(id: string): Promise<void> {
-  await deleteQueuedReport(id);
+  await deleteQueuedReport(id, activeQueueUserId);
   await emitSyncSnapshot();
 }

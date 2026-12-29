@@ -882,12 +882,14 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
           counts={reportCounts}
           loading={showReportSkeleton}
           error={reportError}
+          interactive={role !== 'leader'}
           onPeriodChange={setReportPeriod}
-          onSelectOutcome={(outcome) =>
+          onSelectOutcome={(outcome) => {
+            if (role === 'leader') return;
             onNavigate(
               buildTiketWoDispatchOutcomePath(outcome, reportPeriodRange.from, reportPeriodRange.to),
-            )
-          }
+            );
+          }}
           onRetry={() => void loadReportKpi()}
         />
       )}

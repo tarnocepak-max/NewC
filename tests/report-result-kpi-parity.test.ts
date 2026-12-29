@@ -69,21 +69,27 @@ async function runTests(): Promise<void> {
       ['done', 'pending', 'cancel', 'reschedule'],
     );
 
-    // 2. Leader navigation access to Tiket WO (installer unchanged)
+    // 2. Leader tidak memiliki akses Tiket WO (installer unchanged)
     assert.equal(
       ROLE_MENUS.leader.some((m) => m.id === 'tiket_wo'),
-      true,
-      'Leader harus memiliki akses menu tiket_wo (read-only)',
+      false,
+      'Leader tidak boleh memiliki akses menu tiket_wo',
     );
     assert.equal(
       findMenuByPath('leader', '/tiket-wo?hasil=done&dari=2026-12-25&sampai=2026-12-25').id,
-      'tiket_wo',
+      'dashboard',
     );
     assert.equal(
       ROLE_MENUS.installer.some((m) => m.id === 'tiket_wo'),
       false,
       'Menu installer tidak boleh berubah',
     );
+    const [dashboardPageSrc, kpiSectionSrc] = await Promise.all([
+      fs.readFile(path.resolve('src/pages/DashboardPage.tsx'), 'utf8'),
+      fs.readFile(path.resolve('src/components/kpi/ReportResultKpiSection.tsx'), 'utf8'),
+    ]);
+    assert.match(dashboardPageSrc, /interactive=\{role !== 'leader'\}/);
+    assert.match(kpiSectionSrc, /interactive\?:\s*boolean/);
 
     // 3. WIB period ranges (Hari Ini, 7 Hari = today + 6 prev, 30 Hari = today + 29 prev)
     const today = '2026-12-25';

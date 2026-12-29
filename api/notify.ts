@@ -217,6 +217,21 @@ function buildEmailContent(params: {
   return { subject, text, html };
 }
 
+function isInLeaderScopes(
+  scopes: Array<{ contractor_id: string; area: string }>,
+  contractorId: string | null,
+  area: string | null,
+): boolean {
+  if (!contractorId || scopes.length === 0) return false;
+  const normalizedArea = (area ?? '').trim().toLowerCase();
+  if (!normalizedArea) {
+    return scopes.some((s) => s.contractor_id === contractorId);
+  }
+  return scopes.some(
+    (s) => s.contractor_id === contractorId && (s.area ?? '').trim().toLowerCase() === normalizedArea,
+  );
+}
+
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   if (!requireMethod(req, res, ['POST'])) return;
 
@@ -234,6 +249,125 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   if (event === 'test' && caller.role !== 'superadmin') {
     sendJson(res, 403, { error: 'Hanya superadmin yang dapat mengirim email uji.' });
     return;
+  }
+
+  const admin = getSupabaseAdmin();
+  const schema = getServerSchemaConfig();
+
+  let recipientEmail = '';
+  let recipientName = '';
+  let woId = '';
+  let woNumber = '';
+  let customerName = '';
+  let contractor = '';
+  let area = '';
+  let appointmentDate = '';
+  const note = event === 'test' ? '' : asStr(body.note, 1000);
+  const actorName = caller.fullName || caller.email || 'MoraJaws';
+
+  if (event === 'test') {
+    recipientEmail = asStr(body.recipientEmail, 200).toLowerCase() || (caller.email || '').trim().toLowerCase();
+    recipientName = asStr(body.recipientName, 160) || caller.fullName || '';
+  } else {
+    woId = asStr(body.woId, 80);
+    const recipientUserId = asStr(body.recipientUserId, 80);
+    if (!UUID_RE.test(woId) || !UUID_RE.test(recipientUserId)) {
+      sendJson(res, 400, { error: 'woId dan recipientUserId wajib berupa UUID yang valid.' });
+      return;
+    }
+
+    const [woRes, profileRes, userRes] = await Promise.all([
+      admin
+        .from(schema.woTable)
+        .select('id, wo_number, customer_name, contractor_id, area, appointment_date, deleted_at')
+        .eq('id', woId)
+        .maybeSingle(),
+      admin
+        .from(schema.profilesTable)
+        .select(`id, ${schema.nameColumn}, ${schema.contractorIdColumn}, ${schema.areaColumn}`)
+        .eq('id', recipientUserId)
+        .maybeSingle(),
+      admin.auth.admin.getUserById(recipientUserId),
+    ]);
+
+    if (woRes.error || profileRes.error || userRes.error) {
+      sendJson(res, 500, { error: 'Gagal memverifikasi data Work Order atau penerima dari database.' });
+      return;
+    }
+
+    const woRow = woRes.data as unknown as Record<string, unknown> | null;
+    if (!woRow || woRow.deleted_at) {
+      sendJson(res, 404, { error: 'Work Order tidak ditemukan.' });
+      return;
+    }
+
+    const profileRow = profileRes.data as unknown as Record<string, unknown> | null;
+    if (!profileRow || !userRes.data?.user) {
+      sendJson(res, 404, { error: 'Penerima notifikasi tidak ditemukan.' });
+      return;
+    }
+
+    const woContractorId = typeof woRow.contractor_id === 'string' && woRow.contractor_id.trim()
+      ? woRow.contractor_id.trim()
+      : null;
+    const woArea = typeof woRow.area === 'string' && woRow.area.trim() ? woRow.area.trim() : null;
+    const recContractorRaw = profileRow[schema.contractorIdColumn];
+    const recContractorId = typeof recContractorRaw === 'string' && recContractorRaw.trim()
+      ? recContractorRaw.trim()
+      : null;
+    const recAreaRaw = profileRow[schema.areaColumn];
+    const recArea = typeof recAreaRaw === 'string' && recAreaRaw.trim() ? recAreaRaw.trim() : null;
+
+    if (caller.role === 'leader') {
+      const { data: scopesData, error: scopesError } = await admin
+        .from(schema.leaderScopesTable)
+        .select('contractor_id, area')
+        .eq('leader_id', caller.userId);
+      if (scopesError) {
+        sendJson(res, 500, { error: 'Gagal memverifikasi cakupan leader_scopes.' });
+        return;
+      }
+      const scopes = (scopesData ?? []) as Array<{ contractor_id: string; area: string }>;
+      if (
+        !isInLeaderScopes(scopes, woContractorId, woArea) ||
+        !isInLeaderScopes(scopes, recContractorId, recArea)
+      ) {
+        sendJson(res, 403, { error: 'Work Order atau penerima berada di luar cakupan leader_scopes Anda.' });
+        return;
+      }
+    }
+
+    const foundEmail = typeof userRes.data.user.email === 'string'
+      ? userRes.data.user.email.trim().toLowerCase()
+      : '';
+    if (!foundEmail || !EMAIL_RE.test(foundEmail)) {
+      sendJson(res, 400, { error: 'Email penerima di database tidak tersedia atau tidak valid.' });
+      return;
+    }
+
+    if (woContractorId) {
+      const { data: ctRow, error: ctError } = await admin
+        .from(schema.contractorsTable)
+        .select('name')
+        .eq('id', woContractorId)
+        .maybeSingle();
+      if (ctError) {
+        sendJson(res, 500, { error: 'Gagal memuat nama kontraktor dari database.' });
+        return;
+      }
+      const ctName = (ctRow as unknown as Record<string, unknown> | null)?.name;
+      if (typeof ctName === 'string' && ctName.trim()) {
+        contractor = ctName.trim();
+      }
+    }
+
+    recipientEmail = foundEmail;
+    const foundName = profileRow[schema.nameColumn];
+    recipientName = typeof foundName === 'string' ? foundName.trim() : '';
+    woNumber = typeof woRow.wo_number === 'string' ? woRow.wo_number.trim() : '';
+    customerName = typeof woRow.customer_name === 'string' ? woRow.customer_name.trim() : '';
+    area = woArea ?? '';
+    appointmentDate = typeof woRow.appointment_date === 'string' ? woRow.appointment_date.trim() : '';
   }
 
   const settings = await readEmailNotifySettings();
@@ -254,7 +388,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   if (!apiKey) {
     await writeAuditLog(caller.userId, 'email_notify_skipped', {
       event,
-      wo_number: asStr(body.woNumber, 80) || null,
+      wo_id: woId || null,
+      wo_number: woNumber || null,
       reason: 'RESEND_API_KEY belum dikonfigurasi di server.',
     });
     sendJson(res, 200, {
@@ -265,44 +400,11 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     return;
   }
 
-  const admin = getSupabaseAdmin();
-  const schema = getServerSchemaConfig();
-
-  let recipientEmail = asStr(body.recipientEmail, 200).toLowerCase();
-  let recipientName = asStr(body.recipientName, 160);
-  const recipientUserId = asStr(body.recipientUserId, 80);
-
-  if (recipientUserId && UUID_RE.test(recipientUserId)) {
-    try {
-      const { data: userRes } = await admin.auth.admin.getUserById(recipientUserId);
-      if (userRes?.user?.email) {
-        recipientEmail = userRes.user.email.trim().toLowerCase();
-      }
-      if (!recipientName) {
-        const { data: profileRow } = await admin
-          .from(schema.profilesTable)
-          .select(schema.nameColumn)
-          .eq('id', recipientUserId)
-          .maybeSingle();
-        const foundName = (profileRow as Record<string, unknown> | null)?.[schema.nameColumn];
-        if (typeof foundName === 'string' && foundName.trim()) {
-          recipientName = foundName.trim();
-        }
-      }
-    } catch {
-      // Gunakan email eksplisit jika lookup auth admin gagal
-    }
-  }
-
-  if (event === 'test' && !recipientEmail) {
-    recipientEmail = (caller.email || '').trim().toLowerCase();
-    recipientName = caller.fullName || recipientName;
-  }
-
   if (!recipientEmail || !EMAIL_RE.test(recipientEmail)) {
     await writeAuditLog(caller.userId, 'email_notify_skipped', {
       event,
-      wo_number: asStr(body.woNumber, 80) || null,
+      wo_id: woId || null,
+      wo_number: woNumber || null,
       reason: 'Email penerima tidak tersedia atau tidak valid.',
     });
     sendJson(res, 200, {
@@ -312,15 +414,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     });
     return;
   }
-
-  const woId = asStr(body.woId, 80);
-  const woNumber = asStr(body.woNumber, 80);
-  const customerName = asStr(body.customerName, 160);
-  const contractor = asStr(body.contractor, 120);
-  const area = asStr(body.area, 120);
-  const appointmentDate = asStr(body.appointmentDate, 60);
-  const note = asStr(body.note, 1000);
-  const actorName = caller.fullName || caller.email || asStr(body.actorName, 120) || 'MoraJaws';
 
   const content = buildEmailContent({
     event,

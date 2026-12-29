@@ -77,7 +77,8 @@ import {
   const css = fs.readFileSync('src/index.css', 'utf8');
   const start = css.indexOf('@keyframes mj-glass-idle-float');
   assert.ok(start > 0, 'Expected scoped Installer glass CSS block');
-  const block = css.slice(start);
+  const end = css.indexOf('.mj-cosmic-root', start);
+  const block = end > start ? css.slice(start, end) : css.slice(start);
   const blockNoComments = block.replace(/\/\*[\s\S]*?\*\//g, '');
   assert.ok(block.includes('@media (prefers-reduced-motion: reduce)'), 'Must include reduced-motion fallback');
   assert.ok(block.includes('@supports ((backdrop-filter: blur(1px))'), 'Must include backdrop-filter fallback');

@@ -36,6 +36,7 @@ interface ReportResultKpiSectionProps {
   counts: DispatchOutcomeCounts | null;
   loading: boolean;
   error: string | null;
+  interactive?: boolean;
   onPeriodChange: (next: ReportKpiPeriod) => void;
   onSelectOutcome: (outcome: DispatchOutcome) => void;
   onRetry: () => void;
@@ -47,6 +48,7 @@ export function ReportResultKpiSection({
   counts,
   loading,
   error,
+  interactive = true,
   onPeriodChange,
   onSelectOutcome,
   onRetry,
@@ -130,18 +132,27 @@ export function ReportResultKpiSection({
           const showSkeleton = loading;
           const showErrorDash = !loading && Boolean(error);
           const { percent } = computeProgressState(rawValue ?? 0, totalAllOutcomes);
+          const valueSuffix =
+            showSkeleton || showErrorDash || rawValue === null
+              ? ''
+              : `, jumlah ${rawValue} (${percent}% dari total)`;
 
           return (
             <KpiLiftBox
               key={outcome}
               tone="tinted"
-              onClick={() => onSelectOutcome(outcome)}
-              aria-label={`Lihat Tiket WO keputusan Dispatch ${label}, periode ${periodRange.label}${
-                showSkeleton || showErrorDash || rawValue === null
-                  ? ''
-                  : `, jumlah ${rawValue} (${percent}% dari total)`
-              }`}
-              className={`${neonVariant} report-kpi-card group relative text-left flex flex-col justify-between gap-2.5 p-3.5 sm:p-4 rounded-[16px] md:rounded-[20px] cursor-pointer overflow-visible min-w-0 min-h-[124px] md:min-h-[138px] focus-visible:outline-2 focus-visible:outline-[#527BFF]`}
+              disabled={!interactive}
+              onClick={interactive ? () => onSelectOutcome(outcome) : undefined}
+              aria-label={
+                interactive
+                  ? `Lihat Tiket WO keputusan Dispatch ${label}, periode ${periodRange.label}${valueSuffix}`
+                  : `Hasil Approval Dispatch ${label}, periode ${periodRange.label}${valueSuffix}`
+              }
+              className={`${neonVariant} report-kpi-card group relative text-left flex flex-col justify-between gap-2.5 p-3.5 sm:p-4 rounded-[16px] md:rounded-[20px] ${
+                interactive
+                  ? 'cursor-pointer focus-visible:outline-2 focus-visible:outline-[#527BFF]'
+                  : 'cursor-default'
+              } overflow-visible min-w-0 min-h-[124px] md:min-h-[138px]`}
             >
               {/* Baris atas: Ikon + Label + Indikator klik */}
               <div className="flex items-center justify-between gap-2 min-w-0">
@@ -156,11 +167,13 @@ export function ReportResultKpiSection({
                     {label}
                   </span>
                 </div>
-                <ArrowUpRight
-                  className="report-kpi-arrow h-4 w-4 shrink-0"
-                  strokeWidth={2}
-                  aria-hidden="true"
-                />
+                {interactive && (
+                  <ArrowUpRight
+                    className="report-kpi-arrow h-4 w-4 shrink-0"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                )}
               </div>
 
               {/* Baris tengah: Angka utama + persen porsi */}

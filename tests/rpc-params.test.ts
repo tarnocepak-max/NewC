@@ -490,7 +490,7 @@ async function runTests(): Promise<void> {
       assert.equal(verSrc.includes('Verifikasi tersimpan, jadwal belum berubah'), false);
       assert.equal(verSrc.includes('Coba Ulang Reschedule'), false);
       assert.equal(verSrc.includes('type="date"'), false, 'Reschedule date on VerificationPage must be read-only');
-      assert.equal(verSrc.includes('Hanya-baca'), true);
+      assert.equal(verSrc.includes('Hanya referensi'), true);
       assert.equal(verSrc.includes("user?.role === 'dispatch' || user?.role === 'superadmin'"), true);
     }
 

@@ -513,6 +513,7 @@ export type InstallerStepId =
 
 export interface InstallerWoDraft {
   woId: string;
+  userId?: string;
   step: InstallerStepId;
   snOnt: string;
   opmDbm: string;
@@ -535,6 +536,7 @@ export type QueueItemStatus = 'pending' | 'uploading' | 'error';
 export interface QueuedUploadItem {
   id: string;
   woId: string;
+  userId?: string;
   woNumber: string;
   itemType: 'evidence' | 'signature' | 'attendance_selfie';
   kind: EvidenceKind | null;
@@ -564,6 +566,7 @@ export interface SubmitReportExtra {
 export interface QueuedReportItem {
   id: string;
   woId: string;
+  userId?: string;
   woNumber: string;
   pWo: string;
   pResult: ReportResultType;
