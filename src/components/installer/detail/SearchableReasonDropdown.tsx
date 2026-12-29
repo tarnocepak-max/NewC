@@ -249,10 +249,10 @@ export function SearchableReasonDropdown({
         data-testid={`${dataTestId}-trigger`}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        className={`w-full min-h-[46px] px-3.5 py-2.5 rounded-[10px] border text-left text-xs flex items-center justify-between gap-2 transition-[background-color,border-color,color,box-shadow] duration-[150ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed focus:outline-none ${tone.focusRing} ${
+        className={`w-full min-h-[46px] px-3.5 py-2.5 rounded-[10px] border text-left text-xs flex items-center justify-between gap-2 transition-[background-color,border-color,color,box-shadow] duration-[150ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed focus:outline-none ${
           selectedReason || displayLabel
-            ? tone.triggerSelected
-            : 'bg-surface border-border text-ink-secondary'
+            ? `${tone.focusRing} ${tone.triggerSelected}`
+            : 'neu-input text-ink-secondary'
         }`}
       >
         <div className="min-w-0 flex-1">
@@ -290,8 +290,8 @@ export function SearchableReasonDropdown({
             className="dropdown-panel tactile-menu rounded-[14px] overflow-hidden flex flex-col"
           >
             <div className="p-2.5 border-b border-border bg-secondary/60 shrink-0">
-              <div className="relative flex items-center">
-                <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 pointer-events-none" />
+              <div className="neu-input-search-wrap relative flex items-center">
+                <Search className="neu-input-search-icon w-3.5 h-3.5 text-ink-muted absolute left-3 pointer-events-none transition-colors" />
                 <input
                   ref={searchInputRef}
                   type="text"
@@ -301,7 +301,7 @@ export function SearchableReasonDropdown({
                   data-testid={`${dataTestId}-search`}
                   placeholder={searchPlaceholder}
                   aria-label={searchPlaceholder}
-                  className={`w-full min-h-[40px] pl-8 pr-8 py-2 rounded-[10px] bg-surface border border-border text-xs text-ink placeholder:text-ink-muted focus:outline-none ${tone.focusRing}`}
+                  className="neu-input w-full min-h-[40px] pl-8 pr-8 py-2 text-xs"
                 />
                 {searchQuery && (
                   <button

@@ -97,7 +97,7 @@ export function WoTechnicalSection({
                 value={draft.snOnt}
                 onChange={(e) => onUpdateDraft({ snOnt: e.target.value })}
                 placeholder="Scan barcode / ketik manual"
-                className="w-full min-h-[44px] pl-3 pr-9 rounded-[10px] border border-border bg-secondary/45 text-[13.5px] font-mono text-ink focus:border-primary disabled:opacity-60"
+                className="neu-input w-full min-h-[44px] pl-3 pr-9 text-[13.5px] font-mono"
               />
               {!locked && draft.snOnt && (
                 <button
@@ -143,7 +143,7 @@ export function WoTechnicalSection({
               value={draft.opmDbm}
               onChange={(e) => onUpdateDraft({ opmDbm: e.target.value })}
               placeholder="Contoh: -18.5"
-              className="w-full min-h-[44px] pl-3 pr-14 rounded-[10px] border border-border bg-secondary/45 text-[13.5px] font-mono tabular-nums text-ink focus:border-primary disabled:opacity-60"
+              className="neu-input w-full min-h-[44px] pl-3 pr-14 text-[13.5px] font-mono tabular-nums"
             />
             <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-mono font-semibold text-ink-secondary">
               dBm
@@ -168,7 +168,7 @@ export function WoTechnicalSection({
           value={draft.materials}
           onChange={(e) => onUpdateDraft({ materials: e.target.value })}
           placeholder="Contoh: Dropcore 100m, 2x fast connector, 1x rosette..."
-          className="w-full px-3 py-2.5 rounded-[10px] border border-border bg-secondary/45 text-[13.5px] text-ink focus:border-primary disabled:opacity-60"
+          className="neu-input w-full px-3 py-2.5 text-[13.5px]"
         />
         <p className="text-[11px] text-ink-secondary">
           Panjang dropcore dapat dicantumkan langsung pada kolom ini.

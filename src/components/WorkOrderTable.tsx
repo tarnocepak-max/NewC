@@ -1195,10 +1195,10 @@ export function WorkOrderTable({
                   e.preventDefault();
                   applySearchValue(searchDraft);
                 }}
-                className="mj-search-morph mj-search-morph-wrap relative flex-1 min-w-[200px] sm:max-w-[360px]"
+                className="neu-input-search-wrap relative flex-1 min-w-[200px] sm:max-w-[360px]"
               >
                 <Search
-                  className="mj-search-morph-icon w-3.5 h-3.5 text-[var(--wo-text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="neu-input-search-icon w-3.5 h-3.5 text-[var(--wo-text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none transition-colors"
                   strokeWidth={2}
                 />
                 <input

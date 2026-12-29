@@ -655,7 +655,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
             </div>
           )}
 
-          <section className="wo-table-shell neu-mobile-seamless">
+          <section className="wo-table-shell neu-table-raised neu-mobile-seamless">
             <ActiveFilterChipsBar
               title="Laporan Work Order"
               chips={woFilterChips}
@@ -901,7 +901,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                   setWoDateFrom(e.target.value);
                   setWoPage(1);
                 }}
-                className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink tabular-nums"
+                className="neu-input w-full min-h-[44px] px-3 text-[13px] tabular-nums"
               />
             </div>
             <div className="space-y-1.5">
@@ -915,7 +915,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                   setWoDateTo(e.target.value);
                   setWoPage(1);
                 }}
-                className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink tabular-nums"
+                className="neu-input w-full min-h-[44px] px-3 text-[13px] tabular-nums"
               />
             </div>
             <div className="space-y-1.5">
@@ -928,7 +928,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                   setWoContractor(e.target.value);
                   setWoPage(1);
                 }}
-                className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink"
+                className="neu-input w-full min-h-[44px] px-3 text-[13px]"
               >
                 <option value="">Semua Kontraktor</option>
                 {woContractorOptions.map((c) => (
@@ -946,7 +946,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                   setWoArea(e.target.value);
                   setWoPage(1);
                 }}
-                className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink"
+                className="neu-input w-full min-h-[44px] px-3 text-[13px]"
               >
                 <option value="">Semua Area</option>
                 {woAreaOptions.map((a) => (
@@ -964,7 +964,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                   setWoStatus(e.target.value);
                   setWoPage(1);
                 }}
-                className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink"
+                className="neu-input w-full min-h-[44px] px-3 text-[13px]"
               >
                 <option value="SEMUA">Semua Status</option>
                 {woStatusOptions.map((opt) => (
@@ -988,7 +988,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                 setDispDateFrom(e.target.value);
                 setDispPage(1);
               }}
-              className="h-8 px-2 text-[12px] bg-white border border-border rounded-[6px] text-ink tabular-nums"
+              className="neu-input h-8 px-2 text-[12px] tabular-nums"
             />
             <span className="text-[12px] text-ink-secondary">s.d.</span>
             <input
@@ -999,7 +999,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                 setDispDateTo(e.target.value);
                 setDispPage(1);
               }}
-              className="h-8 px-2 text-[12px] bg-white border border-border rounded-[6px] text-ink tabular-nums"
+              className="neu-input h-8 px-2 text-[12px] tabular-nums"
             />
             <select
               aria-label="Filter keputusan"
@@ -1008,20 +1008,20 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                 setDispDecision(e.target.value as 'all' | VerificationDecision);
                 setDispPage(1);
               }}
-              className="h-8 px-2 text-[12px] bg-white border border-border rounded-[6px] text-ink"
+              className="neu-input h-8 px-2 text-[12px]"
             >
               <option value="all">Semua Keputusan</option>
               <option value="approve">Approve</option>
               <option value="revision">Revisi</option>
             </select>
-            <div className="mj-search-morph mj-search-morph-wrap relative flex-1 min-w-[180px]">
-              <Search className="mj-search-morph-icon w-3.5 h-3.5 text-ink-secondary absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} />
+            <div className="neu-input-search-wrap relative flex-1 min-w-[180px]">
+              <Search className="neu-input-search-icon w-3.5 h-3.5 text-ink-secondary absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none transition-colors" strokeWidth={1.75} />
               <input
                 type="text"
                 value={dispSearch}
                 onChange={(e) => setDispSearch(e.target.value)}
                 placeholder="Cari WO, installer, catatan, dispatcher..."
-                className="w-full h-8 pl-8 pr-2.5 text-[12px] bg-white border border-border rounded-[6px] text-ink placeholder:text-ink-secondary/70"
+                className="neu-input w-full h-8 pl-8 pr-2.5 text-[12px]"
               />
             </div>
             <button
@@ -1045,7 +1045,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
             </div>
           )}
 
-          <section className="wo-table-shell neu-mobile-seamless">
+          <section className="wo-table-shell neu-table-raised neu-mobile-seamless">
             <div className={`${TABLE_MOBILE_BLOCK} py-1 neu-card-list`}>
               {dispLoading ? (
                 <div className="neu-card py-8 text-center text-[13px] text-ink-secondary">
@@ -1202,7 +1202,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                 setRecapDateFrom(e.target.value);
                 setRecapPage(1);
               }}
-              className="h-8 px-2 text-[12px] bg-white border border-border rounded-[6px] text-ink tabular-nums"
+              className="neu-input h-8 px-2 text-[12px] tabular-nums"
             />
             <span className="text-[12px] text-ink-secondary">s.d.</span>
             <input
@@ -1213,7 +1213,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                 setRecapDateTo(e.target.value);
                 setRecapPage(1);
               }}
-              className="h-8 px-2 text-[12px] bg-white border border-border rounded-[6px] text-ink tabular-nums"
+              className="neu-input h-8 px-2 text-[12px] tabular-nums"
             />
             <select
               aria-label="Filter kontraktor rekap"
@@ -1222,7 +1222,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                 setRecapContractor(e.target.value);
                 setRecapPage(1);
               }}
-              className="h-8 px-2 text-[12px] bg-white border border-border rounded-[6px] text-ink"
+              className="neu-input h-8 px-2 text-[12px]"
             >
               <option value="">Semua Kontraktor</option>
               {recapOptions.contractors.map((c) => (
@@ -1236,15 +1236,15 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                 setRecapArea(e.target.value);
                 setRecapPage(1);
               }}
-              className="h-8 px-2 text-[12px] bg-white border border-border rounded-[6px] text-ink"
+              className="neu-input h-8 px-2 text-[12px]"
             >
               <option value="">Semua Area</option>
               {recapOptions.areas.map((a) => (
                 <option key={a} value={a}>{a}</option>
               ))}
             </select>
-            <div className="mj-search-morph mj-search-morph-wrap relative flex-1 min-w-[160px]">
-              <Search className="mj-search-morph-icon w-3.5 h-3.5 text-ink-secondary absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} />
+            <div className="neu-input-search-wrap relative flex-1 min-w-[160px]">
+              <Search className="neu-input-search-icon w-3.5 h-3.5 text-ink-secondary absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none transition-colors" strokeWidth={1.75} />
               <input
                 type="text"
                 value={recapSearch}
@@ -1253,7 +1253,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
                   setRecapPage(1);
                 }}
                 placeholder="Cari kontraktor atau area..."
-                className="w-full h-8 pl-8 pr-2.5 text-[12px] bg-white border border-border rounded-[6px] text-ink placeholder:text-ink-secondary/70"
+                className="neu-input w-full h-8 pl-8 pr-2.5 text-[12px]"
               />
             </div>
           </div>
@@ -1264,7 +1264,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
             </div>
           )}
 
-          <section className="wo-table-shell neu-mobile-seamless">
+          <section className="wo-table-shell neu-table-raised neu-mobile-seamless">
             <div className={`${TABLE_MOBILE_BLOCK} py-1 neu-card-list`}>
               {recapLoading ? (
                 <div className="neu-card py-8 text-center text-[13px] text-ink-secondary">
@@ -1458,14 +1458,14 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
             }}
             className="bg-white border border-border rounded-[6px] p-2.5 flex items-center gap-2"
           >
-            <div className="mj-search-morph mj-search-morph-wrap relative flex-1">
-              <Search className="mj-search-morph-icon w-3.5 h-3.5 text-ink-secondary absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} />
+            <div className="neu-input-search-wrap relative flex-1">
+              <Search className="neu-input-search-icon w-3.5 h-3.5 text-ink-secondary absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none transition-colors" strokeWidth={1.75} />
               <input
                 type="text"
                 value={histQuery}
                 onChange={(e) => setHistQuery(e.target.value)}
                 placeholder="Cari nomor WO, nama pelanggan, kode FAT/FDT..."
-                className="w-full h-8 pl-8 pr-2.5 text-[12px] bg-white border border-border rounded-[6px] text-ink placeholder:text-ink-secondary/70"
+                className="neu-input w-full h-8 pl-8 pr-2.5 text-[12px]"
               />
             </div>
             <button
@@ -1483,7 +1483,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
           )}
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-            <section className="lg:col-span-5 wo-table-shell">
+            <section className="lg:col-span-5 wo-table-shell neu-table-raised">
               <div className="px-4 py-2.5 bg-secondary border-b border-border text-[12px] font-semibold text-ink-secondary">
                 Pilih Work Order
               </div>
@@ -1536,7 +1536,7 @@ export function ReportsPage({ initialTab, onNavigate }: ReportsPageProps) {
               />
             </section>
 
-            <section className="lg:col-span-7 wo-table-shell">
+            <section className="lg:col-span-7 wo-table-shell neu-table-raised">
               <div className="px-4 py-2.5 bg-secondary border-b border-border flex items-center justify-between gap-2">
                 <h3 className="font-display text-[14px] font-semibold text-ink">
                   {histSelectedWo ? (

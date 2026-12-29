@@ -264,7 +264,7 @@ export function SlaPage() {
       )}
 
       {/* Tabel Rekap SLA per Kontraktor (klik untuk menyaring tabel detail) */}
-      <section className="wo-table-shell neu-mobile-seamless">
+      <section className="wo-table-shell neu-table-raised neu-mobile-seamless">
         <div className="px-4 py-2.5 border-b-[1.5px] border-[var(--neu-border)] flex items-center justify-between gap-2">
           <h2 className="font-display text-[14px] font-semibold text-ink">
             Rekap SLA per Kontraktor
@@ -404,7 +404,7 @@ export function SlaPage() {
       </section>
 
       {/* Tabel Detail WO SLA */}
-      <section className="wo-table-shell neu-mobile-seamless">
+      <section className="wo-table-shell neu-table-raised neu-mobile-seamless">
         <ActiveFilterChipsBar
           title="Detail Umur & Status SLA WO"
           chips={filterChips}
@@ -657,7 +657,7 @@ export function SlaPage() {
               setDateFrom(e.target.value);
               setPage(1);
             }}
-            className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink tabular-nums"
+            className="neu-input w-full min-h-[44px] px-3 text-[13px] tabular-nums"
           />
         </div>
         <div className="space-y-1.5">
@@ -671,7 +671,7 @@ export function SlaPage() {
               setDateTo(e.target.value);
               setPage(1);
             }}
-            className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink tabular-nums"
+            className="neu-input w-full min-h-[44px] px-3 text-[13px] tabular-nums"
           />
         </div>
         <div className="space-y-1.5">
@@ -684,7 +684,7 @@ export function SlaPage() {
               setContractorFilter(e.target.value);
               setPage(1);
             }}
-            className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink"
+            className="neu-input w-full min-h-[44px] px-3 text-[13px]"
           >
             <option value="">Semua Kontraktor</option>
             {contractorOptions.map((c) => (
@@ -702,7 +702,7 @@ export function SlaPage() {
               setStatusFilter(e.target.value as 'all' | SlaStatus);
               setPage(1);
             }}
-            className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink"
+            className="neu-input w-full min-h-[44px] px-3 text-[13px]"
           >
             <option value="all">Semua Status SLA</option>
             {slaStatusOptions.map((opt) => (

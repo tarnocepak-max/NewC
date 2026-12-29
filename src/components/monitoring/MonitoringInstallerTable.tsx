@@ -100,7 +100,7 @@ export function MonitoringInstallerTable({
   const colSpan = tab === 'progress' ? 11 : 10;
 
   return (
-    <section className="wo-table-shell neu-mobile-seamless">
+    <section className="wo-table-shell neu-table-raised neu-mobile-seamless">
       <div className="px-4 py-2.5 border-b border-border flex flex-wrap items-center justify-between gap-2 text-[12px] text-ink-secondary">
         <span className="font-display font-semibold text-ink">
           {tab === 'progress'

@@ -1729,11 +1729,7 @@ export function VerificationPage({
                               ? 'Tuliskan bagian mana yang perlu diperbaiki teknisi...'
                               : 'Tuliskan remarks atau catatan pemeriksaan sebelum approve...'
                           }
-                          className={`w-full px-3 py-2.5 text-[13px] bg-surface border rounded-[12px] text-ink placeholder:text-ink-muted resize-none transition-colors ${
-                            noteError
-                              ? 'border-status-cancel focus:border-status-cancel focus-visible:border-status-cancel focus-visible:shadow-[0_0_0_3px_rgba(186,26,26,0.16)]'
-                              : 'border-border focus:border-primary'
-                          }`}
+                          className="neu-input w-full px-3 py-2.5 text-[13px] resize-none"
                         />
                         {noteError && (
                           <p
@@ -2095,12 +2091,12 @@ export function VerificationPage({
 
       {/* Daftar Antrean Penuh (tanpa panel Pemeriksaan WO di bawah/samping) */}
       <div className={TABLE_WRAPPER_GAP}>
-        <div className="wo-table-shell neu-mobile-seamless overflow-hidden">
+        <div className="wo-table-shell neu-table-raised neu-mobile-seamless overflow-hidden">
           <div className="p-3 border-b border-border bg-secondary/45 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <div className="mj-search-morph mj-search-morph-wrap relative flex-1 min-w-[200px]">
+              <div className="neu-input-search-wrap relative flex-1 min-w-[200px]">
                 <Search
-                  className="mj-search-morph-icon w-4 h-4 md:w-3.5 md:h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="neu-input-search-icon w-4 h-4 md:w-3.5 md:h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none transition-colors"
                   strokeWidth={1.75}
                 />
                 <input
@@ -2108,7 +2104,7 @@ export function VerificationPage({
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Cari WO, nama, Customer ID..."
-                  className="w-full min-h-[44px] md:min-h-0 md:h-8 pl-9 md:pl-8 pr-2.5 text-[13px] md:text-[12px] bg-surface border border-border rounded-[10px] text-ink placeholder:text-ink-muted"
+                  className="neu-input w-full min-h-[44px] md:min-h-0 md:h-8 pl-9 md:pl-8 pr-2.5 text-[13px] md:text-[12px]"
                 />
               </div>
 
@@ -2134,7 +2130,7 @@ export function VerificationPage({
                     setContractorFilter(e.target.value);
                     setQueuePage(1);
                   }}
-                  className="h-8 px-2 text-[12px] bg-surface border border-border rounded-[8px] text-ink-secondary"
+                  className="neu-input h-8 px-2 text-[12px] text-ink-secondary"
                 >
                   <option value="">Semua Kontraktor</option>
                   {filterOptions.contractors.map((c) => (
@@ -2150,7 +2146,7 @@ export function VerificationPage({
                     setAreaFilter(e.target.value);
                     setQueuePage(1);
                   }}
-                  className="h-8 px-2 text-[12px] bg-surface border border-border rounded-[8px] text-ink-secondary"
+                  className="neu-input h-8 px-2 text-[12px] text-ink-secondary"
                 >
                   <option value="">Semua Area</option>
                   {filterOptions.areas.map((a) => (
@@ -2166,7 +2162,7 @@ export function VerificationPage({
                     setResultFilter(e.target.value);
                     setQueuePage(1);
                   }}
-                  className="h-8 px-2 text-[12px] bg-surface border border-border rounded-[8px] text-ink-secondary"
+                  className="neu-input h-8 px-2 text-[12px] text-ink-secondary"
                 >
                   <option value="">Semua Hasil</option>
                   {filterOptions.results.map((r) => (
@@ -2400,7 +2396,7 @@ export function VerificationPage({
                 setContractorFilter(e.target.value);
                 setQueuePage(1);
               }}
-              className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink"
+              className="neu-input w-full min-h-[44px] px-3 text-[13px]"
             >
               <option value="">Semua Kontraktor</option>
               {filterOptions.contractors.map((c) => (
@@ -2418,7 +2414,7 @@ export function VerificationPage({
                 setAreaFilter(e.target.value);
                 setQueuePage(1);
               }}
-              className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink"
+              className="neu-input w-full min-h-[44px] px-3 text-[13px]"
             >
               <option value="">Semua Area</option>
               {filterOptions.areas.map((a) => (
@@ -2438,7 +2434,7 @@ export function VerificationPage({
                 setResultFilter(e.target.value);
                 setQueuePage(1);
               }}
-              className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink"
+              className="neu-input w-full min-h-[44px] px-3 text-[13px]"
             >
               <option value="">Semua Hasil</option>
               {filterOptions.results.map((r) => (

@@ -230,7 +230,7 @@ export function FormSamedayPage({ onNavigate }: FormSamedayPageProps) {
                   value={form.wo_number}
                   onChange={(e) => updateField('wo_number', e.target.value)}
                   placeholder="Contoh: WO-20261221-001"
-                  className="w-full h-9 px-2.5 text-[13px] bg-white border border-border rounded-[6px] text-ink tabular-nums"
+                  className="neu-input w-full min-h-[44px] sm:min-h-[38px] px-2.5 text-[13px] tabular-nums"
                 />
               </div>
 
@@ -244,7 +244,7 @@ export function FormSamedayPage({ onNavigate }: FormSamedayPageProps) {
                   required
                   value={form.appointment_date}
                   onChange={(e) => updateField('appointment_date', e.target.value)}
-                  className="w-full h-9 px-2.5 text-[13px] bg-white border border-border rounded-[6px] text-ink tabular-nums"
+                  className="neu-input w-full min-h-[44px] sm:min-h-[38px] px-2.5 text-[13px] tabular-nums"
                 />
               </div>
 
@@ -259,7 +259,7 @@ export function FormSamedayPage({ onNavigate }: FormSamedayPageProps) {
                   value={form.slot_time}
                   onChange={(e) => updateField('slot_time', e.target.value)}
                   placeholder="09:00-12:00"
-                  className="w-full h-9 px-2.5 text-[13px] bg-white border border-border rounded-[6px] text-ink tabular-nums"
+                  className="neu-input w-full min-h-[44px] sm:min-h-[38px] px-2.5 text-[13px] tabular-nums"
                 />
                 <datalist id="sd-slot-options">
                   {SLOT_SUGGESTIONS.map((slot) => (
@@ -278,7 +278,7 @@ export function FormSamedayPage({ onNavigate }: FormSamedayPageProps) {
                   value={form.category}
                   onChange={(e) => updateField('category', e.target.value)}
                   placeholder="Contoh: Installation"
-                  className="w-full h-9 px-2.5 text-[13px] bg-white border border-border rounded-[6px] text-ink"
+                  className="neu-input w-full min-h-[44px] sm:min-h-[38px] px-2.5 text-[13px]"
                 />
               </div>
             </div>
@@ -301,7 +301,7 @@ export function FormSamedayPage({ onNavigate }: FormSamedayPageProps) {
                   value={form.customer_name}
                   onChange={(e) => updateField('customer_name', e.target.value)}
                   placeholder="Nama lengkap pelanggan"
-                  className="w-full h-9 px-2.5 text-[13px] bg-white border border-border rounded-[6px] text-ink"
+                  className="neu-input w-full min-h-[44px] sm:min-h-[38px] px-2.5 text-[13px]"
                 />
               </div>
 
@@ -315,7 +315,7 @@ export function FormSamedayPage({ onNavigate }: FormSamedayPageProps) {
                   value={form.customer_id}
                   onChange={(e) => updateField('customer_id', e.target.value)}
                   placeholder="Opsional"
-                  className="w-full h-9 px-2.5 text-[13px] bg-white border border-border rounded-[6px] text-ink tabular-nums"
+                  className="neu-input w-full min-h-[44px] sm:min-h-[38px] px-2.5 text-[13px] tabular-nums"
                 />
               </div>
 
@@ -329,7 +329,7 @@ export function FormSamedayPage({ onNavigate }: FormSamedayPageProps) {
                   value={form.phone1}
                   onChange={(e) => updateField('phone1', e.target.value)}
                   placeholder="08xx / 628xx"
-                  className="w-full h-9 px-2.5 text-[13px] bg-white border border-border rounded-[6px] text-ink tabular-nums"
+                  className="neu-input w-full min-h-[44px] sm:min-h-[38px] px-2.5 text-[13px] tabular-nums"
                 />
               </div>
 
@@ -343,7 +343,7 @@ export function FormSamedayPage({ onNavigate }: FormSamedayPageProps) {
                   value={form.phone2}
                   onChange={(e) => updateField('phone2', e.target.value)}
                   placeholder="Opsional"
-                  className="w-full h-9 px-2.5 text-[13px] bg-white border border-border rounded-[6px] text-ink tabular-nums"
+                  className="neu-input w-full min-h-[44px] sm:min-h-[38px] px-2.5 text-[13px] tabular-nums"
                 />
               </div>
 
@@ -357,7 +357,7 @@ export function FormSamedayPage({ onNavigate }: FormSamedayPageProps) {
                   value={form.phone3}
                   onChange={(e) => updateField('phone3', e.target.value)}
                   placeholder="Opsional"
-                  className="w-full h-9 px-2.5 text-[13px] bg-white border border-border rounded-[6px] text-ink tabular-nums"
+                  className="neu-input w-full min-h-[44px] sm:min-h-[38px] px-2.5 text-[13px] tabular-nums"
                 />
               </div>
             </div>
@@ -385,7 +385,7 @@ export function FormSamedayPage({ onNavigate }: FormSamedayPageProps) {
                       contractor: match?.name ?? '',
                     }));
                   }}
-                  className="w-full h-9 px-2.5 text-[13px] bg-white border border-border rounded-[6px] text-ink"
+                  className="neu-input w-full min-h-[44px] sm:min-h-[38px] px-2.5 text-[13px]"
                 >
                   <option value="">Pilih kontraktor (opsional)</option>
                   {contractors.map((ct) => (
@@ -406,7 +406,7 @@ export function FormSamedayPage({ onNavigate }: FormSamedayPageProps) {
                   value={form.area}
                   onChange={(e) => updateField('area', e.target.value)}
                   placeholder="Nama area"
-                  className="w-full h-9 px-2.5 text-[13px] bg-white border border-border rounded-[6px] text-ink"
+                  className="neu-input w-full min-h-[44px] sm:min-h-[38px] px-2.5 text-[13px]"
                 />
               </div>
 
@@ -420,7 +420,7 @@ export function FormSamedayPage({ onNavigate }: FormSamedayPageProps) {
                   value={form.cluster_name}
                   onChange={(e) => updateField('cluster_name', e.target.value)}
                   placeholder="Opsional"
-                  className="w-full h-9 px-2.5 text-[13px] bg-white border border-border rounded-[6px] text-ink"
+                  className="neu-input w-full min-h-[44px] sm:min-h-[38px] px-2.5 text-[13px]"
                 />
               </div>
 
@@ -434,7 +434,7 @@ export function FormSamedayPage({ onNavigate }: FormSamedayPageProps) {
                   value={form.street}
                   onChange={(e) => updateField('street', e.target.value)}
                   placeholder="Nama jalan, nomor rumah, RT/RW"
-                  className="w-full h-9 px-2.5 text-[13px] bg-white border border-border rounded-[6px] text-ink"
+                  className="neu-input w-full min-h-[44px] sm:min-h-[38px] px-2.5 text-[13px]"
                 />
               </div>
 
@@ -448,7 +448,7 @@ export function FormSamedayPage({ onNavigate }: FormSamedayPageProps) {
                   value={form.street_alt}
                   onChange={(e) => updateField('street_alt', e.target.value)}
                   placeholder="Patokan / alamat tambahan"
-                  className="w-full h-9 px-2.5 text-[13px] bg-white border border-border rounded-[6px] text-ink"
+                  className="neu-input w-full min-h-[44px] sm:min-h-[38px] px-2.5 text-[13px]"
                 />
               </div>
 
@@ -462,7 +462,7 @@ export function FormSamedayPage({ onNavigate }: FormSamedayPageProps) {
                   value={form.fdt_code}
                   onChange={(e) => updateField('fdt_code', e.target.value)}
                   placeholder="Opsional"
-                  className="w-full h-9 px-2.5 text-[13px] bg-white border border-border rounded-[6px] text-ink tabular-nums"
+                  className="neu-input w-full min-h-[44px] sm:min-h-[38px] px-2.5 text-[13px] tabular-nums"
                 />
               </div>
 
@@ -476,7 +476,7 @@ export function FormSamedayPage({ onNavigate }: FormSamedayPageProps) {
                   value={form.fat_code}
                   onChange={(e) => updateField('fat_code', e.target.value)}
                   placeholder="Opsional"
-                  className="w-full h-9 px-2.5 text-[13px] bg-white border border-border rounded-[6px] text-ink tabular-nums"
+                  className="neu-input w-full min-h-[44px] sm:min-h-[38px] px-2.5 text-[13px] tabular-nums"
                 />
               </div>
             </div>

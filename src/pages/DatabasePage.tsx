@@ -461,7 +461,7 @@ export function DatabasePage({
 
       {/* TAB 2: Hapus / Pulihkan WO */}
       {tab === 'wo_delete' && (
-        <section className="wo-table-shell neu-mobile-seamless">
+        <section className="wo-table-shell neu-table-raised neu-mobile-seamless">
           <ActiveFilterChipsBar
             chips={woFilterChips}
             onResetAll={() => {

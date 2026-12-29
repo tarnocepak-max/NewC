@@ -3075,29 +3075,84 @@
 
 .wo-control {
   min-height: 40px;
-  border-radius: 6px;
-  border: 1px solid var(--wo-primary-border);
-  background-color: #ffffff;
-  color: var(--wo-text);
+  border-radius: 10px;
+  border: 1px solid var(--neu-border);
+  background-color: var(--neu-surface);
+  color: var(--color-ink);
   font-size: 12px;
-  box-shadow: none;
+  box-shadow: var(--neu-shadow-inset-sm);
   transition:
     border-color 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1),
     background-color 140ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .wo-control::placeholder {
-  color: var(--wo-text-muted);
+  color: var(--color-ink-muted);
+  opacity: 1;
 }
 
-.wo-control:hover:not(:disabled) {
-  border-color: var(--wo-primary);
+.wo-control:hover:not(:disabled):not([readonly]) {
+  border-color: var(--neu-accent);
 }
 
+.wo-control:focus,
 .wo-control:focus-visible {
-  outline: 2px solid var(--wo-primary);
-  outline-offset: 1px;
-  border-color: var(--wo-primary);
+  outline: none;
+  border-color: #7135b5;
+  box-shadow: var(--neu-shadow-inset-sm), 0 0 0 2px rgba(113, 53, 181, 0.24);
+}
+
+.wo-control[aria-invalid='true'],
+.wo-control.neu-input-error {
+  border-color: var(--color-status-cancel);
+}
+
+.wo-control[aria-invalid='true']:focus,
+.wo-control[aria-invalid='true']:focus-visible,
+.wo-control.neu-input-error:focus,
+.wo-control.neu-input-error:focus-visible {
+  border-color: var(--color-status-cancel);
+  box-shadow: var(--neu-shadow-inset-sm), 0 0 0 2px rgba(186, 26, 26, 0.24);
+}
+
+.wo-control:disabled {
+  background-color: var(--neu-surface-header);
+  border-color: var(--table-panel-border);
+  box-shadow: none;
+  color: var(--color-ink-muted);
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+.wo-control[readonly]:not(:disabled) {
+  background-color: var(--neu-surface-header);
+  border-style: dashed;
+  border-color: var(--neu-border);
+  box-shadow: none;
+  color: var(--color-ink);
+  cursor: default;
+}
+
+.dark .wo-control::placeholder,
+[data-theme='dark'] .wo-control::placeholder {
+  color: rgba(196, 185, 224, 0.72);
+}
+
+.dark .wo-control:focus,
+.dark .wo-control:focus-visible,
+[data-theme='dark'] .wo-control:focus,
+[data-theme='dark'] .wo-control:focus-visible {
+  border-color: #a78bfa;
+  box-shadow: var(--neu-shadow-inset-sm), 0 0 0 2px rgba(167, 139, 250, 0.34);
+}
+
+.dark .wo-control[aria-invalid='true']:focus,
+.dark .wo-control[aria-invalid='true']:focus-visible,
+[data-theme='dark'] .wo-control[aria-invalid='true']:focus,
+[data-theme='dark'] .wo-control[aria-invalid='true']:focus-visible {
+  border-color: var(--color-status-cancel);
+  box-shadow: var(--neu-shadow-inset-sm), 0 0 0 2px rgba(186, 26, 26, 0.34);
 }
 
 .wo-col-menu {
@@ -6578,6 +6633,261 @@ html[data-mj-morph-dir='close']::view-transition-new(mj-notif-morph) {
 @media (prefers-reduced-motion: reduce) {
   .wo-mobile-card.neu-card-wo,
   .neu-card-wo {
+    transition: none;
+  }
+}
+
+/* --- 3. Raised Operational Table Surface (.neu-table-raised) ---
+   Reuses baseline --neu-* tokens without altering global :root/.dark values.
+   Applies raised elevation ONLY to the outer container (zero per-row/cell shadows). */
+.wo-table-shell.neu-table-raised,
+.neu-table-panel.neu-table-raised {
+  background-color: var(--neu-surface);
+  border: 1.5px solid var(--neu-border);
+  border-radius: 18px;
+  box-shadow: var(--neu-shadow-raised);
+}
+
+.neu-table-raised table thead,
+.neu-table-raised table thead th,
+.neu-table-raised .wo-table-thead th {
+  background-color: var(--neu-surface-header);
+  color: var(--color-ink);
+  font-weight: 700;
+  border-bottom: 1px solid var(--table-panel-border-strong);
+  box-shadow: none;
+}
+
+.neu-table-raised table tbody tr,
+.neu-table-raised .wo-table-row {
+  background-color: var(--neu-surface);
+  box-shadow: none;
+}
+
+.neu-table-raised table tbody td,
+.neu-table-raised .wo-table-row td {
+  border-bottom-color: var(--table-grid-line);
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .neu-table-raised table tbody tr:hover,
+  .neu-table-raised .wo-table-row:hover {
+    background-color: var(--neu-surface-hover);
+    box-shadow: none;
+  }
+}
+
+.neu-table-raised .wo-table-row-selected,
+.neu-table-raised .wo-table-row-selected:hover,
+.neu-table-raised table tbody tr[data-selected='true'],
+.neu-table-raised table tbody tr[data-selected='true']:hover {
+  background-color: var(--neu-surface-selected);
+  box-shadow: none;
+}
+
+.neu-table-raised .wo-table-row-selected td,
+.neu-table-raised table tbody tr[data-selected='true'] td {
+  box-shadow:
+    inset 0 2px 5px rgba(190, 182, 212, 0.52),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.neu-table-raised .wo-table-row-selected td:first-child,
+.neu-table-raised table tbody tr[data-selected='true'] td:first-child {
+  box-shadow:
+    inset 3px 0 0 0 var(--neu-accent),
+    inset 4px 2px 5px rgba(190, 182, 212, 0.52),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.neu-table-raised button:focus-visible,
+.neu-table-raised a:focus-visible,
+.neu-table-raised input:focus-visible,
+.neu-table-raised select:focus-visible {
+  outline: 2px solid var(--neu-accent);
+  outline-offset: 2px;
+}
+
+.dark .wo-table-shell.neu-table-raised,
+[data-theme='dark'] .wo-table-shell.neu-table-raised,
+.dark .neu-table-panel.neu-table-raised,
+[data-theme='dark'] .neu-table-panel.neu-table-raised {
+  background-color: var(--neu-surface);
+  border-color: var(--neu-border);
+  box-shadow: var(--neu-shadow-raised);
+}
+
+.dark .neu-table-raised table thead th,
+[data-theme='dark'] .neu-table-raised table thead th,
+.dark .neu-table-raised .wo-table-thead th,
+[data-theme='dark'] .neu-table-raised .wo-table-thead th {
+  color: #f3effd;
+  border-bottom-color: var(--neu-border);
+}
+
+.dark .neu-table-raised .wo-table-row-selected td,
+[data-theme='dark'] .neu-table-raised .wo-table-row-selected td,
+.dark .neu-table-raised table tbody tr[data-selected='true'] td,
+[data-theme='dark'] .neu-table-raised table tbody tr[data-selected='true'] td {
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.35),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.dark .neu-table-raised .wo-table-row-selected td:first-child,
+[data-theme='dark'] .neu-table-raised .wo-table-row-selected td:first-child,
+.dark .neu-table-raised table tbody tr[data-selected='true'] td:first-child,
+[data-theme='dark'] .neu-table-raised table tbody tr[data-selected='true'] td:first-child {
+  box-shadow:
+    inset 3px 0 0 0 #a78bfa,
+    inset 4px 2px 5px rgba(0, 0, 0, 0.35),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.dark .neu-table-raised button:focus-visible,
+[data-theme='dark'] .neu-table-raised button:focus-visible,
+.dark .neu-table-raised a:focus-visible,
+[data-theme='dark'] .neu-table-raised a:focus-visible,
+.dark .neu-table-raised input:focus-visible,
+[data-theme='dark'] .neu-table-raised input:focus-visible,
+.dark .neu-table-raised select:focus-visible,
+[data-theme='dark'] .neu-table-raised select:focus-visible {
+  outline-color: #a78bfa;
+}
+
+@media (max-width: 767px) {
+  .wo-table-shell.neu-table-raised.neu-mobile-seamless,
+  .neu-table-panel.neu-table-raised.neu-mobile-seamless {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+}
+
+/* --- 4. Dense Operational Form Inset Controls (.neu-input) ---
+   Scoped selectively to audited operational forms (never global input/select/textarea).
+   Reuses baseline --neu-* tokens without altering :root/.dark definitions.
+   Intentionally avoids overriding padding/height/width/font-size so Tailwind sizing holds. */
+.neu-input {
+  background-color: var(--neu-surface);
+  border: 1px solid var(--neu-border);
+  border-radius: 10px;
+  color: var(--color-ink);
+  box-shadow: var(--neu-shadow-inset-sm);
+  transition:
+    border-color 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.neu-input::placeholder {
+  color: var(--color-ink-muted);
+  opacity: 1;
+}
+
+.neu-input:hover:not(:disabled):not([readonly]) {
+  border-color: var(--neu-accent);
+}
+
+.neu-input:focus,
+.neu-input:focus-visible {
+  outline: none;
+  border-color: #7135b5;
+  box-shadow: var(--neu-shadow-inset-sm), 0 0 0 2px rgba(113, 53, 181, 0.24);
+}
+
+.neu-input[aria-invalid='true'],
+.neu-input.neu-input-error {
+  border-color: var(--color-status-cancel);
+}
+
+.neu-input[aria-invalid='true']:focus,
+.neu-input[aria-invalid='true']:focus-visible,
+.neu-input.neu-input-error:focus,
+.neu-input.neu-input-error:focus-visible {
+  border-color: var(--color-status-cancel);
+  box-shadow: var(--neu-shadow-inset-sm), 0 0 0 2px rgba(186, 26, 26, 0.24);
+}
+
+.neu-input:disabled {
+  background-color: var(--neu-surface-header);
+  border-color: var(--table-panel-border);
+  box-shadow: none;
+  color: var(--color-ink-muted);
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+.neu-input[readonly]:not(:disabled) {
+  background-color: var(--neu-surface-header);
+  border-style: dashed;
+  border-color: var(--neu-border);
+  box-shadow: none;
+  color: var(--color-ink);
+  opacity: 1;
+  cursor: default;
+}
+
+.neu-input[readonly]:not(:disabled):focus,
+.neu-input[readonly]:not(:disabled):focus-visible {
+  border-color: #7135b5;
+  box-shadow: none;
+}
+
+/* Search wrapper icon tint only (no Liquid Glass elevation on dense form search inputs) */
+.neu-input-search-wrap:focus-within .neu-input-search-icon {
+  color: #7135b5;
+}
+
+.dark .neu-input::placeholder,
+[data-theme='dark'] .neu-input::placeholder {
+  color: rgba(196, 185, 224, 0.72);
+}
+
+.dark .neu-input:hover:not(:disabled):not([readonly]),
+[data-theme='dark'] .neu-input:hover:not(:disabled):not([readonly]) {
+  border-color: #a78bfa;
+}
+
+.dark .neu-input:focus,
+.dark .neu-input:focus-visible,
+[data-theme='dark'] .neu-input:focus,
+[data-theme='dark'] .neu-input:focus-visible {
+  border-color: #a78bfa;
+  box-shadow: var(--neu-shadow-inset-sm), 0 0 0 2px rgba(167, 139, 250, 0.34);
+}
+
+.dark .neu-input[aria-invalid='true']:focus,
+.dark .neu-input[aria-invalid='true']:focus-visible,
+.dark .neu-input.neu-input-error:focus,
+.dark .neu-input.neu-input-error:focus-visible,
+[data-theme='dark'] .neu-input[aria-invalid='true']:focus,
+[data-theme='dark'] .neu-input[aria-invalid='true']:focus-visible,
+[data-theme='dark'] .neu-input.neu-input-error:focus,
+[data-theme='dark'] .neu-input.neu-input-error:focus-visible {
+  border-color: var(--color-status-cancel);
+  box-shadow: var(--neu-shadow-inset-sm), 0 0 0 2px rgba(186, 26, 26, 0.34);
+}
+
+.dark .neu-input[readonly]:not(:disabled):focus,
+.dark .neu-input[readonly]:not(:disabled):focus-visible,
+[data-theme='dark'] .neu-input[readonly]:not(:disabled):focus,
+[data-theme='dark'] .neu-input[readonly]:not(:disabled):focus-visible {
+  border-color: #a78bfa;
+  box-shadow: none;
+}
+
+.dark .neu-input-search-wrap:focus-within .neu-input-search-icon,
+[data-theme='dark'] .neu-input-search-wrap:focus-within .neu-input-search-icon {
+  color: #a78bfa;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .neu-input,
+  .wo-control {
     transition: none;
   }
 }

@@ -419,7 +419,7 @@ export function WoCompletedModal({
             if (formError) setFormError(null);
           }}
           placeholder="Masukkan keterangan tambahan hasil pekerjaan..."
-          className="w-full px-3 py-2.5 rounded-[10px] bg-surface border border-border text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-status-done resize-none disabled:opacity-60"
+          className="neu-input w-full px-3 py-2.5 text-xs resize-none"
         />
       </div>
 

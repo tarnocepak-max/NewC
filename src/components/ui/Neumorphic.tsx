@@ -133,6 +133,8 @@ export interface NeuTablePanelProps {
   className?: string;
   /** Versi ringan untuk daftar sekunder: 1 panel raised + garis 1.5px tanpa shadow per baris */
   light?: boolean;
+  /** Versi raised untuk tabel operasional utama (shadow hanya pada kontainer luar) */
+  raised?: boolean;
   /** Seamless di layar mobile (<768px) agar kartu mobile berdiri sendiri dengan gap 22px */
   mobileSeamless?: boolean;
 }
@@ -141,10 +143,12 @@ export function NeuTablePanel({
   children,
   className = '',
   light = false,
+  raised = false,
   mobileSeamless = false,
 }: NeuTablePanelProps) {
   const classes = [
     light ? 'neu-panel-light' : 'neu-table-panel',
+    raised && !light ? 'neu-table-raised' : '',
     mobileSeamless ? 'neu-mobile-seamless' : '',
     className,
   ]

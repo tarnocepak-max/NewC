@@ -376,7 +376,7 @@ export function AssignExcelPanel({
                   setPreviewRows(null);
                   setResults(null);
                 }}
-                className="h-9 min-w-[180px] px-2.5 border border-border bg-white rounded-[6px] text-[13px] text-ink"
+                className="neu-input min-h-[44px] sm:min-h-[36px] min-w-[180px] px-2.5 text-[13px]"
               >
                 <option value="">-- Pilih kolom --</option>
                 {headers.map((h, i) => (
@@ -403,7 +403,7 @@ export function AssignExcelPanel({
                   setPreviewRows(null);
                   setResults(null);
                 }}
-                className="h-9 min-w-[200px] px-2.5 border border-border bg-white rounded-[6px] text-[13px] text-ink"
+                className="neu-input min-h-[44px] sm:min-h-[36px] min-w-[200px] px-2.5 text-[13px]"
               >
                 <option value="">-- Pilih kolom --</option>
                 {headers.map((h, i) => (
@@ -434,7 +434,7 @@ export function AssignExcelPanel({
       </div>
 
       {previewRows && !results && (
-        <div className="neu-table-panel">
+        <div className="neu-table-panel neu-table-raised">
           <div className="px-4 py-3 border-b border-border flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1 p-1 bg-hover rounded-[6px] text-[12px]">
               {(
@@ -600,7 +600,7 @@ export function AssignExcelPanel({
       )}
 
       {results && (
-        <div className="neu-table-panel">
+        <div className="neu-table-panel neu-table-raised">
           <div className="px-4 py-3 border-b border-border flex flex-wrap items-center justify-between gap-3">
             <div className="text-[13px] tabular-nums">
               <span className="font-semibold text-status-done">

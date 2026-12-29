@@ -906,7 +906,7 @@ export function DashboardPage({ onNavigate, onOpenVerification }: DashboardPageP
 
       {/* Satu tabel utama sesuai peran */}
       <section className="space-y-2 md:space-y-0">
-        <div className="wo-table-shell neu-mobile-seamless">
+        <div className="wo-table-shell neu-table-raised neu-mobile-seamless">
           <div className="px-4 py-3 border-b border-border flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-[14px] font-semibold text-ink">
               {role === 'superadmin' &&

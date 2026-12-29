@@ -20,7 +20,7 @@ export function OverflowTableContainer({
 }: OverflowTableContainerProps) {
   const { ref } = useHorizontalOverflow<HTMLDivElement>(depsKey);
   return (
-    <div ref={ref} className={`overflow-x-auto overscroll-x-contain ${className}`}>
+    <div ref={ref} className={`neu-table-scroll overflow-x-auto overscroll-x-contain ${className}`}>
       {children}
     </div>
   );

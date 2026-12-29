@@ -332,7 +332,7 @@ export function RescheduleExcelPanel({ onExecuted, onNavigate }: RescheduleExcel
               value={pasteText}
               onChange={(e) => setPasteText(e.target.value)}
               placeholder={'WO Number\tTanggal Baru\nWO-001\t2026-12-22'}
-              className="w-full px-3 py-2 text-[12px] font-mono bg-white border border-border rounded-[6px] text-ink"
+              className="neu-input w-full px-3 py-2 text-[12px] font-mono"
             />
             <div className="flex items-center gap-2">
               <button
@@ -384,7 +384,7 @@ export function RescheduleExcelPanel({ onExecuted, onNavigate }: RescheduleExcel
                       setPreviewRows(null);
                       setResults(null);
                     }}
-                    className="w-full h-8 px-2 text-[13px] bg-white border border-border rounded-[6px] text-ink"
+                    className="neu-input w-full min-h-[44px] sm:min-h-[36px] px-2.5 text-[13px]"
                   >
                     <option value="">— Abaikan —</option>
                     {headers.map((h, idx) => (
@@ -413,7 +413,7 @@ export function RescheduleExcelPanel({ onExecuted, onNavigate }: RescheduleExcel
 
       {/* Tabel Pratinjau */}
       {previewRows && (
-        <section className="neu-table-panel">
+        <section className="neu-table-panel neu-table-raised">
           <div className="px-4 py-3 border-b border-border flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-0.5">
               <h3 className="text-[14px] font-semibold text-ink">

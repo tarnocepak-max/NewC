@@ -497,9 +497,9 @@ export function MapPage() {
             </label>
           </div>
 
-          <div className="mj-search-morph mj-search-morph-wrap relative">
+          <div className="neu-input-search-wrap relative">
             <Search
-              className="mj-search-morph-icon w-3.5 h-3.5 text-ink-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="neu-input-search-icon w-3.5 h-3.5 text-ink-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none transition-colors"
               strokeWidth={1.75}
             />
             <input
@@ -507,7 +507,7 @@ export function MapPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari WO, installer, basecamp..."
-              className="w-full h-8 pl-8 pr-2.5 text-[12px] border border-border rounded-[6px] bg-white"
+              className="neu-input w-full h-8 pl-8 pr-2.5 text-[12px]"
             />
           </div>
 
@@ -516,7 +516,7 @@ export function MapPage() {
               aria-label="Filter kontraktor"
               value={contractorFilter}
               onChange={(e) => setContractorFilter(e.target.value)}
-              className="h-8 px-2 text-[12px] border border-border rounded-[6px] bg-white"
+              className="neu-input h-8 px-2 text-[12px]"
             >
               <option value="">Semua Kontraktor</option>
               {contractors.map((c) => (
@@ -529,7 +529,7 @@ export function MapPage() {
               aria-label="Filter area"
               value={areaFilter}
               onChange={(e) => setAreaFilter(e.target.value)}
-              className="h-8 px-2 text-[12px] border border-border rounded-[6px] bg-white"
+              className="neu-input h-8 px-2 text-[12px]"
             >
               <option value="">Semua Area</option>
               {areaOptions.map((a) => (
@@ -544,7 +544,7 @@ export function MapPage() {
             aria-label="Filter installer"
             value={installerFilter}
             onChange={(e) => setInstallerFilter(e.target.value)}
-            className="w-full h-8 px-2 text-[12px] border border-border rounded-[6px] bg-white"
+            className="neu-input w-full h-8 px-2 text-[12px]"
           >
             <option value="">Semua Installer</option>
             {installerOptions.map((s) => (
@@ -561,7 +561,7 @@ export function MapPage() {
                 type="date"
                 value={dateFrom}
                 onChange={(e) => setDateFrom(e.target.value)}
-                className="w-full h-8 px-2 text-[11px] border border-border rounded-[6px] bg-white tabular-nums"
+                className="neu-input w-full h-8 px-2 text-[11px] tabular-nums"
               />
             </label>
             <label className="space-y-0.5">
@@ -570,7 +570,7 @@ export function MapPage() {
                 type="date"
                 value={dateTo}
                 onChange={(e) => setDateTo(e.target.value)}
-                className="w-full h-8 px-2 text-[11px] border border-border rounded-[6px] bg-white tabular-nums"
+                className="neu-input w-full h-8 px-2 text-[11px] tabular-nums"
               />
             </label>
           </div>

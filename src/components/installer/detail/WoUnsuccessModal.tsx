@@ -649,7 +649,7 @@ export function WoUnsuccessModal({
                         setHasUserEdited(true);
                         if (formError) setFormError(null);
                       }}
-                      className="w-full min-h-[44px] px-3 rounded-[10px] bg-surface border border-border text-xs font-mono tabular-nums text-ink focus:outline-none focus:ring-2 focus:ring-status-info disabled:opacity-60"
+                      className="neu-input w-full min-h-[44px] px-3 text-xs font-mono tabular-nums"
                     />
                     {draft.rescheduleDate && (
                       <p className="text-[11px] font-medium text-status-info tabular-nums">
@@ -682,7 +682,7 @@ export function WoUnsuccessModal({
                       if (formError) setFormError(null);
                     }}
                     placeholder="Masukkan keterangan penyebab atau kondisi pekerjaan..."
-                    className={`w-full px-3 py-2.5 rounded-[10px] bg-surface border border-border text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 resize-none disabled:opacity-60 ${activeCategoryMeta.focusRing}`}
+                    className="neu-input w-full px-3 py-2.5 text-xs resize-none"
                   />
                 </div>
               </div>

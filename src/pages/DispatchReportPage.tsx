@@ -334,7 +334,7 @@ export function DispatchReportPage() {
       </section>
 
       {/* Tabel Laporan Dispatch */}
-      <section className="neu-table-panel neu-mobile-seamless">
+      <section className="neu-table-panel neu-table-raised neu-mobile-seamless">
         {loading ? (
           <div className="p-4 space-y-2">
             {[1, 2, 3, 4, 5].map((n) => (

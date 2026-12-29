@@ -570,7 +570,7 @@ export function ImportWoPage() {
               );
             })}
           </div>
-          <div className={`${TABLE_DESKTOP_BLOCK} neu-table-panel overflow-x-auto`}>
+          <div className={`${TABLE_DESKTOP_BLOCK} neu-table-panel neu-table-raised overflow-x-auto`}>
             <table className="w-full text-left text-[12px] border-collapse">
               <thead className="text-ink-secondary">
                 <tr>
@@ -770,7 +770,7 @@ export function ImportWoPage() {
               </article>
             ))}
           </div>
-          <div className={`${TABLE_DESKTOP_BLOCK} neu-table-panel overflow-x-auto max-h-[340px]`}>
+          <div className={`${TABLE_DESKTOP_BLOCK} neu-table-panel neu-table-raised overflow-x-auto max-h-[340px]`}>
             <table className="w-full text-left text-[12px] border-collapse">
               <thead className="text-ink-secondary sticky top-0 z-sticky-header">
                 <tr>

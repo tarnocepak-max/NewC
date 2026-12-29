@@ -96,7 +96,7 @@ export function MonitoringFiltersBar({
               value={dateFrom}
               max={dateTo || undefined}
               onChange={(e) => onDateFromChange(e.target.value)}
-              className="min-h-[44px] px-2.5 border border-border bg-surface rounded-[10px] text-[12.5px] tabular-nums text-ink"
+              className="neu-input min-h-[44px] px-2.5 text-[12.5px] tabular-nums"
             />
           </div>
 
@@ -113,7 +113,7 @@ export function MonitoringFiltersBar({
               value={dateTo}
               min={dateFrom || undefined}
               onChange={(e) => onDateToChange(e.target.value)}
-              className="min-h-[44px] px-2.5 border border-border bg-surface rounded-[10px] text-[12.5px] tabular-nums text-ink"
+              className="neu-input min-h-[44px] px-2.5 text-[12.5px] tabular-nums"
             />
           </div>
 
@@ -200,9 +200,9 @@ export function MonitoringFiltersBar({
 
       {/* Row 2: Search, Contractor, Area, Status, Sort */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 pt-2 border-t border-border">
-        <div className="mj-search-morph mj-search-morph-wrap lg:col-span-4 relative">
+        <div className="neu-input-search-wrap lg:col-span-4 relative">
           <Search
-            className="mj-search-morph-icon w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            className="neu-input-search-icon w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none transition-colors"
             strokeWidth={1.75}
           />
           <input
@@ -211,7 +211,7 @@ export function MonitoringFiltersBar({
             value={filters.search}
             onChange={(e) => onFilterChange({ search: e.target.value })}
             placeholder="Cari nama, username, email, WA..."
-            className="w-full min-h-[44px] pl-9 pr-3 border border-border bg-surface rounded-[10px] text-[12.5px] text-ink placeholder:text-ink-muted"
+            className="neu-input w-full min-h-[44px] pl-9 pr-3 text-[12.5px]"
           />
         </div>
 
@@ -219,7 +219,7 @@ export function MonitoringFiltersBar({
           aria-label="Filter kontraktor"
           value={filters.contractor}
           onChange={(e) => onFilterChange({ contractor: e.target.value })}
-          className="lg:col-span-2 min-h-[44px] px-2.5 border border-border bg-surface rounded-[10px] text-[12.5px] text-ink"
+          className="neu-input lg:col-span-2 min-h-[44px] px-2.5 text-[12.5px]"
         >
           <option value="">Semua Kontraktor</option>
           {contractors.map((c) => (
@@ -233,7 +233,7 @@ export function MonitoringFiltersBar({
           aria-label="Filter area"
           value={filters.area}
           onChange={(e) => onFilterChange({ area: e.target.value })}
-          className="lg:col-span-2 min-h-[44px] px-2.5 border border-border bg-surface rounded-[10px] text-[12.5px] text-ink"
+          className="neu-input lg:col-span-2 min-h-[44px] px-2.5 text-[12.5px]"
         >
           <option value="">Semua Area</option>
           {areas.map((a) => (
@@ -249,7 +249,7 @@ export function MonitoringFiltersBar({
           onChange={(e) =>
             onFilterChange({ status: e.target.value as MonitoringStatusFilter })
           }
-          className="lg:col-span-2 min-h-[44px] px-2.5 border border-border bg-surface rounded-[10px] text-[12.5px] text-ink"
+          className="neu-input lg:col-span-2 min-h-[44px] px-2.5 text-[12.5px]"
         >
           {STATUS_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -265,7 +265,7 @@ export function MonitoringFiltersBar({
             onChange={(e) =>
               onFilterChange({ sortBy: e.target.value as MonitoringSortField })
             }
-            className="flex-1 min-w-0 min-h-[44px] px-2.5 border border-border bg-surface rounded-[10px] text-[12.5px] text-ink"
+            className="neu-input flex-1 min-w-0 min-h-[44px] px-2.5 text-[12.5px]"
           >
             {SORT_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>

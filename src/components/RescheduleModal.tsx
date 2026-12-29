@@ -200,7 +200,7 @@ export function RescheduleModal({
                     setNewDate(e.target.value);
                     setFormError(null);
                   }}
-                  className="w-full sm:max-w-[260px] h-9 px-2.5 text-[13px] bg-white border border-border rounded-[6px] text-ink tabular-nums"
+                  className="neu-input w-full sm:max-w-[260px] min-h-[44px] sm:min-h-[38px] px-2.5 text-[13px] tabular-nums"
                 />
                 <p className="text-[11px] text-ink-muted mt-1 tabular-nums">
                   Minimal hari ini ({formatDateWIB(todayIso)} WIB).

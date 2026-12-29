@@ -453,7 +453,7 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
 
           {/* Wrapper Tabel WO (Desktop 52px + Header Filter) & Kartu Mobile */}
           <section className={TABLE_WRAPPER_GAP}>
-            <div className="wo-table-shell neu-mobile-seamless overflow-hidden">
+            <div className="wo-table-shell neu-table-raised neu-mobile-seamless overflow-hidden">
               <ActiveFilterChipsBar
                 title={`${filteredOrders.length} Work Order`}
                 chips={activeChips}
@@ -833,7 +833,7 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
             type="date"
             value={selectedDate}
             onChange={(e) => setSelectedDate(e.target.value)}
-            className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink tabular-nums"
+            className="neu-input w-full min-h-[44px] px-3 text-[13px] tabular-nums"
           />
         </div>
 
@@ -842,7 +842,7 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
           <select
             value={contractorFilter}
             onChange={(e) => setContractorFilter(e.target.value)}
-            className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink"
+            className="neu-input w-full min-h-[44px] px-3 text-[13px]"
           >
             <option value="">Semua Kontraktor</option>
             {filterOptions.contractors.map((c) => (
@@ -856,7 +856,7 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
           <select
             value={areaFilter}
             onChange={(e) => setAreaFilter(e.target.value)}
-            className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink"
+            className="neu-input w-full min-h-[44px] px-3 text-[13px]"
           >
             <option value="">Semua Area</option>
             {filterOptions.areas.map((a) => (
@@ -873,7 +873,7 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
             <select
               value={installerFilter}
               onChange={(e) => setInstallerFilter(e.target.value)}
-              className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink"
+              className="neu-input w-full min-h-[44px] px-3 text-[13px]"
             >
               <option value="">Semua Installer</option>
               {filterOptions.installers.map((n) => (
@@ -888,7 +888,7 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
           <select
             value={slotSortDir}
             onChange={(e) => setSlotSortDir(e.target.value as 'none' | 'asc' | 'desc')}
-            className="w-full min-h-[44px] px-3 rounded-[10px] border border-border bg-surface text-[13px] text-ink"
+            className="neu-input w-full min-h-[44px] px-3 text-[13px]"
           >
             <option value="none">Urutan Bawaan</option>
             <option value="asc">Slot Paling Awal</option>

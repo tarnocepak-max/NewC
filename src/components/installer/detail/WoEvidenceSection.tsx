@@ -249,7 +249,7 @@ export function WoEvidenceSection({
                       value={draft.speedtestDownload}
                       onChange={(e) => onUpdateDraft({ speedtestDownload: e.target.value })}
                       placeholder="0"
-                      className="w-full min-h-[44px] sm:min-h-[40px] pl-2.5 pr-11 rounded-[10px] border border-border bg-surface text-[13px] font-mono tabular-nums text-ink focus:border-primary disabled:opacity-60"
+                      className="neu-input w-full min-h-[44px] sm:min-h-[40px] pl-2.5 pr-11 text-[13px] font-mono tabular-nums"
                     />
                     <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-medium text-ink-muted">
                       Mbps
@@ -269,7 +269,7 @@ export function WoEvidenceSection({
                       value={draft.speedtestUpload}
                       onChange={(e) => onUpdateDraft({ speedtestUpload: e.target.value })}
                       placeholder="0"
-                      className="w-full min-h-[44px] sm:min-h-[40px] pl-2.5 pr-11 rounded-[10px] border border-border bg-surface text-[13px] font-mono tabular-nums text-ink focus:border-primary disabled:opacity-60"
+                      className="neu-input w-full min-h-[44px] sm:min-h-[40px] pl-2.5 pr-11 text-[13px] font-mono tabular-nums"
                     />
                     <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-medium text-ink-muted">
                       Mbps
@@ -289,7 +289,7 @@ export function WoEvidenceSection({
                       value={draft.speedtestPing}
                       onChange={(e) => onUpdateDraft({ speedtestPing: e.target.value })}
                       placeholder="0"
-                      className="w-full min-h-[44px] sm:min-h-[40px] pl-2.5 pr-7 rounded-[10px] border border-border bg-surface text-[13px] font-mono tabular-nums text-ink focus:border-primary disabled:opacity-60"
+                      className="neu-input w-full min-h-[44px] sm:min-h-[40px] pl-2.5 pr-7 text-[13px] font-mono tabular-nums"
                     />
                     <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-medium text-ink-muted">
                       ms
