@@ -314,8 +314,8 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
               aria-controls={panelId}
               className={`mj-sidebar-nav-btn w-full min-h-[40px] lg:min-h-[38px] px-2.5 sm:px-3 py-2 text-left rounded-[11px] text-[12.5px] sm:text-[13px] flex items-center justify-between gap-2 cursor-pointer border ${
                 containsActive && !isOpen
-                  ? 'bg-[#EEF4FF]/85 text-[#527BFF] font-semibold border-[#C9B9FF]/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]'
-                  : 'text-[#27334D] bg-transparent border-transparent font-medium'
+                  ? 'bg-primary-soft/85 text-primary font-semibold border-lilac-soft/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]'
+                  : 'text-ink bg-transparent border-transparent font-medium'
               }`}
             >
               <span className="min-w-0 flex-1 flex items-center gap-2 sm:gap-2.5">
@@ -323,8 +323,8 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
                 <span className="mj-sidebar-label min-w-0 flex-1">{entry.label}</span>
               </span>
               <ChevronRight
-                className={`mj-sidebar-accordion-chevron w-4 h-4 shrink-0 text-[#75829B] ${
-                  isOpen ? 'rotate-90 text-[#527BFF]' : ''
+                className={`mj-sidebar-accordion-chevron w-4 h-4 shrink-0 text-ink-secondary ${
+                  isOpen ? 'rotate-90 text-primary' : ''
                 }`}
                 strokeWidth={1.75}
                 aria-hidden="true"
@@ -338,7 +338,7 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
               className="mj-sidebar-accordion"
             >
               <div className="mj-sidebar-accordion-inner">
-                <ul className="mj-sidebar-submenu-list mt-1.5 ml-3 pl-2.5 pr-0.5 py-1 border-l border-[#527BFF]/22 space-y-1.5 overflow-visible">
+                <ul className="mj-sidebar-submenu-list mt-1.5 ml-3 pl-2.5 pr-0.5 py-1 border-l border-primary/20 space-y-1.5 overflow-visible">
                   {entry.items.map((subItem) => renderNavItem(subItem, true))}
                 </ul>
               </div>
@@ -477,7 +477,7 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
         className="mj-sidebar-rail ios-glass-surface mj-glass-sidebar flex flex-row sticky top-0 h-[100dvh] rounded-r-[24px] z-sticky-cell pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
       >
         <div className="mj-sidebar-rail-inner">
-          <div className="h-[64px] md:h-[68px] px-2.5 sm:px-3 border-b border-[#527BFF]/14 flex items-center gap-2 sm:gap-2.5 shrink-0 bg-transparent overflow-hidden">
+          <div className="h-[64px] md:h-[68px] px-2.5 sm:px-3 border-b border-primary/14 flex items-center gap-2 sm:gap-2.5 shrink-0 bg-transparent overflow-hidden">
             <div className="flex-1 min-w-0 flex items-center overflow-hidden">
               <MoraJawsBrand
                 variant="horizontal"
@@ -507,7 +507,7 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
             {renderSidebarEntries()}
           </nav>
 
-          <div className="px-2.5 sm:px-3.5 lg:px-4 py-2.5 border-t border-[#527BFF]/14 shrink-0 bg-transparent">
+          <div className="px-2.5 sm:px-3.5 lg:px-4 py-2.5 border-t border-primary/14 shrink-0 bg-transparent">
             <SidebarNeonButton
               resetKey={sidebarResetKey}
               onClick={openLogoutModal}
@@ -519,8 +519,8 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
             </SidebarNeonButton>
           </div>
 
-          <div className="px-3 sm:px-4 py-3 border-t border-[#527BFF]/14 font-code text-[11.5px] sm:text-[12px] font-medium text-[#75829B] tabular-nums shrink-0 bg-transparent flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-gradient-to-br from-[#65DDF5] to-[#527BFF] shrink-0" aria-hidden="true" />
+          <div className="px-3 sm:px-4 py-3 border-t border-primary/14 font-code text-[11.5px] sm:text-[12px] font-medium text-ink-secondary tabular-nums shrink-0 bg-transparent flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-primary shrink-0" aria-hidden="true" />
             <span className="truncate">{clockText}</span>
           </div>
         </div>

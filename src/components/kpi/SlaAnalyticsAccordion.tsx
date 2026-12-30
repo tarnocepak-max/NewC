@@ -192,19 +192,19 @@ export function SlaAnalyticsAccordion({
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
-        className={`w-full px-4 md:px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#EEF4FF]/55 transition-colors cursor-pointer ${
+        className={`w-full px-4 md:px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-primary-soft/55 transition-colors cursor-pointer ${
           open ? 'rounded-t-[16px] md:rounded-t-[20px]' : 'rounded-[16px] md:rounded-[20px]'
         }`}
       >
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-[#EEF4FF]/90 border border-[#527BFF]/25 text-[#527BFF] shadow-[inset_0_1px_0_rgba(255,255,255,0.92)]">
+          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-primary-soft/90 border border-primary/20 text-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.92)]">
             <ShieldCheck className="h-4 w-4" strokeWidth={1.9} />
           </span>
           <div className="min-w-0">
-            <span className="block font-display text-[13px] md:text-[14px] font-semibold text-[#27334D] truncate">
+            <span className="block font-display text-[13px] md:text-[14px] font-semibold text-ink truncate">
               Analitik SLA Hari Ini
             </span>
-            <span className="block text-[11.5px] text-[#75829B] truncate">
+            <span className="block text-[11.5px] text-ink-secondary truncate">
               Batas target <span className="font-code tabular-nums">{effectiveSlaHours}</span> jam · klik untuk {open ? 'menutup' : 'melihat'} ringkasan
             </span>
           </div>
@@ -213,14 +213,14 @@ export function SlaAnalyticsAccordion({
         <ChevronDown
           data-open={open ? 'true' : 'false'}
           className={`accordion-chevron h-4 w-4 shrink-0 ${
-            open ? 'text-[#527BFF]' : 'text-[#75829B]'
+            open ? 'text-primary' : 'text-ink-secondary'
           }`}
           strokeWidth={2}
         />
       </button>
 
       <CollapsiblePanel open={open} lazyMount allowOverflowWhenOpen>
-          <div className="border-t border-[#527BFF]/12 px-4 md:px-5 py-4 space-y-3.5 bg-[#F8FAFF]/45 rounded-b-[16px] md:rounded-b-[20px]">
+          <div className="border-t border-primary/12 px-4 md:px-5 py-4 space-y-3.5 bg-canvas/45 rounded-b-[16px] md:rounded-b-[20px]">
           {reportError && (
             <div
               role="alert"

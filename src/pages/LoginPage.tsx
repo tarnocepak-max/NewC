@@ -199,7 +199,7 @@ export function LoginPage({ onNavigateSetPassword }: LoginPageProps) {
               disabled={submitting || !isConfigured}
               loading={submitting}
               loadingText="Memeriksa sesi..."
-              outerGlowColor="#527BFF"
+              outerGlowColor="#7135B5"
               className="login-submit-button w-full h-11 disabled:cursor-not-allowed text-[13.5px] rounded-[12px] inline-flex items-center justify-center cursor-pointer"
             >
               Masuk

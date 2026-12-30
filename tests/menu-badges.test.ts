@@ -71,17 +71,17 @@ async function runTests(): Promise<void> {
     /GRANT EXECUTE ON FUNCTION public\.get_today_waiting_verification_count\(\) TO authenticated;/i,
   );
 
-  // 5. Verifikasi CSS 3D neon biru (desain final), dot bola 3D radial, lebar dinamis nowrap, & prefers-reduced-motion
+  // 5. Verifikasi CSS pill ungu/lilac kalem, dot statis, lebar dinamis nowrap, & prefers-reduced-motion
   const css = await fs.readFile(path.resolve('src/index.css'), 'utf8');
   assert.match(
     css,
-    /\.menu-neon-badge\s*\{[\s\S]*?linear-gradient\(180deg,\s*#60A5FA 0%,\s*#2563EB 50%,\s*#1D4ED8 100%\)[\s\S]*?color:\s*#FFFFFF[\s\S]*?font-weight:\s*800[\s\S]*?0 3px 0 #1E3A8A[\s\S]*?0 0 10px rgba\(59,\s*130,\s*246,\s*0\.75\)/i,
+    /\.menu-neon-badge\s*\{[\s\S]*?background-color:\s*#f5eeff[\s\S]*?color:\s*#5e2a99[\s\S]*?font-weight:\s*600[\s\S]*?text-shadow:\s*none/i,
   );
   assert.match(css, /\.menu-neon-badge\s*\{[\s\S]*?border-radius:\s*9999px/i);
   assert.match(css, /\.menu-neon-badge\s*\{[\s\S]*?width:\s*auto[\s\S]*?max-width:\s*none[\s\S]*?min-width:\s*20px[\s\S]*?white-space:\s*nowrap/i);
   assert.match(
     css,
-    /\.menu-neon-dot\s*\{[\s\S]*?radial-gradient\(circle at 35% 30%,\s*#60A5FA 0%,\s*#2563EB 55%,\s*#1D4ED8 100%\)[\s\S]*?0 1\.5px 0 #1E3A8A[\s\S]*?0 0 10px rgba\(59,\s*130,\s*246,\s*0\.75\)[\s\S]*?menu-neon-pulse/i,
+    /\.menu-neon-dot\s*\{[\s\S]*?background-color:\s*#7135b5[\s\S]*?animation:\s*none/i,
   );
   assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.menu-neon-dot[\s\S]*?animation:\s*none/i);
 

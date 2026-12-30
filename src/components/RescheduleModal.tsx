@@ -282,7 +282,7 @@ export function RescheduleModal({
                 </div>
                 <div className="w-full h-2 bg-border rounded-[4px] overflow-hidden">
                   <div
-                    className="h-full bg-primary transition-all duration-150"
+                    className="h-full bg-primary transition-[width] duration-150"
                     style={{ width: `${(progress / Math.max(1, eligibleOrders.length)) * 100}%` }}
                   />
                 </div>

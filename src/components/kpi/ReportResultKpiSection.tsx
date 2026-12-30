@@ -150,7 +150,7 @@ export function ReportResultKpiSection({
               }
               className={`${neonVariant} report-kpi-card group relative text-left flex flex-col justify-between gap-2.5 p-3.5 sm:p-4 rounded-[16px] md:rounded-[20px] ${
                 interactive
-                  ? 'cursor-pointer focus-visible:outline-2 focus-visible:outline-[#527BFF]'
+                  ? 'cursor-pointer focus-visible:outline-2 focus-visible:outline-primary'
                   : 'cursor-default'
               } overflow-visible min-w-0 min-h-[124px] md:min-h-[138px]`}
             >

@@ -187,7 +187,7 @@ export function ChatComposer({
                   }
                   aria-label="Ambil foto dari kamera"
                   data-testid="chat-camera-toolbar-btn"
-                  className={`w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-full ${isDark ? 'bg-[#8A0CFF] hover:bg-[#7707E0]' : 'bg-primary hover:bg-primary-hover'} active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed text-white inline-flex items-center justify-center shrink-0 cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80`}
+                  className={`w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-full ${isDark ? 'bg-[#8A0CFF] hover:bg-[#7707E0]' : 'bg-primary hover:bg-primary-hover'} active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed text-white inline-flex items-center justify-center shrink-0 cursor-pointer transition-[transform,background-color,opacity] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80`}
                 >
                   <Camera className="w-5 h-5" strokeWidth={2} />
                 </button>
@@ -268,7 +268,7 @@ export function ChatComposer({
                     disabled={!canSubmit}
                     aria-label={isSending ? 'Mengirim pesan' : 'Kirim pesan'}
                     data-testid="chat-send-btn"
-                    className={`w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-full ${isDark ? 'bg-[#8A0CFF] hover:bg-[#7707E0]' : 'bg-primary hover:bg-primary-hover'} active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed text-white inline-flex items-center justify-center shrink-0 cursor-pointer transition-all shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80`}
+                    className={`w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-full ${isDark ? 'bg-[#8A0CFF] hover:bg-[#7707E0]' : 'bg-primary hover:bg-primary-hover'} active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed text-white inline-flex items-center justify-center shrink-0 cursor-pointer transition-[transform,background-color,opacity] shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80`}
                   >
                     {isSending ? (
                       <Loader2 className="w-5 h-5 animate-spin" strokeWidth={2.2} />

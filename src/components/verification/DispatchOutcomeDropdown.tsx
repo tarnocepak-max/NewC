@@ -40,74 +40,74 @@ const OUTCOME_STYLES: Record<DispatchOutcome, DispatchOutcomeOptionStyle> = {
   done: {
     Icon: CheckCircle2,
     badgeClass:
-      'border-emerald-600/45 bg-emerald-500/15 text-emerald-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] dark:border-emerald-400/50 dark:bg-emerald-500/22 dark:text-emerald-100',
+      'border-emerald-600/35 bg-emerald-500/12 text-emerald-900 dark:border-emerald-400/40 dark:bg-emerald-500/20 dark:text-emerald-100',
     triggerTintClass:
-      'border-emerald-600/60 bg-gradient-to-b from-white/92 via-emerald-50/88 to-emerald-100/80 text-emerald-950 shadow-[0_10px_28px_-12px_rgba(22,163,74,0.38),0_2px_6px_-2px_rgba(22,163,74,0.14),inset_0_1.5px_0_rgba(255,255,255,0.96),inset_0_-2px_6px_rgba(22,163,74,0.1)] hover:border-emerald-600/85 hover:from-white hover:to-emerald-100/90 dark:border-emerald-400/60 dark:from-emerald-950/78 dark:via-emerald-950/70 dark:to-[#0C2920]/84 dark:text-emerald-50 dark:shadow-[0_12px_30px_-12px_rgba(16,185,129,0.45),inset_0_1px_0_rgba(255,255,255,0.2),inset_0_-2px_8px_rgba(16,185,129,0.2)]',
+      'border-emerald-600/45 bg-emerald-50/90 text-emerald-950 shadow-[0_2px_8px_-2px_rgba(22,163,74,0.16),inset_0_1px_0_rgba(255,255,255,0.85)] hover:border-emerald-600/70 hover:bg-emerald-50 dark:border-emerald-400/45 dark:bg-emerald-950/75 dark:text-emerald-50 dark:shadow-[0_4px_12px_-4px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.14)]',
     triggerDisabledTintClass:
-      'border-emerald-700/40 bg-gradient-to-b from-[#F1F6F3]/95 to-[#E4EFE8]/92 text-emerald-950 shadow-[0_6px_18px_-12px_rgba(22,101,52,0.28),inset_0_1.5px_0_rgba(255,255,255,0.88),inset_0_-2px_6px_rgba(22,101,52,0.08)] dark:border-emerald-400/35 dark:from-[#162620]/94 dark:to-[#121F1A]/92 dark:text-emerald-100',
+      'border-emerald-700/30 bg-[#F1F6F3]/95 text-emerald-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] dark:border-emerald-400/25 dark:bg-[#162620]/92 dark:text-emerald-100',
     optionActiveClass:
-      'border-emerald-600/50 bg-gradient-to-r from-emerald-500/18 to-emerald-400/12 text-emerald-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.82)] dark:border-emerald-400/50 dark:from-emerald-500/26 dark:to-emerald-400/18 dark:text-emerald-50',
+      'border-emerald-600/40 bg-emerald-500/14 text-emerald-950 dark:border-emerald-400/40 dark:bg-emerald-500/22 dark:text-emerald-50',
     optionHoverClass:
-      'hover:bg-emerald-500/10 hover:text-emerald-950 dark:hover:bg-emerald-500/16 dark:hover:text-emerald-50',
+      'hover:bg-emerald-500/10 hover:text-emerald-950 dark:hover:bg-emerald-500/14 dark:hover:text-emerald-50',
     iconPillClass:
-      'border-emerald-600/30 bg-emerald-500/14 dark:border-emerald-400/35 dark:bg-emerald-500/22',
+      'border-emerald-600/28 bg-emerald-500/12 dark:border-emerald-400/32 dark:bg-emerald-500/20',
     iconColorClass: 'text-emerald-700 dark:text-emerald-300',
     chevronPillClass:
-      'border-emerald-600/30 bg-emerald-500/14 text-emerald-800 dark:border-emerald-400/35 dark:bg-emerald-500/22 dark:text-emerald-200',
+      'border-emerald-600/28 bg-emerald-500/12 text-emerald-800 dark:border-emerald-400/32 dark:bg-emerald-500/20 dark:text-emerald-200',
   },
   pending: {
     Icon: PauseCircle,
     badgeClass:
-      'border-amber-600/45 bg-amber-500/15 text-amber-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.82)] dark:border-amber-400/50 dark:bg-amber-500/22 dark:text-amber-100',
+      'border-amber-600/35 bg-amber-500/12 text-amber-950 dark:border-amber-400/40 dark:bg-amber-500/20 dark:text-amber-100',
     triggerTintClass:
-      'border-amber-600/60 bg-gradient-to-b from-white/92 via-amber-50/90 to-amber-100/82 text-amber-950 shadow-[0_10px_28px_-12px_rgba(217,119,6,0.36),0_2px_6px_-2px_rgba(217,119,6,0.14),inset_0_1.5px_0_rgba(255,255,255,0.96),inset_0_-2px_6px_rgba(217,119,6,0.1)] hover:border-amber-600/85 hover:from-white hover:to-amber-100/90 dark:border-amber-400/60 dark:from-amber-950/78 dark:via-amber-950/68 dark:to-[#2C1E0B]/84 dark:text-amber-50 dark:shadow-[0_12px_30px_-12px_rgba(245,158,11,0.4),inset_0_1px_0_rgba(255,255,255,0.2),inset_0_-2px_8px_rgba(245,158,11,0.2)]',
+      'border-amber-600/45 bg-amber-50/90 text-amber-950 shadow-[0_2px_8px_-2px_rgba(217,119,6,0.16),inset_0_1px_0_rgba(255,255,255,0.85)] hover:border-amber-600/70 hover:bg-amber-50 dark:border-amber-400/45 dark:bg-amber-950/75 dark:text-amber-50 dark:shadow-[0_4px_12px_-4px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.14)]',
     triggerDisabledTintClass:
-      'border-amber-700/40 bg-gradient-to-b from-[#F7F3EC]/95 to-[#F0E7D8]/92 text-amber-950 shadow-[0_6px_18px_-12px_rgba(146,64,14,0.28),inset_0_1.5px_0_rgba(255,255,255,0.88),inset_0_-2px_6px_rgba(146,64,14,0.08)] dark:border-amber-400/35 dark:from-[#292014]/94 dark:to-[#211A10]/92 dark:text-amber-100',
+      'border-amber-700/30 bg-[#F7F3EC]/95 text-amber-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] dark:border-amber-400/25 dark:bg-[#292014]/92 dark:text-amber-100',
     optionActiveClass:
-      'border-amber-600/50 bg-gradient-to-r from-amber-500/20 to-amber-400/12 text-amber-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.84)] dark:border-amber-400/50 dark:from-amber-500/28 dark:to-amber-400/18 dark:text-amber-50',
+      'border-amber-600/40 bg-amber-500/14 text-amber-950 dark:border-amber-400/40 dark:bg-amber-500/22 dark:text-amber-50',
     optionHoverClass:
-      'hover:bg-amber-500/12 hover:text-amber-950 dark:hover:bg-amber-500/16 dark:hover:text-amber-50',
+      'hover:bg-amber-500/10 hover:text-amber-950 dark:hover:bg-amber-500/14 dark:hover:text-amber-50',
     iconPillClass:
-      'border-amber-600/32 bg-amber-500/15 dark:border-amber-400/35 dark:bg-amber-500/22',
+      'border-amber-600/28 bg-amber-500/12 dark:border-amber-400/32 dark:bg-amber-500/20',
     iconColorClass: 'text-amber-700 dark:text-amber-300',
     chevronPillClass:
-      'border-amber-600/30 bg-amber-500/15 text-amber-900 dark:border-amber-400/35 dark:bg-amber-500/22 dark:text-amber-200',
+      'border-amber-600/28 bg-amber-500/12 text-amber-900 dark:border-amber-400/32 dark:bg-amber-500/20 dark:text-amber-200',
   },
   cancelled: {
     Icon: XCircle,
     badgeClass:
-      'border-red-600/45 bg-red-500/15 text-red-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] dark:border-red-400/50 dark:bg-red-500/22 dark:text-red-100',
+      'border-red-600/35 bg-red-500/12 text-red-900 dark:border-red-400/40 dark:bg-red-500/20 dark:text-red-100',
     triggerTintClass:
-      'border-red-600/60 bg-gradient-to-b from-white/92 via-red-50/88 to-red-100/80 text-red-950 shadow-[0_10px_28px_-12px_rgba(220,38,38,0.36),0_2px_6px_-2px_rgba(220,38,38,0.14),inset_0_1.5px_0_rgba(255,255,255,0.96),inset_0_-2px_6px_rgba(220,38,38,0.1)] hover:border-red-600/85 hover:from-white hover:to-red-100/90 dark:border-red-400/60 dark:from-red-950/78 dark:via-red-950/70 dark:to-[#2D1014]/84 dark:text-red-50 dark:shadow-[0_12px_30px_-12px_rgba(239,68,68,0.42),inset_0_1px_0_rgba(255,255,255,0.2),inset_0_-2px_8px_rgba(239,68,68,0.2)]',
+      'border-red-600/45 bg-red-50/90 text-red-950 shadow-[0_2px_8px_-2px_rgba(220,38,38,0.16),inset_0_1px_0_rgba(255,255,255,0.85)] hover:border-red-600/70 hover:bg-red-50 dark:border-red-400/45 dark:bg-red-950/75 dark:text-red-50 dark:shadow-[0_4px_12px_-4px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.14)]',
     triggerDisabledTintClass:
-      'border-red-700/40 bg-gradient-to-b from-[#F7F1F2]/95 to-[#F0E3E5]/92 text-red-950 shadow-[0_6px_18px_-12px_rgba(153,27,27,0.28),inset_0_1.5px_0_rgba(255,255,255,0.88),inset_0_-2px_6px_rgba(153,27,27,0.08)] dark:border-red-400/35 dark:from-[#29171A]/94 dark:to-[#211215]/92 dark:text-red-100',
+      'border-red-700/30 bg-[#F7F1F2]/95 text-red-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] dark:border-red-400/25 dark:bg-[#29171A]/92 dark:text-red-100',
     optionActiveClass:
-      'border-red-600/50 bg-gradient-to-r from-red-500/18 to-red-400/12 text-red-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.82)] dark:border-red-400/50 dark:from-red-500/26 dark:to-red-400/18 dark:text-red-50',
+      'border-red-600/40 bg-red-500/14 text-red-950 dark:border-red-400/40 dark:bg-red-500/22 dark:text-red-50',
     optionHoverClass:
-      'hover:bg-red-500/10 hover:text-red-950 dark:hover:bg-red-500/16 dark:hover:text-red-50',
+      'hover:bg-red-500/10 hover:text-red-950 dark:hover:bg-red-500/14 dark:hover:text-red-50',
     iconPillClass:
-      'border-red-600/30 bg-red-500/14 dark:border-red-400/35 dark:bg-red-500/22',
+      'border-red-600/28 bg-red-500/12 dark:border-red-400/32 dark:bg-red-500/20',
     iconColorClass: 'text-red-700 dark:text-red-300',
     chevronPillClass:
-      'border-red-600/30 bg-red-500/14 text-red-800 dark:border-red-400/35 dark:bg-red-500/22 dark:text-red-200',
+      'border-red-600/28 bg-red-500/12 text-red-800 dark:border-red-400/32 dark:bg-red-500/20 dark:text-red-200',
   },
   reschedule: {
     Icon: CalendarClock,
     badgeClass:
-      'border-violet-600/45 bg-violet-500/15 text-violet-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.82)] dark:border-violet-400/50 dark:bg-violet-500/22 dark:text-violet-100',
+      'border-violet-600/35 bg-violet-500/12 text-violet-950 dark:border-violet-400/40 dark:bg-violet-500/20 dark:text-violet-100',
     triggerTintClass:
-      'border-violet-600/60 bg-gradient-to-b from-white/92 via-violet-50/88 to-violet-100/82 text-violet-950 shadow-[0_10px_28px_-12px_rgba(113,53,181,0.4),0_2px_6px_-2px_rgba(113,53,181,0.16),inset_0_1.5px_0_rgba(255,255,255,0.96),inset_0_-2px_6px_rgba(113,53,181,0.12)] hover:border-[#7135B5] hover:from-white hover:to-violet-100/92 dark:border-violet-400/60 dark:from-[#2C1B47]/88 dark:via-[#24153A]/82 dark:to-[#1C102F]/88 dark:text-violet-50 dark:shadow-[0_12px_30px_-12px_rgba(168,85,247,0.46),inset_0_1px_0_rgba(255,255,255,0.2),inset_0_-2px_8px_rgba(139,92,246,0.22)]',
+      'border-violet-600/45 bg-violet-50/90 text-violet-950 shadow-[0_2px_8px_-2px_rgba(113,53,181,0.16),inset_0_1px_0_rgba(255,255,255,0.85)] hover:border-[#7135B5] hover:bg-violet-50 dark:border-violet-400/45 dark:bg-[#24153A]/85 dark:text-violet-50 dark:shadow-[0_4px_12px_-4px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.14)]',
     triggerDisabledTintClass:
-      'border-violet-700/40 bg-gradient-to-b from-[#F4F0FA]/95 to-[#E9E1F5]/92 text-violet-950 shadow-[0_6px_18px_-12px_rgba(91,33,182,0.28),inset_0_1.5px_0_rgba(255,255,255,0.88),inset_0_-2px_6px_rgba(91,33,182,0.08)] dark:border-violet-400/35 dark:from-[#241B35]/94 dark:to-[#1C152B]/92 dark:text-violet-100',
+      'border-violet-700/30 bg-[#F4F0FA]/95 text-violet-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] dark:border-violet-400/25 dark:bg-[#241B35]/92 dark:text-violet-100',
     optionActiveClass:
-      'border-violet-600/50 bg-gradient-to-r from-violet-500/20 to-violet-400/12 text-violet-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.82)] dark:border-violet-400/50 dark:from-violet-500/28 dark:to-violet-400/18 dark:text-violet-50',
+      'border-violet-600/40 bg-violet-500/14 text-violet-950 dark:border-violet-400/40 dark:bg-violet-500/22 dark:text-violet-50',
     optionHoverClass:
-      'hover:bg-violet-500/12 hover:text-violet-950 dark:hover:bg-violet-500/18 dark:hover:text-violet-50',
+      'hover:bg-violet-500/10 hover:text-violet-950 dark:hover:bg-violet-500/14 dark:hover:text-violet-50',
     iconPillClass:
-      'border-violet-600/30 bg-violet-500/14 dark:border-violet-400/35 dark:bg-violet-500/22',
+      'border-violet-600/28 bg-violet-500/12 dark:border-violet-400/32 dark:bg-violet-500/20',
     iconColorClass: 'text-violet-700 dark:text-violet-300',
     chevronPillClass:
-      'border-violet-600/30 bg-violet-500/14 text-violet-900 dark:border-violet-400/35 dark:bg-violet-500/22 dark:text-violet-200',
+      'border-violet-600/28 bg-violet-500/12 text-violet-900 dark:border-violet-400/32 dark:bg-violet-500/20 dark:text-violet-200',
   },
 };
 
@@ -350,7 +350,7 @@ function DispatchOutcomeDropdownInner({
         disabled={!enabled}
         onClick={handleToggle}
         onKeyDown={handleTriggerKeyDown}
-        className={`group relative flex w-full min-h-[50px] sm:min-h-[46px] items-center justify-between gap-3 overflow-hidden rounded-full border-[1.5px] pl-3.5 pr-2.5 py-2 text-left text-[13.5px] font-semibold backdrop-blur-xl transition-[transform,background-color,border-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7135B5]/65 focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${triggerSurfaceClass} ${openAccentClass} ${errorRingClass} ${
+        className={`group relative flex w-full min-h-[50px] sm:min-h-[46px] items-center justify-between gap-3 overflow-hidden rounded-full border-[1.5px] pl-3.5 pr-2.5 py-2 text-left text-[13.5px] font-semibold backdrop-blur-md transition-[transform,background-color,border-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7135B5]/65 focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${triggerSurfaceClass} ${openAccentClass} ${errorRingClass} ${
           enabled
             ? 'cursor-pointer active:scale-[0.992]'
             : 'cursor-not-allowed'
@@ -425,7 +425,7 @@ function DispatchOutcomeDropdownInner({
           id={listboxId}
           role="listbox"
           aria-labelledby={labelId}
-          className="absolute left-0 right-0 z-50 mt-2 overflow-hidden rounded-[24px] border-[1.5px] border-[#7135B5]/35 bg-gradient-to-b from-white/95 via-[#F7F2FF]/94 to-[#EFE6FC]/92 p-2 backdrop-blur-2xl shadow-[0_20px_48px_-14px_rgba(38,17,74,0.38),0_4px_12px_-4px_rgba(113,53,181,0.16),inset_0_1.5px_0_rgba(255,255,255,0.98),inset_0_-2px_8px_rgba(113,53,181,0.08)] dark:border-[#9E6EE0]/45 dark:from-[#261B3B]/96 dark:via-[#201631]/95 dark:to-[#191127]/96 dark:shadow-[0_24px_52px_-16px_rgba(0,0,0,0.78),inset_0_1px_0_rgba(255,255,255,0.18)] space-y-1"
+          className="absolute left-0 right-0 z-50 mt-2 overflow-hidden rounded-[22px] border border-[#7135B5]/28 bg-white/95 p-1.5 backdrop-blur-md shadow-[0_14px_30px_-12px_rgba(38,17,74,0.24),inset_0_1px_0_rgba(255,255,255,0.92)] dark:border-[#9E6EE0]/35 dark:bg-[#221833]/95 dark:shadow-[0_16px_36px_-14px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.12)] space-y-1"
         >
           {DISPATCH_OUTCOME_VALUES.map((opt, idx) => {
             const style = OUTCOME_STYLES[opt];
@@ -442,7 +442,7 @@ function DispatchOutcomeDropdownInner({
                   e.preventDefault();
                   handleSelect(opt);
                 }}
-                className={`flex min-h-[46px] sm:min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 rounded-full border px-3 py-2 text-[13.5px] font-semibold transition-all duration-150 ${
+                className={`flex min-h-[46px] sm:min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 rounded-full border px-3 py-2 text-[13.5px] font-semibold transition-[background-color,border-color,color] duration-150 ${
                   isSelected
                     ? style.optionActiveClass
                     : isFocused

@@ -713,7 +713,7 @@ export function ImportWoPage() {
               </div>
               <div className="w-full h-2 bg-border rounded-[4px] overflow-hidden">
                 <div
-                  className={`h-full transition-all ${
+                  className={`h-full transition-[width,background-color] ${
                     cancelled ? 'bg-status-pending' : 'bg-primary'
                   }`}
                   style={{ width: `${progressPercent}%` }}

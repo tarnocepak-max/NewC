@@ -74,7 +74,7 @@ export function KpiCard({
       {active && (
         <span
           aria-hidden="true"
-          className="absolute inset-x-0 top-0 h-[3px] rounded-t-[16px] md:rounded-t-[20px] bg-gradient-to-r from-[#527BFF] via-[#8060E8] to-[#65DDF5]"
+          className="absolute inset-x-0 top-0 h-[3px] rounded-t-[16px] md:rounded-t-[20px] bg-gradient-to-r from-primary via-lilac to-primary"
         />
       )}
 
@@ -85,7 +85,7 @@ export function KpiCard({
         >
           <Icon className="h-4 w-4 md:h-[18px] md:w-[18px]" strokeWidth={1.9} />
         </span>
-        <span className="font-display text-[12px] md:text-[13px] font-semibold leading-4 text-[#75829B] group-hover:text-[#27334D] truncate">
+        <span className="font-display text-[12px] md:text-[13px] font-semibold leading-4 text-ink-secondary group-hover:text-ink truncate">
           {label}
         </span>
       </div>
@@ -185,7 +185,7 @@ export function KpiCard({
       </div>
 
       {/* 4. Freshness */}
-      <div className="pt-2 border-t border-[#527BFF]/12 flex items-center justify-between gap-2 min-w-0 w-full">
+      <div className="pt-2 border-t border-primary/12 flex items-center justify-between gap-2 min-w-0 w-full">
         <KpiFreshnessBadge
           updatedAtIso={updatedAtIso}
           loading={loading}
