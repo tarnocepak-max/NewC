@@ -164,9 +164,9 @@ async function runTests(): Promise<void> {
     assert.ok(src.includes("wo.clusterName?.trim() || '—'"),
       "Cluster Name cell must display wo.clusterName?.trim() || '—'");
 
-    // colSpan parity for Assign (9) and Reassign (10)
-    const colSpanMatches = src.match(/colSpan=\{mode === 'reassign' \? 10 : 9\}/g) ?? [];
-    assert.equal(colSpanMatches.length, 2, 'Both loading and empty rows must keep colSpan 10 (reassign) / 9 (assign)');
+    // colSpan parity for Assign (10) and Reassign (11) after adding Alternatif Address / Patokan
+    const colSpanMatches = src.match(/colSpan=\{mode === 'reassign' \? 11 : 10\}/g) ?? [];
+    assert.equal(colSpanMatches.length, 2, 'Both loading and empty rows must keep colSpan 11 (reassign) / 10 (assign)');
 
     // Reset & mobileActiveFilterCount include clusterSortDir
     assert.ok(src.includes("setClusterSortDir('none');"), 'resetAllFilters must reset clusterSortDir');

@@ -2,8 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MessageSquare } from 'lucide-react';
 import type { WoPhotoRecord, WorkOrderRow } from '../types/app';
+import { useAuth } from '../context/AuthContext';
 import { getOverdueDaysWIB, isOverdueStatusFinal } from '../lib/date';
-import { buildWorkOrderSummary, copyTextToClipboard } from '../lib/workOrders';
+import {
+  buildWorkOrderSummary,
+  copyTextToClipboard,
+  updateWorkOrderStreetAlt,
+} from '../lib/workOrders';
 import {
   checkWoHasEvidence,
   hasProgressFieldsOnOrder,
@@ -31,6 +36,7 @@ interface WorkOrderSidePanelProps {
   order: WorkOrderRow | null;
   onClose: () => void;
   onReschedule?: (order: WorkOrderRow) => void;
+  onOrderUpdated?: (order: WorkOrderRow) => void;
 }
 
 let ticketHistorySeq = 0;
@@ -67,8 +73,15 @@ export function WorkOrderSidePanel({
   order,
   onClose,
   onReschedule,
+  onOrderUpdated,
 }: WorkOrderSidePanelProps) {
+  const { user } = useAuth();
+  const canEditStreetAlt = Boolean(user && user.role !== 'installer');
   const panelTransition = useDelayedUnmountValue(order, 200);
+  const [streetAltPatch, setStreetAltPatch] = useState<{
+    orderId: string;
+    streetAlt: string;
+  } | null>(null);
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
   const [lightboxPhoto, setLightboxPhoto] = useState<WoPhotoRecord | null>(null);
@@ -269,7 +282,11 @@ export function WorkOrderSidePanel({
 
   const handleCopySummary = useCallback(async () => {
     if (!order) return;
-    const summary = buildWorkOrderSummary(order);
+    const effectiveOrder =
+      streetAltPatch && streetAltPatch.orderId === order.id
+        ? { ...order, streetAlt: streetAltPatch.streetAlt }
+        : order;
+    const summary = buildWorkOrderSummary(effectiveOrder);
     const ok = await copyTextToClipboard(summary);
     if (copyTimerRef.current !== null) {
       window.clearTimeout(copyTimerRef.current);
@@ -283,14 +300,29 @@ export function WorkOrderSidePanel({
       setCopyError(true);
       copyTimerRef.current = window.setTimeout(() => setCopyError(false), 2500);
     }
-  }, [order]);
+  }, [order, streetAltPatch]);
 
-  const displayOrder = panelTransition.renderedValue;
-  if (!displayOrder) return null;
+  const rawDisplayOrder = panelTransition.renderedValue;
+  if (!rawDisplayOrder) return null;
+
+  const displayOrder =
+    streetAltPatch && streetAltPatch.orderId === rawDisplayOrder.id
+      ? { ...rawDisplayOrder, streetAlt: streetAltPatch.streetAlt }
+      : rawDisplayOrder;
+
+  const handleSaveStreetAlt = async (nextValue: string) => {
+    const res = await updateWorkOrderStreetAlt(displayOrder.id, nextValue);
+    if (!res.ok) {
+      return { ok: false, error: res.error };
+    }
+    setStreetAltPatch({ orderId: displayOrder.id, streetAlt: res.streetAlt });
+    onOrderUpdated?.(res.row ?? { ...displayOrder, streetAlt: res.streetAlt });
+    return { ok: true, error: null };
+  };
 
   const overdueDays = getOverdueDaysWIB(displayOrder.scheduledAt, displayOrder.status);
   const canReschedule = Boolean(onReschedule && !isOverdueStatusFinal(displayOrder.status));
-  const fullAddress = [displayOrder.address, displayOrder.streetAlt, displayOrder.clusterName, displayOrder.area]
+  const fullAddress = [displayOrder.address, displayOrder.clusterName, displayOrder.area]
     .filter(Boolean)
     .join(', ');
   const contactName = displayOrder.installer || 'Tim MoraJaws';
@@ -336,6 +368,7 @@ export function WorkOrderSidePanel({
               order={displayOrder}
               installerName={contactName}
               fullAddress={fullAddress}
+              onSaveStreetAlt={canEditStreetAlt ? handleSaveStreetAlt : undefined}
             />
           </div>
 

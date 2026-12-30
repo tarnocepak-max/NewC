@@ -81,17 +81,188 @@ async function writeAuditLog(
   }
 }
 
+const STREET_ALT_MAX_LENGTH = 1000;
+
+export interface LeaderScopeRow {
+  contractor_id: string;
+  area: string;
+}
+
+/**
+ * Validasi ketat scope leader berdasarkan data leader_scopes otoritatif dari server.
+ * Baik contractor_id maupun area wajib cocok (tidak boleh ada wildcard atau area kosong).
+ */
+export function isWoInLeaderScopes(
+  scopes: LeaderScopeRow[],
+  contractorId: string | null | undefined,
+  area: string | null | undefined,
+): boolean {
+  const cleanContractor = typeof contractorId === 'string' ? contractorId.trim() : '';
+  const cleanArea = typeof area === 'string' ? area.trim().toLowerCase() : '';
+  if (!cleanContractor || !cleanArea || scopes.length === 0) return false;
+  return scopes.some(
+    (s) =>
+      typeof s.contractor_id === 'string' &&
+      s.contractor_id.trim() === cleanContractor &&
+      typeof s.area === 'string' &&
+      s.area.trim().toLowerCase() === cleanArea,
+  );
+}
+
+function isMissingColumnError(message: string | undefined, column: string): boolean {
+  if (!message) return false;
+  return new RegExp(`column .*${column}.* does not exist|${column}.*schema cache`, 'i').test(
+    message,
+  );
+}
+
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   if (!requireMethod(req, res, ['POST'])) return;
 
-  const caller = await requireAuth(req, res, ['superadmin']);
+  const caller = await requireAuth(req, res, ['superadmin', 'dispatch', 'leader']);
   if (!caller) return;
 
   const body = await readJsonBody(req);
   const action = asStr(body.action, 60);
 
+  if (action === 'update_street_alt') {
+    const woId = asStr(body.woId, 80);
+    if (!woId || !UUID_RE.test(woId)) {
+      sendJson(res, 400, { error: 'ID Work Order tidak valid.' });
+      return;
+    }
+
+    const rawStreetAlt = body.streetAlt;
+    if (
+      !Object.prototype.hasOwnProperty.call(body, 'streetAlt') ||
+      (rawStreetAlt !== null && typeof rawStreetAlt !== 'string')
+    ) {
+      sendJson(res, 400, { error: 'Format Alternatif Address / Patokan tidak valid.' });
+      return;
+    }
+    const trimmedStreetAlt = typeof rawStreetAlt === 'string' ? rawStreetAlt.trim() : '';
+    if (trimmedStreetAlt.length > STREET_ALT_MAX_LENGTH) {
+      sendJson(res, 400, {
+        error: `Alternatif Address / Patokan maksimal ${STREET_ALT_MAX_LENGTH} karakter.`,
+      });
+      return;
+    }
+    const normalizedStreetAlt = trimmedStreetAlt.length > 0 ? trimmedStreetAlt : null;
+
+    const admin = getSupabaseAdmin();
+    const schema = getServerSchemaConfig();
+
+    let woRow: Record<string, unknown> | null = null;
+    const { data: fetchedWo, error: fetchErr } = await admin
+      .from(schema.woTable)
+      .select('id, wo_number, contractor_id, area, street_alt, deleted_at')
+      .eq('id', woId)
+      .maybeSingle();
+
+    if (fetchErr) {
+      if (!isMissingColumnError(fetchErr.message, 'deleted_at')) {
+        sendJson(res, 500, { error: `Gagal membaca Work Order: ${fetchErr.message}` });
+        return;
+      }
+      const { data: fallbackWo, error: fallbackErr } = await admin
+        .from(schema.woTable)
+        .select('id, wo_number, contractor_id, area, street_alt')
+        .eq('id', woId)
+        .maybeSingle();
+      if (fallbackErr) {
+        sendJson(res, 500, { error: `Gagal membaca Work Order: ${fallbackErr.message}` });
+        return;
+      }
+      woRow = (fallbackWo as Record<string, unknown> | null) ?? null;
+    } else {
+      woRow = (fetchedWo as Record<string, unknown> | null) ?? null;
+    }
+
+    if (!woRow) {
+      sendJson(res, 404, { error: 'Work Order tidak ditemukan.' });
+      return;
+    }
+
+    if (woRow.deleted_at) {
+      sendJson(res, 410, { error: 'Work Order sudah dihapus dan tidak dapat diubah.' });
+      return;
+    }
+
+    if (caller.role === 'leader') {
+      const { data: scopeData, error: scopeErr } = await admin
+        .from(schema.leaderScopesTable)
+        .select('contractor_id, area')
+        .eq('leader_id', caller.userId);
+
+      if (scopeErr) {
+        sendJson(res, 500, { error: `Gagal memverifikasi cakupan leader: ${scopeErr.message}` });
+        return;
+      }
+
+      const scopes = (scopeData ?? []) as LeaderScopeRow[];
+      if (
+        !isWoInLeaderScopes(
+          scopes,
+          woRow.contractor_id as string | null | undefined,
+          woRow.area as string | null | undefined,
+        )
+      ) {
+        sendJson(res, 403, {
+          error: 'Work Order ini berada di luar cakupan kontraktor dan area Anda.',
+        });
+        return;
+      }
+    }
+
+    // Hanya perbarui kolom street_alt; abaikan seluruh field lain dari client.
+    const { data: updatedRow, error: updateErr } = await admin
+      .from(schema.woTable)
+      .update({ street_alt: normalizedStreetAlt })
+      .eq('id', woId)
+      .select('*')
+      .maybeSingle();
+
+    if (updateErr) {
+      sendJson(res, 500, {
+        error: `Gagal menyimpan Alternatif Address / Patokan: ${updateErr.message}`,
+      });
+      return;
+    }
+
+    if (!updatedRow) {
+      sendJson(res, 404, {
+        error: 'Work Order tidak ditemukan atau tidak ada data yang diperbarui.',
+      });
+      return;
+    }
+
+    await writeAuditLog(caller.userId, 'wo_update_street_alt', {
+      wo_id: woId,
+      wo_number: woRow.wo_number ?? null,
+      role: caller.role,
+      previous_street_alt: woRow.street_alt ?? null,
+      new_street_alt: normalizedStreetAlt,
+    });
+
+    const rowObj = updatedRow as Record<string, unknown>;
+    const savedStreetAlt =
+      typeof rowObj.street_alt === 'string' ? rowObj.street_alt : normalizedStreetAlt ?? '';
+
+    sendJson(res, 200, {
+      ok: true,
+      row: rowObj,
+      streetAlt: savedStreetAlt,
+    });
+    return;
+  }
+
   if (action !== 'permanent_delete_wo') {
     sendJson(res, 400, { error: `Aksi '${action}' tidak dikenali.` });
+    return;
+  }
+
+  if (caller.role !== 'superadmin') {
+    sendJson(res, 403, { error: 'Hanya superadmin yang dapat menghapus permanen Work Order.' });
     return;
   }
 

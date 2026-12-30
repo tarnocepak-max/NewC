@@ -197,7 +197,7 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
       if (mode === 'reassign' && installerFilter && wo.installer !== installerFilter) return false;
 
       if (q) {
-        const hay = `${wo.ticketCode} ${wo.customerName} ${wo.customerId} ${wo.address} ${wo.area} ${wo.contractor} ${wo.installer}`.toLowerCase();
+        const hay = `${wo.ticketCode} ${wo.customerName} ${wo.customerId} ${wo.address} ${wo.streetAlt} ${wo.area} ${wo.contractor} ${wo.installer}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -609,6 +609,9 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
                           )}
                         </button>
                       </th>
+                      <th className="p-3 min-w-[180px] font-semibold whitespace-nowrap">
+                        Alternatif Address / Patokan
+                      </th>
                       <th className="p-3 min-w-[140px]">
                         <ColumnSelectDropdown
                           label="Kontraktor"
@@ -646,7 +649,7 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
                     {loading ? (
                       Array.from({ length: 5 }).map((_, idx) => (
                         <tr key={idx} className="wo-table-row">
-                          <td colSpan={mode === 'reassign' ? 10 : 9} className="p-2">
+                          <td colSpan={mode === 'reassign' ? 11 : 10} className="p-2">
                             <div className="h-9 rounded-[8px] skeleton-shimmer" />
                           </td>
                         </tr>
@@ -654,7 +657,7 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
                     ) : filteredOrders.length === 0 ? (
                       <tr>
                         <td
-                          colSpan={mode === 'reassign' ? 10 : 9}
+                          colSpan={mode === 'reassign' ? 11 : 10}
                           className="py-10 px-4 text-center text-ink-muted"
                         >
                           <div>
@@ -714,6 +717,16 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
                                 title={wo.clusterName?.trim() || undefined}
                               >
                                 {wo.clusterName?.trim() || '—'}
+                              </div>
+                            </td>
+                            <td className="wo-table-cell align-middle text-ink-secondary min-w-[180px]">
+                              <div
+                                className={`line-clamp-2 max-w-[240px] whitespace-pre-wrap break-words ${
+                                  wo.streetAlt?.trim() ? '' : 'italic text-ink-muted'
+                                }`}
+                                title={wo.streetAlt?.trim() || undefined}
+                              >
+                                {wo.streetAlt?.trim() || 'Belum ada patokan lokasi'}
                               </div>
                             </td>
                             <td className="wo-table-cell align-middle text-ink-secondary whitespace-nowrap">
@@ -794,6 +807,16 @@ export function AssignmentWorkspace({ mode }: AssignmentWorkspaceProps) {
                       address={wo.address}
                       extraDetailFields={[
                         { label: 'Cluster Name', value: wo.clusterName?.trim() || '—' },
+                        {
+                          label: 'Alternatif Address / Patokan',
+                          value: wo.streetAlt?.trim() ? (
+                            <span className="whitespace-pre-wrap break-words">
+                              {wo.streetAlt.trim()}
+                            </span>
+                          ) : (
+                            <span className="italic text-ink-muted">Belum ada patokan lokasi</span>
+                          ),
+                        },
                       ]}
                       fdtCode={wo.fdtCode}
                       fatCode={wo.fatCode}

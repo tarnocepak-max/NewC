@@ -75,6 +75,7 @@ import {
   buildWorkOrderSummary,
   copyTextToClipboard,
   fetchWorkOrderFilterOptions,
+  updateWorkOrderStreetAlt,
 } from '../lib/workOrders';
 import { hasWorkOrderProgress } from '../lib/workOrderProgress';
 import {
@@ -282,6 +283,7 @@ export function VerificationPage({
   const pendingSuccessTextRef = useRef<string | null>(null);
   const [feedback, setFeedback] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   const [rescheduleTarget, setRescheduleTarget] = useState<WorkOrderRow | null>(null);
+  const [streetAltOverrides, setStreetAltOverrides] = useState<Record<string, string>>({});
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
 
   const [lightbox, setLightbox] = useState<VerificationLightboxItem | null>(null);
@@ -474,11 +476,18 @@ export function VerificationPage({
 
   const selectedItem = useMemo(() => {
     if (!selectedWoId) return null;
-    const fromPage = queueItems.find((i) => i.order.id === selectedWoId);
-    if (fromPage) return fromPage;
-    if (deepLinkedItem?.order.id === selectedWoId) return deepLinkedItem;
-    return null;
-  }, [deepLinkedItem, queueItems, selectedWoId]);
+    const base =
+      queueItems.find((i) => i.order.id === selectedWoId) ??
+      (deepLinkedItem?.order.id === selectedWoId ? deepLinkedItem : null);
+    if (!base) return null;
+    if (Object.prototype.hasOwnProperty.call(streetAltOverrides, base.order.id)) {
+      return {
+        ...base,
+        order: { ...base.order, streetAlt: streetAltOverrides[base.order.id] },
+      };
+    }
+    return base;
+  }, [deepLinkedItem, queueItems, selectedWoId, streetAltOverrides]);
 
   // Jika WO dipilih lewat query param /verifikasi?wo=<id> namun berada di halaman lain, ambil langsung
   useEffect(() => {
@@ -1042,13 +1051,24 @@ export function VerificationPage({
   const fullAddress = selectedItem
     ? [
         selectedItem.order.address,
-        selectedItem.order.streetAlt,
         selectedItem.order.clusterName,
         selectedItem.order.area,
       ]
         .filter(Boolean)
         .join(', ')
     : '';
+  const handleSaveSelectedStreetAlt = async (nextValue: string) => {
+    if (!selectedItem) return { ok: false, error: 'Work Order tidak tersedia.' };
+    const res = await updateWorkOrderStreetAlt(selectedItem.order.id, nextValue);
+    if (!res.ok) {
+      return { ok: false, error: res.error };
+    }
+    setStreetAltOverrides((prev) => ({
+      ...prev,
+      [selectedItem.order.id]: res.streetAlt,
+    }));
+    return { ok: true, error: null };
+  };
   const contactName = selectedItem?.order.installer || 'Tim MoraJaws';
 
   const fullviewOverlay =
@@ -1242,6 +1262,7 @@ export function VerificationPage({
                     order={selectedItem.order}
                     installerName={contactName}
                     fullAddress={fullAddress}
+                    onSaveStreetAlt={canVerify ? handleSaveSelectedStreetAlt : undefined}
                   />
                 </CollapsibleCardSection>
 

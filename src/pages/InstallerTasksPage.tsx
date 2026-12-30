@@ -378,7 +378,6 @@ export function InstallerTasksPage() {
                   const streetAlt = (order.streetAlt ?? '').trim();
                   const mapsUrl = buildGoogleMapsUrl({
                     address: order.address,
-                    streetAlt: order.streetAlt,
                     clusterName: order.clusterName,
                     area: order.area,
                   });
@@ -425,12 +424,14 @@ export function InstallerTasksPage() {
                         area={order.area}
                         revisionTag={revision}
                         extraMeta={
-                          streetAlt ? (
-                            <p className="w-full min-w-0 text-[12px] leading-relaxed text-ink-secondary break-words">
-                              <span className="font-semibold text-ink">Patokan:</span>{' '}
-                              {streetAlt}
-                            </p>
-                          ) : undefined
+                          <p className="w-full min-w-0 text-[12px] leading-relaxed text-ink-secondary whitespace-pre-wrap break-words">
+                            <span className="font-semibold text-ink">
+                              Alternatif Address / Patokan:
+                            </span>{' '}
+                            {streetAlt || (
+                              <span className="italic text-ink-muted">Belum ada patokan lokasi</span>
+                            )}
+                          </p>
                         }
                         expanded={expandedId === order.id}
                         onToggleExpand={() => toggleExpand(order.id)}

@@ -23,6 +23,7 @@ import {
   ZoomIn,
 } from 'lucide-react';
 import { formatDateTimeWIB, formatDateWIB, formatOverdueDuration } from '../../lib/date';
+import { STREET_ALT_LABEL, STREET_ALT_PLACEHOLDER, normalizeStreetAlt } from '../../lib/workOrders';
 import {
   buildReportSessions,
   getDefaultExpandedSessionKeys,
@@ -446,7 +447,14 @@ export function TicketTechnicalSection({
   const [open, setOpen] = useState(true);
   const phoneValues = [order.phone1, order.phone2, order.phone3].filter(Boolean);
 
-  const fields: Array<{ label: string; value: string; mono?: boolean; full?: boolean }> = [
+  const fields: Array<{
+    label: string;
+    value: string;
+    mono?: boolean;
+    full?: boolean;
+    multiline?: boolean;
+    isPlaceholder?: boolean;
+  }> = [
     { label: 'WO Number', value: order.ticketCode || '—', mono: true },
     { label: 'Sumber', value: order.source || '—' },
     { label: 'Kategori', value: order.serviceType || '—' },
@@ -464,10 +472,16 @@ export function TicketTechnicalSection({
       mono: true,
     },
     { label: 'Alamat Utama', value: order.address || '—', full: true },
-    { label: 'Alamat Alternatif', value: order.streetAlt || '—', full: true },
+    {
+      label: STREET_ALT_LABEL,
+      value: normalizeStreetAlt(order.streetAlt) ?? STREET_ALT_PLACEHOLDER,
+      full: true,
+      multiline: true,
+      isPlaceholder: !normalizeStreetAlt(order.streetAlt),
+    },
   ];
 
-  const filledCount = fields.filter((f) => f.value && f.value !== '—').length;
+  const filledCount = fields.filter((f) => f.value && f.value !== '—' && !f.isPlaceholder).length;
 
   return (
     <CollapsibleCardSection
@@ -519,8 +533,12 @@ export function TicketTechnicalSection({
                   {field.label}
                 </dt>
                 <dd
-                  className={`text-[13px] font-semibold text-ink dark:text-[#F4EEFF] break-words ${
-                    field.mono ? 'font-code tabular-nums' : ''
+                  className={`text-[13px] break-words ${
+                    field.isPlaceholder
+                      ? 'italic font-normal text-ink-muted dark:text-[#9B8CB5]'
+                      : 'font-semibold text-ink dark:text-[#F4EEFF]'
+                  } ${field.mono ? 'font-code tabular-nums' : ''} ${
+                    field.multiline ? 'whitespace-pre-wrap' : ''
                   }`}
                 >
                   {field.value}
@@ -540,8 +558,12 @@ export function TicketTechnicalSection({
             >
               <dt className="text-[11px] font-medium text-ink-secondary">{field.label}</dt>
               <dd
-                className={`text-[13px] font-semibold text-ink break-words ${
-                  field.mono ? 'font-code tabular-nums' : ''
+                className={`text-[13px] break-words ${
+                  field.isPlaceholder
+                    ? 'italic font-normal text-ink-muted'
+                    : 'font-semibold text-ink'
+                } ${field.mono ? 'font-code tabular-nums' : ''} ${
+                  field.multiline ? 'whitespace-pre-wrap' : ''
                 }`}
               >
                 {field.value}

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { StatusText } from './StatusText';
+import { STREET_ALT_LABEL, STREET_ALT_PLACEHOLDER, normalizeStreetAlt } from '../lib/workOrders';
 import type { WorkOrderRow } from '../types/app';
 import type { LiveChatTheme } from './chat/LiveChatThemeContext';
 
@@ -37,10 +38,11 @@ export function WoInfoModal({
 
   if (!open || !order) return null;
 
-  const fullAddress = [order.address, order.streetAlt, order.clusterName, order.area]
+  const fullAddress = [order.address, order.clusterName, order.area]
     .map((v) => v?.trim())
     .filter(Boolean)
     .join(', ');
+  const streetAlt = normalizeStreetAlt(order.streetAlt);
 
   const isScoped = Boolean(liveChatTheme);
   const isDark = liveChatTheme === 'dark';
@@ -267,6 +269,29 @@ export function WoInfoModal({
               }`}
             >
               {fullAddress || '—'}
+            </dd>
+          </div>
+
+          <div
+            style={isScoped ? { borderColor: 'var(--lc-modal-border)' } : undefined}
+            className="py-3 flex flex-col gap-1"
+          >
+            <dt style={dtStyle} className={`text-[12px] ${isScoped ? '' : 'text-ink-muted'}`}>
+              {STREET_ALT_LABEL}
+            </dt>
+            <dd
+              style={streetAlt ? ddStyle : dtStyle}
+              className={`text-[13px] leading-relaxed whitespace-pre-wrap break-words ${
+                streetAlt
+                  ? isScoped
+                    ? ''
+                    : 'text-ink'
+                  : isScoped
+                    ? 'italic'
+                    : 'italic text-ink-muted'
+              }`}
+            >
+              {streetAlt ?? STREET_ALT_PLACEHOLDER}
             </dd>
           </div>
         </dl>

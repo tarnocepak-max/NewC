@@ -23,7 +23,41 @@ assert.equal(prd.wo_number, 'WO NO');
 assert.equal(prd.appointment_date, 'IKR Date');
 assert.equal(prd.customer_id, 'Customer No');
 assert.equal(prd.street, 'Customer Address');
+assert.equal(prd.street_alt, null);
 assert.equal(prd.fdt_code, 'Cluster ID');
 assert.equal(prd.cluster_name, null);
+
+// Seluruh 8 alias wajib dipetakan ke street_alt (tahan kapitalisasi & whitespace) dan terpisah dari street / cluster_name.
+for (const patokanHeader of [
+  'Alternatif Address / Patokan',
+  '  alternatif address / patokan  ',
+  'Alternatif Address',
+  'Alternative Address',
+  'Alamat Alternatif',
+  'Alamat Patokan',
+  '  ALAMAT   PATOKAN  ',
+  'Patokan Lokasi',
+  'Street Alt',
+  'Street Alternatif',
+  'Alternatif Address/Patokan',
+  'Alternatif Address / Patokan (opsional)',
+]) {
+  const mapped = picked(['WO Number', 'Customer Address', patokanHeader, 'Cluster Name']);
+  assert.equal(mapped.street, 'Customer Address');
+  assert.equal(mapped.street_alt, patokanHeader);
+  assert.equal(mapped.cluster_name, 'Cluster Name');
+}
+
+// Kasus header duplikat/ambigu: kolom street_alt dan street tetap terpisah, tidak saling menimpa.
+const dupMapped = autoMapColumns([
+  'WO Number',
+  'Street Name',
+  'Alternatif Address / Patokan',
+  'Alamat Patokan',
+  'Cluster Name',
+]);
+assert.equal(dupMapped.street, 1);
+assert.equal(dupMapped.street_alt, 2);
+assert.equal(dupMapped.cluster_name, 4);
 
 console.log('import-reference-columns OK');

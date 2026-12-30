@@ -4,6 +4,8 @@ import { useAuth } from '../context/AuthContext';
 import { getTodayIsoWIB } from '../lib/date';
 import { normalizePhone62 } from '../lib/importWo';
 import {
+  STREET_ALT_LABEL,
+  STREET_ALT_MAX_LENGTH,
   buildWorkOrderSummary,
   copyTextToClipboard,
   createSamedayWorkOrder,
@@ -438,18 +440,22 @@ export function FormSamedayPage({ onNavigate }: FormSamedayPageProps) {
                 />
               </div>
 
-              <div>
+              <div className="sm:col-span-2 lg:col-span-3">
                 <label htmlFor="sd-street-alt" className="block text-[12px] font-medium text-ink-secondary mb-1">
-                  Alamat Alternatif
+                  {STREET_ALT_LABEL} <span className="font-normal text-ink-muted">(opsional)</span>
                 </label>
-                <input
+                <textarea
                   id="sd-street-alt"
-                  type="text"
+                  rows={3}
+                  maxLength={STREET_ALT_MAX_LENGTH}
                   value={form.street_alt}
                   onChange={(e) => updateField('street_alt', e.target.value)}
-                  placeholder="Patokan / alamat tambahan"
-                  className="neu-input w-full min-h-[44px] sm:min-h-[38px] px-2.5 text-[13px]"
+                  placeholder="Contoh: Gedung, nama jalan tambahan, nomor rumah, patokan lokasi, titik masuk, atau petunjuk menemukan pelanggan"
+                  className="neu-input w-full min-h-[84px] py-2 px-2.5 text-[13px] leading-relaxed resize-y"
                 />
+                <p className="mt-1 text-[11px] text-ink-muted">
+                  Terpisah dari Alamat Utama dan tidak akan menimpa data alamat pelanggan.
+                </p>
               </div>
 
               <div>

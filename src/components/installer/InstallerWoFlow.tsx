@@ -176,7 +176,7 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
     chatOpen ||
     keyboardOpen;
 
-  const fullAddress = [order.address, order.streetAlt, order.clusterName, order.area]
+  const fullAddress = [order.address, order.clusterName, order.area]
     .filter(Boolean)
     .join(', ');
 

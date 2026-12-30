@@ -1987,6 +1987,10 @@ export function WorkOrderTable({
       <WorkOrderSidePanel
         order={selectedOrder}
         onClose={() => setSelectedOrder(null)}
+        onOrderUpdated={(updated) => {
+          setSelectedOrder((prev) => (prev && prev.id === updated.id ? updated : prev));
+          setRows((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
+        }}
         onReschedule={
           effectiveEnableReschedule
             ? (ord) => {

@@ -67,7 +67,6 @@ export function formatWorkDuration(startIso: string | null | undefined, nowMs: n
 
 export function buildGoogleMapsUrl(params: {
   address?: string;
-  streetAlt?: string;
   clusterName?: string;
   area?: string;
   lat?: number | null;
@@ -81,7 +80,7 @@ export function buildGoogleMapsUrl(params: {
   ) {
     return `https://www.google.com/maps/search/?api=1&query=${params.lat},${params.lng}`;
   }
-  const query = [params.address, params.streetAlt, params.clusterName, params.area]
+  const query = [params.address, params.clusterName, params.area]
     .map((s) => (s ?? '').trim())
     .filter(Boolean)
     .join(', ');

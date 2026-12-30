@@ -563,6 +563,14 @@ export function ImportWoPage() {
                   <MobileCardDetails>
                     <MobileDetailRow label="Customer ID" value={<span className="font-code">{row.payload.customer_id || '—'}</span>} />
                     <MobileDetailRow label="Telepon" value={<span className="font-code">{row.payload.phone1 || '—'}</span>} />
+                    <MobileDetailRow
+                      label="Alternatif Address / Patokan"
+                      value={
+                        <span className="whitespace-pre-wrap break-words">
+                          {row.payload.street_alt || '—'}
+                        </span>
+                      }
+                    />
                     <MobileDetailRow label="Kontraktor" value={row.payload.contractor || '—'} />
                     <MobileDetailRow label="Kategori" value={row.payload.category || '—'} />
                   </MobileCardDetails>
@@ -584,6 +592,7 @@ export function ImportWoPage() {
                   <th className="py-2 px-3 font-medium">contractor</th>
                   <th className="py-2 px-3 font-medium">area</th>
                   <th className="py-2 px-3 font-medium">slot_time</th>
+                  <th className="py-2 px-3 font-medium whitespace-nowrap">Alternatif Address / Patokan</th>
                   <th className="py-2 px-3 font-medium">category</th>
                 </tr>
               </thead>
@@ -622,6 +631,12 @@ export function ImportWoPage() {
                       </td>
                       <td className="py-2 px-3 whitespace-nowrap">{row.payload.area || '—'}</td>
                       <td className="py-2 px-3 whitespace-nowrap">{row.payload.slot_time || '—'}</td>
+                      <td
+                        className="py-2 px-3 max-w-[240px] truncate"
+                        title={row.payload.street_alt || undefined}
+                      >
+                        {row.payload.street_alt || '—'}
+                      </td>
                       <td className="py-2 px-3 whitespace-nowrap">{row.payload.category || '—'}</td>
                     </tr>
                   );

@@ -1119,7 +1119,7 @@ export async function createSamedayWorkOrder(
     [cols.contractorId]: contractorId,
     [cols.area]: input.area.trim() || null,
     [cols.address]: input.street.trim() || null,
-    [cols.streetAlt]: input.street_alt.trim() || null,
+    [cols.streetAlt]: normalizeStreetAlt(input.street_alt),
     [cols.clusterName]: input.cluster_name.trim() || null,
     [cols.fdtCode]: cleanTextId(input.fdt_code) || null,
     [cols.fatCode]: cleanTextId(input.fat_code) || null,
@@ -1245,12 +1245,128 @@ export async function rescheduleWorkOrder(params: {
   return { ok: true, error: null };
 }
 
+export const STREET_ALT_LABEL = 'Alternatif Address / Patokan';
+export const STREET_ALT_PLACEHOLDER = 'Belum ada patokan lokasi';
+export const STREET_ALT_MAX_LENGTH = 1000;
+
+export function normalizeStreetAlt(value: string | null | undefined): string | null {
+  const trimmed = (value ?? '').trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+export function formatStreetAltDisplay(value: string | null | undefined): string {
+  return normalizeStreetAlt(value) ?? STREET_ALT_PLACEHOLDER;
+}
+
+export async function updateWorkOrderStreetAlt(
+  woId: string,
+  value: string,
+): Promise<{ ok: boolean; row: WorkOrderRow | null; streetAlt: string; error: string | null }> {
+  const cleanId = woId.trim();
+  if (!cleanId) {
+    return { ok: false, row: null, streetAlt: '', error: 'ID Work Order tidak valid.' };
+  }
+
+  const trimmed = value.trim();
+  if (trimmed.length > STREET_ALT_MAX_LENGTH) {
+    return {
+      ok: false,
+      row: null,
+      streetAlt: '',
+      error: `${STREET_ALT_LABEL} maksimal ${STREET_ALT_MAX_LENGTH} karakter.`,
+    };
+  }
+
+  if (!isSupabaseConfigured) {
+    return {
+      ok: false,
+      row: null,
+      streetAlt: '',
+      error: 'Supabase belum dikonfigurasi. Tidak dapat menyimpan perubahan patokan.',
+    };
+  }
+
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    return { ok: false, row: null, streetAlt: '', error: 'Klien Supabase belum siap.' };
+  }
+
+  const { data: sessionData, error: sessionErr } = await supabase.auth.getSession();
+  const accessToken = sessionData?.session?.access_token;
+  if (sessionErr || !accessToken) {
+    return {
+      ok: false,
+      row: null,
+      streetAlt: '',
+      error: 'Sesi autentikasi tidak ditemukan. Silakan masuk kembali.',
+    };
+  }
+
+  const normalized = normalizeStreetAlt(trimmed);
+
+  let payload: {
+    ok?: boolean;
+    row?: Record<string, unknown>;
+    streetAlt?: string;
+    error?: string;
+  } = {};
+  let resOk = false;
+  let status = 0;
+
+  try {
+    const res = await fetch('/api/wo-admin', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({
+        action: 'update_street_alt',
+        woId: cleanId,
+        streetAlt: normalized,
+      }),
+    });
+    resOk = res.ok;
+    status = res.status;
+    payload = (await res.json().catch(() => ({}))) as typeof payload;
+  } catch {
+    return {
+      ok: false,
+      row: null,
+      streetAlt: '',
+      error: 'Tidak dapat menghubungi server untuk menyimpan patokan.',
+    };
+  }
+
+  if (!resOk || !payload.ok || !payload.row) {
+    return {
+      ok: false,
+      row: null,
+      streetAlt: '',
+      error:
+        payload.error ||
+        `Gagal menyimpan ${STREET_ALT_LABEL}${status ? ` (HTTP ${status})` : ''}.`,
+    };
+  }
+
+  const rawRow = payload.row;
+  const hydrated = await hydrateWorkOrderRows([mapWorkOrderRow(rawRow)]);
+  const mappedRow = hydrated.rows[0] ?? mapWorkOrderRow(rawRow);
+  return {
+    ok: true,
+    row: mappedRow,
+    streetAlt: mappedRow.streetAlt,
+    error: null,
+  };
+}
+
 export function buildWorkOrderSummary(order: WorkOrderRow): string {
   const overdueDays = getOverdueDaysWIB(order.scheduledAt, order.status);
   const phones = [order.phone1, order.phone2, order.phone3].filter(Boolean).join(' / ');
-  const fullAddress = [order.address, order.streetAlt, order.clusterName]
+  const mainAddress = [order.address, order.clusterName]
     .filter(Boolean)
     .join(', ');
+  const streetAlt = normalizeStreetAlt(order.streetAlt);
   const network = [
     order.fdtCode ? `FDT: ${order.fdtCode}` : '',
     order.fatCode ? `FAT: ${order.fatCode}` : '',
@@ -1272,7 +1388,8 @@ export function buildWorkOrderSummary(order: WorkOrderRow): string {
     `Pelanggan: ${order.customerName || '-'}${order.customerId ? ` (ID: ${order.customerId})` : ''}`,
   );
   if (phones) lines.push(`Telepon: ${phones}`);
-  if (fullAddress) lines.push(`Alamat: ${fullAddress}`);
+  if (mainAddress) lines.push(`Alamat: ${mainAddress}`);
+  lines.push(`${STREET_ALT_LABEL}: ${streetAlt ?? STREET_ALT_PLACEHOLDER}`);
   if (order.area) lines.push(`Area: ${order.area}`);
   if (network) lines.push(`Jaringan: ${network}`);
   if (order.serviceType) lines.push(`Kategori: ${order.serviceType}`);
