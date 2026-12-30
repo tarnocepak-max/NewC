@@ -3,7 +3,7 @@ import { formatAccuracy } from './geo';
 import type { GeoFix } from '../types/app';
 
 const ZERO_COORD_EPSILON = 1e-6;
-const WATERMARK_ADDRESS_UNAVAILABLE = 'Alamat tidak tersedia';
+export const WATERMARK_ADDRESS_UNAVAILABLE = 'Alamat tidak tersedia';
 
 export function buildAttendanceWatermarkLines(params: {
   mode: 'in' | 'out';

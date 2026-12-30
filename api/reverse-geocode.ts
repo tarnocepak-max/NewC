@@ -51,6 +51,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   const result = await geocodeService.lookup(coords.lat, coords.lng);
   sendJson(res, 200, {
     address: result.address,
+    kecamatan: result.kecamatan ?? null,
     cached: result.cached,
     attribution: result.attribution,
   });

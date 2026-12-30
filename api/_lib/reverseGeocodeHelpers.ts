@@ -27,6 +27,7 @@ export interface NominatimAddressFields {
   regency?: string;
   county?: string;
   municipality?: string;
+  district?: string;
   state_district?: string;
 }
 
@@ -37,6 +38,7 @@ export interface NominatimResponseBody {
 
 export interface GeocodeResult {
   address: string | null;
+  kecamatan?: string | null;
   cached: boolean;
   attribution: string;
 }
@@ -131,6 +133,59 @@ export function formatNominatimAddress(payload: NominatimResponseBody | null | u
   return fallbackParts.length > 0 ? fallbackParts.join(', ') : null;
 }
 
+const KECAMATAN_PREFIX_RE = /^kec(?:amatan)?\.?\s+(.+)$/i;
+
+function stripKecamatanPrefix(value: string): string | null {
+  const cleaned = cleanPart(value);
+  if (!cleaned) return null;
+  const match = cleaned.match(KECAMATAN_PREFIX_RE);
+  if (match) {
+    const name = cleanPart(match[1]);
+    return name || null;
+  }
+  return cleaned;
+}
+
+function extractExplicitPrefixedKecamatan(value: unknown): string | null {
+  const cleaned = cleanPart(value);
+  if (!cleaned) return null;
+  const match = cleaned.match(KECAMATAN_PREFIX_RE);
+  if (!match) return null;
+  const name = cleanPart(match[1]);
+  return name || null;
+}
+
+/**
+ * Ekstrak kecamatan dari respons Nominatim secara ketat tanpa menebak dari suburb/village.
+ * Mengembalikan null bila data OpenStreetMap tidak memastikannya.
+ */
+export function extractNominatimKecamatan(
+  payload: NominatimResponseBody | null | undefined,
+): string | null {
+  if (!payload || typeof payload !== 'object') return null;
+
+  const addr = payload.address ?? {};
+  const cityDistrict = cleanPart(addr.city_district);
+  if (cityDistrict) {
+    return /^kec(?:amatan)?\.?$/i.test(cityDistrict) ? null : stripKecamatanPrefix(cityDistrict);
+  }
+
+  for (const candidate of [addr.municipality, addr.district, addr.county]) {
+    const explicit = extractExplicitPrefixedKecamatan(candidate);
+    if (explicit) return explicit;
+  }
+
+  const displayName = cleanPart(payload.display_name);
+  if (displayName) {
+    for (const part of displayName.split(',')) {
+      const explicit = extractExplicitPrefixedKecamatan(part);
+      if (explicit) return explicit;
+    }
+  }
+
+  return null;
+}
+
 export function buildNominatimUserAgent(env: NodeJS.ProcessEnv = process.env): string {
   const custom = cleanPart(env.NOMINATIM_USER_AGENT);
   if (custom) return custom;
@@ -149,6 +204,7 @@ export function buildNominatimUserAgent(env: NodeJS.ProcessEnv = process.env): s
 
 interface CacheEntry {
   address: string | null;
+  kecamatan: string | null;
   expiresAt: number;
 }
 
@@ -194,10 +250,10 @@ export function createNominatimGeocodeService(options: GeocodeServiceOptions = {
     return hit;
   };
 
-  const writeCache = (key: string, address: string | null) => {
-    const ttl = address ? successTtlMs : failureTtlMs;
+  const writeCache = (key: string, address: string | null, kecamatan: string | null) => {
+    const ttl = address || kecamatan ? successTtlMs : failureTtlMs;
     if (cache.has(key)) cache.delete(key);
-    cache.set(key, { address, expiresAt: nowFn() + ttl });
+    cache.set(key, { address, kecamatan, expiresAt: nowFn() + ttl });
     while (cache.size > maxEntries) {
       const oldestKey = cache.keys().next().value;
       if (oldestKey === undefined) break;
@@ -227,6 +283,7 @@ export function createNominatimGeocodeService(options: GeocodeServiceOptions = {
     if (cached) {
       return {
         address: cached.address,
+        kecamatan: cached.kecamatan,
         cached: true,
         attribution: OSM_ATTRIBUTION,
       };
@@ -243,6 +300,7 @@ export function createNominatimGeocodeService(options: GeocodeServiceOptions = {
       if (lateHit) {
         return {
           address: lateHit.address,
+          kecamatan: lateHit.kecamatan,
           cached: true,
           attribution: OSM_ATTRIBUTION,
         };
@@ -270,21 +328,23 @@ export function createNominatimGeocodeService(options: GeocodeServiceOptions = {
         });
 
         if (!res.ok) {
-          writeCache(key, null);
-          return { address: null, cached: false, attribution: OSM_ATTRIBUTION };
+          writeCache(key, null, null);
+          return { address: null, kecamatan: null, cached: false, attribution: OSM_ATTRIBUTION };
         }
 
         const body = (await res.json()) as NominatimResponseBody;
         const formatted = formatNominatimAddress(body);
-        writeCache(key, formatted);
+        const kecamatan = extractNominatimKecamatan(body);
+        writeCache(key, formatted, kecamatan);
         return {
           address: formatted,
+          kecamatan,
           cached: false,
           attribution: OSM_ATTRIBUTION,
         };
       } catch {
-        writeCache(key, null);
-        return { address: null, cached: false, attribution: OSM_ATTRIBUTION };
+        writeCache(key, null, null);
+        return { address: null, kecamatan: null, cached: false, attribution: OSM_ATTRIBUTION };
       } finally {
         clearTimeout(timer);
       }

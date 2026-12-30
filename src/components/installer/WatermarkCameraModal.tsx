@@ -1,9 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, Check, RefreshCw, RotateCcw, X } from 'lucide-react';
 import { GlowButton } from '../ui';
+import { WATERMARK_ADDRESS_UNAVAILABLE } from '../../lib/attendanceWatermark';
 import { formatDateTimeWIB } from '../../lib/date';
 import { formatAccuracy, formatCoords } from '../../lib/geo';
+import {
+  fetchReverseGeocodeDetails,
+  getCachedReverseGeocodeDetails,
+  getReverseGeocodeKey,
+  isValidCoordPair,
+  type ReverseGeocodeDetails,
+} from '../../lib/reverseGeocode';
 import type { GeoFix } from '../../types/app';
+
+export const WATERMARK_VALUE_UNAVAILABLE = 'tidak tersedia';
+export const WATERMARK_REGION_LOADING_LABEL = 'Mencari wilayah…';
 
 export interface WatermarkCameraResult {
   blob: Blob;
@@ -11,16 +22,169 @@ export interface WatermarkCameraResult {
   capturedAtIso: string;
 }
 
+export interface WatermarkRegionState extends ReverseGeocodeDetails {
+  coordKey: string;
+  loading: boolean;
+}
+
 interface WatermarkCameraModalProps {
   open: boolean;
   title: string;
   woNumber: string;
+  customerId?: string | null;
   installerName: string;
   initialFacingMode?: 'environment' | 'user';
   requireGps?: boolean;
   headerPrefix?: string;
   onCapture: (result: WatermarkCameraResult) => void;
   onClose: () => void;
+}
+
+export function resolveWatermarkRegionForFix(
+  fix: GeoFix | null | undefined,
+  regionState: WatermarkRegionState | null | undefined,
+  lookupCache?: (lat: number, lng: number) => ReverseGeocodeDetails | undefined,
+): ReverseGeocodeDetails {
+  if (!fix || !isValidCoordPair(fix.lat, fix.lng)) {
+    return { address: null, kecamatan: null };
+  }
+  const activeCoordKey = getReverseGeocodeKey(fix.lat, fix.lng);
+  if (regionState && regionState.coordKey === activeCoordKey) {
+    return {
+      address: regionState.address,
+      kecamatan: regionState.kecamatan,
+    };
+  }
+  const cached = lookupCache?.(fix.lat, fix.lng);
+  if (cached) {
+    return {
+      address: cached.address,
+      kecamatan: cached.kecamatan,
+    };
+  }
+  return { address: null, kecamatan: null };
+}
+
+export function resolvePreviewWatermarkRegion(
+  fix: GeoFix | null | undefined,
+  regionState: WatermarkRegionState | null | undefined,
+  lookupCache?: (lat: number, lng: number) => ReverseGeocodeDetails | undefined,
+): { kecamatan: string; address: string; searching: boolean } {
+  if (!fix || !isValidCoordPair(fix.lat, fix.lng)) {
+    return {
+      kecamatan: WATERMARK_VALUE_UNAVAILABLE,
+      address: WATERMARK_ADDRESS_UNAVAILABLE,
+      searching: false,
+    };
+  }
+  const activeCoordKey = getReverseGeocodeKey(fix.lat, fix.lng);
+  const matchesState = regionState?.coordKey === activeCoordKey;
+  if (matchesState && regionState.loading) {
+    return {
+      kecamatan: WATERMARK_REGION_LOADING_LABEL,
+      address: WATERMARK_REGION_LOADING_LABEL,
+      searching: true,
+    };
+  }
+  const cached = matchesState ? undefined : lookupCache?.(fix.lat, fix.lng);
+  if (!matchesState && cached === undefined) {
+    return {
+      kecamatan: WATERMARK_REGION_LOADING_LABEL,
+      address: WATERMARK_REGION_LOADING_LABEL,
+      searching: true,
+    };
+  }
+  const resolved = resolveWatermarkRegionForFix(fix, regionState, lookupCache);
+  return {
+    kecamatan: resolved.kecamatan?.trim() || WATERMARK_VALUE_UNAVAILABLE,
+    address: resolved.address?.trim() || WATERMARK_ADDRESS_UNAVAILABLE,
+    searching: false,
+  };
+}
+
+export function buildPhotoWatermarkLines(params: {
+  headerPrefix?: string;
+  woNumber: string;
+  customerId?: string | null;
+  installerName?: string;
+  capturedAtIso: string;
+  gpsFix: GeoFix | null;
+  kecamatan?: string | null;
+  address?: string | null;
+}): string[] {
+  const prefix = params.headerPrefix || 'WO';
+  const installer = params.installerName?.trim() || 'Installer';
+  const lines = [`${prefix}: ${params.woNumber} · ${installer}`];
+
+  if (params.customerId !== undefined) {
+    const cleanCustomerId = params.customerId?.trim() || '';
+    lines.push(`Customer ID: ${cleanCustomerId || WATERMARK_VALUE_UNAVAILABLE}`);
+  }
+
+  lines.push(`Waktu: ${formatDateTimeWIB(params.capturedAtIso)}`);
+
+  const coordsText = params.gpsFix
+    ? formatCoords(params.gpsFix.lat, params.gpsFix.lng)
+    : 'GPS tidak tersedia';
+  const accText = params.gpsFix ? formatAccuracy(params.gpsFix.accuracyM) : '—';
+  lines.push(`GPS: ${coordsText} · Akurasi: ${accText}`);
+
+  const cleanKecamatan = params.kecamatan?.trim() || WATERMARK_VALUE_UNAVAILABLE;
+  const cleanAddress = params.address?.trim() || WATERMARK_ADDRESS_UNAVAILABLE;
+  lines.push(`Kecamatan: ${cleanKecamatan}`);
+  lines.push(`Daerah: ${cleanAddress}`);
+
+  return lines;
+}
+
+export function wrapWatermarkTextLine(
+  text: string,
+  maxWidth: number,
+  measureWidth: (value: string) => number,
+): string[] {
+  const trimmed = text.trim();
+  if (!trimmed) return [''];
+  if (maxWidth <= 0 || measureWidth(trimmed) <= maxWidth) return [trimmed];
+
+  const words = trimmed.split(/\s+/);
+  const lines: string[] = [];
+  let current = '';
+
+  const pushBrokenWord = (word: string) => {
+    let chunk = '';
+    for (const ch of word) {
+      const next = chunk + ch;
+      if (chunk && measureWidth(next) > maxWidth) {
+        lines.push(chunk);
+        chunk = ch;
+      } else {
+        chunk = next;
+      }
+    }
+    current = chunk;
+  };
+
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (measureWidth(candidate) <= maxWidth) {
+      current = candidate;
+      continue;
+    }
+    if (current) {
+      lines.push(current);
+      current = '';
+    }
+    if (measureWidth(word) <= maxWidth) {
+      current = word;
+    } else {
+      pushBrokenWord(word);
+    }
+  }
+
+  if (current) {
+    lines.push(current);
+  }
+  return lines;
 }
 
 function drawWatermarkLines(
@@ -33,8 +197,20 @@ function drawWatermarkLines(
   const lineHeight = Math.round(fontSize * 1.45);
   const padX = Math.max(14, Math.round(width * 0.025));
   const padY = Math.max(12, Math.round(fontSize * 0.9));
-  const bandHeight = lines.length * lineHeight + padY * 2;
-  const bandTop = height - bandHeight;
+  const maxTextWidth = Math.max(120, width - padX * 2);
+  const primaryFont = `700 ${Math.round(fontSize * 1.05)}px system-ui, -apple-system, sans-serif`;
+  const metaFont = `500 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+
+  const renderedLines: Array<{ text: string; isPrimary: boolean }> = [];
+  lines.forEach((rawLine, idx) => {
+    const isPrimary = idx === 0;
+    ctx.font = isPrimary ? primaryFont : metaFont;
+    const wrapped = wrapWatermarkTextLine(rawLine, maxTextWidth, (s) => ctx.measureText(s).width);
+    wrapped.forEach((text) => renderedLines.push({ text, isPrimary }));
+  });
+
+  const bandHeight = renderedLines.length * lineHeight + padY * 2;
+  const bandTop = Math.max(0, height - bandHeight);
 
   const styles = getComputedStyle(document.documentElement);
   const inkWhite = styles.getPropertyValue('--color-card').trim() || 'white';
@@ -43,18 +219,14 @@ function drawWatermarkLines(
   ctx.fillStyle = 'rgba(22, 13, 41, 0.8)';
   ctx.fillRect(0, bandTop, width, bandHeight);
 
-  ctx.fillStyle = inkWhite;
-  ctx.font = `600 ${fontSize}px system-ui, -apple-system, sans-serif`;
   ctx.textBaseline = 'top';
   ctx.textAlign = 'left';
 
-  lines.forEach((line, idx) => {
-    const isPrimary = idx === 0;
-    ctx.font = isPrimary
-      ? `700 ${Math.round(fontSize * 1.05)}px system-ui, -apple-system, sans-serif`
-      : `500 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-    ctx.fillStyle = isPrimary ? inkWhite : secondaryText;
-    ctx.fillText(line, padX, bandTop + padY + idx * lineHeight, width - padX * 2);
+  renderedLines.forEach((entry, idx) => {
+    ctx.font = entry.isPrimary ? primaryFont : metaFont;
+    ctx.fillStyle = entry.isPrimary ? inkWhite : secondaryText;
+    // Omit fillText's 4th maxWidth arg so wrapped lines are never horizontally squished.
+    ctx.fillText(entry.text, padX, bandTop + padY + idx * lineHeight);
   });
 }
 
@@ -62,6 +234,7 @@ export function WatermarkCameraModal({
   open,
   title,
   woNumber,
+  customerId,
   installerName,
   initialFacingMode = 'environment',
   requireGps = false,
@@ -72,6 +245,8 @@ export function WatermarkCameraModal({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const watchIdRef = useRef<number | null>(null);
+  const sessionIdRef = useRef(0);
+  const regionCoordKeyRef = useRef<string | null>(null);
 
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>(initialFacingMode);
   const [cameraError, setCameraError] = useState<string | null>(null);
@@ -80,6 +255,7 @@ export function WatermarkCameraModal({
   const [gpsFix, setGpsFix] = useState<GeoFix | null>(null);
   const [gpsError, setGpsError] = useState<string | null>(null);
   const [gpsLoading, setGpsLoading] = useState(true);
+  const [regionState, setRegionState] = useState<WatermarkRegionState | null>(null);
 
   const [previewBlob, setPreviewBlob] = useState<Blob | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -197,6 +373,61 @@ export function WatermarkCameraModal({
   }, [stopGps]);
 
   useEffect(() => {
+    sessionIdRef.current += 1;
+    if (!open) {
+      regionCoordKeyRef.current = null;
+      setGpsFix(null);
+      setRegionState(null);
+    }
+    return () => {
+      sessionIdRef.current += 1;
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || !gpsFix || !isValidCoordPair(gpsFix.lat, gpsFix.lng)) {
+      regionCoordKeyRef.current = null;
+      setRegionState(null);
+      return;
+    }
+
+    const coordKey = getReverseGeocodeKey(gpsFix.lat, gpsFix.lng);
+    if (regionCoordKeyRef.current === coordKey) return;
+    regionCoordKeyRef.current = coordKey;
+
+    const cached = getCachedReverseGeocodeDetails(gpsFix.lat, gpsFix.lng);
+    if (cached !== undefined) {
+      setRegionState({
+        coordKey,
+        address: cached.address,
+        kecamatan: cached.kecamatan,
+        loading: false,
+      });
+      return;
+    }
+
+    const activeSessionId = sessionIdRef.current;
+    // Clear previous GPS position's address immediately so old data is never stamped on a new fix.
+    setRegionState({
+      coordKey,
+      address: null,
+      kecamatan: null,
+      loading: true,
+    });
+
+    void fetchReverseGeocodeDetails(gpsFix.lat, gpsFix.lng).then((details) => {
+      if (activeSessionId !== sessionIdRef.current) return;
+      if (regionCoordKeyRef.current !== coordKey) return;
+      setRegionState({
+        coordKey,
+        address: details.address,
+        kecamatan: details.kecamatan,
+        loading: false,
+      });
+    });
+  }, [gpsFix, open]);
+
+  useEffect(() => {
     if (!open) {
       stopCamera();
       stopGps();
@@ -262,14 +493,21 @@ export function WatermarkCameraModal({
     }
 
     const stampIso = new Date().toISOString();
-    const coordsText = gpsFix ? formatCoords(gpsFix.lat, gpsFix.lng) : 'GPS tidak tersedia';
-    const accText = gpsFix ? formatAccuracy(gpsFix.accuracyM) : '—';
-
-    const lines = [
-      `${headerPrefix}: ${woNumber} · ${installerName || 'Installer'}`,
-      `Waktu: ${formatDateTimeWIB(stampIso)}`,
-      `GPS: ${coordsText} · Akurasi: ${accText}`,
-    ];
+    const region = resolveWatermarkRegionForFix(
+      gpsFix,
+      regionState,
+      getCachedReverseGeocodeDetails,
+    );
+    const lines = buildPhotoWatermarkLines({
+      headerPrefix,
+      woNumber,
+      customerId,
+      installerName,
+      capturedAtIso: stampIso,
+      gpsFix,
+      kecamatan: region.kecamatan,
+      address: region.address,
+    });
     drawWatermarkLines(ctx, outW, outH, lines);
 
     canvas.toBlob(
@@ -384,23 +622,49 @@ export function WatermarkCameraModal({
               )}
 
               {/* Floating Dark Translucent Watermark Overlay */}
-              {!cameraError && (
-                <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 sm:inset-x-4 sm:bottom-4 cam-dark-watermark rounded-[14px] px-3.5 py-2.5 text-[12px] leading-5 font-mono tabular-nums">
-                  <p className="font-display text-[12.5px] font-semibold text-white truncate">
-                    {headerPrefix}: {woNumber} · {installerName || 'Installer'}
-                  </p>
-                  <p className="text-[#F5EEFF]/92 text-[11.5px]">{formatDateTimeWIB(nowTick)}</p>
-                  <p
-                    className={`text-[11.5px] break-words ${
-                      gpsFix ? 'text-[#DAB9FF]/95' : 'text-[#FCD34D]'
-                    }`}
-                  >
-                    {gpsFix
-                      ? `GPS: ${formatCoords(gpsFix.lat, gpsFix.lng)} · ${formatAccuracy(gpsFix.accuracyM)}`
-                      : gpsError || (gpsLoading ? 'Mengunci koordinat GPS...' : 'GPS belum tersedia')}
-                  </p>
-                </div>
-              )}
+              {!cameraError && (() => {
+                const previewLabels = resolvePreviewWatermarkRegion(
+                  gpsFix,
+                  regionState,
+                  getCachedReverseGeocodeDetails,
+                );
+                const previewCustomerId =
+                  customerId !== undefined
+                    ? customerId?.trim() || WATERMARK_VALUE_UNAVAILABLE
+                    : null;
+                const regionTextClass = previewLabels.searching
+                  ? 'text-[#DAB9FF]/85 italic text-[11.5px] break-words'
+                  : 'text-[#F5EEFF]/92 text-[11.5px] break-words';
+
+                return (
+                  <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 sm:inset-x-4 sm:bottom-4 cam-dark-watermark rounded-[14px] px-3.5 py-2.5 text-[12px] leading-5 font-mono tabular-nums">
+                    <p className="font-display text-[12.5px] font-semibold text-white break-words">
+                      {headerPrefix}: {woNumber} · {installerName || 'Installer'}
+                    </p>
+                    {previewCustomerId !== null && (
+                      <p className="text-[#F5EEFF]/92 text-[11.5px] break-words">
+                        Customer ID: {previewCustomerId}
+                      </p>
+                    )}
+                    <p className="text-[#F5EEFF]/92 text-[11.5px]">{formatDateTimeWIB(nowTick)}</p>
+                    <p
+                      className={`text-[11.5px] break-words ${
+                        gpsFix ? 'text-[#DAB9FF]/95' : 'text-[#FCD34D]'
+                      }`}
+                    >
+                      {gpsFix
+                        ? `GPS: ${formatCoords(gpsFix.lat, gpsFix.lng)} · ${formatAccuracy(gpsFix.accuracyM)}`
+                        : gpsError || (gpsLoading ? 'Mengunci koordinat GPS...' : 'GPS belum tersedia')}
+                    </p>
+                    <p className={regionTextClass}>
+                      Kecamatan: {previewLabels.kecamatan}
+                    </p>
+                    <p className={regionTextClass}>
+                      Daerah: {previewLabels.address}
+                    </p>
+                  </div>
+                );
+              })()}
             </>
           )}
         </div>

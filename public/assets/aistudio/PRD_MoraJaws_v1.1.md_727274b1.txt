@@ -1,0 +1,389 @@
+# PRD MoraJaws v1.1
+
+Satu-satunya PRD untuk semua AI coding agent. 30 Desember 2026 (WIB).
+Status: draf, menunggu persetujuan pemilik produk.
+
+Bagian A wajib dibaca. Lampiran B dibaca sesuai area yang dikerjakan.
+
+# Bagian A: Inti
+
+## A1. Cara kerja
+Baca `AGENTS.md`, dokumen ini, `design-spec.md`, skill terkait, lalu kode beserta semua pemanggilnya.
+
+Jika bertentangan: keamanan, keutuhan data, dan otorisasi > instruksi terbaru pemilik > PRD > `AGENTS.md`/`design-spec.md`/`morajaws-design` > Ponytail > Unslop. Jika kode berbeda dari dokumen, laporkan.
+
+Penanda: **CURRENT** terlihat di kode (belum tentu aktif di production), **TARGET** arah produk, **VERIFY** perlu dibuktikan atau dikonfirmasi.
+
+## A2. Tujuan
+MoraJaws adalah aplikasi operasional internal Work Order (WO) FTTH: penugasan, kerja lapangan, bukti, verifikasi, outcome Dispatch, monitoring, dan komunikasi.
+
+Berhasil berarti: status dan langkah berikutnya cepat terbaca; installer tidak kehilangan data saat sinyal buruk; bukti bisa ditelusuri; tiap peran hanya mengakses cakupannya.
+
+## A3. Peran dan keputusan berlaku
+- `superadmin`: administrasi penuh sesuai kebijakan backend.
+- `dispatch`: Tiket WO, verifikasi, outcome, laporan, SLA.
+- `leader`: memantau dan mengatur tim sesuai `leader_scopes`. LiveChat read-only. **Tidak punya akses Tiket WO**; kartu Hasil Approval Dispatch tidak bisa diklik.
+- `installer`: hanya WO yang ditugaskan kepadanya.
+- Menu tersembunyi bukan otorisasi.
+- Badge menu biru adalah desain final.
+
+## A4. Kebutuhan khusus pemilik
+| ID | Kebutuhan | Status |
+|---|---|---|
+| OWN-01 | Foto kamera installer memuat koordinat, kecamatan, nama daerah (dari GPS installer, bukan data WO), dan Customer ID | CURRENT belum lengkap: baru WO, installer, waktu, GPS, akurasi |
+| OWN-02 | Kamera layar penuh, ikut tema, tanpa foto dari galeri | VERIFY di perangkat |
+| OWN-03 | Toast interaktif: progress dari event nyata, dismiss tidak membatalkan operasi, tanpa sistem toast paralel | VERIFY; progress belum terlihat di `ToastContext.tsx` |
+| OWN-04 | Loading: roket realistis, hanya logo, tanpa teks | Bertentangan dengan `design-spec.md`; lihat A8 |
+| OWN-05 | Branding "MoraJaws" krom Oil Slick | VERIFY terhadap referensi |
+| OWN-06 | Tabel Tiket WO: 8 kolom, Status \| Overdue, Aksi, mode overdue, scroll horizontal | VERIFY di UI |
+
+OWN-01: pakai `src/lib/reverseGeocode.ts`. Foto tetap bisa diambil saat offline.
+
+## A5. Desain
+Token dan motion ada di `design-spec.md` dan `src/index.css`. Ungu/lilac brand; Plus Jakarta Sans dan JetBrains Mono; wordmark Montserrat dengan fallback Poppins. Target sentuh 44px, kontras WCAG 2.2 AA, hormati reduced motion. Pertahankan push-layer dan search morph yang punya fungsi.
+
+Usulan permukaan (**belum disetujui**): kartu solid tactile; neumorphism hanya input dan tab; glass hanya elemen mengambang.
+
+## A6. Skill
+Semua di `.agents/skills/`: `morajaws-design` (semua UI), `ponytail` (semua kode), `ponytail-review`, `ponytail-audit`, `ponytail-debt`, `ponytail-help`, `ponytail-gain`, `ponytail-task-to-pr`, `unslop` (audit visual). Pertahankan atribusi Unslop (CC BY 4.0) dan Ponytail (MIT). Jangan ubah `LICENSE`.
+
+## A7. Perintah dan aturan
+```bash
+npm install
+npm run dev
+npm test        # hanya tests/*.test.ts
+npm run lint    # masih gagal karena error lama
+npm run build
+```
+Environment dari `.env.example`. Rahasia dan service role key hanya di server.
+
+Alur: audit, rencana, implementasi minimal, uji, laporkan bukti dan yang tidak diuji.
+
+Minta persetujuan sebelum: menghapus file/data, mengubah skema, RLS, Storage atau peran, menambah dependency, mengubah logo, workflow, atau arti status.
+
+Dilarang: data atau progress palsu; mempercayai peran/penerima/scope dari klien; menghapus antrean yang belum terkirim; melemahkan test.
+
+## A8. Keputusan terbuka
+- Desain loading: permintaan pemilik (hanya logo) atau `design-spec.md` (status dan pulse bar).
+- Watermark saat nama wilayah tidak tersedia (offline).
+- Foto minimal 4 untuk laporan Unsuccess: berlaku atau tidak, dan slotnya.
+- Interval GPS sekitar 60 detik dan perilaku saat di latar belakang.
+- Mapping import Excel.
+- Aturan reopen dan cakupan monitoring approval harian.
+- Kebijakan bila audit log gagal ditulis.
+- Target performa, jumlah pengguna, batas file import.
+- Lisensi MoraJaws dan branch protection.
+
+## A9. Urutan kerja
+1. Uji manual antrean offline dan notifikasi email; cocokkan migrasi dan RLS live.
+2. Batch 2: index `by_wo`, `api/installers.ts`, tanggal WIB di log, hapus `api/admin/summary.ts` bila tidak dipakai, satukan `readJsonBody`.
+3. Batch 3: code splitting tanpa merusak akses offline.
+4. OWN-01 sampai OWN-06.
+
+Keterbatasan diketahui: paginasi OFFSET pada export bisa melewatkan baris saat data berubah.
+
+# Lampiran B: Spesifikasi rinci
+
+Butir yang masuk A8 berstatus VERIFY, walaupun di bawah tertulis sebagai kebutuhan.
+
+## 6. Model status dan aturan bisnis kanonik
+
+Status tidak boleh disatukan hanya supaya label UI terlihat sederhana. Empat konsep ini memiliki makna dan sumber data berbeda:
+
+| Konsep | Nilai/arti | Sumber tanggung jawab |
+|---|---|---|
+| **Report result** | Hasil yang dikirim teknisi, misalnya done, pending, reschedule, cancel | Laporan teknisi (`reports.result`) |
+| **Verification decision** | Keputusan QC: approve atau revision | Riwayat verifikasi (`verifications.decision`) |
+| **Dispatch outcome** | Keputusan operasional akhir: done, pending, cancelled, reschedule | `wo_dispatch_outcomes` (append-only) |
+| **WO status** | Status terkini WO sepanjang siklus, termasuk unassigned, assigned, on_progress, waiting_verification, revision, done, pending, cancelled, reschedule | `work_orders.status` + normalisasi bersama |
+
+**CURRENT:** `src/lib/woStatus.ts` mendefinisikan sembilan status WO kanonik dan empat outcome Dispatch. Legacy `approved` dinormalisasi menjadi `done`. File migrasi `20261229_02_dispatch_outcomes_and_kpi_rpcs.sql` memperkenalkan histori outcome append-only, RPC `verify_report` yang memvalidasi role aktif, remarks, checklist QC dan outcome, mengunci WO (`FOR UPDATE`), lalu menulis histori verifikasi/outcome dan status WO secara atomik. File SQL tersebut ada di repository; status applied di production **belum diverifikasi**.
+
+Aturan target:
+- `approve` dan `revision` adalah keputusan QC; tidak boleh menjadi nama outcome final.
+- Pada approve, Dispatch harus memilih salah satu dari empat outcome yang valid.
+- Remarks wajib dan harus tersimpan bersama actor/waktu untuk keputusan yang diwajibkan oleh alur.
+- Checklist QC wajib lengkap sebelum approve.
+- Revision mengembalikan WO ke status revisi tanpa mencatat Dispatch outcome final baru.
+- `reschedule` adalah outcome/status tersendiri; evaluasi overdue harus berdasarkan appointment date baru, bukan menganggap reschedule selalu bebas overdue.
+- KPI outcome memakai sumber kanonik yang sama dengan daftar WO drill-down, periode WIB dan latest outcome per WO sesuai aturan RPC.
+- Reopen hanya boleh dilakukan oleh role yang diizinkan, dengan alasan, actor, timestamp dan audit history; detail transisi/reopen perlu diselaraskan dengan endpoint dan UI yang aktif.
+
+## 7. Kebutuhan fungsional
+
+Prioritas: **P0** = wajib untuk operasi dan integritas data; **P1** = penting untuk konsistensi/efisiensi; **P2** = peningkatan setelah baseline. Status CURRENT/TARGET/VERIFY mengikuti definisi pada bagian 0.
+
+### 7.1 Auth, sesi, dan role
+
+| ID | Prioritas | Kebutuhan | Kriteria penerimaan |
+|---|---|---|---|
+| FR-AUTH-01 | P0 | Pengguna masuk dengan username/password melalui alur autentikasi yang terhubung ke Supabase. | Kredensial salah, username ambigu/tidak valid, akun tidak aktif, atau Supabase unavailable tidak menghasilkan sesi operasional. |
+| FR-AUTH-02 | P0 | Profil role, status aktif, kontraktor, area dan `leader_scopes` diverifikasi setelah sesi dibuat. | Data role/scope tidak dipercaya dari client; kegagalan verifikasi menolak akses operasional. |
+| FR-AUTH-03 | P0 | Sesi lokal dapat diakhiri, termasuk force logout sesuai kebijakan. | Token invalid/expired dan force logout mengembalikan UI ke status login yang konsisten; tidak meninggalkan state user lama. |
+| FR-AUTH-04 | P0 | Login memiliki rate limit persisten dan respons error yang tidak membocorkan apakah username tertentu terdaftar. | Rate limit DB unavailable ditangani fail-closed sesuai kontrak; retry window diinformasikan tanpa membocorkan data akun. |
+| FR-AUTH-05 | P0 | Preview mode dipisahkan dari sesi produksi. | Preview tidak dapat mengirim mutation ke data produksi. |
+
+**CURRENT:** `api/login.ts` menggunakan username lookup, Supabase Admin untuk resolusi email akun, Supabase anon client untuk autentikasi, dan rate limit berbasis database; `AuthContext.tsx` memverifikasi profil lewat `/api/me` dan fallback query profil tunduk RLS. Detail live policy dan jalur gagal harus diuji pada environment target.
+
+### 7.2 Navigasi dan pencarian WO global
+
+| ID | Prioritas | Kebutuhan | Kriteria penerimaan |
+|---|---|---|---|
+| FR-NAV-01 | P0 | Navigasi menampilkan menu sesuai empat role. | Preferensi urutan/visibilitas menu tidak dapat menambah permission atau menu terlarang. |
+| FR-SEARCH-01 | P0 | Search top bar hanya mencari WO Number dan Customer ID. | Query SQL/PostgREST dibatasi dua kolom tersebut; karakter `%`, `_`, koma, kurung, backslash dan delimiter tidak memperluas filter. |
+| FR-SEARCH-02 | P1 | Search menggunakan morph icon-to-input dan satu close control. | Expand/collapse reversible, batas geometri konsisten, tidak terjadi overlap, fokus dipulihkan dan Escape berfungsi. |
+| FR-SEARCH-03 | P0 | Hasil pencarian mengikuti scope pengguna dan detail WO diverifikasi ulang saat dipilih. | Installer tidak melihat WO lain; Leader tidak bisa memperluas scope lewat query; hasil basi/aborted tidak tampil sebagai hasil terbaru. |
+
+**CURRENT:** strict search dan morph interaction sudah ada pada source. Pekerjaan berikutnya adalah validasi visual/perangkat dan regression, bukan membuat fitur pencarian baru.
+
+### 7.3 Dashboard dan KPI
+
+| ID | Prioritas | Kebutuhan | Kriteria penerimaan |
+|---|---|---|---|
+| FR-DASH-01 | P0 | KPI mencerminkan data Supabase yang otoritatif dan scope role. | Tidak ada angka produksi hardcoded; null/loading/error/stale ditampilkan berbeda. |
+| FR-DASH-02 | P0 | Progress harian mengikuti appointment date dalam zona Asia/Jakarta. | Rentang 00:00–23:59 WIB konsisten antara kartu, drill-down, tabel, dan export. |
+| FR-DASH-03 | P1 | Report Complete dibedakan dari WO Selesai. | Completion laporan tidak otomatis dihitung sebagai outcome final WO. |
+| FR-DASH-04 | P1 | Bucket KPI eksklusif dan total/percentage dapat direkonsiliasi. | Definisi pembilang/penyebut jelas; kategori tidak double-count; jumlah kategori yang eksklusif = 100% bila metrik memang partition. |
+| FR-DASH-05 | P1 | KPI dapat dibuka ke daftar sumber yang menjelaskan angka. | Drill-down memakai sumber data, tanggal, role scope dan filter yang sama dengan KPI. Pengecualian: kartu Hasil Approval Dispatch tidak bisa diklik oleh leader. |
+
+### 7.4 Master Work Order dan import
+
+| ID | Prioritas | Kebutuhan | Kriteria penerimaan |
+|---|---|---|---|
+| FR-WO-01 | P0 | Daftar WO menyediakan search, filter, sort, pagination, pilih kolom dan detail. | Filter tidak mengubah authorization; pagination stabil pada batas halaman; null/legacy values tidak merusak tampilan. |
+| FR-WO-02 | P0 | Soft-delete dan restore WO terkontrol. | Riwayat tidak hilang; operasi sensitif dikonfirmasi, diotorisasi dan diaudit. |
+| FR-IMP-01 | P0 | Import mendukung Excel dan paste text-table dengan preview dan validasi. | File rusak, header duplikat, kolom wajib kosong, nomor WO ambigu, row invalid dan duplikat menghasilkan error per baris yang dapat ditindaklanjuti. |
+| FR-IMP-02 | P0 | Konflik identitas WO diblokir, bukan ditebak. | Jika kolom `WO NO` dan `WO ID` sama-sama tersedia tetapi berbeda, import dihentikan untuk konflik tersebut. |
+| FR-IMP-03 | P0 | Mapping bisnis disepakati dan konsisten. | Mapping yang direkam dalam brainstorming: `WO NO → WO Number`, `IKR Date → Appointment Date`, `Customer No → Customer ID`, `Customer Address → Street Name`, `Cluster ID → FDT`. |
+| FR-IMP-04 | P0 | Mode import baru dan update memiliki aturan berbeda untuk installer. | Import WO baru tidak mengubah installer hanya karena kolom nama installer tersedia; mode update boleh mengubah installer setelah validasi assignment/otorisasi. |
+| FR-IMP-05 | P0 | Import berskala besar tidak menggantung UI atau meninggalkan hasil setengah jadi yang tak terlacak. | Gunakan pola batch/job yang memang ada bila sesuai; job memiliki progress, row errors, retry aman dan rekonsiliasi jumlah sebelum final commit. Jangan menambah framework jika transaksi/batch existing cukup. |
+
+**VERIFY:** mapping dan perilaku import di atas adalah aturan bisnis hasil brainstorming; lakukan cek terhadap `src/lib/importWo.ts`, `src/pages/ImportWoPage.tsx`, schema aktual dan migration production sebelum mengubahnya. Detail kapasitas batch/ukuran file perlu ditetapkan dari ukuran file operasional nyata.
+
+### 7.5 Assignment, reassign, kapasitas
+
+| ID | Prioritas | Kebutuhan | Kriteria penerimaan |
+|---|---|---|---|
+| FR-ASG-01 | P0 | WO dapat di-assign kepada kontraktor/installer yang eligible. | WO tidak boleh diberikan ke installer nonaktif atau di luar scope Leader; status yang terkunci tidak dapat di-assign. |
+| FR-ASG-02 | P0 | Reassign mencatat perubahan owner dan mempertahankan histori. | Race condition dua dispatcher tidak menyebabkan double ownership; perubahan harus tervalidasi server/database. |
+| FR-ASG-03 | P0 | Kuota menghitung beban installer berdasarkan tanggal jadwal WIB. | Hari dan kapasitas dihitung dari sumber server/database yang konsisten; data legacy identifier diselesaikan secara deterministik. |
+| FR-ASG-04 | P1 | Preview assignment menampilkan dampak terhadap kapasitas sebelum commit. | Preview bukan lock; server melakukan validasi ulang saat penyimpanan. |
+
+### 7.6 Installer mobile, attendance, task flow
+
+| ID | Prioritas | Kebutuhan | Kriteria penerimaan |
+|---|---|---|---|
+| FR-INST-01 | P0 | Installer melihat hanya WO yang ditugaskan kepadanya. | Query server/RLS dan API menegakkan owner; ID diubah lewat URL tidak membuka WO lain. |
+| FR-INST-02 | P0 | Task list mengelompokkan WO dalam Untouch, Progress, Verifikasi dan Closed. | Status bucket berasal dari resolver bersama; status edge case tidak hilang atau muncul ganda. |
+| FR-INST-03 | P0 | Attendance gate menggunakan kamera, GPS dan waktu server sesuai kebijakan. | Report submit tidak dapat melewati attendance yang belum server-confirmed; denial, timeout, inaccurate GPS, offline, upload failure dan save-in-progress dibedakan. |
+| FR-INST-04 | P0 | Check-in dan check-out memiliki bukti dan actor/waktu yang dapat ditelusuri. | Foto dan lokasi disimpan dengan konteks dan metadata; timestamp server authoritative untuk attendance. |
+| FR-INST-05 | P0 | Installer mengirim laporan WO dengan mandatory evidence. | Set minimum bukti report baru: check-in, foto FAT/pole dan bukti attenuation FAT sesuai slot/kontrak aktif. |
+| FR-INST-06 | P0 | Detail WO menyediakan data pelanggan, lokasi, teknis, bukti, check-in, report dan chat. | Mobile full-view menjaga header/action utama; konten scroll tidak tertutup bottom nav atau virtual keyboard. |
+| FR-INST-07 | P1 | ONT serial dapat dipindai barcode dan report mendukung signature capture. | Permission, format tidak valid, kamera unavailable dan hasil scan gagal memberikan recovery jelas. |
+| FR-INST-08 | P0 | Installer dapat menyimpan draft saat offline dan melanjutkan setelah online. | Draft, queued upload, queued report, uploaded dan server-confirmed memiliki state berbeda. |
+| FR-INST-09 | P0 | Retry tidak menghapus data sebelum server mengonfirmasi keberhasilan. | Retry idempotent; partial upload tidak menghasilkan report ganda atau kehilangan Blob. |
+| FR-INST-10 | P0 | Data offline legacy dapat dimigrasi/diklaim oleh akun yang benar. | Klaim hanya setelah server memverifikasi WO assigned ke user; konflik draft memerlukan resolusi eksplisit; rollback menjaga data lama utuh. |
+| FR-INST-11 | P1 | Lokasi Installer diperbarui otomatis saat perangkat memberi izin dan kondisi memungkinkan. | Target diskusi sekitar 60 detik perlu diuji terhadap battery, browser throttling, permission dan network; freshness timestamp selalu terlihat. Tidak ada tombol manual “Sync Location” sebagai pengganti sinkronisasi otomatis. |
+
+**CURRENT:** `installerDb.ts` menggunakan IndexedDB versi 2, composite key `[userId, woId]` untuk draft, serta jalur migrasi dan klaim legacy. `tests/installer-queue-user-scope.test.ts` memuat kasus rollback, blocked upgrade, Blob preservation, ownership check dan konflik. Keberadaan test file bukan bukti test dijalankan pada audit ini.
+
+**VERIFY:** brainstorming mencatat bahwa report `Unsuccess` memerlukan sedikitnya empat foto. Sebelum menjadi acceptance criterion final, tetapkan apakah ini berlaku untuk setiap jenis kegagalan, daftar slot yang wajib, dan bagaimana aturan itu diekspresikan konsisten pada UI, API dan database. Jangan menerapkannya hanya sebagai validasi frontend.
+
+### 7.7 Verifikasi QC dan Dispatch outcome
+
+| ID | Prioritas | Kebutuhan | Kriteria penerimaan |
+|---|---|---|---|
+| FR-VER-01 | P0 | Dispatch memeriksa laporan, foto evidence, lokasi, dan technical data. | Checklist QC dapat ditelusuri; semua item wajib lengkap sebelum approve. |
+| FR-VER-02 | P0 | Keputusan QC adalah approve atau revision. | Decision dicatat pada verifications; revision tidak salah dibaca sebagai Dispatch outcome. |
+| FR-VER-03 | P0 | Approve mewajibkan Dispatch outcome Done/Pending/Cancelled/Reschedule dan remarks. | Satu transaksi menyimpan verification + outcome + status WO; actor berasal dari auth context, waktu dari database. |
+| FR-VER-04 | P0 | Riwayat outcome bersifat append-only. | Client tidak dapat mengubah/menghapus outcome; perubahan baru merekam previous outcome. |
+| FR-VER-05 | P0 | Dua aksi bersamaan terhadap WO yang sama tidak saling overwrite. | Lock/transaction atau mekanisme concurrency equivalent menolak/mengurutkan perubahan secara deterministik. |
+| FR-VER-06 | P1 | Tampilan Review/Approval konsisten secara istilah tanpa menggabungkan makna data. | Badge, label, warna, filter dan reason membedakan report result, decision QC, outcome Dispatch dan status WO. |
+| FR-VER-07 | P1 | Tampilan monitoring harian memakai tanggal WIB dan scope actor yang tepat. | Dispatch melihat keputusan sesuai identitasnya; Superadmin melihat cakupan yang diizinkan; daftar dan KPI memakai sumber data sama. |
+| FR-VER-08 | P1 | Aksi reopen yang diizinkan menjaga alasan dan audit trail. | Reopen tidak menghapus keputusan lama; pemegang izin, status transisi dan syarat reopen dikonfirmasi sebelum implementasi. |
+
+### 7.8 Monitoring map dan GPS
+
+| ID | Prioritas | Kebutuhan | Kriteria penerimaan |
+|---|---|---|---|
+| FR-MAP-01 | P0 | Peta menampilkan lokasi Installer, titik evidence dan basecamp sesuai scope. | RLS/filter role tidak membocorkan lokasi; koordinat invalid tidak dirender. |
+| FR-MAP-02 | P0 | Presence dan GPS freshness merupakan dua sinyal berbeda. | Last-known location yang stale tidak pernah diberi label “live/online” tanpa bukti freshness. |
+| FR-MAP-03 | P1 | Toolbar peta mempertahankan Search, filter Semua/Teknisi/WO serta layer Peta Jalan/FAT. | Kontrol tidak duplikat; Filter dekat FAT Layer; state aktif/nonaktif terbaca; touch target sesuai. |
+| FR-MAP-04 | P0 | Input koordinat dan label marker aman. | Validasi latitude/longitude dan escaping data sebelum HTML Leaflet; tidak ada injeksi dari nama/label. |
+| FR-MAP-05 | P1 | Realtime/recovery mengembalikan state peta yang konsisten setelah reconnect. | Event duplikat tidak menggandakan marker; missed event disusul fetch otoritatif. |
+
+### 7.9 LiveChat dan komunikasi
+
+| ID | Prioritas | Kebutuhan | Kriteria penerimaan |
+|---|---|---|---|
+| FR-CHAT-01 | P0 | Percakapan terikat pada WO dan scope pengguna. | Superadmin/Dispatch mengikuti policy global yang diizinkan; Leader read-only dalam scope; Installer hanya WO assigned. |
+| FR-CHAT-02 | P0 | Leader tidak dapat mengirim pesan. | API menolak dengan HTTP 403 meskipun UI dimanipulasi atau endpoint dipanggil langsung. |
+| FR-CHAT-03 | P0 | Message body, attachment upload, category dan read state ditangani sebagai operasi yang terpisah. | Kegagalan salah satu operasi tidak diam-diam menandai seluruh operasi sukses. |
+| FR-CHAT-04 | P0 | Realtime, pagination dan read receipts stabil pada reconnect. | Duplicate/temp/server IDs direkonsiliasi; retry tidak menghasilkan pesan ganda; older pages tidak tercampur. |
+| FR-CHAT-05 | P1 | Mobile thread menjadi full-view tanpa tertutup keyboard. | Composer tetap dapat digunakan saat keyboard terbuka; scroll ke pesan terbaru tidak mengganggu membaca pesan lama. |
+| FR-CHAT-06 | P1 | Category selector berada di atas composer/input sesuai arah desain. | Kategori terlihat sebelum send dan tetap punya label aksesibel; tidak memerlukan field backend baru jika kolom `category` yang ada sudah mencukupi. |
+| FR-CHAT-07 | P1 | Header LiveChat tidak menampilkan tombol telepon yang tidak menjadi aksi produk. | Tidak ada kontrol dekoratif/duplikat; chat tetap fokus pada konteks WO dan pesan. |
+
+**CURRENT:** `api/chat-messages.ts` menerima attachments dan category, memverifikasi WO dan soft-delete, menolak Leader send, dan memvalidasi assignment Installer. `chatScope.ts` memuat aturan scope client. Security harus tetap dites di API/RLS karena service-role client berada di server.
+
+### 7.10 Reporting, SLA, jadwal dan administrasi
+
+| ID | Prioritas | Kebutuhan | Kriteria penerimaan |
+|---|---|---|---|
+| FR-REP-01 | P0 | Laporan dapat difilter dan diekspor sesuai sumber status kanonik. | Export mencerminkan filter, scope role, periode WIB dan total yang terlihat pada UI. |
+| FR-SLA-01 | P0 | SLA dihitung dari appointment date dan konfigurasi operasional. | Zona WIB dan pengecualian status konsisten; perubahan appointment date mengubah evaluasi sesuai rule. |
+| FR-SCHED-01 | P1 | Jadwal/cuti/roster memiliki status pengajuan dan approval yang jelas. | Kuota cuti, concurrency dan tanggal menggunakan timezone Asia/Jakarta. |
+| FR-ADMIN-01 | P0 | Kelola staff dan konfigurasi membatasi aksi menurut role. | Create/update/deactivate/reset/password/quota/scope memerlukan server validation; perubahan penting tercatat. |
+| FR-AUDIT-01 | P0 | Aksi penting memiliki audit log dengan actor, action, waktu dan konteks. | Kegagalan audit yang kritis tidak diam-diam mengizinkan aksi yang harus diaudit; kebijakan fail-open/fail-closed ditentukan per aksi. |
+
+## 8. Kebutuhan non-fungsional
+
+### 8.1 Security dan privacy — P0
+
+- Seluruh input eksternal divalidasi di trust boundary: API, RPC, parser import, Storage upload, search filter dan Leaflet marker.
+- Service role key hanya berada di server. Tidak ada secret Supabase/Resend/Gemini pada bundle browser.
+- Server tidak menerima role, actor ID, installer scope atau status final dari client sebagai fakta otoritatif.
+- RLS menjadi lapisan pengaman database, bukan pengganti validasi endpoint; endpoint service role wajib melakukan scope check eksplisit.
+- Leader scope berasal dari `leader_scopes` dan fail-closed bila tidak dapat dibuktikan.
+- Installer ownership diverifikasi dari `work_orders.installer_id`, bukan nama/email yang disediakan client.
+- Attachment harus diverifikasi path, bucket, WO, user, MIME/type dan metadata; signed URL harus berumur terbatas.
+- Rate limit login harus tahan terhadap input identifier/IP kotor dan kegagalan database; error tidak membocorkan kredensial/akun.
+- Semua aksi destruktif/administratif dikonfirmasi dan diaudit; migration database non-destructive/additive jika tidak ada persetujuan khusus.
+
+### 8.2 Integritas data dan concurrency — P0
+
+- Aksi kritis (assign/reassign, verify/approve, outcome, offline claim) harus aman terhadap double tap dan dua operator bersamaan.
+- Gunakan unique constraints, transaction/row lock atau idempotency key sesuai kebutuhan; jangan mengandalkan disable button saja.
+- Jangan hapus antrean lokal sebelum bukti server-confirmed diterima.
+- Perubahan status memiliki satu resolver bersama; hindari salinan mapping status di banyak halaman.
+- Import harus dapat merekonsiliasi baris dibaca, valid, ditolak, dan disimpan.
+- Riwayat audit/outcome bersifat append-only sesuai kontrak; koreksi dilakukan lewat event/record baru, bukan edit histori.
+
+### 8.3 Reliability dan offline — P0
+
+- Setiap flow menyediakan loading, empty, error, offline, stale, permission-denied, busy dan success yang berbeda.
+- Timeout, request abort, token expired, network loss dan Supabase rate limit memiliki pesan dan retry behavior yang jelas.
+- Retry memakai exponential/backoff atau batas percobaan yang sesuai dan tidak menimbulkan duplikasi; batas spesifik harus diukur.
+- Realtime bukan satu-satunya sumber kebenaran. Setelah reconnect atau missed event, aplikasi melakukan refresh otoritatif.
+- Offline queue dibatasi per user, tahan terhadap upgrade IndexedDB yang diblokir, quota error, partial upload, tab lama dan crash.
+- Error tidak boleh menutupi data yang belum tersinkron atau membuang Blob/draft.
+
+### 8.4 Performance dan scale — P1
+
+- Gunakan pagination/server-side filtering pada tabel besar; hindari menarik seluruh data jika tidak diperlukan.
+- Batasi hasil global search; batasi payload pesan dan attachment; gunakan signed URL cache yang aman terhadap expiry.
+- Jangan menambah polling cepat di setiap halaman bila Realtime dan recovery query sudah cukup.
+- Performa dinilai di jaringan lambat, data WO representatif, beberapa pengguna serentak dan perangkat Android kelas menengah/rendah.
+- Target angka p95, ukuran bundle, waktu first interaction, dan batas upload belum ditetapkan karena baseline load dan perangkat produksi belum diverifikasi. Tetapkan setelah pengukuran; jangan mengarang SLA teknis.
+
+### 8.5 Timezone dan tanggal — P0
+
+- Semua tanggal operasional (appointment, attendance, dashboard, KPI, SLA, schedule) mengikuti `Asia/Jakarta`.
+- Server/database adalah otoritas waktu attendance dan event keputusan.
+- Periode tanggal menggunakan batas inklusif awal hari WIB dan eksklusif awal hari berikutnya, bukan implicit browser timezone.
+- Simpan timestamp sebagai instant UTC/timestamptz dan tampilkan dalam WIB; jangan mengubah instant saat memformat tampilan.
+
+### 8.6 Accessibility, device, dan compatibility — P0/P1
+
+- Keyboard, screen reader label, focus-visible, contrast, touch target, reduced motion.
+- Uji desktop Chromium, tablet breakpoint, Android Chrome, browser tanpa efek View Transition/refraction, dan orientasi berubah.
+- Kamera/GPS permission, GPS accuracy, browser tab backgrounding dan virtual keyboard diuji pada perangkat fisik.
+- Bila API kamera/GPS tidak tersedia, tampilkan alasan dan langkah pemulihan, bukan blank page.
+
+### 8.7 Maintainability — P1
+
+- Perubahan kecil dan lokal; reuse helper/component/token yang sudah ada.
+- Dependency baru harus membuktikan kebutuhan, ukuran, kompatibilitas, biaya maintenance dan alternatif native/yang sudah terpasang.
+- Perubahan non-trivial membawa test terarah yang gagal jika perilaku rusak.
+- Shortcut yang disengaja diberi komentar `shortcut: <limit>, <upgrade trigger>` dan dikumpulkan melalui Ponytail Debt.
+- Dokumentasi menjelaskan CURRENT vs TARGET dan SHA baseline secara akurat.
+
+## 10. Alur pengguna utama
+
+### 10.1 Dispatch mengelola WO hingga outcome
+
+1. Dispatch login dan profil role aktif diverifikasi.
+2. Dashboard dan Tiket WO menampilkan data sesuai role dan periode WIB.
+3. Dispatch mencari WO melalui WO Number/Customer ID atau filter daftar.
+4. WO belum assigned masuk ke proses assignment; sistem memeriksa installer, kontraktor, area, kuota dan status.
+5. Installer menyelesaikan pekerjaan serta mengirim report dan evidence.
+6. WO masuk antrean verifikasi; Dispatch membuka foto/lokasi/technical data dan checklist QC.
+7. Approve mensyaratkan checklist lengkap, remarks, dan Dispatch outcome yang valid. Revision memerlukan remarks dan mengembalikan pekerjaan ke jalur revisi.
+8. Sistem mencatat verification, outcome, actor/time, dan status WO secara atomik.
+9. Dashboard/laporan/peta mendapatkan refresh dari source yang konsisten.
+
+### 10.2 Leader memantau dan mengatur tim
+
+1. Leader login; backend memuat leader scopes otoritatif.
+2. Semua daftar, kartu KPI, peta, assignment dan laporan dibatasi pada kontraktor/area yang sesuai.
+3. Filter yang dipilih hanya mempersempit data.
+4. Leader dapat melakukan tindakan operasional yang diizinkan dalam scope, tetapi tidak dapat mengirim LiveChat.
+5. Percakapan yang relevan dapat dibaca dalam scope tanpa mengubah read-only menjadi write permission.
+
+### 10.3 Installer menyelesaikan WO saat koneksi tidak stabil
+
+1. Installer login dan attendance gate memeriksa prasyarat kamera/GPS/absensi.
+2. Setelah check-in tersimpan dan dikonfirmasi server, daftar WO assigned dapat digunakan.
+3. Installer membuka detail WO, membaca customer/location/technical data.
+4. Foto bukti ditangkap pada slot yang tepat dengan timestamp/GPS/watermark sesuai kontrak.
+5. Draft dapat disimpan lokal saat offline; upload/report masuk antrean yang diberi status pending-sync.
+6. Saat koneksi kembali, aplikasi memverifikasi ownership WO ke server, mengunggah dependency, lalu mengirim report.
+7. Item lokal baru ditandai server-confirmed setelah respons otoritatif. Kegagalan parsial tetap bisa di-retry tanpa kehilangan data/duplikasi.
+
+### 10.4 Operator berpindah daftar ke detail dengan push-layer
+
+1. Operator memilih WO dari daftar.
+2. Transisi push-layer/morph mempertahankan konteks item asal dan memberi isyarat hierarki navigasi.
+3. Detail memuat state loading tanpa menampilkan data sebelumnya seolah milik WO terpilih.
+4. Back/close mengembalikan konteks filter, posisi scroll dan selection bila masih valid.
+5. Reduced-motion atau browser tanpa dukungan view transition memakai perpindahan instan/transition sederhana yang tetap jelas.
+
+## 12. Acceptance dan release gates
+
+Produk/phase tidak dapat dinyatakan siap hanya karena build berhasil. Minimal release gates:
+
+### Gate A — Security & scope
+- [ ] Seluruh role diuji untuk akses allowed/denied pada page, API, RPC dan RLS.
+- [ ] Leader tidak dapat memperluas contractor/area melalui filter, query, URL atau payload.
+- [ ] Installer hanya dapat membaca/mengirim pada WO assigned.
+- [ ] Leader LiveChat send mendapat 403 dari API.
+- [ ] Service role tidak ada di browser bundle atau source client.
+- [ ] Login rate limit, expired token, inactive user dan force logout diuji.
+
+### Gate B — Data integrity & workflow
+- [ ] Report result, Verification decision, Dispatch outcome dan WO status diuji terpisah.
+- [ ] Approve memerlukan remarks, checklist dan outcome valid.
+- [ ] Race test dua Dispatch pada WO yang sama tidak menyebabkan overwrite tanpa histori.
+- [ ] Assignment/reassign/soft-delete/restore memiliki actor dan audit trail sesuai kebijakan.
+- [ ] Import konflik identitas diblokir dan error per-row dapat direkonsiliasi.
+- [ ] WIB boundary test melewati tengah malam, akhir bulan/tahun dan timezone browser berbeda.
+
+### Gate C — Installer reliability
+- [ ] Attendance/check-in wajib server-confirmed sebelum report submit.
+- [ ] Camera/GPS denied, timeout, accuracy rendah, offline dan upload partial diuji.
+- [ ] Offline queue survive reload, tab lama, IndexedDB blocked/quota, migration rollback dan duplicate retry.
+- [ ] Legacy item hanya dapat diklaim setelah server verifikasi assignment; conflict tidak overwrite diam-diam.
+- [ ] UI dengan jelas membedakan queued, uploading, uploaded, saved, server-confirmed dan failed.
+
+### Gate D — LiveChat, map, realtime
+- [ ] Scope per WO diperiksa server-side.
+- [ ] Message body, attachment, category dan read receipt gagal/berhasil independen.
+- [ ] Realtime duplicate/missed/reconnect tidak menghasilkan data ganda atau stale status.
+- [ ] Peta tidak menyebut stale location sebagai live; input koordinat/label divalidasi dan di-escape.
+
+### Gate E — UX, accessibility dan perangkat
+- [ ] Search morph dapat expand/collapse, Escape, close, focus restore dan Android keyboard tanpa overlap.
+- [ ] Push-layer mempertahankan navigasi/back, scroll/selection dan state akhir setelah interrupt.
+- [ ] Desktop, tablet dan Android narrow viewport diuji.
+- [ ] Keyboard focus, labels, 44px/48px touch targets, contrast dan reduced motion lolos.
+- [ ] Tidak ada layout overflow, clipping, duplicate controls, icon misalignment atau status yang hanya dibedakan warna.
+- [ ] Liquid Glass/tactile surfaces memiliki fallback yang dapat dibaca.
+
+### Gate F — Build, test dan release
+- [ ] `npm run lint`, `npm test`, dan `npm run build` dijalankan pada branch/commit yang akan dirilis; hasil dicatat.
+- [ ] Test Ponytail/Unslop yang relevan dijalankan secara terpisah jika menyentuh skill/scripts; `npm test` saat ini hanya meliputi `tests/*.test.ts`.
+- [ ] Migration Git dibandingkan dengan migration history live; tidak mengasumsikan file telah diterapkan.
+- [ ] Uji browser/perangkat fisik dicatat dengan model/OS/browser yang benar.
+- [ ] Baseline commit, diff, rollback plan, migration plan dan pemilik approval ditentukan.
+- [ ] Branch protection/review policy diperiksa sebelum release.
+

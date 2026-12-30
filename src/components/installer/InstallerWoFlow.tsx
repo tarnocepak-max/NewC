@@ -514,6 +514,7 @@ export function InstallerWoFlow({ order, onBack, onCompleted }: InstallerWoFlowP
         open={Boolean(cameraTarget)}
         title={cameraTarget?.title || 'Ambil Foto'}
         woNumber={order.ticketCode}
+        customerId={order.customerId}
         installerName={installerName}
         initialFacingMode="environment"
         requireGps={cameraTarget?.kind === 'checkin'}
