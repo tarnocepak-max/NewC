@@ -14,20 +14,20 @@ export const IMPORT_FIELD_DEFS: ImportFieldDef[] = [
     key: 'appointment_date',
     label: 'Date → appointment_date',
     required: true,
-    aliases: ['date', 'appointment_date', 'appointment date', 'tanggal', 'tgl'],
+    aliases: ['date', 'ikr date', 'appointment_date', 'appointment date', 'tanggal', 'tgl'],
     kind: 'date',
   },
   {
     key: 'customer_id',
     label: 'ID Customer → customer_id',
-    aliases: ['id customer', 'customer_id', 'customer id', 'id_customer', 'id pelanggan'],
+    aliases: ['id customer', 'customer no', 'customer_id', 'customer id', 'id_customer', 'id pelanggan'],
     kind: 'id',
   },
   {
     key: 'wo_number',
     label: 'WO Number → wo_number',
     required: true,
-    aliases: ['wo number', 'wo_number', 'no wo', 'nomor wo', 'ticket_code', 'wonumber'],
+    aliases: ['wo number', 'wo no', 'wo_number', 'no wo', 'nomor wo', 'ticket_code', 'wonumber'],
     kind: 'id',
   },
   {
@@ -76,7 +76,7 @@ export const IMPORT_FIELD_DEFS: ImportFieldDef[] = [
   {
     key: 'street',
     label: 'Street Name → street',
-    aliases: ['street name', 'street', 'alamat', 'address', 'nama jalan'],
+    aliases: ['street name', 'customer address', 'street', 'alamat', 'address', 'nama jalan'],
     kind: 'text',
   },
   {
@@ -94,7 +94,7 @@ export const IMPORT_FIELD_DEFS: ImportFieldDef[] = [
   {
     key: 'fdt_code',
     label: 'FDT Code → fdt_code',
-    aliases: ['fdt code', 'fdt_code', 'fdt'],
+    aliases: ['fdt code', 'cluster id', 'fdt_code', 'fdt'],
     kind: 'id',
   },
   {
@@ -117,40 +117,35 @@ function normalizeHeader(value: string): string {
   return value.trim().toLowerCase().replace(/[\s_-]+/g, ' ');
 }
 
+// Kolom riwayat sistem lama: tidak boleh tertebak sebagai field WO (mis. "Date Upload" sebagai jadwal).
+const IGNORED_HEADER =
+  /^(date (upload|assign|report)|file name|installer name|ticket number|agent|status |reason |rootcause |remarks |destination call|flag$)/;
+
 export function autoMapColumns(headers: string[]): ColumnMapping {
   const normalizedHeaders = headers.map(normalizeHeader);
   const mapping = {} as ColumnMapping;
   const usedIndices = new Set<number>();
 
-  for (const field of IMPORT_FIELD_DEFS) {
-    let foundIdx: number | null = null;
-    for (const alias of field.aliases) {
-      const normalizedAlias = normalizeHeader(alias);
-      const idx = normalizedHeaders.findIndex(
-        (h, i) => !usedIndices.has(i) && h === normalizedAlias,
-      );
-      if (idx !== -1) {
-        foundIdx = idx;
-        break;
-      }
-    }
-    if (foundIdx === null) {
+  // Semua kecocokan persis dulu, baru kecocokan sebagian.
+  for (const exact of [true, false]) {
+    for (const field of IMPORT_FIELD_DEFS) {
+      if (mapping[field.key] != null) continue;
+      mapping[field.key] = null;
       for (const alias of field.aliases) {
         const normalizedAlias = normalizeHeader(alias);
-        if (normalizedAlias.length < 4) continue;
+        if (!exact && normalizedAlias.length < 4) continue;
         const idx = normalizedHeaders.findIndex(
-          (h, i) => !usedIndices.has(i) && h.includes(normalizedAlias),
+          (h, i) =>
+            !usedIndices.has(i) &&
+            (exact ? h === normalizedAlias : !IGNORED_HEADER.test(h) && h.includes(normalizedAlias)),
         );
         if (idx !== -1) {
-          foundIdx = idx;
+          mapping[field.key] = idx;
+          usedIndices.add(idx);
           break;
         }
       }
     }
-    if (foundIdx !== null) {
-      usedIndices.add(foundIdx);
-    }
-    mapping[field.key] = foundIdx;
   }
 
   return mapping;

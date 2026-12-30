@@ -1,0 +1,29 @@
+import assert from 'node:assert/strict';
+import { autoMapColumns } from '../src/lib/importWo';
+
+const headers = 'Date|File Name|Date Upload|Date Assign Agent|Date Assign Teknisi|Agent ID|ID Customer|WO Number|Customer Name|Customer Phone|Customer Phone2|Customer Phone3|Contactor Name|Area|Installer Name|Slot Time|Street Name|Street Alternatif|Cluster Name|FDT Code|FAT Code|Ticket Number|Ticket Category|Date Report Agent|Status WO Agent|Reason WO Agent'.split('|');
+const picked = (list: string[]) =>
+  Object.fromEntries(Object.entries(autoMapColumns(list)).map(([k, i]) => [k, i === null ? null : list[i]]));
+
+assert.deepEqual(picked(headers), {
+  appointment_date: 'Date', customer_id: 'ID Customer', wo_number: 'WO Number',
+  customer_name: 'Customer Name', phone1: 'Customer Phone', phone2: 'Customer Phone2',
+  phone3: 'Customer Phone3', contractor: 'Contactor Name', area: 'Area', slot_time: 'Slot Time',
+  street: 'Street Name', street_alt: 'Street Alternatif', cluster_name: 'Cluster Name',
+  fdt_code: 'FDT Code', fat_code: 'FAT Code', category: 'Ticket Category',
+});
+
+// Kolom wajib hilang: jangan diam-diam memakai kolom riwayat.
+const missing = picked(headers.filter((h) => h !== 'Date' && h !== 'Customer Name'));
+assert.equal(missing.appointment_date, null);
+assert.equal(missing.customer_name, null);
+
+const prd = picked(['WO NO', 'IKR Date', 'Customer No', 'Customer Address', 'Cluster ID']);
+assert.equal(prd.wo_number, 'WO NO');
+assert.equal(prd.appointment_date, 'IKR Date');
+assert.equal(prd.customer_id, 'Customer No');
+assert.equal(prd.street, 'Customer Address');
+assert.equal(prd.fdt_code, 'Cluster ID');
+assert.equal(prd.cluster_name, null);
+
+console.log('import-reference-columns OK');
