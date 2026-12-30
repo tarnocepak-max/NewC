@@ -375,6 +375,7 @@ export function InstallerTasksPage() {
                   const fullAddress = [order.address, order.clusterName, order.area]
                     .filter(Boolean)
                     .join(', ');
+                  const streetAlt = (order.streetAlt ?? '').trim();
                   const mapsUrl = buildGoogleMapsUrl({
                     address: order.address,
                     streetAlt: order.streetAlt,
@@ -423,6 +424,14 @@ export function InstallerTasksPage() {
                         slotTime={order.slotTime}
                         area={order.area}
                         revisionTag={revision}
+                        extraMeta={
+                          streetAlt ? (
+                            <p className="w-full min-w-0 text-[12px] leading-relaxed text-ink-secondary break-words">
+                              <span className="font-semibold text-ink">Patokan:</span>{' '}
+                              {streetAlt}
+                            </p>
+                          ) : undefined
+                        }
                         expanded={expandedId === order.id}
                         onToggleExpand={() => toggleExpand(order.id)}
                         address={fullAddress}

@@ -49,6 +49,13 @@ export function WoCustomerLocationCards({
     `Halo ${order.customerName || 'Pelanggan'}, saya ${installerName} dari MoraJaws terkait instalasi WO ${order.ticketCode}.`,
   );
 
+  const streetAlt = (order.streetAlt ?? '').trim();
+  const mainAddress = [order.address, order.clusterName, order.area]
+    .map((part) => (part ?? '').trim())
+    .filter(Boolean)
+    .join(', ');
+  const displayedAddress = mainAddress || (streetAlt ? '' : fullAddress);
+
   const hasNetwork = Boolean(order.fdtCode || order.fatCode);
   const networkText = [
     order.fdtCode ? `FDT ${order.fdtCode}` : '',
@@ -182,10 +189,18 @@ export function WoCustomerLocationCards({
             )}
           </div>
 
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <p className="text-[13px] font-medium text-ink leading-relaxed break-words">
-              {fullAddress || 'Alamat belum tersedia'}
+              {displayedAddress || 'Alamat belum tersedia'}
             </p>
+            {streetAlt && (
+              <div className="space-y-0.5 pt-1.5 border-t border-border">
+                <p className="text-[12px] font-semibold text-ink-secondary">Patokan</p>
+                <p className="text-[13px] font-medium text-ink leading-relaxed break-words">
+                  {streetAlt}
+                </p>
+              </div>
+            )}
             {copyFailed && (
               <p className="text-[11px] text-status-cancel">
                 Gagal menyalin otomatis. Silakan salin alamat secara manual.
