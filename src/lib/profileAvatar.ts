@@ -302,7 +302,7 @@ export async function uploadAndSaveOwnAvatar(params: {
 }): Promise<UploadAvatarResult> {
   const { userId, file, previousPath } = params;
   const validation = validateAvatarFile(file);
-  if (!validation.ok) {
+  if ('error' in validation) {
     return {
       ok: false,
       avatarPath: null,

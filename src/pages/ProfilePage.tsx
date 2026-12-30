@@ -156,9 +156,20 @@ export function ProfilePage() {
 
   const handleRefresh = async () => {
     setRefreshing(true);
-    await Promise.all([refreshProfile(), loadAvatar(user.id)]);
-    if (mountedRef.current) {
-      setRefreshing(false);
+    try {
+      await Promise.all([refreshProfile(), loadAvatar(user.id)]);
+    } catch (err) {
+      if (mountedRef.current) {
+        const msg =
+          err instanceof Error && err.message
+            ? err.message
+            : 'Gagal memuat ulang profil. Silakan coba lagi.';
+        setPhotoError(msg);
+      }
+    } finally {
+      if (mountedRef.current) {
+        setRefreshing(false);
+      }
     }
   };
 
@@ -177,7 +188,7 @@ export function ProfilePage() {
     setPhotoSuccess(null);
 
     const validation = validateAvatarFile(file);
-    if (!validation.ok) {
+    if ('error' in validation) {
       setPhotoError(validation.error);
       return;
     }
@@ -187,27 +198,42 @@ export function ProfilePage() {
       return;
     }
 
+    const seq = ++avatarReqSeqRef.current;
+    setPhotoLoading(false);
     setPhotoBusy(true);
-    const result = await uploadAndSaveOwnAvatar({
-      userId: user.id,
-      file,
-      previousPath: avatarPath,
-    });
-    if (!mountedRef.current) return;
-    setPhotoBusy(false);
+    try {
+      const result = await uploadAndSaveOwnAvatar({
+        userId: user.id,
+        file,
+        previousPath: avatarPath,
+      });
+      if (!mountedRef.current || seq !== avatarReqSeqRef.current) return;
 
-    if (!result.ok) {
-      setPhotoError(result.error || 'Gagal menyimpan foto profil ke server.');
-      return;
-    }
+      if (!result.ok) {
+        setPhotoError(result.error || 'Gagal menyimpan foto profil ke server.');
+        return;
+      }
 
-    setAvatarPath(result.avatarPath);
-    setAvatarSignedUrl(result.signedUrl);
-    if (result.warning) {
-      setPhotoError(result.warning);
-      setPhotoSuccess('Foto profil baru tersimpan ke server.');
-    } else {
-      setPhotoSuccess('Foto profil berhasil disimpan.');
+      setAvatarPath(result.avatarPath);
+      setAvatarSignedUrl(result.signedUrl);
+      if (result.warning) {
+        setPhotoError(result.warning);
+        setPhotoSuccess('Foto profil baru tersimpan ke server.');
+      } else {
+        setPhotoSuccess('Foto profil berhasil disimpan.');
+      }
+    } catch (err) {
+      if (mountedRef.current && seq === avatarReqSeqRef.current) {
+        const msg =
+          err instanceof Error && err.message
+            ? err.message
+            : 'Gagal menyimpan foto profil ke server.';
+        setPhotoError(msg);
+      }
+    } finally {
+      if (mountedRef.current && seq === avatarReqSeqRef.current) {
+        setPhotoBusy(false);
+      }
     }
   };
 
@@ -220,25 +246,40 @@ export function ProfilePage() {
       return;
     }
 
+    const seq = ++avatarReqSeqRef.current;
+    setPhotoLoading(false);
     setPhotoBusy(true);
-    const result = await deleteOwnAvatar({
-      userId: user.id,
-      currentPath: avatarPath,
-    });
-    if (!mountedRef.current) return;
-    setPhotoBusy(false);
+    try {
+      const result = await deleteOwnAvatar({
+        userId: user.id,
+        currentPath: avatarPath,
+      });
+      if (!mountedRef.current || seq !== avatarReqSeqRef.current) return;
 
-    if (!result.ok) {
-      setPhotoError(result.error || 'Gagal menghapus foto profil dari server.');
-      return;
-    }
+      if (!result.ok) {
+        setPhotoError(result.error || 'Gagal menghapus foto profil dari server.');
+        return;
+      }
 
-    setAvatarPath(null);
-    setAvatarSignedUrl(null);
-    if (result.warning) {
-      setPhotoError(result.warning);
-    } else {
-      setPhotoSuccess('Foto profil berhasil dihapus.');
+      setAvatarPath(null);
+      setAvatarSignedUrl(null);
+      if (result.warning) {
+        setPhotoError(result.warning);
+      } else {
+        setPhotoSuccess('Foto profil berhasil dihapus.');
+      }
+    } catch (err) {
+      if (mountedRef.current && seq === avatarReqSeqRef.current) {
+        const msg =
+          err instanceof Error && err.message
+            ? err.message
+            : 'Gagal menghapus foto profil dari server.';
+        setPhotoError(msg);
+      }
+    } finally {
+      if (mountedRef.current && seq === avatarReqSeqRef.current) {
+        setPhotoBusy(false);
+      }
     }
   };
 
@@ -254,17 +295,31 @@ export function ProfilePage() {
     }
 
     setSaving(true);
-    const result = await changeOwnPassword(newPassword, confirmPassword);
-    setSaving(false);
+    try {
+      const result = await changeOwnPassword(newPassword, confirmPassword);
+      if (!mountedRef.current) return;
 
-    if (!result.ok) {
-      setError(result.error || 'Gagal mengganti kata sandi.');
-      return;
+      if (!result.ok) {
+        setError(result.error || 'Gagal mengganti kata sandi.');
+        return;
+      }
+
+      setNewPassword('');
+      setConfirmPassword('');
+      setSuccess('Kata sandi berhasil diperbarui.');
+    } catch (err) {
+      if (mountedRef.current) {
+        const msg =
+          err instanceof Error && err.message
+            ? err.message
+            : 'Gagal mengganti kata sandi.';
+        setError(msg);
+      }
+    } finally {
+      if (mountedRef.current) {
+        setSaving(false);
+      }
     }
-
-    setNewPassword('');
-    setConfirmPassword('');
-    setSuccess('Kata sandi berhasil diperbarui.');
   };
 
   const handleOpenLogoutModal = () => {
@@ -383,6 +438,7 @@ export function ProfilePage() {
                   accept="image/jpeg,image/png,image/webp"
                   onChange={(event) => void handlePhotoSelected(event)}
                   className="sr-only"
+                  tabIndex={-1}
                   aria-label="Pilih foto profil dari galeri perangkat"
                 />
 
@@ -409,15 +465,16 @@ export function ProfilePage() {
                     <button
                       type="button"
                       disabled={refreshing || photoBusy}
+                      aria-busy={refreshing}
                       onClick={() => void handleRefresh()}
                       className="pg-pill-secondary"
                     >
                       <RefreshCw
-                        className={`w-4 h-4 shrink-0 ${refreshing ? 'animate-spin' : ''}`}
+                        className={`w-4 h-4 shrink-0 ${refreshing ? 'animate-spin motion-reduce:animate-none' : ''}`}
                         strokeWidth={1.75}
                         aria-hidden="true"
                       />
-                      <span>Muat Ulang</span>
+                      <span>{refreshing ? 'Memuat...' : 'Muat Ulang'}</span>
                     </button>
                   )}
 

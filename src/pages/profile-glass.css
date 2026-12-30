@@ -16,10 +16,10 @@
   --pg-brand-grad-start: #0b1446;
   --pg-brand-grad-end: #2747b8;
   --pg-primary: #2747b8;
-  --pg-primary-soft: #e8eef9;
   --pg-btn-border: rgba(255, 255, 255, 0.35);
   --pg-focus-outline: #2747b8;
   --pg-focus-ring: rgba(39, 71, 184, 0.18);
+  --pg-danger-focus-ring: rgba(186, 26, 26, 0.18);
   --pg-accent-text: #0f52ba;
 
   /* Optical glass body & fallback (Light Mode Midnight) */
@@ -68,7 +68,7 @@
 
   --pg-control-bg: rgba(255, 255, 255, 0.72);
   --pg-control-hover: #e4eaf4;
-  --pg-control-border: rgba(111, 123, 145, 0.38);
+  --pg-control-border: #6f7b91;
   --pg-control-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.95),
     0 1px 3px rgba(11, 20, 70, 0.06);
@@ -88,8 +88,8 @@
   --pg-danger-hover-text: #991b1b;
   --pg-danger-bg: #fef2f2;
   --pg-danger-bg-hover: #fee2e2;
-  --pg-danger-border: rgba(186, 26, 26, 0.38);
-  --pg-danger-border-hover: rgba(186, 26, 26, 0.58);
+  --pg-danger-border: #ba1a1a;
+  --pg-danger-border-hover: #991b1b;
   --pg-success-bg: #eefbf3;
   --pg-success-border: #b8e7c9;
   --pg-success-text: #166534;
@@ -141,10 +141,10 @@
   --pg-brand-grad-start: #1b2a6b;
   --pg-brand-grad-end: #2f56d0;
   --pg-primary: #2f56d0;
-  --pg-primary-soft: #182033;
   --pg-btn-border: #8fa8ff;
   --pg-focus-outline: #8fa8ff;
   --pg-focus-ring: rgba(143, 168, 255, 0.26);
+  --pg-danger-focus-ring: rgba(248, 113, 113, 0.28);
   --pg-accent-text: #8fa8ff;
 
   /* Optical smoked-midnight glass body & fallback (Dark Mode Midnight) */
@@ -192,7 +192,7 @@
 
   --pg-control-bg: rgba(24, 32, 51, 0.74);
   --pg-control-hover: rgba(33, 44, 70, 0.88);
-  --pg-control-border: rgba(143, 168, 255, 0.28);
+  --pg-control-border: #6e82ab;
   --pg-control-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
     0 2px 6px rgba(2, 6, 23, 0.35);
@@ -212,8 +212,8 @@
   --pg-danger-hover-text: #fecaca;
   --pg-danger-bg: rgba(127, 29, 29, 0.32);
   --pg-danger-bg-hover: rgba(153, 27, 27, 0.48);
-  --pg-danger-border: rgba(248, 113, 113, 0.46);
-  --pg-danger-border-hover: rgba(248, 113, 113, 0.68);
+  --pg-danger-border: #f87171;
+  --pg-danger-border-hover: #fca5a5;
   --pg-success-bg: rgba(20, 83, 45, 0.38);
   --pg-success-border: rgba(74, 222, 128, 0.38);
   --pg-success-text: #bbf7d0;
@@ -665,15 +665,23 @@
   box-shadow: 0 0 0 3px var(--pg-focus-ring);
 }
 
+/* Override base input border specificity for invalid PasswordPairFields states */
+.mj-profile-glass-page input[type='password'][aria-invalid='true'],
+.mj-profile-glass-page input[type='text'][aria-invalid='true'] {
+  border-color: var(--pg-danger-border);
+}
+
+.mj-profile-glass-page input[type='password'][aria-invalid='true']:focus-visible,
+.mj-profile-glass-page input[type='text'][aria-invalid='true']:focus-visible {
+  border-color: var(--pg-danger-border-hover);
+  box-shadow: 0 0 0 3px var(--pg-danger-focus-ring);
+}
+
 /* Semantic feedback notices */
 .mj-profile-glass-page .pg-notice-error {
   border-radius: 10px;
   border: 1px solid var(--pg-danger-border);
   background: var(--pg-danger-bg);
-  color: var(--pg-danger-hover-text);
-}
-
-.mj-profile-glass-page[data-profile-theme='dark'] .pg-notice-error {
   color: var(--pg-danger-hover-text);
 }
 
@@ -713,5 +721,9 @@
   .mj-profile-glass-page input[type='password'],
   .mj-profile-glass-page input[type='text'] {
     transition: none;
+  }
+
+  .mj-profile-glass-page .animate-spin {
+    animation: none;
   }
 }
