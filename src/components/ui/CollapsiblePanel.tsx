@@ -211,7 +211,7 @@ export function CollapsibleCard({
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => onToggle(!open)}
-        className={`collapsible-card-header w-full text-left cursor-pointer select-none flex items-start justify-between gap-3 p-4 rounded-[18px] hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px] ${
+        className={`collapsible-card-header w-full text-left cursor-pointer select-none flex items-start justify-between gap-3 p-4 rounded-[18px] hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-focus-outline focus-visible:outline-offset-[-2px] ${
           open ? 'rounded-b-none' : ''
         } ${headerClassName}`}
       >

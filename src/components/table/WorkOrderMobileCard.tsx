@@ -230,7 +230,7 @@ export const WorkOrderMobileCard = memo(function WorkOrderMobileCard({
               }}
               aria-label={primaryAction.ariaLabel ?? primaryAction.label}
               title={primaryAction.title ?? primaryAction.label}
-              className="wo-ticket-action-circle inline-flex items-center justify-center shrink-0 self-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:focus-visible:outline-[#6D28D9] disabled:opacity-45 disabled:cursor-not-allowed"
+              className="wo-ticket-action-circle inline-flex items-center justify-center shrink-0 self-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-outline disabled:opacity-45 disabled:cursor-not-allowed"
             >
               {primaryAction.icon ?? <ArrowUpRight className="w-5 h-5" strokeWidth={2.2} />}
             </button>

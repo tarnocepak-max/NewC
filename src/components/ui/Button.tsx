@@ -49,7 +49,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: 'mj-btn-glass mj-btn-glass-primary disabled:bg-ink-muted disabled:border-ink-muted disabled:opacity-65',
+  primary: 'mj-btn-glass mj-btn-glass-primary',
   secondary: 'mj-btn-glass mj-btn-glass-secondary disabled:opacity-50',
   soft: 'mj-btn-glass mj-btn-glass-soft disabled:opacity-50',
   ghost:
@@ -190,7 +190,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     </>
   );
 
-  const sharedClasses = `inline-flex items-center justify-center font-semibold whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${fullWidth ? 'w-full' : ''} ${className}`;
+  const sharedClasses = `inline-flex items-center justify-center font-semibold whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-outline disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${fullWidth ? 'w-full' : ''} ${className}`;
 
   if (useGlow) {
     const glowTheme = VARIANT_GLOW[variant];

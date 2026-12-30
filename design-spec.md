@@ -41,7 +41,8 @@ Source of truth: `src/index.css`.
 | `--color-hover` | `#E4EAF4` | Hover surface |
 | `--color-selected` | `#DBE4F5` | Selected surface |
 | `--color-line` / `--color-border` | `#D5DAE3` | Divider/outline kartu (dekoratif) |
-| `--color-input-border` | `#7B869B` | Batas input dasar (≥3:1 di atas putih/kanvas) |
+| `--color-focus-outline` | `#2747B8` | Indikator focus-visible (≥6:1 di semua permukaan terang) |
+| `--color-input-border` | `#6F7B91` | Batas input dasar & `.neu-input` (≥3:1 di semua permukaan terang) |
 | `--color-ink` | `#111A33` | Main text |
 | `--color-ink-secondary` / `--color-ink-muted` | `#4B566B` | Supporting / muted text |
 
@@ -57,9 +58,10 @@ Source of truth: `src/index.css`.
 | `--color-card` | `#0E1320` | Card/panel |
 | `--color-surface` | `#182033` | Elevated surface / header |
 | `--color-line` / `--color-border` | `#2B354D` | Divider/outline kartu |
-| `--color-input-border` | `#5F7094` | Batas input dasar (≥3:1 di atas kartu/permukaan) |
+| `--color-focus-outline` | `#8FA8FF` | Indikator focus-visible (≥5.7:1 di semua permukaan gelap) |
+| `--color-input-border` | `#6E82AB` | Batas input dasar & `.neu-input` (≥3:1 di semua permukaan gelap) |
 | `--color-ink` | `#EEF2FA` | Main text |
-| `--color-ink-secondary` / `--color-ink-muted` | `#AEB8CC` | Supporting / muted text |
+| `--color-ink-secondary` / `--color-ink-muted` | `#AEB8CC` | Supporting / muted text (teks disabled primary gelap: `#111A33`) |
 
 Logo (`public/brand/*`, `MoraJawsBrand.tsx`), badge menu (`.menu-neon-badge` / `.menu-neon-dot`), dan warna status tidak diubah pada Tahap 1.
 

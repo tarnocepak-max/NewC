@@ -98,6 +98,7 @@ export function PasswordPairFields({
   layout = 'grid',
   inputHeightClass = 'h-9',
   autoComplete = 'new-password',
+  touchTarget = 'compact',
 }: {
   idPrefix: string;
   password: string;
@@ -111,6 +112,7 @@ export function PasswordPairFields({
   layout?: 'grid' | 'stack';
   inputHeightClass?: string;
   autoComplete?: string;
+  touchTarget?: 'compact' | 'comfortable';
 }) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -123,6 +125,13 @@ export function PasswordPairFields({
 
   const passwordId = `${idPrefix}-password`;
   const confirmId = `${idPrefix}-confirm-password`;
+  const passwordErrorId = `${idPrefix}-password-error`;
+  const confirmErrorId = `${idPrefix}-confirm-password-error`;
+  const isComfortable = touchTarget === 'comfortable';
+  const inputPadRight = isComfortable ? 'pr-12' : 'pr-9';
+  const toggleBtnClass = isComfortable
+    ? 'absolute inset-y-0 right-0 w-11 min-w-[44px] flex items-center justify-center rounded-r-[10px] text-ink-muted hover:text-ink cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus-outline'
+    : 'absolute inset-y-0 right-0 px-2.5 text-ink-muted hover:text-ink cursor-pointer';
 
   return (
     <div
@@ -146,7 +155,8 @@ export function PasswordPairFields({
             onChange={(e) => onPasswordChange(e.target.value)}
             placeholder={passwordPlaceholder}
             aria-invalid={Boolean(passwordError)}
-            className={`w-full ${inputHeightClass} pl-3 pr-9 text-[13px] bg-surface border rounded-[10px] text-ink placeholder:text-ink-muted ${
+            aria-describedby={passwordError ? passwordErrorId : undefined}
+            className={`w-full ${inputHeightClass} pl-3 ${inputPadRight} text-[13px] bg-surface border rounded-[10px] text-ink placeholder:text-ink-muted ${
               passwordError ? 'border-status-cancel-border' : 'border-border'
             }`}
           />
@@ -154,17 +164,19 @@ export function PasswordPairFields({
             type="button"
             aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
             onClick={() => setShowPassword((prev) => !prev)}
-            className="absolute inset-y-0 right-0 px-2.5 text-ink-muted hover:text-ink cursor-pointer"
+            className={toggleBtnClass}
           >
             {showPassword ? (
-              <EyeOff className="w-4 h-4" strokeWidth={1.75} />
+              <EyeOff className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
             ) : (
-              <Eye className="w-4 h-4" strokeWidth={1.75} />
+              <Eye className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
             )}
           </button>
         </div>
         {passwordError && (
-          <p className="mt-1 text-[11.5px] text-status-cancel">{passwordError}</p>
+          <p id={passwordErrorId} role="status" className="mt-1 text-[12px] text-status-cancel">
+            {passwordError}
+          </p>
         )}
       </div>
 
@@ -184,7 +196,8 @@ export function PasswordPairFields({
             onChange={(e) => onConfirmPasswordChange(e.target.value)}
             placeholder={confirmPlaceholder}
             aria-invalid={Boolean(confirmMismatch)}
-            className={`w-full ${inputHeightClass} pl-3 pr-9 text-[13px] bg-surface border rounded-[10px] text-ink placeholder:text-ink-muted ${
+            aria-describedby={confirmMismatch ? confirmErrorId : undefined}
+            className={`w-full ${inputHeightClass} pl-3 ${inputPadRight} text-[13px] bg-surface border rounded-[10px] text-ink placeholder:text-ink-muted ${
               confirmMismatch ? 'border-status-cancel-border' : 'border-border'
             }`}
           />
@@ -196,17 +209,19 @@ export function PasswordPairFields({
                 : 'Lihat konfirmasi kata sandi'
             }
             onClick={() => setShowConfirm((prev) => !prev)}
-            className="absolute inset-y-0 right-0 px-2.5 text-ink-muted hover:text-ink cursor-pointer"
+            className={toggleBtnClass}
           >
             {showConfirm ? (
-              <EyeOff className="w-4 h-4" strokeWidth={1.75} />
+              <EyeOff className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
             ) : (
-              <Eye className="w-4 h-4" strokeWidth={1.75} />
+              <Eye className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
             )}
           </button>
         </div>
         {confirmMismatch && (
-          <p className="mt-1 text-[11.5px] text-status-cancel">{confirmMismatch}</p>
+          <p id={confirmErrorId} role="status" className="mt-1 text-[12px] text-status-cancel">
+            {confirmMismatch}
+          </p>
         )}
       </div>
     </div>

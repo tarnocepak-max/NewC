@@ -41,18 +41,32 @@ Do not merge them into one field or label without an explicit product/data decis
 
 ## 3. Visual rules
 
-### Brand
-Use existing purple/lilac tokens:
-- Deep `#160D29`
-- Primary `#7135B5`
-- Primary hover `#5E2A99`
-- Lilac `#A380FE`
-- Soft lilac `#DAB9FF`
-- Primary soft `#F5EEFF`
-- Canvas `#F8F6FC`
-- Surface `#FFFFFF`
+### Brand — Midnight
+Use Midnight tokens from `src/index.css` (canonical reference: `/design-spec.md`):
 
-Use semantic status tokens for Done, Pending, Cancelled, Info, Neutral. Reschedule remains distinct. Never rely on color alone.
+Light:
+- Deep / grad start `#0B1446` (`--color-deep`, `--color-brand-grad-start`)
+- Primary / accent / grad end `#2747B8` (`--color-primary`, `--color-accent`, `--color-brand-grad-end`)
+- Primary hover `#0B1446` (`--color-primary-hover`)
+- Accent text `#0F52BA` (`--color-accent-text`)
+- Soft lilac alias `#C7D4FF` (`--color-lilac-soft`), secondary alias `#506BC7` (`--color-lilac`)
+- Primary soft `#E8EEF9` (`--color-primary-soft`)
+- Tab underline indicator `#0891B2` (`--color-tab-indicator`, underline only)
+- Focus outline `#2747B8` (`--color-focus-outline`, ≥6:1 across light surfaces)
+- Input border `#6F7B91` (`--color-input-border`, ≥3:1 across light surfaces)
+- Canvas `#F3F5F8`, Surface `#FFFFFF`, Ink `#111A33`, Muted `#4B566B`
+
+Dark (`.dark`, `[data-theme="dark"]`):
+- Grad start `#1B2A6B`, Primary / grad end `#2F56D0`, Brand button border `#8FA8FF`
+- Accent / accent text `#8FA8FF`
+- Focus outline `#8FA8FF` (`--color-focus-outline`, ≥5.7:1 across dark surfaces)
+- Input border `#6E82AB` (`--color-input-border`, ≥3:1 across dark surfaces)
+- Canvas `#090C15`, Card `#0E1320`, Surface `#182033`, Ink `#EEF2FA`, Muted `#AEB8CC`
+- Disabled primary button text on `#AEB8CC`: `#111A33` (never white text)
+
+Historical note: the pre-Midnight purple/lilac palette (`#160D29`, `#7135B5`, `#5E2A99`, `#A380FE`, `#DAB9FF`, `#F5EEFF`, `#F8F6FC`) has been superseded by Midnight.
+
+Use semantic status tokens for Done, Pending, Cancelled, Info, Neutral. Reschedule remains distinct. Menu badges (`.menu-neon-badge` / `.menu-neon-dot`), `--neon-*` tokens, and logo remain protected. Never rely on color alone.
 
 ### Typography
 - Plus Jakarta Sans for display/headings and body/UI (`--font-display`, `--font-sans`).

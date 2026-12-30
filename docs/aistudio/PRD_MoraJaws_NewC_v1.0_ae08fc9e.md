@@ -36,7 +36,7 @@ Produk digunakan oleh empat role: **superadmin, dispatch, leader, dan installer*
 
 Sumber data operasional online adalah Supabase. Browser dapat menyimpan draft dan antrean offline untuk menjaga pekerjaan lapangan ketika jaringan terputus, tetapi data lokal tidak boleh ditampilkan seolah-olah sudah tersimpan/terkonfirmasi di server. Supabase Realtime membantu menyegarkan tampilan; query otoritatif tetap menjadi dasar pemulihan setelah event hilang atau koneksi tersambung kembali.
 
-Arah pengalaman MoraJaws adalah **operational clarity dengan karakter tactile**: data teknis terbaca cepat, permukaan punya kedalaman yang terkontrol, interaksi punya respons fisik yang bermakna, dan transisi mempertahankan konteks. Purple/lilac adalah identitas brand. Neumorphism, layered surface, push-layer transition, morph search, dan Liquid Glass dipakai secara selektif sesuai fungsi—bukan diratakan menjadi admin UI generik dan bukan pula disebarkan sebagai dekorasi di setiap elemen.
+Arah pengalaman MoraJaws adalah **operational clarity dengan karakter tactile**: data teknis terbaca cepat, permukaan punya kedalaman yang terkontrol, interaksi punya respons fisik yang bermakna, dan transisi mempertahankan konteks. **Midnight** adalah identitas brand aktif (menggantikan palet purple/lilac historis). Neumorphism, layered surface, push-layer transition, morph search, dan Liquid Glass dipakai secara selektif sesuai fungsi—bukan diratakan menjadi admin UI generik dan bukan pula disebarkan sebagai dekorasi di setiap elemen.
 
 ### 1.1 Tujuan produk
 
@@ -118,24 +118,28 @@ MoraJaws menyatukan proses-proses tersebut dengan kontrak status, hak akses, dan
 
 ### 5.2 Identitas visual
 
-| Elemen | Ketentuan |
-|---|---|
-| Deep brand | `#160D29` |
-| Primary | `#7135B5` |
-| Primary hover | `#5E2A99` |
-| Lilac | `#A380FE` |
-| Soft lilac | `#DAB9FF` |
-| Primary soft | `#F5EEFF` |
-| Canvas | `#F8F6FC` |
-| Surface | `#FFFFFF` |
-| Main text | `#21152F` |
-| Supporting text | `#655B72` |
-| Muted text | `#82778E` |
-| Typography UI | Plus Jakarta Sans |
-| Technical values | JetBrains Mono + tabular numerals |
-| Brand wordmark | Pertahankan SVG/wordmark Montserrat dan fallback lokal sebagaimana repo saat ini |
+**Midnight** adalah identitas visual yang berlaku (menggantikan palet historis purple/lilac: `#160D29`, `#7135B5`, `#5E2A99`, `#A380FE`, `#DAB9FF`, `#F5EEFF`, `#F8F6FC`).
 
-**CURRENT:** token ini didefinisikan pada `src/index.css` dan dijelaskan pada `design-spec.md`.
+| Elemen | Terang (Light) | Gelap (Dark) |
+|---|---|---|
+| Deep / Grad start | `#0B1446` | `#1B2A6B` |
+| Primary / Grad end | `#2747B8` | `#2F56D0` |
+| Primary hover | `#0B1446` | `#1B2A6B` |
+| Accent text | `#0F52BA` | `#8FA8FF` |
+| Lilac alias / Soft lilac alias | `#506BC7` / `#C7D4FF` | `#8FA8FF` / `#3A4E82` |
+| Primary soft | `#E8EEF9` | `#1B2A6B` |
+| Canvas | `#F3F5F8` | `#090C15` |
+| Card / Surface | `#FFFFFF` / `#FFFFFF` | `#0E1320` / `#182033` |
+| Focus outline (`--color-focus-outline`) | `#2747B8` | `#8FA8FF` |
+| Input border (`--color-input-border`) | `#6F7B91` | `#6E82AB` |
+| Main text | `#111A33` | `#EEF2FA` |
+| Supporting / Muted text | `#4B566B` | `#AEB8CC` (teks disabled primary gelap: `#111A33`) |
+| Tab underline indicator | `#0891B2` | `#0891B2` |
+| Typography UI | Plus Jakarta Sans | Plus Jakarta Sans |
+| Technical values | JetBrains Mono + tabular numerals | JetBrains Mono + tabular numerals |
+| Brand wordmark | Pertahankan SVG/wordmark Montserrat dan fallback lokal sebagaimana repo saat ini | Pertahankan SVG/wordmark Montserrat dan fallback lokal sebagaimana repo saat ini |
+
+**CURRENT:** token ini didefinisikan pada `src/index.css` dan dijelaskan pada `design-spec.md`. Logo, badge menu (`.menu-neon-badge`/`.menu-neon-dot`), dan warna status (`--neon-*`) dipertahankan.
 
 ### 5.3 Neumorphism, tactile surface, dan Liquid Glass
 
@@ -145,7 +149,7 @@ MoraJaws menyatukan proses-proses tersebut dengan kontrak status, hak akses, dan
 - Kartu Summary dan Customer & Location pada detail WO harus terasa satu keluarga dengan kartu WO, tetapi outline/border tidak boleh terlalu tegas. Kedalaman dibangun lewat highlight, inset, dan shadow halus—bukan garis keras yang mendominasi.
 - Liquid Glass digunakan pada elemen floating/layered yang punya alasan interaksi, misalnya Installer floating navigation. Fallback harus tetap terbaca saat `backdrop-filter` atau efek refraction tidak didukung.
 - Jangan menerapkan Liquid Glass ke semua panel tabel, kartu konten atau form.
-- Warna purple/lilac adalah aksen utama. Cyan/teal/pink bukan aksen umum UI; pengecualian warna pada loading screen yang sudah ada tidak menjadi izin untuk menyebarkannya.
+- Warna **Midnight** adalah aksen utama (menggantikan purple/lilac historis). Cyan `#0891B2` hanya dipakai untuk garis indikator tab underline; teal/pink bukan aksen umum UI; pengecualian warna pada loading screen yang sudah ada tidak menjadi izin untuk menyebarkannya.
 - Status operasional menggunakan warna semantik dan label teks; warna tidak menjadi satu-satunya pembeda.
 
 ### 5.4 Motion dan transisi layer
@@ -668,7 +672,7 @@ Dokumentasi root dan design (`AGENTS.md`, `README.md`, `package.json`, `design-s
 5. Unslop untuk mengevaluasi dan memperbaiki craft visual di dalam identitas MoraJaws.
 6. Preferensi visual yang belum diputuskan harus diajukan sebagai opsi, bukan dipaksakan menjadi fakta.
 
-Contoh: Unslop generik mendorong chrome netral dan menghapus hue gradients/glow berlebihan. MoraJaws tetap memakai purple/lilac sebagai brand accent, tactile depth, dan Liquid Glass terbatas karena itu keputusan produk. Yang dihapus adalah efek yang tidak memberi affordance, informasi atau identitas—bukan seluruh lapisan visual. Push-layer/morph yang mempertahankan konteks tetap menjadi interaksi yang sah.
+Contoh: Unslop generik mendorong chrome netral dan menghapus hue gradients/glow berlebihan. MoraJaws tetap memakai **Midnight** sebagai brand accent (menggantikan purple/lilac historis), tactile depth, dan Liquid Glass terbatas karena itu keputusan produk. Yang dihapus adalah efek yang tidak memberi affordance, informasi atau identitas—bukan seluruh lapisan visual. Push-layer/morph yang mempertahankan konteks tetap menjadi interaksi yang sah.
 
 ## 18. Referensi repository
 

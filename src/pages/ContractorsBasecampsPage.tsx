@@ -296,7 +296,7 @@ export function ContractorsBasecampsPage({
                 <button
                   type="submit"
                   disabled={contractorBusy || !newContractorName.trim() || isPreviewMode}
-                  className="h-8 px-3 rounded-[6px] bg-primary hover:bg-primary-hover disabled:bg-ink-muted text-white text-[12px] font-medium inline-flex items-center gap-1 whitespace-nowrap cursor-pointer disabled:cursor-not-allowed"
+                  className="h-8 px-3 rounded-[6px] bg-primary hover:bg-primary-hover disabled:bg-ink-muted dark:disabled:text-[#111A33] text-white text-[12px] font-medium inline-flex items-center gap-1 whitespace-nowrap cursor-pointer disabled:cursor-not-allowed"
                 >
                   <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
                   <span>Tambah</span>
@@ -515,7 +515,7 @@ export function ContractorsBasecampsPage({
                 type="button"
                 disabled={isPreviewMode}
                 onClick={openCreateBasecamp}
-                className="h-8 px-3 rounded-[6px] bg-primary hover:bg-primary-hover disabled:bg-ink-muted text-white text-[12px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:cursor-not-allowed"
+                className="h-8 px-3 rounded-[6px] bg-primary hover:bg-primary-hover disabled:bg-ink-muted dark:disabled:text-[#111A33] text-white text-[12px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:cursor-not-allowed"
               >
                 <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
                 <span>Tambah Basecamp</span>
@@ -884,7 +884,7 @@ export function ContractorsBasecampsPage({
               <button
                 type="submit"
                 disabled={bcBusy}
-                className="h-9 px-4 rounded-[6px] bg-primary hover:bg-primary-hover disabled:bg-ink-muted text-white text-[12px] font-medium cursor-pointer"
+                className="h-9 px-4 rounded-[6px] bg-primary hover:bg-primary-hover disabled:bg-ink-muted dark:disabled:text-[#111A33] text-white text-[12px] font-medium cursor-pointer"
               >
                 {bcBusy ? 'Menyimpan...' : 'Simpan Basecamp'}
               </button>

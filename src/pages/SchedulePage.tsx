@@ -1238,7 +1238,7 @@ export function SchedulePage() {
                   type="button"
                   onClick={() => void handleSaveRoster()}
                   disabled={savingRoster || isPreviewMode}
-                  className="h-8 px-3.5 rounded-[6px] bg-primary hover:bg-primary-hover disabled:bg-ink-muted text-white text-[12px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:cursor-not-allowed"
+                  className="h-8 px-3.5 rounded-[6px] bg-primary hover:bg-primary-hover disabled:bg-ink-muted dark:disabled:text-[#111A33] text-white text-[12px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:cursor-not-allowed"
                 >
                   <Save className="w-3.5 h-3.5" strokeWidth={1.75} />
                   <span>{savingRoster ? 'Menyimpan...' : 'Simpan ke settings.roster'}</span>

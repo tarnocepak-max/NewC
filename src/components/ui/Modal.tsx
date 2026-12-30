@@ -247,7 +247,7 @@ export function Modal({
         onClick={(e) => e.stopPropagation()}
         className={`modal-panel relative w-full ${SIZE_CLASSES[size]} ${
           tall ? 'h-[88dvh] sm:h-[640px]' : ''
-        } max-h-[90dvh] rounded-t-[20px] sm:rounded-[18px] bg-surface border border-border text-ink shadow-[0_24px_56px_-12px_rgba(22,13,41,0.28)] flex flex-col overflow-hidden`}
+        } max-h-[90dvh] rounded-t-[20px] sm:rounded-[18px] bg-surface border border-border text-ink shadow-[0_24px_56px_-12px_rgba(11,20,70,0.28)] flex flex-col overflow-hidden`}
       >
         {/* Mobile bottom-sheet handle */}
         <div className="pt-2.5 pb-1 flex justify-center shrink-0 sm:hidden bg-surface">

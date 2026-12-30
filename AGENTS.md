@@ -34,7 +34,7 @@ Never cut: validation at trust boundaries, error handling that prevents data los
 ## MoraJaws
 
 - **Konteks proyek:** Aplikasi operasional Work Order FTTH internal (`superadmin`, `dispatch`, `leader`, `installer`, waktu `Asia/Jakarta`) menggunakan React, Vite, Tailwind CSS, Express (`server.ts` + `api/`), dan Supabase (`supabase/`).
-- **Acuan desain UI:** Ikuti `design-spec.md` dan `.agents/skills/morajaws-design/SKILL.md` sebagai sumber utama (warna brand ungu/lilac, `Plus Jakarta Sans` + `JetBrains Mono`, pengecualian wordmark `Montserrat` dengan fallback `Poppins:800`, motion tokens, dan pemisahan konsep report result / verification decision / Dispatch outcome / WO status).
+- **Acuan desain UI:** Ikuti `design-spec.md` dan `.agents/skills/morajaws-design/SKILL.md` sebagai sumber utama (identitas brand **Midnight** `#0B1446`/`#2747B8` terang dan `#1B2A6B`/`#2F56D0`/`#8FA8FF` gelap — menggantikan palet ungu/lilac historis — `Plus Jakarta Sans` + `JetBrains Mono`, pengecualian wordmark `Montserrat` dengan fallback `Poppins:800`, motion tokens, dan pemisahan konsep report result / verification decision / Dispatch outcome / WO status).
 - **Batasan:** Jangan mengubah ruang lingkup otorisasi/RLS dari client atau menghapus pengecualian font wordmark tanpa verifikasi penuh.
 - **Verifikasi:**
   - `npm run lint` (`tsc --noEmit`)

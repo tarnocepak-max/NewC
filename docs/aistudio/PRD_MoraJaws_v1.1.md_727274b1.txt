@@ -40,7 +40,7 @@ Berhasil berarti: status dan langkah berikutnya cepat terbaca; installer tidak k
 OWN-01: pakai `src/lib/reverseGeocode.ts`. Foto tetap bisa diambil saat offline.
 
 ## A5. Desain
-Token dan motion ada di `design-spec.md` dan `src/index.css`. Ungu/lilac brand; Plus Jakarta Sans dan JetBrains Mono; wordmark Montserrat dengan fallback Poppins. Target sentuh 44px, kontras WCAG 2.2 AA, hormati reduced motion. Pertahankan push-layer dan search morph yang punya fungsi.
+Token dan motion ada di `design-spec.md` dan `src/index.css`. Identitas brand **Midnight** (menggantikan palet ungu/lilac historis); Plus Jakarta Sans dan JetBrains Mono; wordmark Montserrat dengan fallback Poppins. Target sentuh 44px, kontras WCAG 2.2 AA, hormati reduced motion. Pertahankan push-layer dan search morph yang punya fungsi.
 
 Usulan permukaan (**belum disetujui**): kartu solid tactile; neumorphism hanya input dan tab; glass hanya elemen mengambang.
 
