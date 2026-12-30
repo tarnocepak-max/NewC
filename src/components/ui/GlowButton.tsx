@@ -11,13 +11,20 @@ import {
 } from 'react';
 import { Loader2 } from 'lucide-react';
 
-export const GLOW_WHITE_COLOR = '#9D5CFF';
+export const GLOW_NEUTRAL_COLOR = '#CBD5E1';
+export const GLOW_PRIMARY_COLOR = '#7135B5';
+export const GLOW_SUCCESS_COLOR = '#15803D';
+export const GLOW_WARNING_COLOR = '#B45309';
+export const GLOW_DANGER_COLOR = '#BA1A1A';
+
+/** @deprecated Alias kept for backwards compatibility; now resolves to a true neutral glow. */
+export const GLOW_WHITE_COLOR = GLOW_NEUTRAL_COLOR;
 
 export const GLOW_TOUCH_ON_DARK =
   'radial-gradient(circle, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.28) 45%, rgba(255, 255, 255, 0) 72%)';
 
 export const GLOW_TOUCH_ON_LIGHT =
-  'radial-gradient(circle, rgba(157, 92, 255, 0.58) 0%, rgba(157, 92, 255, 0.24) 45%, rgba(157, 92, 255, 0) 72%)';
+  'radial-gradient(circle, rgba(100, 116, 139, 0.26) 0%, rgba(100, 116, 139, 0.12) 45%, rgba(100, 116, 139, 0) 72%)';
 
 export interface GlowBurstItem {
   id: number;
@@ -162,7 +169,7 @@ export function GlowBurstLayers({
 }
 
 export interface GlowButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  /** Outer glow color. Defaults to #9D5CFF (also used for white/light buttons). */
+  /** Outer glow color. Defaults to neutral slate-white (#CBD5E1). */
   outerGlowColor?: string;
   /** Radial gradient for touch-point glow. */
   touchGlowGradient?: string;
@@ -184,7 +191,7 @@ export interface GlowButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>
 
 export const GlowButton = forwardRef<HTMLButtonElement, GlowButtonProps>(function GlowButton(
   {
-    outerGlowColor = GLOW_WHITE_COLOR,
+    outerGlowColor = GLOW_NEUTRAL_COLOR,
     touchGlowGradient,
     isLightSurface = false,
     loading = false,

@@ -833,7 +833,7 @@ export function DatabasePage({
                 type="button"
                 disabled={scanningQuality}
                 onClick={() => void executeQualityScan()}
-                className="h-8 px-3 bg-primary hover:bg-primary-hover disabled:opacity-60 text-white rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                className="h-8 px-3 border border-border bg-white hover:bg-hover disabled:opacity-60 text-ink rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${scanningQuality ? 'animate-spin' : ''}`} strokeWidth={1.75} />
                 <span>{scanningQuality ? 'Memindai...' : 'Pindai Ulang'}</span>
@@ -1108,7 +1108,7 @@ export function DatabasePage({
                 type="button"
                 disabled={Boolean(backupProgress)}
                 onClick={() => void handleRunBackup('excel')}
-                className="h-9 px-3.5 bg-primary hover:bg-primary-hover disabled:opacity-50 text-white rounded-[6px] text-[13px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                className="h-9 px-3.5 border border-border bg-white hover:bg-hover disabled:opacity-50 text-ink rounded-[6px] text-[13px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
                 <Download className="w-4 h-4" strokeWidth={1.75} />
                 <span>Export Excel Multi-Sheet</span>

@@ -170,7 +170,7 @@ export function DispatchReportPage() {
             type="button"
             disabled={filteredRows.length === 0}
             onClick={() => exportDispatchReportToExcel(filteredRows)}
-            className="h-8 px-3 bg-primary hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+            className="h-8 px-3 border border-border bg-white hover:bg-hover disabled:opacity-50 disabled:cursor-not-allowed text-ink rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" strokeWidth={1.75} />
             <span>Export Excel</span>

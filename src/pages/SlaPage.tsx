@@ -249,7 +249,7 @@ export function SlaPage() {
             type="button"
             disabled={evaluatedRows.length === 0}
             onClick={() => exportSlaExcel(recaps, filteredRows, slaHours)}
-            className="min-h-[44px] md:min-h-0 md:h-8 px-3 bg-primary hover:bg-primary-hover disabled:opacity-45 disabled:cursor-not-allowed text-surface rounded-[10px] text-[12px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+            className="min-h-[44px] md:min-h-0 md:h-8 px-3 border border-border bg-surface hover:bg-hover disabled:opacity-45 disabled:cursor-not-allowed text-ink rounded-[10px] text-[12px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" strokeWidth={1.75} />
             <span>Export Excel</span>

@@ -165,7 +165,7 @@ export function OnceCredentialsModal({
           <button
             type="button"
             onClick={onClose}
-            className="h-9 px-4 bg-primary hover:bg-primary-hover text-white rounded-[10px] text-[13px] font-medium cursor-pointer"
+            className="h-9 px-4 tactile-control text-ink rounded-[10px] text-[13px] font-medium cursor-pointer"
           >
             Saya Sudah Menyimpan
           </button>
@@ -267,7 +267,7 @@ export function OnceRecoveryTokenModal({
           <button
             type="button"
             onClick={onClose}
-            className="h-9 px-4 bg-primary hover:bg-primary-hover text-white rounded-[10px] text-[13px] font-medium cursor-pointer"
+            className="h-9 px-4 tactile-control text-ink rounded-[10px] text-[13px] font-medium cursor-pointer"
           >
             Saya Sudah Menyimpan
           </button>

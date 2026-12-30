@@ -187,10 +187,10 @@ export function MonitoringFiltersBar({
           </GlowButton>
           <GlowButton
             type="button"
-            outerGlowColor="#7135B5"
+            isLightSurface
             onClick={onExport}
             disabled={!canExport}
-            className="min-h-[44px] px-3.5 bg-primary hover:bg-primary-hover disabled:opacity-45 disabled:cursor-not-allowed text-surface rounded-[10px] text-[12.5px] font-semibold inline-flex items-center justify-center whitespace-nowrap cursor-pointer shadow-[var(--shadow-tactile-primary)]"
+            className="tactile-control min-h-[44px] px-3.5 disabled:opacity-45 disabled:cursor-not-allowed text-ink rounded-[10px] text-[12.5px] font-semibold inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" strokeWidth={1.75} />
             <span>Export Excel</span>

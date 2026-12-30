@@ -10,7 +10,8 @@ import {
 } from 'react';
 import { prefersReducedMotion } from './ui/GlowButton';
 
-const HOLD_LIFT_MS = 160;
+const LIFT_SETTLE_MS = 140;
+const ACTIVATION_DEDUPE_MS = 180;
 const CANCEL_MOVE_THRESHOLD_PX = 10;
 
 type SidebarButtonState = 'idle' | 'lifted';
@@ -25,9 +26,10 @@ export interface SidebarNeonButtonProps extends ButtonHTMLAttributes<HTMLButtonE
 /**
  * Shared tactile button for sidebar navigation items, accordion headers,
  * submenu items, and the mobile close (X) button.
- * Lifts `translateY(-3px) scale(1.03)` with a purple neon halo on pointerdown (140ms),
- * holds lifted for 160ms on click before invoking the action, clears reliably on
- * pointerup, pointercancel, pointerleave, scroll, window blur, and sidebar close,
+ * Lifts `translateY(-2px) scale(1.018)` with a restrained purple rim on pointerdown (140ms),
+ * invokes `onClick` immediately on tap while letting the lift settle asynchronously
+ * (with rapid-tap deduplication so double-taps never duplicate navigation),
+ * clears reliably on pointerup, pointercancel, pointerleave, scroll, window blur, and sidebar close,
  * tracks mouse-only hover via `data-hovered` (never sticky on touch), and honors
  * `prefers-reduced-motion`.
  */
@@ -59,6 +61,8 @@ export const SidebarNeonButton = forwardRef<HTMLButtonElement, SidebarNeonButton
     const cancelledRef = useRef(false);
     const handledByPointerRef = useRef(false);
     const actionTimerRef = useRef<number | null>(null);
+    const dedupeTimerRef = useRef<number | null>(null);
+    const activationLockedRef = useRef(false);
     const mountedRef = useRef(true);
     const onClickRef = useRef(onClick);
     onClickRef.current = onClick;
@@ -80,6 +84,14 @@ export const SidebarNeonButton = forwardRef<HTMLButtonElement, SidebarNeonButton
         window.clearTimeout(actionTimerRef.current);
         actionTimerRef.current = null;
       }
+    }, []);
+
+    const clearDedupeTimer = useCallback(() => {
+      if (dedupeTimerRef.current !== null) {
+        window.clearTimeout(dedupeTimerRef.current);
+        dedupeTimerRef.current = null;
+      }
+      activationLockedRef.current = false;
     }, []);
 
     const resetAllVisuals = useCallback(
@@ -106,8 +118,9 @@ export const SidebarNeonButton = forwardRef<HTMLButtonElement, SidebarNeonButton
       return () => {
         mountedRef.current = false;
         clearTimer();
+        clearDedupeTimer();
       };
-    }, [clearTimer]);
+    }, [clearDedupeTimer, clearTimer]);
 
     // Reset immediately whenever sidebar open/close state changes
     useEffect(() => {
@@ -153,9 +166,18 @@ export const SidebarNeonButton = forwardRef<HTMLButtonElement, SidebarNeonButton
       };
     }, [visualState, hovered, cancelInteraction, resetAllVisuals]);
 
-    const scheduleHoldAndAction = useCallback(
+    const dispatchActionWithLift = useCallback(
       (event: ReactMouseEvent<HTMLButtonElement>, blurAfter = false) => {
-        if (disabled) return;
+        if (disabled || activationLockedRef.current) return;
+        activationLockedRef.current = true;
+        if (dedupeTimerRef.current !== null) {
+          window.clearTimeout(dedupeTimerRef.current);
+        }
+        dedupeTimerRef.current = window.setTimeout(() => {
+          dedupeTimerRef.current = null;
+          activationLockedRef.current = false;
+        }, ACTIVATION_DEDUPE_MS);
+
         clearTimer();
         setHovered(false);
 
@@ -165,17 +187,20 @@ export const SidebarNeonButton = forwardRef<HTMLButtonElement, SidebarNeonButton
           return;
         }
 
+        // Invoke navigation immediately so routing never waits on decorative lift animation.
+        onClickRef.current?.(event);
+
+        if (!mountedRef.current) return;
         setVisualState('lifted');
+        if (blurAfter) {
+          localRef.current?.blur();
+        }
         actionTimerRef.current = window.setTimeout(() => {
           actionTimerRef.current = null;
           if (!mountedRef.current) return;
           setVisualState('idle');
           setHovered(false);
-          if (blurAfter) {
-            localRef.current?.blur();
-          }
-          onClickRef.current?.(event);
-        }, HOLD_LIFT_MS);
+        }, LIFT_SETTLE_MS);
       },
       [clearTimer, disabled, resetAllVisuals],
     );
@@ -261,7 +286,7 @@ export const SidebarNeonButton = forwardRef<HTMLButtonElement, SidebarNeonButton
         preventDefault: () => {},
         stopPropagation: () => {},
       } as unknown as ReactMouseEvent<HTMLButtonElement>;
-      scheduleHoldAndAction(syntheticEvent, isTouch);
+      dispatchActionWithLift(syntheticEvent, isTouch);
     };
 
     const handleClick = (e: ReactMouseEvent<HTMLButtonElement>) => {
@@ -287,7 +312,7 @@ export const SidebarNeonButton = forwardRef<HTMLButtonElement, SidebarNeonButton
 
       // Keyboard activation (Enter / Space) or assistive tech click
       e.preventDefault();
-      scheduleHoldAndAction(e, false);
+      dispatchActionWithLift(e, false);
     };
 
     return (

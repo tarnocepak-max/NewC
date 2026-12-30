@@ -113,10 +113,10 @@ export function LoginPage({ onNavigateSetPassword }: LoginPageProps) {
     <div className="morajaws-login-page flex flex-col justify-center items-center px-4 py-8">
       <div className="login-background" aria-hidden="true" />
       <div className="login-liquid-overlay" aria-hidden="true">
-        <div className="login-liquid-blob login-liquid-blob-cyan" />
+        <div className="login-liquid-blob login-liquid-blob-pearl" />
         <div className="login-liquid-blob login-liquid-blob-violet" />
-        <div className="login-liquid-blob login-liquid-blob-orange" />
-        <div className="login-liquid-blob login-liquid-blob-teal" />
+        <div className="login-liquid-blob login-liquid-blob-lilac" />
+        <div className="login-liquid-blob login-liquid-blob-mist" />
       </div>
 
       <div

@@ -529,7 +529,7 @@ export function ColumnDateSortPopover({
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="h-7 px-3 rounded-[8px] bg-primary hover:bg-primary-hover text-[11px] font-semibold text-surface cursor-pointer"
+              className="h-7 px-3 rounded-[8px] border border-border bg-surface hover:bg-hover text-[11px] font-semibold text-ink cursor-pointer"
             >
               Selesai
             </button>

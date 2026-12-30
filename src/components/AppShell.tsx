@@ -264,8 +264,8 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
     const badgeCount = getBadgeCountForMenu(user.role, item.id, badgeCounts);
     const showVerifDot = item.id === 'verifikasi' && badgeCount > 0;
     const heightClass = isSubmenu
-      ? 'min-h-[38px] lg:min-h-[36px] px-2.5 sm:px-3 py-2'
-      : 'min-h-[40px] lg:min-h-[38px] px-2.5 sm:px-3 py-2';
+      ? 'min-h-[44px] lg:min-h-[36px] px-2.5 sm:px-3 py-2'
+      : 'min-h-[44px] lg:min-h-[38px] px-2.5 sm:px-3 py-2';
     return (
       <li key={item.id} className="overflow-visible">
         <SidebarNeonButton
@@ -312,7 +312,7 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
               onClick={() => toggleGroup(entry.id)}
               aria-expanded={isOpen}
               aria-controls={panelId}
-              className={`mj-sidebar-nav-btn w-full min-h-[40px] lg:min-h-[38px] px-2.5 sm:px-3 py-2 text-left rounded-[11px] text-[12.5px] sm:text-[13px] flex items-center justify-between gap-2 cursor-pointer border ${
+              className={`mj-sidebar-nav-btn w-full min-h-[44px] lg:min-h-[38px] px-2.5 sm:px-3 py-2 text-left rounded-[11px] text-[12.5px] sm:text-[13px] flex items-center justify-between gap-2 cursor-pointer border ${
                 containsActive && !isOpen
                   ? 'bg-primary-soft/85 text-primary font-semibold border-lilac-soft/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]'
                   : 'text-ink bg-transparent border-transparent font-medium'
@@ -615,7 +615,7 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
                 onClick={() => onNavigate('/profil')}
                 className={`${
                   searchMounted ? 'hidden xl:inline-flex' : 'hidden md:inline-flex'
-                } items-center gap-2 text-[12.5px] font-medium text-[#75829B] hover:text-[#27334D] cursor-pointer h-[44px] px-2.5 rounded-[14px] hover:bg-[#EEF4FF]/75 transition-colors`}
+                } items-center gap-2 text-[12.5px] font-medium text-ink-secondary hover:text-[#27334D] cursor-pointer h-[44px] px-2.5 rounded-[14px] hover:bg-[#EEF4FF]/75 transition-colors`}
               >
                 <span className="truncate max-w-[180px]">{user.email}</span>
                 <span className="text-[#C9B9FF]" aria-hidden="true">

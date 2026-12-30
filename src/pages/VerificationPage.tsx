@@ -53,8 +53,8 @@ import {
   Button,
   Card,
   EmptyState,
+  GLOW_NEUTRAL_COLOR,
   GLOW_TOUCH_ON_LIGHT,
-  GLOW_WHITE_COLOR,
   GlowButton,
   LiquidSubmitButton,
   type LiquidSubmitVariant,
@@ -187,7 +187,7 @@ function stripWoQueryParam() {
   window.history.replaceState(window.history.state, '', next);
 }
 
-const REVISION_OUTER_GLOW = GLOW_WHITE_COLOR;
+const REVISION_OUTER_GLOW = GLOW_NEUTRAL_COLOR;
 
 function resolveApproveLiquidVariant(rawStatus: string | null | undefined): LiquidSubmitVariant {
   const { variant } = resolveStatusBadge(rawStatus);

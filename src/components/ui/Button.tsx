@@ -12,9 +12,13 @@ import { Loader2 } from 'lucide-react';
 import { useOptionalThemePreference } from '../../context/ThemePreferenceCore';
 import { attachLiquidGlass } from '../installer/liquidGlass';
 import {
+  GLOW_DANGER_COLOR,
+  GLOW_NEUTRAL_COLOR,
+  GLOW_PRIMARY_COLOR,
+  GLOW_SUCCESS_COLOR,
   GLOW_TOUCH_ON_DARK,
   GLOW_TOUCH_ON_LIGHT,
-  GLOW_WHITE_COLOR,
+  GLOW_WARNING_COLOR,
   GlowButton,
 } from './GlowButton';
 
@@ -49,7 +53,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   secondary: 'mj-btn-glass mj-btn-glass-secondary disabled:opacity-50',
   soft: 'mj-btn-glass mj-btn-glass-soft disabled:opacity-50',
   ghost:
-    'mj-btn-glass mj-btn-glass-ghost bg-transparent hover:bg-hover/80 border border-transparent text-ink-secondary hover:text-ink disabled:opacity-50',
+    'mj-btn-glass mj-btn-glass-ghost bg-transparent border border-transparent text-ink-secondary hover:text-ink disabled:opacity-50',
   success: 'mj-btn-glass mj-btn-glass-success disabled:opacity-50',
   danger: 'mj-btn-glass mj-btn-glass-danger disabled:opacity-50',
   dangerSoft: 'mj-btn-glass mj-btn-glass-danger-soft disabled:opacity-50',
@@ -57,18 +61,18 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 };
 
 const VARIANT_GLOW: Record<ButtonVariant, { outer: string; touch: string }> = {
-  primary: { outer: '#7135B5', touch: GLOW_TOUCH_ON_DARK },
-  secondary: { outer: GLOW_WHITE_COLOR, touch: GLOW_TOUCH_ON_LIGHT },
-  soft: { outer: GLOW_WHITE_COLOR, touch: GLOW_TOUCH_ON_LIGHT },
-  ghost: { outer: GLOW_WHITE_COLOR, touch: GLOW_TOUCH_ON_LIGHT },
-  success: { outer: '#15803D', touch: GLOW_TOUCH_ON_DARK },
-  danger: { outer: '#BA1A1A', touch: GLOW_TOUCH_ON_DARK },
+  primary: { outer: GLOW_PRIMARY_COLOR, touch: GLOW_TOUCH_ON_DARK },
+  secondary: { outer: GLOW_NEUTRAL_COLOR, touch: GLOW_TOUCH_ON_LIGHT },
+  soft: { outer: GLOW_NEUTRAL_COLOR, touch: GLOW_TOUCH_ON_LIGHT },
+  ghost: { outer: GLOW_NEUTRAL_COLOR, touch: GLOW_TOUCH_ON_LIGHT },
+  success: { outer: GLOW_SUCCESS_COLOR, touch: GLOW_TOUCH_ON_DARK },
+  danger: { outer: GLOW_DANGER_COLOR, touch: GLOW_TOUCH_ON_DARK },
   dangerSoft: {
-    outer: '#BA1A1A',
+    outer: GLOW_DANGER_COLOR,
     touch:
-      'radial-gradient(circle, rgba(186, 26, 26, 0.42) 0%, rgba(186, 26, 26, 0.18) 45%, rgba(186, 26, 26, 0) 72%)',
+      'radial-gradient(circle, rgba(186, 26, 26, 0.34) 0%, rgba(186, 26, 26, 0.14) 45%, rgba(186, 26, 26, 0) 72%)',
   },
-  warning: { outer: '#B45309', touch: GLOW_TOUCH_ON_DARK },
+  warning: { outer: GLOW_WARNING_COLOR, touch: GLOW_TOUCH_ON_DARK },
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {

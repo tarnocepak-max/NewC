@@ -172,9 +172,13 @@ export function ChatComposer({
                 backgroundColor: 'var(--lc-composer-bg)',
                 boxShadow: 'var(--lc-composer-shadow)',
               }}
-              className="flex items-end gap-1 rounded-[28px] p-1.5 transition-colors duration-200"
+              className={`flex items-end gap-1 rounded-[28px] p-1.5 transition-[background-color,box-shadow] duration-200 focus-within:ring-2 focus-within:ring-offset-1 ${
+                isDark
+                  ? 'focus-within:ring-lilac focus-within:ring-offset-[#150F26]'
+                  : 'focus-within:ring-primary focus-within:ring-offset-white/60'
+              }`}
             >
-              {/* Kiri: Tombol Kamera Bulat 44px (#8A0CFF) */}
+              {/* Kiri: Tombol Kamera Bulat 44px (neutral secondary glass) */}
               {canAttach && (
                 <button
                   type="button"
@@ -187,13 +191,17 @@ export function ChatComposer({
                   }
                   aria-label="Ambil foto dari kamera"
                   data-testid="chat-camera-toolbar-btn"
-                  className={`w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-full ${isDark ? 'bg-[#8A0CFF] hover:bg-[#7707E0]' : 'bg-primary hover:bg-primary-hover'} active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed text-white inline-flex items-center justify-center shrink-0 cursor-pointer transition-[transform,background-color,opacity] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80`}
+                  className={`w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-full border ${
+                    isDark
+                      ? 'bg-white/14 hover:bg-white/22 active:bg-white/26 border-white/18 text-white focus-visible:ring-lilac'
+                      : 'bg-white/80 hover:bg-white active:bg-slate-100 border-ink/12 text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] focus-visible:ring-primary'
+                  } active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center justify-center shrink-0 cursor-pointer transition-[transform,background-color,border-color,opacity] focus-visible:outline-none focus-visible:ring-2`}
                 >
                   <Camera className="w-5 h-5" strokeWidth={2} />
                 </button>
               )}
 
-              {/* Tengah: Area Teks (membesar otomatis hingga 4 baris) */}
+              {/* Tengah: Area Teks (membesar otomatis hingga 4 baris; indikator fokus berada di kapsul <form>) */}
               <textarea
                 ref={textareaRef}
                 rows={1}
@@ -211,7 +219,7 @@ export function ChatComposer({
                 style={{ color: 'var(--lc-composer-fg)' }}
                 className={`flex-1 min-w-0 min-h-[44px] max-h-[104px] bg-transparent border-0 py-[11px] ${
                   canAttach ? 'pl-2.5 pr-1' : 'pl-4 pr-1'
-                } text-[14px] leading-[1.4] resize-none overflow-y-auto lc-scroll-area focus:outline-none ${
+                } text-[14px] leading-[1.4] resize-none overflow-y-auto lc-scroll-area focus:outline-none focus-visible:outline-none ${
                   isDark
                     ? 'placeholder:text-[#F2E8FF]/75'
                     : 'placeholder:text-[#1A0A26]/70'
@@ -233,8 +241,10 @@ export function ChatComposer({
                     aria-label="Pilih foto dari galeri"
                     data-testid="chat-gallery-btn"
                     style={{ color: 'var(--lc-composer-action-fg)' }}
-                    className={`w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/75 ${
-                      isDark ? 'hover:bg-white/15' : 'hover:bg-white/35'
+                    className={`w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-colors focus-visible:outline-none focus-visible:ring-2 ${
+                      isDark
+                        ? 'hover:bg-white/15 focus-visible:ring-lilac'
+                        : 'hover:bg-white/35 focus-visible:ring-primary'
                     }`}
                   >
                     <ImageIcon className="w-5 h-5" strokeWidth={2} />
@@ -254,8 +264,10 @@ export function ChatComposer({
                     aria-label="Lampiran foto atau file"
                     data-testid="chat-attachment-toolbar-btn"
                     style={{ color: 'var(--lc-composer-action-fg)' }}
-                    className={`w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/75 ${
-                      isDark ? 'hover:bg-white/15' : 'hover:bg-white/35'
+                    className={`w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-colors focus-visible:outline-none focus-visible:ring-2 ${
+                      isDark
+                        ? 'hover:bg-white/15 focus-visible:ring-lilac'
+                        : 'hover:bg-white/35 focus-visible:ring-primary'
                     }`}
                   >
                     <Paperclip className="w-5 h-5" strokeWidth={2} />
@@ -268,10 +280,14 @@ export function ChatComposer({
                     disabled={!canSubmit}
                     aria-label={isSending ? 'Mengirim pesan' : 'Kirim pesan'}
                     data-testid="chat-send-btn"
-                    className={`w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-full ${isDark ? 'bg-[#8A0CFF] hover:bg-[#7707E0]' : 'bg-primary hover:bg-primary-hover'} active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed text-white inline-flex items-center justify-center shrink-0 cursor-pointer transition-[transform,background-color,opacity] shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80`}
+                    className={`w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-full border ${
+                      isDark
+                        ? 'bg-white/92 hover:bg-white active:bg-slate-100 border-white/40 text-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_10px_-4px_rgba(0,0,0,0.35)] focus-visible:ring-lilac'
+                        : 'bg-white/92 hover:bg-white active:bg-slate-100 border-primary/25 text-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_8px_-4px_rgba(22,13,41,0.18)] focus-visible:ring-primary'
+                    } active:scale-95 disabled:opacity-55 disabled:cursor-not-allowed inline-flex items-center justify-center shrink-0 cursor-pointer transition-[transform,background-color,border-color,opacity] focus-visible:outline-none focus-visible:ring-2`}
                   >
                     {isSending ? (
-                      <Loader2 className="w-5 h-5 animate-spin" strokeWidth={2.2} />
+                      <Loader2 className="w-5 h-5 animate-spin motion-reduce:animate-none" strokeWidth={2.2} />
                     ) : (
                       <Send className="w-5 h-5 -translate-x-px translate-y-px" strokeWidth={2} />
                     )}

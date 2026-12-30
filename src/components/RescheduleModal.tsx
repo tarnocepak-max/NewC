@@ -392,7 +392,7 @@ export function RescheduleModal({
                 type="button"
                 disabled={eligibleOrders.length === 0 || !newDate.trim() || dateIsPast}
                 onClick={() => void handleExecute()}
-                className="h-8 px-3 bg-primary hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed rounded-[6px] text-[13px] font-medium text-white cursor-pointer"
+                className="h-8 px-3 bg-status-pending hover:bg-[#92400e] disabled:opacity-50 disabled:cursor-not-allowed rounded-[6px] text-[13px] font-medium text-white cursor-pointer"
               >
                 Konfirmasi Reschedule ({eligibleOrders.length})
               </button>
@@ -412,7 +412,7 @@ export function RescheduleModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="h-8 px-3 bg-primary hover:bg-primary-hover rounded-[6px] text-[13px] font-medium text-white cursor-pointer"
+                className="h-8 px-3 border border-border bg-white hover:bg-hover rounded-[6px] text-[13px] font-medium text-ink cursor-pointer"
               >
                 Selesai
               </button>

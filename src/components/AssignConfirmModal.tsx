@@ -694,7 +694,7 @@ export function AssignConfirmModal({
             <button
               type="button"
               onClick={onClose}
-              className="h-9 px-4 bg-primary hover:bg-primary-hover text-white rounded-[6px] text-[13px] font-medium cursor-pointer"
+              className="h-9 px-4 border border-border bg-white hover:bg-hover text-ink rounded-[6px] text-[13px] font-medium cursor-pointer"
             >
               Selesai
             </button>
