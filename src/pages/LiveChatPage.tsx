@@ -271,21 +271,23 @@ function LiveChatPageInner({ initialWoId }: LiveChatPageProps) {
             style={isDark ? { borderColor: 'var(--lc-panel-border)' } : undefined}
             className="mj-inbox-header px-3.5 py-3 border-b space-y-2.5 shrink-0"
           >
-            <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0 flex items-center gap-1.5">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 flex flex-wrap items-center gap-x-1.5 gap-y-1">
                 <h2
                   style={isDark ? { color: 'var(--lc-panel-ink)' } : undefined}
-                  className="mj-inbox-title text-[15px] font-semibold font-display truncate shrink-0"
+                  className="mj-inbox-title text-[15px] font-semibold font-display truncate min-w-0"
                 >
                   Percakapan
                 </h2>
                 {totalUnread > 0 && (
                   <span
-                    className={`mj-inbox-unread-pill text-[11px] font-semibold tabular-nums whitespace-nowrap ${
+                    aria-label={`${totalUnread} pesan belum dibaca`}
+                    title={`${totalUnread} belum dibaca`}
+                    className={`mj-inbox-unread-pill text-[12px] font-semibold tabular-nums whitespace-nowrap shrink-0 ${
                       isDark ? 'text-[#D8ADFF]' : 'text-primary'
                     }`}
                   >
-                    {totalUnread} belum dibaca
+                    {totalUnread > 99 ? '99+' : totalUnread} belum dibaca
                   </span>
                 )}
               </div>
@@ -554,7 +556,7 @@ function LiveChatPageInner({ initialWoId }: LiveChatPageProps) {
                         </span>
                         <span
                           style={isDark ? { color: 'var(--lc-panel-ink-muted)' } : undefined}
-                          className="mj-inbox-time text-[10.5px] tabular-nums shrink-0"
+                          className="mj-inbox-time text-[12px] tabular-nums shrink-0"
                         >
                           {formatDateTimeWIB(conv.lastMessageAt)}
                         </span>
@@ -585,8 +587,9 @@ function LiveChatPageInner({ initialWoId }: LiveChatPageProps) {
                         {hasUnread && (
                           <CounterBadge
                             count={conv.unreadCount}
+                            max={99}
                             variant="neon-reschedule"
-                            className="mj-inbox-unread-badge"
+                            className="mj-inbox-unread-badge shrink-0"
                           />
                         )}
                       </div>
@@ -725,7 +728,7 @@ function LiveChatPageInner({ initialWoId }: LiveChatPageProps) {
                   borderColor: 'var(--lc-modal-border)',
                   color: 'var(--lc-modal-ink)',
                 }}
-                className="w-[40px] h-[40px] inline-flex items-center justify-center border rounded-full cursor-pointer transition-opacity hover:opacity-85"
+                className="w-[44px] h-[44px] shrink-0 inline-flex items-center justify-center border rounded-full cursor-pointer transition-opacity hover:opacity-85"
               >
                 <X className="w-4 h-4" strokeWidth={2} />
               </button>
@@ -789,13 +792,7 @@ function LiveChatPageInner({ initialWoId }: LiveChatPageProps) {
                       >
                         {wo.ticketCode}
                       </span>
-                      {isDark ? (
-                        <span className="text-[11.5px] font-medium text-[#D8ADFF]">
-                          {wo.status}
-                        </span>
-                      ) : (
-                        <StatusText status={wo.status} />
-                      )}
+                      <StatusText status={wo.status} />
                     </div>
                     <p
                       style={{ color: 'var(--lc-modal-muted)' }}

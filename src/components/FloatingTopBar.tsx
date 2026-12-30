@@ -14,7 +14,6 @@ import { useOptionalThemePreference } from '../context/ThemePreferenceCore';
 import { attachLiquidGlass } from './installer/liquidGlass';
 
 const PRESS_DURATION_MS = 130;
-const ACTION_DELAY_MS = 180;
 const CANCEL_MOVE_THRESHOLD_PX = 10;
 
 type TopBarButtonState = 'idle' | 'lifted' | 'pressing';
@@ -154,7 +153,6 @@ export const TopBarButton = forwardRef<HTMLButtonElement, TopBarButtonProps>(fun
   const cancelledRef = useRef(false);
   const handledByPointerRef = useRef(false);
   const resetTimerRef = useRef<number | null>(null);
-  const actionTimerRef = useRef<number | null>(null);
   const inFlightRef = useRef(false);
   const mountedRef = useRef(true);
   const onClickRef = useRef(onClick);
@@ -164,10 +162,6 @@ export const TopBarButton = forwardRef<HTMLButtonElement, TopBarButtonProps>(fun
     if (resetTimerRef.current !== null) {
       window.clearTimeout(resetTimerRef.current);
       resetTimerRef.current = null;
-    }
-    if (actionTimerRef.current !== null) {
-      window.clearTimeout(actionTimerRef.current);
-      actionTimerRef.current = null;
     }
   }, []);
 
@@ -207,31 +201,25 @@ export const TopBarButton = forwardRef<HTMLButtonElement, TopBarButtonProps>(fun
     setVisualState('idle');
   }, []);
 
-  const schedulePressAndAction = useCallback(
+  const triggerPressAndAction = useCallback(
     (event: ReactMouseEvent<HTMLButtonElement>) => {
       if (disabled || inFlightRef.current) return;
       clearTimers();
 
       if (prefersReducedMotion()) {
         setVisualState('idle');
-        invokeAction(event);
-        return;
+      } else {
+        setVisualState('pressing');
+        resetTimerRef.current = window.setTimeout(() => {
+          resetTimerRef.current = null;
+          if (mountedRef.current) {
+            setVisualState('idle');
+          }
+        }, PRESS_DURATION_MS);
       }
 
-      setVisualState('pressing');
-      resetTimerRef.current = window.setTimeout(() => {
-        resetTimerRef.current = null;
-        if (mountedRef.current) {
-          setVisualState('idle');
-        }
-      }, PRESS_DURATION_MS);
-
-      actionTimerRef.current = window.setTimeout(() => {
-        actionTimerRef.current = null;
-        if (mountedRef.current) {
-          invokeAction(event);
-        }
-      }, ACTION_DELAY_MS);
+      // Action runs immediately; tactile press settles independently.
+      invokeAction(event);
     },
     [clearTimers, disabled, invokeAction],
   );
@@ -287,8 +275,7 @@ export const TopBarButton = forwardRef<HTMLButtonElement, TopBarButtonProps>(fun
       return;
     }
 
-    // Wait for the browser's click event? On mobile touch + mouse we schedule right on
-    // pointerup so the 130ms press + 180ms action sequence starts immediately with zero lag,
+    // Execute right on pointerup so action & tactile feedback start with zero delay,
     // and mark handledByPointerRef so the follow-up synthetic click is suppressed.
     handledByPointerRef.current = true;
     const syntheticEvent = {
@@ -298,7 +285,7 @@ export const TopBarButton = forwardRef<HTMLButtonElement, TopBarButtonProps>(fun
       preventDefault: () => {},
       stopPropagation: () => {},
     } as unknown as ReactMouseEvent<HTMLButtonElement>;
-    schedulePressAndAction(syntheticEvent);
+    triggerPressAndAction(syntheticEvent);
   };
 
   const handleClick = (e: ReactMouseEvent<HTMLButtonElement>) => {
@@ -324,7 +311,7 @@ export const TopBarButton = forwardRef<HTMLButtonElement, TopBarButtonProps>(fun
 
     // Keyboard activation (Enter / Space) or assistive tech click
     e.preventDefault();
-    schedulePressAndAction(e);
+    triggerPressAndAction(e);
   };
 
   const sizeClasses = fitContent

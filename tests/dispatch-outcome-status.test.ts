@@ -53,7 +53,13 @@ async function runTests(): Promise<void> {
         export * from ${JSON.stringify(path.resolve('src/lib/reportResultKpi.ts'))};
         export { resolveServerWorkOrderFilter } from ${JSON.stringify(path.resolve('src/lib/workOrders.ts'))};
         export { resolveStatusBadge } from ${JSON.stringify(path.resolve('src/components/ui/Badge.tsx'))};
-        export { canInteractWithDispatchOutcome, isDispatchOutcomeDropdownEnabled } from ${JSON.stringify(path.resolve('src/components/verification/DispatchOutcomeDropdown.tsx'))};
+        export {
+          canInteractWithDispatchOutcome,
+          isDispatchOutcomeDropdownEnabled,
+          getDispatchOutcomeOptionId,
+          getDispatchOutcomeActiveDescendantId,
+          resolveDispatchOutcomeKeyAction,
+        } from ${JSON.stringify(path.resolve('src/components/verification/DispatchOutcomeDropdown.tsx'))};
         export { isWoAssignableStatus, isWoCompleted, isWoReschedule } from ${JSON.stringify(path.resolve('src/lib/leaderOps.ts'))};
       `,
       resolveDir: path.resolve('.'),
@@ -383,6 +389,163 @@ async function runTests(): Promise<void> {
     );
     assert.match(kpiSectionSrc, /Hasil Approval Dispatch/);
     assert.match(kpiSectionSrc, /Keputusan Dispatch per WO/);
+
+    // 12. Phase 2.2 ARIA & keyboard accessibility checks for DispatchOutcomeDropdown
+    const listboxId = 'mj-lb-test';
+    const optionIds = DISPATCH_OUTCOME_VALUES.map((opt) =>
+      mod.getDispatchOutcomeOptionId(listboxId, opt),
+    );
+    assert.equal(new Set(optionIds).size, DISPATCH_OUTCOME_VALUES.length);
+    assert.equal(
+      mod.getDispatchOutcomeOptionId(listboxId, 'done'),
+      'mj-lb-test-option-done',
+    );
+
+    assert.equal(
+      mod.getDispatchOutcomeActiveDescendantId({
+        listboxId,
+        open: false,
+        enabled: true,
+        focusedIndex: 0,
+      }),
+      undefined,
+    );
+    assert.equal(
+      mod.getDispatchOutcomeActiveDescendantId({
+        listboxId,
+        open: true,
+        enabled: false,
+        focusedIndex: 0,
+      }),
+      undefined,
+    );
+    assert.equal(
+      mod.getDispatchOutcomeActiveDescendantId({
+        listboxId,
+        open: true,
+        enabled: true,
+        focusedIndex: -1,
+      }),
+      undefined,
+    );
+    assert.equal(
+      mod.getDispatchOutcomeActiveDescendantId({
+        listboxId,
+        open: true,
+        enabled: true,
+        focusedIndex: 99,
+      }),
+      undefined,
+    );
+    assert.equal(
+      mod.getDispatchOutcomeActiveDescendantId({
+        listboxId,
+        open: true,
+        enabled: true,
+        focusedIndex: 1,
+      }),
+      'mj-lb-test-option-pending',
+    );
+
+    // Keyboard navigation: Home, End, ArrowDown, ArrowUp, Enter, Space, Escape, disabled no-op
+    assert.deepEqual(
+      mod.resolveDispatchOutcomeKeyAction({
+        key: 'Home',
+        open: true,
+        enabled: true,
+        focusedIndex: 2,
+        selectedValue: '',
+      }),
+      { handled: true, nextOpen: true, nextFocusedIndex: 0, selectIndex: null, restoreFocus: false },
+    );
+    assert.deepEqual(
+      mod.resolveDispatchOutcomeKeyAction({
+        key: 'End',
+        open: false,
+        enabled: true,
+        focusedIndex: -1,
+        selectedValue: '',
+      }),
+      {
+        handled: true,
+        nextOpen: true,
+        nextFocusedIndex: DISPATCH_OUTCOME_VALUES.length - 1,
+        selectIndex: null,
+        restoreFocus: false,
+      },
+    );
+    assert.deepEqual(
+      mod.resolveDispatchOutcomeKeyAction({
+        key: 'ArrowDown',
+        open: true,
+        enabled: true,
+        focusedIndex: DISPATCH_OUTCOME_VALUES.length - 1,
+        selectedValue: '',
+      }),
+      { handled: true, nextOpen: true, nextFocusedIndex: 0, selectIndex: null, restoreFocus: false },
+    );
+    assert.deepEqual(
+      mod.resolveDispatchOutcomeKeyAction({
+        key: 'ArrowUp',
+        open: true,
+        enabled: true,
+        focusedIndex: 0,
+        selectedValue: '',
+      }),
+      {
+        handled: true,
+        nextOpen: true,
+        nextFocusedIndex: DISPATCH_OUTCOME_VALUES.length - 1,
+        selectIndex: null,
+        restoreFocus: false,
+      },
+    );
+    assert.deepEqual(
+      mod.resolveDispatchOutcomeKeyAction({
+        key: 'Enter',
+        open: true,
+        enabled: true,
+        focusedIndex: 2,
+        selectedValue: '',
+      }),
+      { handled: true, nextOpen: false, nextFocusedIndex: -1, selectIndex: 2, restoreFocus: true },
+    );
+    assert.deepEqual(
+      mod.resolveDispatchOutcomeKeyAction({
+        key: ' ',
+        open: true,
+        enabled: true,
+        focusedIndex: 0,
+        selectedValue: '',
+      }),
+      { handled: true, nextOpen: false, nextFocusedIndex: -1, selectIndex: 0, restoreFocus: true },
+    );
+    assert.deepEqual(
+      mod.resolveDispatchOutcomeKeyAction({
+        key: 'Escape',
+        open: true,
+        enabled: true,
+        focusedIndex: 1,
+        selectedValue: '',
+      }),
+      { handled: true, nextOpen: false, nextFocusedIndex: -1, selectIndex: null, restoreFocus: true },
+    );
+    assert.equal(
+      mod.resolveDispatchOutcomeKeyAction({
+        key: 'Enter',
+        open: true,
+        enabled: false,
+        focusedIndex: 0,
+        selectedValue: '',
+      }).handled,
+      false,
+    );
+
+    assert.match(dropdownSrc, /role="combobox"/);
+    assert.match(dropdownSrc, /aria-activedescendant=\{activeDescendantId\}/);
+    assert.match(dropdownSrc, /aria-disabled=\{!enabled \|\| undefined\}/);
+    assert.match(dropdownSrc, /id=\{getDispatchOutcomeOptionId\(listboxId, opt\)\}/);
+    assert.match(dropdownSrc, /event\.stopPropagation\(\)/);
 
     console.log('dispatch-outcome-status.test.ts: PASS');
   } finally {

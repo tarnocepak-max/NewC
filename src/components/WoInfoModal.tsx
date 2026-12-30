@@ -159,11 +159,7 @@ export function WoInfoModal({
             </dt>
             <dd className="sm:text-right">
               {order.status ? (
-                isDark ? (
-                  <span className="text-[13px] font-semibold text-white">{order.status}</span>
-                ) : (
-                  <StatusText status={order.status} />
-                )
+                <StatusText status={order.status} />
               ) : (
                 <span style={dtStyle} className="text-[13px]">—</span>
               )}

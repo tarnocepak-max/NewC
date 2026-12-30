@@ -129,6 +129,134 @@ export function isDispatchOutcomeDropdownEnabled(params: {
   return params.qcChecklistComplete;
 }
 
+export function getDispatchOutcomeOptionId(
+  listboxId: string,
+  outcome: DispatchOutcome,
+): string {
+  return `${listboxId}-option-${outcome}`;
+}
+
+export function resolveDispatchOutcomeKeyAction(params: {
+  key: string;
+  open: boolean;
+  enabled: boolean;
+  focusedIndex: number;
+  selectedValue: DispatchOutcome | '';
+  optionCount?: number;
+}): {
+  handled: boolean;
+  nextOpen: boolean;
+  nextFocusedIndex: number;
+  selectIndex: number | null;
+  restoreFocus: boolean;
+} {
+  const count = params.optionCount ?? DISPATCH_OUTCOME_VALUES.length;
+  const noop = {
+    handled: false,
+    nextOpen: params.open,
+    nextFocusedIndex: params.focusedIndex,
+    selectIndex: null,
+    restoreFocus: false,
+  };
+  if (!params.enabled || count <= 0) return noop;
+
+  const selectedIdx = params.selectedValue
+    ? DISPATCH_OUTCOME_VALUES.indexOf(params.selectedValue)
+    : -1;
+  const validFocused = params.focusedIndex >= 0 && params.focusedIndex < count;
+
+  if (params.key === 'ArrowDown') {
+    if (!params.open) {
+      return {
+        handled: true,
+        nextOpen: true,
+        nextFocusedIndex: selectedIdx >= 0 && selectedIdx < count ? selectedIdx : 0,
+        selectIndex: null,
+        restoreFocus: false,
+      };
+    }
+    return {
+      handled: true,
+      nextOpen: true,
+      nextFocusedIndex: validFocused ? (params.focusedIndex + 1) % count : 0,
+      selectIndex: null,
+      restoreFocus: false,
+    };
+  }
+
+  if (params.key === 'ArrowUp') {
+    if (!params.open) {
+      return {
+        handled: true,
+        nextOpen: true,
+        nextFocusedIndex: selectedIdx >= 0 && selectedIdx < count ? selectedIdx : count - 1,
+        selectIndex: null,
+        restoreFocus: false,
+      };
+    }
+    return {
+      handled: true,
+      nextOpen: true,
+      nextFocusedIndex: validFocused ? (params.focusedIndex - 1 + count) % count : count - 1,
+      selectIndex: null,
+      restoreFocus: false,
+    };
+  }
+
+  if (params.key === 'Home') {
+    return {
+      handled: true,
+      nextOpen: true,
+      nextFocusedIndex: 0,
+      selectIndex: null,
+      restoreFocus: false,
+    };
+  }
+
+  if (params.key === 'End') {
+    return {
+      handled: true,
+      nextOpen: true,
+      nextFocusedIndex: count - 1,
+      selectIndex: null,
+      restoreFocus: false,
+    };
+  }
+
+  if ((params.key === 'Enter' || params.key === ' ') && params.open && validFocused) {
+    return {
+      handled: true,
+      nextOpen: false,
+      nextFocusedIndex: -1,
+      selectIndex: params.focusedIndex,
+      restoreFocus: true,
+    };
+  }
+
+  if (params.key === 'Escape' && params.open) {
+    return {
+      handled: true,
+      nextOpen: false,
+      nextFocusedIndex: -1,
+      selectIndex: null,
+      restoreFocus: true,
+    };
+  }
+
+  return noop;
+}
+
+export function getDispatchOutcomeActiveDescendantId(params: {
+  listboxId: string;
+  open: boolean;
+  enabled: boolean;
+  focusedIndex: number;
+}): string | undefined {
+  if (!params.open || !params.enabled) return undefined;
+  const option = DISPATCH_OUTCOME_VALUES[params.focusedIndex];
+  return option ? getDispatchOutcomeOptionId(params.listboxId, option) : undefined;
+}
+
 export interface DispatchOutcomeDropdownProps {
   role: AppRole | null | undefined;
   decision: VerificationDecision;
@@ -180,6 +308,13 @@ function DispatchOutcomeDropdownInner({
     unavailable,
   });
 
+  const activeDescendantId = getDispatchOutcomeActiveDescendantId({
+    listboxId,
+    open,
+    enabled,
+    focusedIndex,
+  });
+
   useEffect(() => {
     if (!enabled && open) {
       setOpen(false);
@@ -197,6 +332,8 @@ function DispatchOutcomeDropdownInner({
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
         setOpen(false);
         setFocusedIndex(-1);
         triggerRef.current?.focus();
@@ -249,30 +386,29 @@ function DispatchOutcomeDropdownInner({
   };
 
   const handleTriggerKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
-    if (!enabled) return;
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      if (!open) {
-        const idx = value ? DISPATCH_OUTCOME_VALUES.indexOf(value) : 0;
-        setOpen(true);
-        setFocusedIndex(idx >= 0 ? idx : 0);
-      } else {
-        setFocusedIndex((prev) => (prev + 1) % DISPATCH_OUTCOME_VALUES.length);
+    const action = resolveDispatchOutcomeKeyAction({
+      key: event.key,
+      open,
+      enabled,
+      focusedIndex,
+      selectedValue: value,
+    });
+    if (!action.handled) return;
+    event.preventDefault();
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+    }
+    if (action.selectIndex !== null) {
+      const selectedOutcome = DISPATCH_OUTCOME_VALUES[action.selectIndex];
+      if (selectedOutcome) {
+        handleSelect(selectedOutcome);
       }
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      if (!open) {
-        const idx = value ? DISPATCH_OUTCOME_VALUES.indexOf(value) : DISPATCH_OUTCOME_VALUES.length - 1;
-        setOpen(true);
-        setFocusedIndex(idx >= 0 ? idx : DISPATCH_OUTCOME_VALUES.length - 1);
-      } else {
-        setFocusedIndex(
-          (prev) => (prev - 1 + DISPATCH_OUTCOME_VALUES.length) % DISPATCH_OUTCOME_VALUES.length,
-        );
-      }
-    } else if ((event.key === 'Enter' || event.key === ' ') && open && focusedIndex >= 0) {
-      event.preventDefault();
-      handleSelect(DISPATCH_OUTCOME_VALUES[focusedIndex]);
+      return;
+    }
+    setOpen(action.nextOpen);
+    setFocusedIndex(action.nextFocusedIndex);
+    if (action.restoreFocus) {
+      triggerRef.current?.focus();
     }
   };
 
@@ -318,18 +454,18 @@ function DispatchOutcomeDropdownInner({
         </label>
         {value && selectedStyle ? (
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold backdrop-blur-md ${selectedStyle.badgeClass}`}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${selectedStyle.badgeClass}`}
           >
             {SelectedIcon && <SelectedIcon className="h-3 w-3 shrink-0" strokeWidth={2.3} />}
             <span>{DISPATCH_OUTCOME_LABELS[value]}</span>
           </span>
         ) : !enabled && !loading && !saving ? (
-          <span className="inline-flex items-center gap-1 rounded-full border border-[#8E7EA8]/45 bg-[#EFEAF6]/90 px-2.5 py-0.5 text-[10.5px] font-semibold text-[#4B3A63] shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] dark:border-[#756590]/50 dark:bg-[#2A2238]/90 dark:text-[#CEC3DF]">
+          <span className="inline-flex items-center gap-1 rounded-full border border-[#8E7EA8]/45 bg-[#EFEAF6]/90 px-2.5 py-0.5 text-[10.5px] font-semibold text-[#4B3A63] dark:border-[#756590]/50 dark:bg-[#2A2238]/90 dark:text-[#CEC3DF]">
             <Lock className="h-2.5 w-2.5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
             <span>Terkunci</span>
           </span>
         ) : enabled ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#7135B5]/35 bg-[#F3ECFF]/90 px-2.5 py-0.5 text-[10.5px] font-semibold text-[#5E289B] shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] dark:border-[#A77BE5]/40 dark:bg-[#7135B5]/28 dark:text-[#E5D4FF]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#7135B5]/35 bg-[#F3ECFF]/90 px-2.5 py-0.5 text-[10.5px] font-semibold text-[#5E289B] dark:border-[#A77BE5]/40 dark:bg-[#7135B5]/28 dark:text-[#E5D4FF]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#7135B5] dark:bg-[#C69CFF]" aria-hidden="true" />
             <span>Siap Dipilih</span>
           </span>
@@ -344,6 +480,7 @@ function DispatchOutcomeDropdownInner({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listboxId}
+        aria-activedescendant={activeDescendantId}
         aria-labelledby={labelId}
         aria-describedby={error ? `${helperId} ${errorId}` : helperId}
         aria-invalid={Boolean(error)}
@@ -372,7 +509,7 @@ function DispatchOutcomeDropdownInner({
             </span>
           ) : SelectedIcon && selectedStyle ? (
             <span
-              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] ${selectedStyle.iconPillClass}`}
+              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border ${selectedStyle.iconPillClass}`}
             >
               <SelectedIcon
                 className={`h-4 w-4 shrink-0 ${selectedStyle.iconColorClass}`}
@@ -380,13 +517,13 @@ function DispatchOutcomeDropdownInner({
               />
             </span>
           ) : !enabled ? (
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#8E7EA8]/45 bg-white/75 text-[#4B3A63] shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] dark:border-[#756590]/55 dark:bg-white/8 dark:text-[#CFC3E0]">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#8E7EA8]/45 bg-white/75 text-[#4B3A63] dark:border-[#756590]/55 dark:bg-white/8 dark:text-[#CFC3E0]">
               <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
             </span>
           ) : (
             <span
               aria-hidden="true"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#7135B5]/35 bg-white/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.95)] dark:border-[#A77BE5]/45 dark:bg-[#7135B5]/25"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#7135B5]/35 bg-white/85 dark:border-[#A77BE5]/45 dark:bg-[#7135B5]/25"
             >
               <span className="h-2.5 w-2.5 rounded-full bg-[#7135B5] dark:bg-[#CFA8FF]" />
             </span>
@@ -411,7 +548,7 @@ function DispatchOutcomeDropdownInner({
 
         <span
           aria-hidden="true"
-          className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] transition-colors duration-150 ${chevronPillClass}`}
+          className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors duration-150 ${chevronPillClass}`}
         >
           <ChevronDown
             className={`h-4 w-4 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
@@ -435,8 +572,10 @@ function DispatchOutcomeDropdownInner({
             return (
               <li
                 key={opt}
+                id={getDispatchOutcomeOptionId(listboxId, opt)}
                 role="option"
                 aria-selected={isSelected}
+                aria-disabled={!enabled || undefined}
                 onMouseEnter={() => setFocusedIndex(idx)}
                 onMouseDown={(e) => {
                   e.preventDefault();
@@ -452,7 +591,7 @@ function DispatchOutcomeDropdownInner({
               >
                 <span className="flex min-w-0 items-center gap-2.5">
                   <span
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] ${style.iconPillClass}`}
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border ${style.iconPillClass}`}
                   >
                     <OptIcon className={`h-4 w-4 shrink-0 ${style.iconColorClass}`} strokeWidth={2.2} />
                   </span>
@@ -460,7 +599,7 @@ function DispatchOutcomeDropdownInner({
                 </span>
                 {isSelected && (
                   <span
-                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] ${style.iconPillClass}`}
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${style.iconPillClass}`}
                   >
                     <Check className={`h-3.5 w-3.5 ${style.iconColorClass}`} strokeWidth={2.6} />
                   </span>
