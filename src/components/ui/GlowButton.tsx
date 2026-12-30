@@ -12,7 +12,7 @@ import {
 import { Loader2 } from 'lucide-react';
 
 export const GLOW_NEUTRAL_COLOR = '#CBD5E1';
-export const GLOW_PRIMARY_COLOR = '#7135B5';
+export const GLOW_PRIMARY_COLOR = 'var(--color-primary)';
 export const GLOW_SUCCESS_COLOR = '#15803D';
 export const GLOW_WARNING_COLOR = '#B45309';
 export const GLOW_DANGER_COLOR = '#BA1A1A';

@@ -21,24 +21,47 @@ Prioritas UX:
 
 Source of truth: `src/index.css`.
 
-### 2.1 Brand palette
+### 2.1 Brand palette — Midnight (Tahap 1)
+
+**Terang (Light)**
 
 | Token | Value | Role |
 |---|---|---|
-| deep | `#160D29` | Deep brand / dark surface |
-| primary | `#7135B5` | Primary action, active, focus |
-| primary-hover | `#5E2A99` | Hover primary |
-| primary-soft | `#F5EEFF` | Soft selected surface |
-| lilac | `#A380FE` | Brand highlight |
-| lilac-soft | `#DAB9FF` | Soft border/highlight |
-| canvas/background | `#F8F6FC` | Light app canvas |
-| surface/card | `#FFFFFF` | Card/panel |
-| hover | `#F0E7FF` | Hover surface |
-| selected | `#EBDDFF` | Selected surface |
-| line/border | `#E7DDF2` | Divider/outline |
-| ink | `#21152F` | Main text |
-| ink-secondary | `#655B72` | Supporting text |
-| ink-muted | `#82778E` | Muted metadata |
+| `--color-deep` / `--color-brand-grad-start` | `#0B1446` | Deep midnight / gradient start & primary hover |
+| `--color-primary` / `--color-accent` / `--color-brand-grad-end` | `#2747B8` | Primary/accent solid, gradient end, focus |
+| `--color-primary-hover` / `--color-accent-hover` | `#0B1446` | Hover primary |
+| `--color-accent-text` | `#0F52BA` | Teks aksen / tautan |
+| `--color-primary-soft` | `#E8EEF9` | Soft selected surface |
+| `--color-silver` | `#D9DEE8` | Permukaan silver / aksen netral |
+| `--color-lilac` | `#506BC7` | Secondary midnight accent (legacy alias) |
+| `--color-lilac-soft` | `#C7D4FF` | Soft border/highlight (legacy alias) |
+| `--color-tab-indicator` | `#0891B2` | Cyan hanya untuk garis indikator tab underline |
+| `--color-canvas` / `--color-background` | `#F3F5F8` | Light app canvas |
+| `--color-surface` / `--color-card` | `#FFFFFF` | Card/panel |
+| `--color-hover` | `#E4EAF4` | Hover surface |
+| `--color-selected` | `#DBE4F5` | Selected surface |
+| `--color-line` / `--color-border` | `#D5DAE3` | Divider/outline kartu (dekoratif) |
+| `--color-input-border` | `#7B869B` | Batas input dasar (≥3:1 di atas putih/kanvas) |
+| `--color-ink` | `#111A33` | Main text |
+| `--color-ink-secondary` / `--color-ink-muted` | `#4B566B` | Supporting / muted text |
+
+**Gelap (Dark — `.dark`, `[data-theme="dark"]`)**
+
+| Token | Value | Role |
+|---|---|---|
+| `--color-brand-grad-start` | `#1B2A6B` | Gradasi tombol & tab aktif (awal) |
+| `--color-brand-grad-end` / `--color-primary` | `#2F56D0` | Gradasi tombol & tab aktif (akhir), fill solid tombol putih |
+| `--color-brand-btn-border` | `#8FA8FF` | Garis tepi 1px tombol & tab aktif |
+| `--color-accent` / `--color-accent-text` | `#8FA8FF` | Teks aksen (≥7:1 di latar/kartu/permukaan) |
+| `--color-background` / `--color-canvas` | `#090C15` | Dark app canvas |
+| `--color-card` | `#0E1320` | Card/panel |
+| `--color-surface` | `#182033` | Elevated surface / header |
+| `--color-line` / `--color-border` | `#2B354D` | Divider/outline kartu |
+| `--color-input-border` | `#5F7094` | Batas input dasar (≥3:1 di atas kartu/permukaan) |
+| `--color-ink` | `#EEF2FA` | Main text |
+| `--color-ink-secondary` / `--color-ink-muted` | `#AEB8CC` | Supporting / muted text |
+
+Logo (`public/brand/*`, `MoraJawsBrand.tsx`), badge menu (`.menu-neon-badge` / `.menu-neon-dot`), dan warna status tidak diubah pada Tahap 1.
 
 ### 2.2 Semantic status palette
 
@@ -88,7 +111,7 @@ Implementasi paling eksplisit: Installer floating bottom navigation.
 - Translucent multi-stop white gradient.
 - `backdrop-filter: blur(12px) saturate(180%)`.
 - Transparent border dan inset highlights.
-- Active lens ungu dengan internal highlight dan subtle edge color dispersion.
+- Active lens midnight (`#0B1446` → `#2747B8` terang; `#1B2A6B` → `#2F56D0` + border `#8FA8FF` gelap) with internal highlight and subtle cool edge sheen.
 - Enhancement refraction/dispersion Chromium melalui `liquidGlass.js`; pertahankan fallback CSS yang terbaca.
 
 Sumber: `src/components/installer/InstallerFloatingGlassNav.tsx`, `glassNavMotion.ts`, `liquid-glass.css`, `liquidGlass.js`.
@@ -292,7 +315,7 @@ Confirmed schema facts:
 2. Preserve workflow semantics, route/query behavior, role access, Supabase contracts, and status mapping unless explicitly changed.
 3. Menu visibility is not authorization; server/API/RLS are authoritative.
 4. Reuse existing tokens, tactile primitives, motion helpers, and shared controls.
-5. Keep purple/lilac as core identity. Do not spread teal/pink loading accents into standard product surfaces.
+5. Keep midnight as core identity (`#0B1446` / `#2747B8` / `#0F52BA` terang; `#1B2A6B` / `#2F56D0` / `#8FA8FF` gelap). Use cyan `#0891B2` only for the tab underline indicator. Do not spread teal/pink loading accents into standard product surfaces.
 6. Glass effects are selective and need legible fallback surfaces.
 7. Animate transform/opacity where practical; avoid repeated layout reads/writes in animation loops.
 8. Avoid React rerenders every animation frame; use refs/RAF for continuous motion.

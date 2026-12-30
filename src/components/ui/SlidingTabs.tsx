@@ -160,7 +160,9 @@ export function SlidingTabs<T extends string>({
             onClick={() => onChange(item.id)}
             className={`relative z-10 inline-flex items-center justify-center whitespace-nowrap cursor-pointer shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary disabled:opacity-50 disabled:cursor-not-allowed ${sizeClass} ${
               active
-                ? 'text-primary'
+                ? isPill
+                  ? 'text-white'
+                  : 'text-[var(--color-accent-text)]'
                 : isPill
                   ? 'text-ink-secondary hover:text-ink'
                   : 'text-ink-muted hover:text-ink'
@@ -172,7 +174,9 @@ export function SlidingTabs<T extends string>({
               <span
                 className={`inline-flex items-center justify-center min-w-[20px] h-[20px] px-1.5 rounded-full text-[11px] font-bold tabular-nums leading-none ${
                   active
-                    ? 'bg-primary-soft text-primary'
+                    ? isPill
+                      ? 'bg-white/20 text-white'
+                      : 'bg-primary-soft text-[var(--color-accent-text)]'
                     : 'bg-ink/6 text-ink-secondary'
                 }`}
               >

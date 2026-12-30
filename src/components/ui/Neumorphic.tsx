@@ -10,9 +10,9 @@ export interface NeuCardProps extends HTMLAttributes<HTMLElement> {
 
 /**
  * Kartu Premium Neumorphic bersama untuk daftar data mobile.
- * - Latar #ECE9F6 (gelap #1B1629), border 1.5px #A996D6 (gelap #6B57A0)
+ * - Memakai token `--neu-surface` & `--neu-border` (terang/gelap di `src/index.css`)
  * - Radius 22px, padding 16px, shadow raised
- * - Saat selected: border 2.5px #6D28D9
+ * - Saat selected: border 2.5px `--neu-accent`
  */
 export function NeuCard({
   selected = false,
@@ -55,7 +55,7 @@ export interface NeuCardHeaderProps {
 
 /**
  * Header kartu dengan judul di kiri, badge status cekung di kanan,
- * dan garis pemisah bawah 2px #A996D6. Tanpa nomor urut.
+ * dan garis pemisah bawah 2px `--neu-border-strong`. Tanpa nomor urut.
  */
 export function NeuCardHeader({
   title,
@@ -91,7 +91,7 @@ export interface NeuSummaryBoxProps {
 }
 
 /**
- * Kotak cekung berbingkai 1.5px #A996D6 untuk angka ringkasan,
+ * Kotak cekung berbingkai 1.5px `--neu-border` untuk angka ringkasan,
  * antar kolom dipisah garis vertikal 1.5px.
  */
 export function NeuSummaryBox({ cols = 3, className = '', children }: NeuSummaryBoxProps) {

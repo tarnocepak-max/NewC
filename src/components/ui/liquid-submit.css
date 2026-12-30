@@ -1,20 +1,21 @@
 .lg-wrap{display:flex;justify-content:center;min-height:56px}
-.lg-btn{--c1:#8b4fd1;--c2:#5e2a99;--glow:113 53 181;--fg:#fff;position:relative;isolation:isolate;overflow:hidden;
-  width:100%;height:56px;border:0;border-radius:18px;color:var(--fg);font:600 15px/1 var(--font-sans);cursor:pointer;
-  background:linear-gradient(160deg,var(--c1),var(--c2));-webkit-tap-highlight-color:transparent;touch-action:manipulation;
-  box-shadow:inset 0 1px 1px rgb(255 255 255/.75),inset 0 -3px 8px rgb(255 255 255/.28),0 10px 22px -10px rgb(var(--glow)/.65);
+.lg-btn{--c1:var(--color-brand-grad-start);--c2:var(--color-brand-grad-end);--glow:var(--color-primary-rgb);--fg:#fff;position:relative;isolation:isolate;overflow:hidden;
+  width:100%;height:56px;border:1px solid var(--color-brand-btn-border);border-radius:18px;color:var(--fg);font:600 15px/1 var(--font-sans);cursor:pointer;
+  background:linear-gradient(135deg,var(--c1),var(--c2));-webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  box-shadow:inset 0 1px 1px rgb(255 255 255/.55),inset 0 -3px 8px rgb(255 255 255/.22),0 10px 22px -10px rgb(var(--glow)/.65);
   transition:width .45s cubic-bezier(.34,1.35,.5,1),border-radius .45s,transform .15s,box-shadow .3s}
-/* kilau kaca dan tepi pelangi */
+/* kilau kaca dan tepi halus */
 .lg-btn::before{content:"";position:absolute;inset:2px 8px auto;height:42%;border-radius:14px 14px 40% 40%;
-  background:linear-gradient(rgb(255 255 255/.45),rgb(255 255 255/.04));pointer-events:none;z-index:-1}
+  background:linear-gradient(rgb(255 255 255/.38),rgb(255 255 255/.04));pointer-events:none;z-index:-1}
 .lg-btn::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;
-  background:linear-gradient(120deg,#fff,#a9d8ff66 30%,#ffffff22 50%,#ffc7e788 75%,#fff);
+  background:linear-gradient(120deg,rgba(255,255,255,.85),rgba(143,168,255,.45) 35%,rgba(255,255,255,.15) 55%,rgba(143,168,255,.35) 80%,rgba(255,255,255,.85));
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 .lg-btn:active:not([aria-disabled=true]){transform:scale(.97)}
-.lg-btn:focus-visible{outline:3px solid #a380fe;outline-offset:3px}
+.lg-btn:focus-visible{outline:3px solid var(--color-accent-text);outline-offset:3px}
 .lg-btn:disabled{opacity:.5;cursor:not-allowed}
-.lg-btn--clear{--c1:rgb(255 255 255/.75);--c2:rgb(236 240 248/.55);--fg:#21152f;--glow:100 116 139;
+.lg-btn--clear{--c1:rgb(255 255 255/.78);--c2:rgb(217 222 232/.62);--fg:var(--color-ink);--glow:100 116 139;
   -webkit-backdrop-filter:blur(12px) saturate(1.5);backdrop-filter:blur(12px) saturate(1.5)}
+.dark .lg-btn--clear,[data-theme="dark"] .lg-btn--clear{--c1:rgb(24 32 51/.90);--c2:rgb(14 19 32/.94);--fg:var(--color-ink);border-color:var(--color-border)}
 /* variasi warna semantik tombol tanpa mengubah struktur kaca cair */
 .lg-btn--success{--c1:#2fbf63;--c2:#15803d;--glow:21 128 61;--fg:#fff}
 .lg-btn--danger{--c1:#e5534b;--c2:#ba1a1a;--glow:186 26 26;--fg:#fff}
