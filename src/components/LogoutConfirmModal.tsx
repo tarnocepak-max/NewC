@@ -10,6 +10,23 @@ export interface LogoutConfirmModalProps {
   onConfirm: () => void;
 }
 
+const FOCUSABLE_SELECTOR = [
+  'button:not([disabled])',
+  '[href]',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(',');
+
+function getFocusableElements(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+    (el) =>
+      el.getAttribute('aria-disabled') !== 'true' &&
+      (el.offsetParent !== null || el.getClientRects().length > 0),
+  );
+}
+
 /**
  * Dialog konfirmasi logout bersama untuk Sidebar dan halaman Profil Saya.
  * Menggunakan bahasa dan gaya visual glass/tactile MoraJaws yang konsisten.
@@ -21,31 +38,111 @@ export function LogoutConfirmModal({
   onCancel,
   onConfirm,
 }: LogoutConfirmModalProps) {
+  const overlayRef = useRef<HTMLDivElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const cancelBtnRef = useRef<HTMLButtonElement | null>(null);
+  const onCancelRef = useRef(onCancel);
+  const submittingRef = useRef(submitting);
 
   useEffect(() => {
-    if (!open) return;
-    const raf = window.requestAnimationFrame(() => {
-      cancelBtnRef.current?.focus({ preventScroll: true });
-    });
+    onCancelRef.current = onCancel;
+  }, [onCancel]);
+
+  useEffect(() => {
+    submittingRef.current = submitting;
+  }, [submitting]);
+
+  useEffect(() => {
+    if (!open || typeof document === 'undefined') return;
+
+    const previousFocus =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    // Nonaktifkan interaksi keyboard & assistive tech di belakang modal selama terbuka.
+    const savedInert: Array<{ el: HTMLElement; prevInert: boolean }> = [];
+    for (const child of Array.from(document.body.children)) {
+      if (
+        !(child instanceof HTMLElement) ||
+        child === overlayRef.current ||
+        child.tagName === 'SCRIPT' ||
+        child.tagName === 'STYLE' ||
+        child.tagName === 'LINK' ||
+        child.tagName === 'TEMPLATE'
+      ) {
+        continue;
+      }
+      savedInert.push({ el: child, prevInert: child.inert });
+      child.inert = true;
+    }
+
+    const initialTarget = cancelBtnRef.current && !cancelBtnRef.current.disabled
+      ? cancelBtnRef.current
+      : dialogRef.current;
+    initialTarget?.focus({ preventScroll: true });
+
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !submitting) {
+      if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
-        onCancel();
+        if (!submittingRef.current) {
+          onCancelRef.current();
+        }
+        return;
+      }
+
+      if (e.key !== 'Tab') return;
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+
+      const focusables = getFocusableElements(dialog);
+      if (focusables.length === 0) {
+        e.preventDefault();
+        e.stopPropagation();
+        dialog.focus({ preventScroll: true });
+        return;
+      }
+
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      const inside = active ? dialog.contains(active) : false;
+
+      if (e.shiftKey) {
+        if (!inside || active === dialog || active === first) {
+          e.preventDefault();
+          e.stopPropagation();
+          last.focus({ preventScroll: true });
+        }
+      } else if (!inside || active === dialog || active === last) {
+        e.preventDefault();
+        e.stopPropagation();
+        first.focus({ preventScroll: true });
       }
     };
+
     window.addEventListener('keydown', onKeyDown, true);
     return () => {
-      window.cancelAnimationFrame(raf);
       window.removeEventListener('keydown', onKeyDown, true);
+      for (const { el, prevInert } of savedInert) {
+        el.inert = prevInert;
+      }
+      if (
+        previousFocus &&
+        previousFocus.isConnected &&
+        !previousFocus.hasAttribute('disabled') &&
+        previousFocus.getAttribute('aria-disabled') !== 'true' &&
+        !previousFocus.closest('[inert]')
+      ) {
+        previousFocus.focus({ preventScroll: true });
+      }
     };
-  }, [open, onCancel, submitting]);
+  }, [open]);
 
   if (!open || typeof document === 'undefined') return null;
 
   return createPortal(
     <div
+      ref={overlayRef}
       className="fixed inset-0 z-modal flex items-center justify-center bg-deep/45 backdrop-blur-[4px] p-4"
       role="presentation"
       onClick={(e) => {
@@ -55,11 +152,13 @@ export function LogoutConfirmModal({
       }}
     >
       <div
+        ref={dialogRef}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="mj-logout-dialog-title"
         aria-describedby="mj-logout-dialog-desc"
-        className="w-full max-w-[400px] tactile-menu rounded-[20px] p-5 sm:p-6 space-y-5 shadow-[0_24px_60px_-16px_rgba(32,12,68,0.38)]"
+        tabIndex={-1}
+        className="w-full max-w-[400px] tactile-menu rounded-[20px] p-5 sm:p-6 space-y-5 shadow-[0_24px_60px_-16px_rgba(32,12,68,0.38)] focus:outline-none"
       >
         <div className="flex items-start gap-3.5">
           <div
@@ -99,7 +198,7 @@ export function LogoutConfirmModal({
             type="button"
             disabled={submitting}
             onClick={onCancel}
-            className="min-h-[44px] px-4 tactile-control rounded-[12px] text-[13px] font-medium text-ink-secondary hover:text-ink disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="min-h-[44px] px-4 tactile-control rounded-[12px] text-[13px] font-medium text-ink-secondary hover:text-ink disabled:opacity-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-outline"
           >
             Batal
           </button>
@@ -107,7 +206,7 @@ export function LogoutConfirmModal({
             type="button"
             disabled={submitting}
             onClick={onConfirm}
-            className="min-h-[44px] px-4 bg-status-cancel hover:opacity-90 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-[12px] text-[13px] font-semibold inline-flex items-center justify-center gap-2 transition-opacity cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-status-cancel focus-visible:ring-offset-2"
+            className="min-h-[44px] px-4 bg-status-cancel hover:opacity-90 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-[12px] text-[13px] font-semibold inline-flex items-center justify-center gap-2 transition-opacity cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-status-cancel dark:focus-visible:outline-[var(--neon-danger-dot)]"
           >
             {submitting ? (
               <Loader2 className="w-4 h-4 animate-spin shrink-0" strokeWidth={2} aria-hidden="true" />
