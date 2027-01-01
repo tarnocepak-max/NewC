@@ -63,6 +63,7 @@ export function ProfilePage() {
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [photoSuccess, setPhotoSuccess] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const logoutBtnRef = useRef<HTMLButtonElement | null>(null);
   const avatarReqSeqRef = useRef(0);
   const mountedRef = useRef(true);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
@@ -335,6 +336,9 @@ export function ProfilePage() {
     if (signingOutRef.current) return;
     setLogoutModalOpen(false);
     setLogoutError(null);
+    window.requestAnimationFrame(() => {
+      logoutBtnRef.current?.focus({ preventScroll: true });
+    });
   };
 
   const handleConfirmLogout = async () => {
@@ -521,7 +525,7 @@ export function ProfilePage() {
               <h2 className="font-display text-[15px] font-semibold tracking-[-0.01em] mb-4">
                 Informasi Akun
               </h2>
-              <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4 text-[14px]">
+              <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] gap-x-6 gap-y-4 text-[14px]">
                 <div className="min-w-0">
                   <dt className="text-[12px] pg-meta-key">Username</dt>
                   <dd className="mt-1 font-mono font-medium pg-meta-val break-words">
@@ -725,6 +729,7 @@ export function ProfilePage() {
               </p>
             </div>
             <button
+              ref={logoutBtnRef}
               type="button"
               disabled={signingOut}
               aria-busy={signingOut}
