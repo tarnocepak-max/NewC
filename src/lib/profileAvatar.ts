@@ -232,7 +232,7 @@ export async function fetchOwnAvatarPath(userId: string): Promise<FetchAvatarPat
       };
     }
 
-    const row = data as Record<string, unknown> | null;
+    const row = data as unknown as Record<string, unknown> | null;
     const raw = row?.[col];
     const clean = typeof raw === 'string' && raw.trim() ? raw.trim() : null;
     return { avatarPath: clean, missingColumn: false, error: null };

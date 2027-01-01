@@ -155,6 +155,7 @@ export function ProfilePage() {
   const displayName = user.fullName || user.username || 'Pengguna';
 
   const handleRefresh = async () => {
+    if (refreshing || photoBusy) return;
     setRefreshing(true);
     try {
       await Promise.all([refreshProfile(), loadAvatar(user.id)]);
@@ -174,6 +175,7 @@ export function ProfilePage() {
   };
 
   const handlePickPhoto = () => {
+    if (photoBusy || photoLoading) return;
     setPhotoError(null);
     setPhotoSuccess(null);
     fileInputRef.current?.click();
@@ -238,6 +240,7 @@ export function ProfilePage() {
   };
 
   const handleRemovePhoto = async () => {
+    if (photoBusy || photoLoading) return;
     setPhotoError(null);
     setPhotoSuccess(null);
 
@@ -285,6 +288,7 @@ export function ProfilePage() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (saving || isPreviewMode) return;
     setError(null);
     setSuccess(null);
 
@@ -386,6 +390,10 @@ export function ProfilePage() {
                       alt={`Foto profil ${displayName}`}
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover"
+                      onError={() => {
+                        setAvatarSignedUrl(null);
+                        setPhotoError('Foto profil tidak dapat ditampilkan. Silakan muat ulang atau unggah ulang.');
+                      }}
                     />
                   ) : (
                     <span
@@ -424,11 +432,11 @@ export function ProfilePage() {
                   </span>
                 </div>
 
-                <p className="mt-1 text-[13px] pg-meta-key break-all">
+                <p className="mt-1 text-[13px] pg-meta-key break-words [overflow-wrap:anywhere]">
                   {user.email || '—'}
                 </p>
 
-                <p className="mt-1 text-[12px] pg-meta-key">
+                <p id="profile-photo-hint" className="mt-1 text-[12px] pg-meta-key">
                   JPG, PNG, atau WebP · maks. 2 MB
                 </p>
 
@@ -446,6 +454,8 @@ export function ProfilePage() {
                   <button
                     type="button"
                     disabled={photoBtnDisabled}
+                    aria-busy={photoBusy || photoLoading}
+                    aria-describedby="profile-photo-hint"
                     onClick={handlePickPhoto}
                     className="pg-pill-primary"
                   >
@@ -482,6 +492,7 @@ export function ProfilePage() {
                     <button
                       type="button"
                       disabled={photoBusy || photoLoading}
+                      aria-busy={photoBusy}
                       onClick={() => void handleRemovePhoto()}
                       className="pg-pill-danger-ghost"
                     >
@@ -532,7 +543,7 @@ export function ProfilePage() {
                 </div>
                 <div className="min-w-0">
                   <dt className="text-[12px] pg-meta-key">Email alternatif</dt>
-                  <dd className="mt-1 font-medium pg-meta-val break-all">
+                  <dd className="mt-1 font-medium pg-meta-val break-words [overflow-wrap:anywhere]">
                     {user.altEmail || '—'}
                   </dd>
                 </div>
@@ -550,7 +561,7 @@ export function ProfilePage() {
                 </div>
                 <div className="min-w-0">
                   <dt className="text-[12px] pg-meta-key">Email</dt>
-                  <dd className="mt-1 font-medium pg-meta-val break-all">
+                  <dd className="mt-1 font-medium pg-meta-val break-words [overflow-wrap:anywhere]">
                     {user.email || '—'}
                   </dd>
                 </div>
@@ -602,11 +613,11 @@ export function ProfilePage() {
                       ))}
                     </div>
                     <div className={`${TABLE_DESKTOP_BLOCK} mt-3 overflow-x-auto`}>
-                      <table className="w-full text-left text-[13px]">
+                      <table className="w-full text-left text-[13px]" aria-label="Daftar cakupan leader">
                         <thead className="pg-table-head pg-meta-key">
                           <tr>
-                            <th className="py-2.5 px-3 font-medium">Kontraktor</th>
-                            <th className="py-2.5 px-3 font-medium">Area</th>
+                            <th scope="col" className="py-2.5 px-3 font-medium">Kontraktor</th>
+                            <th scope="col" className="py-2.5 px-3 font-medium">Area</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y pg-divider">
@@ -658,7 +669,7 @@ export function ProfilePage() {
                 <PasswordPairFields
                   idPrefix="profile"
                   layout="stack"
-                  inputHeightClass="h-11"
+                  inputHeightClass="h-[44px]"
                   touchTarget="comfortable"
                   password={newPassword}
                   confirmPassword={confirmPassword}
@@ -669,6 +680,12 @@ export function ProfilePage() {
                   confirmLabel="Konfirmasi kata sandi baru"
                   confirmPlaceholder="Ulangi kata sandi baru"
                 />
+
+                {isPreviewMode && (
+                  <p id="profile-password-preview-note" className="text-[12px] pg-meta-key">
+                    Mode pratinjau tidak terhubung ke server Supabase. Perubahan kata sandi dinonaktifkan.
+                  </p>
+                )}
 
                 {error && (
                   <div role="alert" className="pg-notice-error px-3 py-2.5 text-[13px]">
@@ -685,6 +702,8 @@ export function ProfilePage() {
                 <button
                   type="submit"
                   disabled={passwordBtnDisabled}
+                  aria-busy={saving}
+                  aria-describedby={isPreviewMode ? 'profile-password-preview-note' : undefined}
                   className="pg-pill-primary w-full sm:w-auto"
                 >
                   <span>{saving ? 'Menyimpan...' : 'Perbarui Kata Sandi'}</span>
@@ -708,6 +727,7 @@ export function ProfilePage() {
             <button
               type="button"
               disabled={signingOut}
+              aria-busy={signingOut}
               onClick={handleOpenLogoutModal}
               className="pg-pill-danger w-full sm:w-auto shrink-0"
             >

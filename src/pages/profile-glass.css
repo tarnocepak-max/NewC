@@ -391,7 +391,8 @@
   z-index: 1;
 }
 
-.mj-profile-glass-page .pg-divider {
+.mj-profile-glass-page .pg-divider,
+.mj-profile-glass-page .pg-divider > :not(:last-child) {
   border-color: var(--pg-divider);
 }
 
@@ -721,6 +722,14 @@
   .mj-profile-glass-page input[type='password'],
   .mj-profile-glass-page input[type='text'] {
     transition: none;
+  }
+
+  .mj-profile-glass-page .pg-pill-primary:hover:not(:disabled),
+  .mj-profile-glass-page .pg-pill-primary:active:not(:disabled),
+  .mj-profile-glass-page .pg-pill-secondary:active:not(:disabled),
+  .mj-profile-glass-page .pg-pill-danger:active:not(:disabled),
+  .mj-profile-glass-page .pg-pill-danger-ghost:active:not(:disabled) {
+    transform: none;
   }
 
   .mj-profile-glass-page .animate-spin {
