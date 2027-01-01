@@ -15,8 +15,50 @@ import { attachLiquidGlass } from './installer/liquidGlass';
 
 const PRESS_DURATION_MS = 130;
 const CANCEL_MOVE_THRESHOLD_PX = 10;
+const GHOST_CLICK_GUARD_MS = 400;
+const GHOST_CLICK_RADIUS_PX = 16;
 
 type TopBarButtonState = 'idle' | 'lifted' | 'pressing';
+
+let clearActiveGhostGuard: (() => void) | null = null;
+
+function suppressNextTouchCompatEvents(x: number, y: number): void {
+  clearActiveGhostGuard?.();
+  if (typeof document === 'undefined') return;
+
+  let timer: number | null = null;
+  const cleanup = () => {
+    if (timer !== null) {
+      window.clearTimeout(timer);
+      timer = null;
+    }
+    document.removeEventListener('mousedown', onCompatMouse, true);
+    document.removeEventListener('mouseup', onCompatMouse, true);
+    document.removeEventListener('click', onCompatMouse, true);
+    document.removeEventListener('pointerdown', cleanup, true);
+    if (clearActiveGhostGuard === cleanup) {
+      clearActiveGhostGuard = null;
+    }
+  };
+
+  const onCompatMouse = (ev: MouseEvent) => {
+    // Only swallow compatibility mouse/click events from this touch tap; never block keyboard/AT clicks.
+    if (ev.detail === 0) return;
+    if (Math.hypot(ev.clientX - x, ev.clientY - y) > GHOST_CLICK_RADIUS_PX) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (ev.type === 'click') {
+      cleanup();
+    }
+  };
+
+  document.addEventListener('mousedown', onCompatMouse, true);
+  document.addEventListener('mouseup', onCompatMouse, true);
+  document.addEventListener('click', onCompatMouse, true);
+  document.addEventListener('pointerdown', cleanup, true);
+  timer = window.setTimeout(cleanup, GHOST_CLICK_GUARD_MS);
+  clearActiveGhostGuard = cleanup;
+}
 
 function isDomDarkMode(el: HTMLElement | null): boolean {
   if (typeof document === 'undefined') return false;
@@ -190,38 +232,60 @@ export const TopBarButton = forwardRef<HTMLButtonElement, TopBarButtonProps>(fun
     }
   }, []);
 
-  const cancelInteraction = useCallback(() => {
-    activePointerIdRef.current = null;
-    startPointRef.current = null;
-    cancelledRef.current = true;
-    if (resetTimerRef.current !== null) {
-      window.clearTimeout(resetTimerRef.current);
-      resetTimerRef.current = null;
+  const releaseCapture = useCallback((el: HTMLButtonElement | null, pointerId: number | null) => {
+    if (!el || pointerId === null) return;
+    try {
+      if (typeof el.releasePointerCapture === 'function') {
+        if (typeof el.hasPointerCapture !== 'function' || el.hasPointerCapture(pointerId)) {
+          el.releasePointerCapture(pointerId);
+        }
+      }
+    } catch {
+      // Ignore if pointer capture is unavailable or already released.
     }
-    setVisualState('idle');
   }, []);
+
+  const cancelInteraction = useCallback(
+    (el?: HTMLButtonElement | null) => {
+      const pointerId = activePointerIdRef.current;
+      activePointerIdRef.current = null;
+      startPointRef.current = null;
+      handledByPointerRef.current = false;
+      cancelledRef.current = true;
+      releaseCapture(el ?? null, pointerId);
+      if (resetTimerRef.current !== null) {
+        window.clearTimeout(resetTimerRef.current);
+        resetTimerRef.current = null;
+      }
+      setVisualState('idle');
+    },
+    [releaseCapture],
+  );
+
+  const startPressVisual = useCallback(() => {
+    clearTimers();
+    if (prefersReducedMotion()) {
+      setVisualState('idle');
+    } else {
+      setVisualState('pressing');
+      resetTimerRef.current = window.setTimeout(() => {
+        resetTimerRef.current = null;
+        if (mountedRef.current) {
+          setVisualState('idle');
+        }
+      }, PRESS_DURATION_MS);
+    }
+  }, [clearTimers]);
 
   const triggerPressAndAction = useCallback(
     (event: ReactMouseEvent<HTMLButtonElement>) => {
       if (disabled || inFlightRef.current) return;
-      clearTimers();
-
-      if (prefersReducedMotion()) {
-        setVisualState('idle');
-      } else {
-        setVisualState('pressing');
-        resetTimerRef.current = window.setTimeout(() => {
-          resetTimerRef.current = null;
-          if (mountedRef.current) {
-            setVisualState('idle');
-          }
-        }, PRESS_DURATION_MS);
-      }
+      startPressVisual();
 
       // Action runs immediately; tactile press settles independently.
       invokeAction(event);
     },
-    [clearTimers, disabled, invokeAction],
+    [disabled, invokeAction, startPressVisual],
   );
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
@@ -229,10 +293,20 @@ export const TopBarButton = forwardRef<HTMLButtonElement, TopBarButtonProps>(fun
     if (disabled || inFlightRef.current) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
 
+    if (activePointerIdRef.current !== null && activePointerIdRef.current !== e.pointerId) {
+      releaseCapture(e.currentTarget, activePointerIdRef.current);
+    }
+
     cancelledRef.current = false;
     handledByPointerRef.current = false;
     activePointerIdRef.current = e.pointerId;
     startPointRef.current = { x: e.clientX, y: e.clientY };
+
+    try {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    } catch {
+      // Ignore if pointer capture is unavailable or rejected (e.g. synthetic events).
+    }
 
     if (!prefersReducedMotion()) {
       setVisualState('lifted');
@@ -245,38 +319,47 @@ export const TopBarButton = forwardRef<HTMLButtonElement, TopBarButtonProps>(fun
     const dx = e.clientX - startPointRef.current.x;
     const dy = e.clientY - startPointRef.current.y;
     if (Math.hypot(dx, dy) > CANCEL_MOVE_THRESHOLD_PX) {
-      cancelInteraction();
+      cancelInteraction(e.currentTarget);
     }
   };
 
   const handlePointerCancel = (e: ReactPointerEvent<HTMLButtonElement>) => {
     onPointerCancel?.(e);
-    if (activePointerIdRef.current === e.pointerId || activePointerIdRef.current !== null) {
-      cancelInteraction();
+    if (activePointerIdRef.current === e.pointerId) {
+      cancelInteraction(e.currentTarget);
     }
   };
 
   const handlePointerLeave = (e: ReactPointerEvent<HTMLButtonElement>) => {
     onPointerLeave?.(e);
-    if (activePointerIdRef.current === e.pointerId || activePointerIdRef.current !== null) {
-      cancelInteraction();
-    }
+    // Do not cancel an active interaction on pointerleave; CSS lift or slight edge jitter
+    // can fire pointerleave before pointerup. Drag (>10px) and pointercancel handle cancellation.
   };
 
   const handlePointerUp = (e: ReactPointerEvent<HTMLButtonElement>) => {
     onPointerUp?.(e);
     if (activePointerIdRef.current !== e.pointerId) return;
 
+    const pointerId = activePointerIdRef.current;
     activePointerIdRef.current = null;
     startPointRef.current = null;
+    releaseCapture(e.currentTarget, pointerId);
 
     if (cancelledRef.current || disabled || inFlightRef.current) {
+      cancelledRef.current = false;
+      handledByPointerRef.current = false;
       setVisualState('idle');
       return;
     }
 
+    // For touch/pen, guard the follow-up compatibility mousedown/mouseup/click so unmounting
+    // the Search trigger inside pointerup cannot immediately click the newly mounted Close button.
+    if (e.pointerType !== 'mouse') {
+      suppressNextTouchCompatEvents(e.clientX, e.clientY);
+    }
+
     // Execute right on pointerup so action & tactile feedback start with zero delay,
-    // and mark handledByPointerRef so the follow-up synthetic click is suppressed.
+    // and mark handledByPointerRef so any follow-up synthetic click is suppressed.
     handledByPointerRef.current = true;
     const syntheticEvent = {
       ...e,
@@ -290,26 +373,35 @@ export const TopBarButton = forwardRef<HTMLButtonElement, TopBarButtonProps>(fun
 
   const handleClick = (e: ReactMouseEvent<HTMLButtonElement>) => {
     if (disabled || inFlightRef.current) {
-      e.preventDefault();
-      e.stopPropagation();
-      return;
-    }
-
-    if (cancelledRef.current) {
       cancelledRef.current = false;
-      e.preventDefault();
-      e.stopPropagation();
-      return;
-    }
-
-    if (handledByPointerRef.current) {
       handledByPointerRef.current = false;
       e.preventDefault();
       e.stopPropagation();
       return;
     }
 
-    // Keyboard activation (Enter / Space) or assistive tech click
+    const isPointerClick = e.detail > 0;
+
+    if (cancelledRef.current) {
+      cancelledRef.current = false;
+      handledByPointerRef.current = false;
+      if (isPointerClick) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+    }
+
+    if (handledByPointerRef.current) {
+      handledByPointerRef.current = false;
+      if (isPointerClick) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+    }
+
+    // Keyboard activation (Enter / Space), assistive tech click, or touch/pen tap click.
     e.preventDefault();
     triggerPressAndAction(e);
   };
