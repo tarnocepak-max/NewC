@@ -46,7 +46,7 @@ function suppressNextTouchCompatEvents(x: number, y: number): void {
     if (ev.detail === 0) return;
     if (Math.hypot(ev.clientX - x, ev.clientY - y) > GHOST_CLICK_RADIUS_PX) return;
     ev.preventDefault();
-    ev.stopPropagation();
+    ev.stopImmediatePropagation();
     if (ev.type === 'click') {
       cleanup();
     }
