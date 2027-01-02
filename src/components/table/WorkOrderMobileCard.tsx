@@ -179,7 +179,7 @@ export const WorkOrderMobileCard = memo(function WorkOrderMobileCard({
             )}
 
             <div className="min-w-0 flex-1 space-y-0.5">
-              <p className="font-code text-[15.5px] sm:text-[16.5px] font-bold tracking-tight text-primary dark:text-[#C4B5FD] tabular-nums leading-snug break-all sm:truncate">
+              <p className="font-code text-[15.5px] sm:text-[16.5px] font-bold tracking-tight text-accent-text dark:text-[#C4B5FD] tabular-nums leading-snug break-all sm:truncate">
                 {ticketCode || '—'}
               </p>
               <p className="font-display text-[13.5px] sm:text-[14.5px] font-semibold text-ink leading-snug line-clamp-2 break-words">
@@ -329,7 +329,7 @@ export const WorkOrderMobileCard = memo(function WorkOrderMobileCard({
                   <a
                     href={`tel:${phone}`}
                     onClick={(e) => e.stopPropagation()}
-                    className="inline-flex items-center gap-1.5 font-code text-primary hover:underline tabular-nums min-h-[44px]"
+                    className="inline-flex items-center gap-1.5 font-code text-accent-text hover:underline tabular-nums min-h-[44px]"
                   >
                     <Phone className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
                     <span>{phone}</span>

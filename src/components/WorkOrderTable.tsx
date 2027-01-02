@@ -1141,13 +1141,13 @@ export function WorkOrderTable({
                           return (
                             <label
                               key={col.key}
-                              className="flex items-center gap-2.5 px-3 py-1.5 text-[12px] text-[var(--wo-text-secondary)] cursor-pointer hover:bg-[#f9f5ff]"
+                              className="flex items-center gap-2.5 px-3 py-1.5 text-[12px] text-[var(--wo-text-secondary)] cursor-pointer hover:bg-hover dark:hover:bg-[#f9f5ff]"
                             >
                               <input
                                 type="checkbox"
                                 checked={checked}
                                 onChange={() => toggleColumn(col.key)}
-                                className="accent-[#7135b5] w-3.5 h-3.5 cursor-pointer"
+                                className="accent-primary dark:accent-[#7135b5] w-3.5 h-3.5 cursor-pointer"
                               />
                               <span>{col.label}</span>
                             </label>
@@ -1312,7 +1312,7 @@ export function WorkOrderTable({
                       type="button"
                       onClick={chip.onRemove}
                       aria-label={`Hapus filter ${chip.label}`}
-                      className="inline-flex items-center justify-center w-6 h-6 rounded-[6px] text-[var(--wo-primary)] hover:bg-[#eedbff] shrink-0 cursor-pointer"
+                      className="inline-flex items-center justify-center w-6 h-6 rounded-[6px] text-[var(--wo-primary)] hover:bg-primary-soft dark:hover:bg-[#eedbff] shrink-0 cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" strokeWidth={2} />
                     </button>
@@ -1336,7 +1336,7 @@ export function WorkOrderTable({
                   aria-label="Pilih semua tiket di halaman ini"
                   checked={allPageSelected}
                   onChange={toggleSelectAllPage}
-                  className="w-4 h-4 accent-[#7135b5] cursor-pointer"
+                  className="w-4 h-4 accent-primary dark:accent-[#7135b5] cursor-pointer"
                 />
                 <span className="font-semibold text-[var(--wo-text)]">Pilih semua di halaman ini</span>
               </span>
@@ -1478,7 +1478,7 @@ export function WorkOrderTable({
                       aria-label="Pilih semua tiket di halaman ini"
                       checked={allPageSelected}
                       onChange={toggleSelectAllPage}
-                      className="w-4 h-4 accent-[#7135b5] cursor-pointer block"
+                      className="w-4 h-4 accent-primary dark:accent-[#7135b5] cursor-pointer block"
                     />
                   </th>
                 )}
@@ -1793,7 +1793,7 @@ export function WorkOrderTable({
                               disabled={finalStatus}
                               checked={checked}
                               onChange={() => toggleSelectRow(row.id)}
-                              className="w-4 h-4 accent-[#7135b5] disabled:opacity-40 cursor-pointer"
+                              className="w-4 h-4 accent-primary dark:accent-[#7135b5] disabled:opacity-40 cursor-pointer"
                             />
                           </td>
                         )}

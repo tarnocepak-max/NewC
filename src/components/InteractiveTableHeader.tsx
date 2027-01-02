@@ -29,20 +29,19 @@ type TriggerVariant = 'default' | 'search-active' | 'filter-active';
 
 function getTriggerClasses(variant: TriggerVariant): string {
   if (variant === 'search-active') {
-    return 'relative inline-flex items-center justify-center w-6 h-6 rounded-[6px] border border-[#8B7FE8] bg-[#EEDBFF] text-[#35105E] shrink-0 cursor-pointer transition-colors hover:bg-[#E6CCFF]';
+    return 'relative inline-flex items-center justify-center w-6 h-6 rounded-[6px] border border-primary dark:border-[#8B7FE8] bg-primary-soft dark:bg-[#EEDBFF] text-accent-text dark:text-[#35105E] shrink-0 cursor-pointer transition-colors hover:bg-selected dark:hover:bg-[#E6CCFF]';
   }
   if (variant === 'filter-active') {
-    return 'relative inline-flex items-center justify-center w-6 h-6 rounded-[6px] border border-[#6EB5B5] bg-[#F3EAFF] text-[#1D5C63] shrink-0 cursor-pointer transition-colors hover:bg-[#EADEFF]';
+    return 'relative inline-flex items-center justify-center w-6 h-6 rounded-[6px] border border-[#6EB5B5] bg-primary-soft dark:bg-[#F3EAFF] text-[#1D5C63] shrink-0 cursor-pointer transition-colors hover:bg-selected dark:hover:bg-[#EADEFF]';
   }
   return 'relative inline-flex items-center justify-center w-6 h-6 rounded-[6px] border border-[#D6E3EE] bg-white/75 text-[#475569] shrink-0 cursor-pointer transition-colors hover:bg-white hover:border-[#B9CDE0] hover:text-[#1E293B]';
 }
 
-function ActiveDot({ color }: { color: string }) {
+function ActiveDot({ className }: { className: string }) {
   return (
     <span
       aria-hidden="true"
-      className="pointer-events-none absolute -top-1 -right-1 w-2 h-2 rounded-full ring-1 ring-white"
-      style={{ backgroundColor: color }}
+      className={`pointer-events-none absolute -top-1 -right-1 w-2 h-2 rounded-full ring-1 ring-white ${className}`}
     />
   );
 }
@@ -352,7 +351,7 @@ export function HeaderSearchPopover({
         className={getTriggerClasses(isActive || open ? 'search-active' : 'default')}
       >
         <Search className="w-3.5 h-3.5" strokeWidth={2} />
-        {isActive && <ActiveDot color="#7135B5" />}
+        {isActive && <ActiveDot className="bg-primary dark:bg-[#7135B5]" />}
       </button>
 
       <PortalPopover
@@ -370,11 +369,11 @@ export function HeaderSearchPopover({
           }}
           className="space-y-2.5"
         >
-          <p className="text-[12px] font-semibold text-[#1f1638] leading-snug">{label}</p>
+          <p className="text-[12px] font-semibold text-ink dark:text-[#1f1638] leading-snug">{label}</p>
 
           <div className="mj-search-morph mj-search-morph-wrap relative">
             <Search
-              className="mj-search-morph-icon w-3.5 h-3.5 text-[#655c70] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="mj-search-morph-icon w-3.5 h-3.5 text-ink-secondary dark:text-[#655c70] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
               strokeWidth={1.9}
             />
             <input
@@ -383,14 +382,14 @@ export function HeaderSearchPopover({
               value={draft}
               onChange={(e) => handleInputChange(e.target.value)}
               placeholder={placeholder}
-              className="w-full h-8 pl-8 pr-7 rounded-[8px] border border-[#D4C2F8] bg-white text-[12px] text-[#1f1638] placeholder:text-[#82778e]"
+              className="w-full h-8 pl-8 pr-7 rounded-[8px] border border-input-border dark:border-[#D4C2F8] bg-white text-[12px] text-ink dark:text-[#1f1638] placeholder:text-ink-secondary dark:placeholder:text-[#82778e]"
             />
             {draft && (
               <button
                 type="button"
                 onClick={() => handleClear(false)}
                 aria-label="Hapus teks pencarian"
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center w-5 h-5 rounded-[5px] text-[#655c70] hover:bg-[#f0e7ff] hover:text-[#35105E] cursor-pointer"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center w-5 h-5 rounded-[5px] text-ink-secondary dark:text-[#655c70] hover:bg-hover dark:hover:bg-[#f0e7ff] hover:text-accent-text dark:hover:text-[#35105E] cursor-pointer"
               >
                 <X className="w-3 h-3" strokeWidth={2.2} />
               </button>
@@ -401,13 +400,13 @@ export function HeaderSearchPopover({
             <button
               type="button"
               onClick={() => handleClear(true)}
-              className="h-7 px-2.5 rounded-[8px] border border-[#D4C2F8] bg-white hover:bg-[#f9f5ff] text-[12px] font-medium text-[#4b4452] cursor-pointer"
+              className="h-7 px-2.5 rounded-[8px] border border-border dark:border-[#D4C2F8] bg-white hover:bg-hover dark:hover:bg-[#f9f5ff] text-[12px] font-medium text-ink-secondary dark:text-[#4b4452] cursor-pointer"
             >
               Clear
             </button>
             <button
               type="submit"
-              className="h-7 px-3 rounded-[8px] bg-[#7135B5] hover:bg-[#5e2a99] text-[12px] font-semibold text-white cursor-pointer"
+              className="h-7 px-3 rounded-[8px] bg-[linear-gradient(135deg,var(--color-brand-grad-start),var(--color-brand-grad-end))] hover:bg-none hover:bg-deep dark:bg-none dark:bg-[#7135B5] dark:hover:bg-[#5e2a99] text-[12px] font-semibold text-white cursor-pointer"
             >
               Terapkan
             </button>
@@ -499,7 +498,7 @@ export function HeaderCategoryDropdown({
         className={getTriggerClasses(isActive || open ? 'filter-active' : 'default')}
       >
         <ChevronDown className="w-3.5 h-3.5" strokeWidth={2.1} />
-        {isActive && <ActiveDot color="#0D9488" />}
+        {isActive && <ActiveDot className="bg-[#0D9488]" />}
       </button>
 
       <PortalPopover
@@ -511,12 +510,12 @@ export function HeaderCategoryDropdown({
         ariaLabel={`Filter ${label}`}
       >
         <div className="space-y-2">
-          <p className="text-[12px] font-semibold text-[#1f1638] px-1">Filter {label}</p>
+          <p className="text-[12px] font-semibold text-ink dark:text-[#1f1638] px-1">Filter {label}</p>
 
           {showSearchInput && (
             <div className="relative">
               <Search
-                className="w-3.5 h-3.5 text-[#655c70] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="w-3.5 h-3.5 text-ink-secondary dark:text-[#655c70] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
                 strokeWidth={1.9}
               />
               <input
@@ -525,7 +524,7 @@ export function HeaderCategoryDropdown({
                 value={optionQuery}
                 onChange={(e) => setOptionQuery(e.target.value)}
                 placeholder={`Saring ${label.toLowerCase()}...`}
-                className="w-full h-8 pl-8 pr-7 rounded-[8px] border border-[#D4C2F8] bg-white text-[12px] text-[#1f1638] placeholder:text-[#82778e]"
+                className="w-full h-8 pl-8 pr-7 rounded-[8px] border border-input-border dark:border-[#D4C2F8] bg-white text-[12px] text-ink dark:text-[#1f1638] placeholder:text-ink-secondary dark:placeholder:text-[#82778e]"
               />
               {optionQuery && (
                 <button
@@ -535,7 +534,7 @@ export function HeaderCategoryDropdown({
                     filterInputRef.current?.focus();
                   }}
                   aria-label="Hapus saringan opsi"
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center w-5 h-5 rounded-[5px] text-[#655c70] hover:bg-[#f0e7ff] cursor-pointer"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center w-5 h-5 rounded-[5px] text-ink-secondary dark:text-[#655c70] hover:bg-hover dark:hover:bg-[#f0e7ff] cursor-pointer"
                 >
                   <X className="w-3 h-3" strokeWidth={2.2} />
                 </button>
@@ -545,7 +544,7 @@ export function HeaderCategoryDropdown({
 
           <div className="max-h-[208px] overflow-y-auto space-y-0.5 pr-0.5">
             {filteredOptions.length === 0 ? (
-              <p className="px-2 py-3 text-[12px] text-[#655c70] text-center">
+              <p className="px-2 py-3 text-[12px] text-ink-secondary dark:text-[#655c70] text-center">
                 Tidak ada opsi yang cocok.
               </p>
             ) : (
@@ -561,13 +560,13 @@ export function HeaderCategoryDropdown({
                     }}
                     className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-[8px] text-[12px] text-left cursor-pointer transition-colors ${
                       selected
-                        ? 'bg-[#EEDBFF] text-[#35105E] font-semibold'
-                        : 'text-[#1f1638] hover:bg-[#f5ecff]'
+                        ? 'bg-primary-soft dark:bg-[#EEDBFF] text-accent-text dark:text-[#35105E] font-semibold'
+                        : 'text-ink dark:text-[#1f1638] hover:bg-hover dark:hover:bg-[#f5ecff]'
                     }`}
                   >
                     <span className="truncate">{opt.label}</span>
                     {selected && (
-                      <Check className="w-3.5 h-3.5 shrink-0 text-[#35105E]" strokeWidth={2.3} />
+                      <Check className="w-3.5 h-3.5 shrink-0 text-accent-text dark:text-[#35105E]" strokeWidth={2.3} />
                     )}
                   </button>
                 );
@@ -639,7 +638,7 @@ export function HeaderDateSortFilterPopover({
         className={getTriggerClasses(isActive || open ? 'filter-active' : 'default')}
       >
         <CalendarDays className="w-3.5 h-3.5" strokeWidth={1.95} />
-        {isActive && <ActiveDot color="#0D9488" />}
+        {isActive && <ActiveDot className="bg-[#0D9488]" />}
       </button>
 
       <PortalPopover
@@ -651,52 +650,52 @@ export function HeaderDateSortFilterPopover({
         ariaLabel={`Filter ${label}`}
       >
         <div className="space-y-2.5">
-          <p className="text-[12px] font-semibold text-[#1f1638]">{label}</p>
+          <p className="text-[12px] font-semibold text-ink dark:text-[#1f1638]">{label}</p>
 
           {supportsExactDate && onExactDateChange && (
             <div className="space-y-1">
-              <label className="block text-[12px] text-[#4b4452]">Tanggal (WIB)</label>
+              <label className="block text-[12px] text-ink-secondary dark:text-[#4b4452]">Tanggal (WIB)</label>
               <input
                 type="date"
                 value={exactDate}
                 onChange={(e) => onExactDateChange(e.target.value)}
-                className="w-full h-8 px-2.5 rounded-[8px] border border-[#D4C2F8] bg-white text-[12px] text-[#1f1638] tabular-nums"
+                className="w-full h-8 px-2.5 rounded-[8px] border border-input-border dark:border-[#D4C2F8] bg-white text-[12px] text-ink dark:text-[#1f1638] tabular-nums"
               />
             </div>
           )}
 
           <div className="space-y-1">
-            <label className="block text-[12px] text-[#4b4452]">Dari Tanggal</label>
+            <label className="block text-[12px] text-ink-secondary dark:text-[#4b4452]">Dari Tanggal</label>
             <input
               type="date"
               value={dateFrom}
               onChange={(e) => onDateFromChange(e.target.value)}
-              className="w-full h-8 px-2.5 rounded-[8px] border border-[#D4C2F8] bg-white text-[12px] text-[#1f1638] tabular-nums"
+              className="w-full h-8 px-2.5 rounded-[8px] border border-input-border dark:border-[#D4C2F8] bg-white text-[12px] text-ink dark:text-[#1f1638] tabular-nums"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="block text-[12px] text-[#4b4452]">Sampai Tanggal</label>
+            <label className="block text-[12px] text-ink-secondary dark:text-[#4b4452]">Sampai Tanggal</label>
             <input
               type="date"
               value={dateTo}
               onChange={(e) => onDateToChange(e.target.value)}
-              className="w-full h-8 px-2.5 rounded-[8px] border border-[#D4C2F8] bg-white text-[12px] text-[#1f1638] tabular-nums"
+              className="w-full h-8 px-2.5 rounded-[8px] border border-input-border dark:border-[#D4C2F8] bg-white text-[12px] text-ink dark:text-[#1f1638] tabular-nums"
             />
           </div>
 
-          <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#e8ddff]">
+          <div className="flex items-center justify-between gap-2 pt-1 border-t border-border dark:border-[#e8ddff]">
             <button
               type="button"
               onClick={handleClear}
-              className="h-7 px-2.5 rounded-[8px] border border-[#D4C2F8] bg-white hover:bg-[#f9f5ff] text-[12px] font-medium text-[#4b4452] cursor-pointer"
+              className="h-7 px-2.5 rounded-[8px] border border-border dark:border-[#D4C2F8] bg-white hover:bg-hover dark:hover:bg-[#f9f5ff] text-[12px] font-medium text-ink-secondary dark:text-[#4b4452] cursor-pointer"
             >
               Bersihkan
             </button>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="h-7 px-3 rounded-[8px] bg-[#7135B5] hover:bg-[#5e2a99] text-[12px] font-semibold text-white cursor-pointer"
+              className="h-7 px-3 rounded-[8px] bg-[linear-gradient(135deg,var(--color-brand-grad-start),var(--color-brand-grad-end))] hover:bg-none hover:bg-deep dark:bg-none dark:bg-[#7135B5] dark:hover:bg-[#5e2a99] text-[12px] font-semibold text-white cursor-pointer"
             >
               Selesai
             </button>

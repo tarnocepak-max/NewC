@@ -3357,6 +3357,22 @@
    Work Order Table (Flat Lilac Border) — Scoped wo-*
    ========================================================= */
 :root {
+  --wo-primary: var(--color-accent-text);
+  --wo-primary-deep: var(--color-deep);
+  --wo-primary-soft: var(--color-primary-soft);
+  --wo-primary-border: var(--color-border);
+  --wo-border: var(--color-border);
+  --wo-bg-secondary: var(--color-primary-soft);
+  --wo-header-bg: var(--color-canvas);
+  --wo-hover-bg: var(--color-hover);
+  --wo-selected-bg: var(--color-primary-soft);
+  --wo-text: var(--color-ink);
+  --wo-text-secondary: var(--color-ink-secondary);
+  --wo-text-muted: var(--color-ink-secondary);
+}
+
+.dark,
+[data-theme='dark'] {
   --wo-primary: #7135b5;
   --wo-primary-deep: #35105e;
   --wo-primary-soft: #eedbff;

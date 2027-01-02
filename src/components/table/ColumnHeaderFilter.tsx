@@ -191,7 +191,7 @@ export function ColumnSearchPopover({
             </button>
             <button
               type="submit"
-              className="h-7 px-3 rounded-[8px] bg-primary hover:bg-primary-hover text-[11px] font-semibold text-surface cursor-pointer"
+              className="h-7 px-3 rounded-[8px] bg-[linear-gradient(135deg,var(--color-brand-grad-start),var(--color-brand-grad-end))] hover:bg-none hover:bg-primary-hover dark:bg-none dark:bg-primary dark:hover:bg-primary-hover text-[11px] font-semibold text-surface cursor-pointer"
             >
               Cari
             </button>
@@ -751,7 +751,7 @@ export function MobileFilterSheet({
             type="button"
             outerGlowColor="#7135B5"
             onClick={onClose}
-            className="min-h-[44px] px-4 rounded-[10px] bg-primary hover:bg-primary-hover text-[13px] font-semibold text-surface inline-flex items-center justify-center cursor-pointer"
+            className="min-h-[44px] px-4 rounded-[10px] bg-[linear-gradient(135deg,var(--color-brand-grad-start),var(--color-brand-grad-end))] hover:bg-none hover:bg-primary-hover dark:bg-none dark:bg-primary dark:hover:bg-primary-hover text-[13px] font-semibold text-surface inline-flex items-center justify-center cursor-pointer"
           >
             Terapkan
           </GlowButton>
