@@ -4069,78 +4069,79 @@
    ============================================================================ */
 
 [data-livechat-theme="light"] {
-  --lc-header-bg: #FFB49F;
-  --lc-header-fg: #1F102B;
-  --lc-header-muted: #4C2336;
-  --lc-header-btn-bg: rgba(255, 255, 255, 0.46);
-  --lc-header-btn-hover: rgba(255, 255, 255, 0.74);
-  --lc-header-btn-border: rgba(76, 35, 54, 0.14);
-  --lc-header-divider: rgba(76, 35, 54, 0.08);
+  --lc-header-bg: var(--color-card);
+  --lc-header-fg: var(--color-ink);
+  --lc-header-muted: var(--color-ink-secondary);
+  --lc-header-btn-bg: var(--color-canvas);
+  --lc-header-btn-hover: var(--color-hover);
+  --lc-header-btn-border: var(--color-border);
+  --lc-header-divider: var(--color-border);
   --lc-avatar-bg: var(--color-primary);
   --lc-avatar-fg: #FFFFFF;
 
-  --lc-panel-bg: #FFF5F2;
-  --lc-panel-surface: #FFFFFF;
-  --lc-panel-hover: #FFEAF0;
-  --lc-panel-selected: #F3E5FF;
-  --lc-panel-border: #F0D9DF;
-  --lc-panel-ink: #1F102B;
-  --lc-panel-ink-secondary: #533D61;
-  --lc-panel-ink-muted: #6E587A;
-  --lc-input-bg: #FFFFFF;
-  --lc-tab-track: #FCE4EC;
-  --lc-tab-active-bg: #FFFFFF;
-  --lc-tab-active-fg: var(--color-primary);
+  --lc-panel-bg: var(--color-canvas);
+  --lc-panel-surface: var(--color-card);
+  --lc-panel-hover: var(--color-hover);
+  --lc-panel-selected: var(--color-primary-soft);
+  --lc-panel-border: var(--color-border);
+  --lc-panel-ink: var(--color-ink);
+  --lc-panel-ink-secondary: var(--color-ink-secondary);
+  --lc-panel-ink-muted: var(--color-ink-secondary);
+  --lc-input-bg: var(--color-card);
+  --lc-tab-track: var(--color-primary-soft);
+  --lc-tab-active-bg: var(--color-card);
+  --lc-tab-active-fg: var(--color-accent-text);
   --lc-accent-bg: var(--color-primary);
   --lc-accent-hover: var(--color-primary-hover);
   --lc-accent-fg: #FFFFFF;
 
+  /* Dipertahankan untuk lapisan dasar ChatRetroBackground */
   --lc-canvas-bg: linear-gradient(180deg, #FFB49F 0%, #FFA28D 28%, #FFAD42 62%, #E6B7F5 100%);
   --lc-canvas-scrim: transparent;
   --lc-arch-opacity: 1;
 
-  --lc-bubble-in-bg: #FFF2F6;
-  --lc-bubble-in-fg: #180E22;
-  --lc-bubble-in-meta: #533B59;
-  --lc-bubble-in-sender: #7221B8;
-  --lc-bubble-in-border: rgba(255, 255, 255, 0.82);
+  --lc-bubble-in-bg: var(--color-card);
+  --lc-bubble-in-fg: var(--color-ink);
+  --lc-bubble-in-meta: var(--color-ink-secondary);
+  --lc-bubble-in-sender: var(--color-accent-text);
+  --lc-bubble-in-border: var(--color-border);
   --lc-bubble-out-bg: var(--color-primary);
   --lc-bubble-out-fg: #FFFFFF;
   --lc-bubble-out-meta: rgba(255, 255, 255, 0.92);
-  --lc-bubble-out-read: #F3E8FF;
+  --lc-bubble-out-read: var(--color-primary-soft);
 
-  --lc-bubble-avatar-bg: #FFF2F6;
-  --lc-bubble-avatar-fg: #5F12A6;
-  --lc-bubble-avatar-border: rgba(255, 255, 255, 0.92);
+  --lc-bubble-avatar-bg: var(--color-primary-soft);
+  --lc-bubble-avatar-fg: var(--color-accent-text);
+  --lc-bubble-avatar-border: var(--color-border);
 
-  --lc-divider-bg: rgba(255, 248, 252, 0.88);
-  --lc-divider-fg: #2E1340;
-  --lc-divider-border: rgba(129, 80, 213, 0.18);
+  --lc-divider-bg: var(--color-card);
+  --lc-divider-fg: var(--color-ink-secondary);
+  --lc-divider-border: var(--color-border);
 
-  --lc-composer-bg: #C591E6;
-  --lc-composer-fg: #1A0A26;
-  --lc-composer-placeholder: rgba(26, 10, 38, 0.72);
-  --lc-composer-action-fg: #1A0A26;
-  --lc-composer-action-hover: rgba(255, 255, 255, 0.34);
-  --lc-composer-shadow: 0 10px 28px -8px rgba(74, 24, 120, 0.32), 0 1px 0 0 rgba(255, 255, 255, 0.4) inset;
+  --lc-composer-bg: var(--color-card);
+  --lc-composer-fg: var(--color-ink);
+  --lc-composer-placeholder: var(--color-ink-secondary);
+  --lc-composer-action-fg: var(--color-ink-secondary);
+  --lc-composer-action-hover: var(--color-hover);
+  --lc-composer-shadow: var(--shadow-tactile-card);
 
-  --lc-typing-bg: rgba(255, 248, 252, 0.86);
-  --lc-typing-fg: #2E1340;
+  --lc-typing-bg: var(--color-card);
+  --lc-typing-fg: var(--color-ink);
 
-  --lc-state-bg: rgba(255, 250, 253, 0.9);
-  --lc-state-border: rgba(129, 80, 213, 0.18);
-  --lc-state-fg: #1F102B;
-  --lc-state-muted: #584166;
+  --lc-state-bg: var(--color-card);
+  --lc-state-border: var(--color-border);
+  --lc-state-fg: var(--color-ink);
+  --lc-state-muted: var(--color-ink-secondary);
 
-  --lc-modal-bg: #FFFFFF;
-  --lc-modal-header: #FFF2EF;
-  --lc-modal-footer: #FFF8F6;
-  --lc-modal-border: #F0D9DF;
-  --lc-modal-ink: #1F102B;
-  --lc-modal-muted: #665070;
+  --lc-modal-bg: var(--color-card);
+  --lc-modal-header: var(--color-canvas);
+  --lc-modal-footer: var(--color-canvas);
+  --lc-modal-border: var(--color-border);
+  --lc-modal-ink: var(--color-ink);
+  --lc-modal-muted: var(--color-ink-secondary);
 
-  --lc-scrollbar-thumb: rgba(102, 34, 146, 0.28);
-  --lc-scrollbar-hover: rgba(102, 34, 146, 0.48);
+  --lc-scrollbar-thumb: var(--color-border);
+  --lc-scrollbar-hover: var(--color-input-border);
 }
 
 [data-livechat-theme="dark"] {

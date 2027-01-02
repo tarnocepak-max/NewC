@@ -423,3 +423,122 @@
     transition: none;
   }
 }
+
+/* Putaran B1 (light only): override base rules without changing dark mode effective colors */
+:root:not(.dark):not([data-theme="dark"]) .morajaws-login-page:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  background-color: var(--color-canvas);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .morajaws-login-page .login-liquid-overlay:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  background: var(--color-canvas);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .morajaws-login-page .login-liquid-blob-violet:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *),
+:root:not(.dark):not([data-theme="dark"]) .morajaws-login-page .login-liquid-blob-lilac:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  background: none;
+  display: none;
+}
+
+:root:not(.dark):not([data-theme="dark"]) .morajaws-login-page .login-glass-panel:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  background: var(--color-card);
+  border-color: var(--color-border);
+  box-shadow: var(--shadow-tactile-card);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+:root:not(.dark):not([data-theme="dark"]) .morajaws-login-page .login-glass-panel:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *)::before {
+  background: none;
+  opacity: 0;
+}
+
+:root:not(.dark):not([data-theme="dark"]) .morajaws-login-page .login-glass-panel:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *)::after {
+  background: none;
+  animation: none;
+}
+
+:root:not(.dark):not([data-theme="dark"]) .morajaws-login-page .login-glass-label:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  color: var(--color-ink);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .morajaws-login-page .login-glass-input:not(.login-glass-input-error):not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  background: var(--color-card);
+  border-color: var(--color-input-border);
+  color: var(--color-ink);
+  box-shadow: none;
+}
+
+:root:not(.dark):not([data-theme="dark"]) .morajaws-login-page .login-glass-input:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *)::placeholder {
+  color: var(--color-ink-secondary);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .morajaws-login-page .login-glass-input:not(.login-glass-input-error):hover:not(:focus):not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  background: var(--color-card);
+  border-color: var(--color-primary);
+  box-shadow: none;
+}
+
+:root:not(.dark):not([data-theme="dark"]) .morajaws-login-page .login-glass-input:not(.login-glass-input-error):focus:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  outline: none;
+  background: var(--color-card);
+  border-color: var(--color-focus-outline);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .morajaws-login-page .login-eye-btn:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  color: var(--color-ink-secondary);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .morajaws-login-page .login-eye-btn:hover:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  color: var(--color-ink);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .morajaws-login-page .login-submit-button:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  background: linear-gradient(135deg, var(--color-brand-grad-start) 0%, var(--color-brand-grad-end) 100%);
+  border-color: var(--color-brand-btn-border);
+  color: #ffffff;
+  box-shadow: var(--shadow-tactile-primary);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .morajaws-login-page .login-submit-button:hover:not(:disabled):not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  box-shadow: var(--shadow-tactile-primary);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .morajaws-login-page .login-submit-button:disabled:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  background: var(--color-selected);
+  border-color: var(--color-border);
+  color: var(--color-ink-secondary);
+  box-shadow: none;
+}
+
+:root:not(.dark):not([data-theme="dark"]) .morajaws-login-page .login-submit-button:focus-visible:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  outline: 2px solid var(--color-focus-outline);
+  outline-offset: 2px;
+}
+
+:root:not(.dark):not([data-theme="dark"]) .morajaws-login-page .login-glass-divider:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  border-color: var(--color-border);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .morajaws-login-page .login-glass-link:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  color: var(--color-accent-text);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .morajaws-login-page .login-glass-link:hover:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  color: var(--color-primary-hover);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .morajaws-login-page .login-preview-select:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  background: var(--color-card);
+  border-color: var(--color-input-border);
+  color: var(--color-ink);
+  box-shadow: none;
+}
+
+:root:not(.dark):not([data-theme="dark"]) .morajaws-login-page .login-preview-btn:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  background: var(--color-card);
+  border-color: var(--color-border);
+  color: var(--color-ink);
+  box-shadow: none;
+}
+

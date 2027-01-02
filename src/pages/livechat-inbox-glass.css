@@ -7,21 +7,12 @@
    zero impact on ChatHeader, ChatMessages, ChatComposer, modals, or empty state.
    ============================================================================ */
 
-/* Outer LiveChat frame — subtle integrated frosted glass rim (Light Mode only) */
+/* Outer LiveChat frame — subtle integrated surface rim (Light Mode only) */
 [data-livechat-theme="light"] .mj-livechat-frame-glass {
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.84) 0%,
-    rgba(253, 247, 255, 0.76) 52%,
-    rgba(245, 238, 255, 0.68) 100%
-  );
-  border-color: rgba(255, 255, 255, 0.90);
-  color: var(--color-ink, #21152f);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.94),
-    0 0 0 1px rgba(113, 53, 181, 0.10),
-    0 14px 32px -12px rgba(22, 13, 41, 0.14),
-    0 4px 12px -6px rgba(113, 53, 181, 0.08);
+  background: var(--color-card);
+  border-color: var(--color-border);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-tactile-card);
 }
 
 /* Integrated Glass Inbox Panel */
@@ -29,56 +20,28 @@
   position: relative;
   isolation: isolate;
   font-family: var(--mj-font-glass-sans, "Plus Jakarta Sans", system-ui, sans-serif);
-  background: linear-gradient(
-    165deg,
-    rgba(255, 255, 255, 0.95) 0%,
-    rgba(253, 247, 255, 0.93) 50%,
-    rgba(245, 238, 255, 0.92) 100%
-  );
-  border-color: rgba(113, 53, 181, 0.12);
-  color: var(--color-ink, #21152f);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.94),
-    inset -1px 0 0 0 rgba(255, 255, 255, 0.65);
+  background: var(--color-card);
+  border-color: var(--color-border);
+  color: var(--color-ink);
+  box-shadow: none;
 }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   [data-livechat-theme="light"] .mj-livechat-inbox-glass {
-    background:
-      radial-gradient(
-        120% 55% at 8% 0%,
-        rgba(218, 185, 255, 0.16) 0%,
-        rgba(218, 185, 255, 0) 58%
-      ),
-      radial-gradient(
-        110% 50% at 96% 100%,
-        rgba(163, 128, 254, 0.12) 0%,
-        rgba(163, 128, 254, 0) 62%
-      ),
-      linear-gradient(
-        165deg,
-        rgba(255, 255, 255, 0.86) 0%,
-        rgba(253, 247, 255, 0.78) 50%,
-        rgba(245, 238, 255, 0.74) 100%
-      );
+    background: var(--color-card);
     backdrop-filter: blur(12px) saturate(145%);
     -webkit-backdrop-filter: blur(12px) saturate(145%);
   }
 }
 
-/* Soft glass top reflection layer (purely visual, never blocks taps) */
+/* Soft glass top reflection layer disabled in Midnight light theme */
 [data-livechat-theme="light"] .mj-livechat-inbox-glass::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.42) 0%,
-    rgba(255, 255, 255, 0.08) 18%,
-    rgba(255, 255, 255, 0) 42%
-  );
+  background: none;
 }
 
 [data-livechat-theme="light"] .mj-livechat-inbox-glass > * {
@@ -88,18 +51,14 @@
 
 /* Inbox Header */
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-header {
-  border-color: rgba(113, 53, 181, 0.10);
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.46) 0%,
-    rgba(253, 247, 255, 0.22) 100%
-  );
-  box-shadow: inset 0 -1px 0 0 rgba(255, 255, 255, 0.6);
+  border-color: var(--color-border);
+  background: var(--color-card);
+  box-shadow: none;
 }
 
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-title {
   font-family: var(--mj-font-glass-sans, "Plus Jakarta Sans", system-ui, sans-serif);
-  color: #1f2a44;
+  color: var(--color-ink);
   font-weight: 700;
   letter-spacing: -0.018em;
 }
@@ -131,7 +90,7 @@
   flex-shrink: 0;
 }
 
-/* Compact iOS Glass Pill — Header Unread Summary & Row Unread Badge */
+/* Compact Pill — Header Unread Summary & Row Unread Badge */
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-unread-pill {
   display: inline-flex;
   align-items: center;
@@ -145,10 +104,10 @@
   line-height: 1;
   letter-spacing: 0.01em;
   font-variant-numeric: tabular-nums;
-  color: #5e2a99;
-  background-color: #f5eeff;
-  border: 1px solid rgba(113, 53, 181, 0.24);
-  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.72);
+  color: var(--color-accent-text);
+  background-color: var(--color-primary-soft);
+  border: 1px solid var(--color-border);
+  box-shadow: none;
   white-space: nowrap;
   flex-shrink: 0;
   min-width: max-content;
@@ -188,24 +147,22 @@
   line-height: 1;
   letter-spacing: 0.01em;
   font-variant-numeric: tabular-nums;
-  color: #5e2a99;
+  color: var(--color-accent-text);
   text-shadow: none;
-  background-color: #f5eeff;
-  border: 1px solid rgba(113, 53, 181, 0.24);
-  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.72);
+  background-color: var(--color-primary-soft);
+  border: 1px solid var(--color-border);
+  box-shadow: none;
   white-space: nowrap;
   flex-shrink: 0;
 }
 
-/* Primary Action Button: WO Baru (MoraJaws Purple Accent) */
+/* Primary Action Button: WO Baru (MoraJaws Midnight Accent) */
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-btn-primary {
   font-family: var(--mj-font-glass-sans, "Plus Jakarta Sans", system-ui, sans-serif);
   color: #ffffff;
-  background: linear-gradient(135deg, #7135b5 0%, #5e2a99 100%);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.30),
-    0 4px 12px -4px rgba(113, 53, 181, 0.36);
+  background: linear-gradient(135deg, var(--color-brand-grad-start) 0%, var(--color-brand-grad-end) 100%);
+  border: 1px solid var(--color-brand-btn-border);
+  box-shadow: var(--shadow-tactile-primary);
   transition:
     transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -218,38 +175,27 @@
   [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-btn-primary:hover {
     filter: brightness(1.05);
     transform: translateY(-1px);
-    box-shadow:
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.38),
-      0 6px 16px -4px rgba(113, 53, 181, 0.42);
+    box-shadow: var(--shadow-tactile-primary);
   }
 }
 
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-btn-primary:active {
   transform: scale(0.96);
   filter: brightness(0.98);
-  box-shadow:
-    inset 0 1px 2px 0 rgba(22, 13, 41, 0.2),
-    0 2px 8px -4px rgba(113, 53, 181, 0.32);
+  box-shadow: var(--shadow-tactile-control-active);
 }
 
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-btn-primary:focus-visible {
-  outline: 2px solid #7135b5;
+  outline: 2px solid var(--color-focus-outline);
   outline-offset: 2px;
 }
 
-/* Circular Translucent Button: Refresh */
+/* Circular Button: Refresh */
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-btn-icon {
-  color: #655b72;
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.94) 0%,
-    rgba(245, 238, 255, 0.80) 100%
-  );
-  border: 1px solid rgba(255, 255, 255, 0.94);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.98),
-    0 0 0 1px rgba(113, 53, 181, 0.14),
-    0 3px 10px -4px rgba(22, 13, 41, 0.12);
+  color: var(--color-ink-secondary);
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  box-shadow: none;
   transition:
     transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -260,56 +206,39 @@
 
 @media (hover: hover) and (pointer: fine) {
   [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-btn-icon:hover {
-    color: #7135b5;
+    color: var(--color-accent-text);
     transform: translateY(-1px);
-    background: linear-gradient(
-      145deg,
-      rgba(255, 255, 255, 0.96) 0%,
-      rgba(245, 238, 255, 0.88) 100%
-    );
-    box-shadow:
-      inset 0 1px 0 0 rgba(255, 255, 255, 1),
-      0 0 0 1px rgba(113, 53, 181, 0.28),
-      0 4px 12px -4px rgba(113, 53, 181, 0.18);
+    background: var(--color-primary-soft);
+    box-shadow: none;
   }
 }
 
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-btn-icon:active {
   transform: scale(0.94);
-  box-shadow:
-    inset 0 1px 2px rgba(22, 13, 41, 0.1),
-    0 0 0 1px rgba(113, 53, 181, 0.20);
+  box-shadow: none;
 }
 
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-btn-icon:focus-visible {
-  outline: 2px solid #7135b5;
+  outline: 2px solid var(--color-focus-outline);
   outline-offset: 2px;
 }
 
-/* Frosted Glass Search Input */
+/* Search Input */
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-search-icon {
-  color: #6b7b99;
+  color: var(--color-ink-secondary);
   transition: color 160ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-search-wrap:focus-within .mj-inbox-search-icon {
-  color: #7135b5;
+  color: var(--color-accent-text);
 }
 
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-search-input {
   font-family: var(--mj-font-glass-sans, "Plus Jakarta Sans", system-ui, sans-serif);
-  color: #21152f;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.86) 0%,
-    rgba(253, 247, 255, 0.76) 100%
-  );
-  border: 1px solid rgba(255, 255, 255, 0.94);
-  box-shadow:
-    inset 0 1px 2px rgba(22, 13, 41, 0.05),
-    inset 0 1px 0 rgba(255, 255, 255, 0.96),
-    0 0 0 1px rgba(113, 53, 181, 0.14),
-    0 2px 6px -4px rgba(22, 13, 41, 0.06);
+  color: var(--color-ink);
+  background: var(--color-card);
+  border: 1px solid var(--color-input-border);
+  box-shadow: none;
   transition:
     background 160ms cubic-bezier(0.16, 1, 0.3, 1),
     border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -317,36 +246,27 @@
 }
 
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-search-input::placeholder {
-  color: #655b72;
+  color: var(--color-ink-secondary);
 }
 
 @media (hover: hover) and (pointer: fine) {
   [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-search-input:hover {
-    background: linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.88) 0%,
-      rgba(253, 247, 255, 0.78) 100%
-    );
-    box-shadow:
-      inset 0 1px 2px rgba(22, 13, 41, 0.05),
-      inset 0 1px 0 rgba(255, 255, 255, 0.96),
-      0 0 0 1px rgba(113, 53, 181, 0.24),
-      0 2px 8px -4px rgba(113, 53, 181, 0.10);
+    background: var(--color-card);
+    border-color: var(--color-primary);
+    box-shadow: none;
   }
 }
 
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-search-input:focus,
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-search-input:focus-visible {
   outline: none;
-  background: rgba(255, 255, 255, 0.94);
-  border-color: rgba(113, 53, 181, 0.48);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 1),
-    0 0 0 3px rgba(113, 53, 181, 0.14);
+  background: var(--color-card);
+  border-color: var(--color-focus-outline);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
 }
 
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-search-clear {
-  color: #655b72;
+  color: var(--color-ink-secondary);
   transition:
     color 140ms cubic-bezier(0.16, 1, 0.3, 1),
     background-color 140ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -355,8 +275,8 @@
 
 @media (hover: hover) and (pointer: fine) {
   [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-search-clear:hover {
-    color: #21152f;
-    background-color: rgba(113, 53, 181, 0.10);
+    color: var(--color-ink);
+    background-color: var(--color-primary-soft);
   }
 }
 
@@ -364,7 +284,7 @@
   transform: scale(0.9);
 }
 
-/* iOS Segmented Filter Control */
+/* Segmented Filter Control */
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-tabs {
   position: relative;
   display: grid;
@@ -372,14 +292,12 @@
   gap: 4px;
   padding: 4px;
   border-radius: 9999px;
-  background: rgba(235, 221, 255, 0.52);
-  border: 1px solid rgba(255, 255, 255, 0.86);
-  box-shadow:
-    inset 0 1px 2px rgba(22, 13, 41, 0.07),
-    inset 0 0 0 1px rgba(113, 53, 181, 0.08);
+  background: var(--color-primary-soft);
+  border: 1px solid var(--color-border);
+  box-shadow: none;
 }
 
-/* Sliding floating frosted capsule */
+/* Sliding capsule */
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-tabs::before {
   content: '';
   position: absolute;
@@ -390,16 +308,9 @@
   border-radius: 9999px;
   pointer-events: none;
   z-index: 0;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.96) 0%,
-    rgba(253, 247, 255, 0.92) 100%
-  );
-  border: 1px solid rgba(255, 255, 255, 0.96);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 1),
-    0 2px 6px -2px rgba(22, 13, 41, 0.10),
-    0 2px 8px -4px rgba(113, 53, 181, 0.14);
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-tactile-control);
   transform: translateX(0);
   transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
   will-change: transform;
@@ -413,7 +324,7 @@
   position: relative;
   z-index: 1;
   font-family: var(--mj-font-glass-sans, "Plus Jakarta Sans", system-ui, sans-serif);
-  color: #51607a;
+  color: var(--color-ink-secondary);
   background: transparent;
   box-shadow: none;
   transition:
@@ -423,7 +334,7 @@
 }
 
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-tab[aria-selected="true"] {
-  color: #5e2a99;
+  color: var(--color-accent-text);
   font-weight: 700;
   background: transparent;
   box-shadow: none;
@@ -431,7 +342,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-tab[aria-selected="false"]:hover {
-    color: #21152f;
+    color: var(--color-ink);
   }
 }
 
@@ -440,13 +351,13 @@
 }
 
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-tab:focus-visible {
-  outline: 2px solid #7135b5;
+  outline: 2px solid var(--color-focus-outline);
   outline-offset: 2px;
 }
 
-/* Scrollable Conversation List & Slim Glass Scrollbar */
+/* Scrollable Conversation List & Slim Scrollbar */
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-list {
-  scrollbar-color: rgba(113, 53, 181, 0.22) transparent;
+  scrollbar-color: var(--color-border) transparent;
 }
 
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-list::-webkit-scrollbar {
@@ -454,23 +365,23 @@
 }
 
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-list::-webkit-scrollbar-thumb {
-  background: rgba(113, 53, 181, 0.22);
+  background: var(--color-border);
   border-radius: 9999px;
 }
 
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-list::-webkit-scrollbar-thumb:hover {
-  background: rgba(113, 53, 181, 0.38);
+  background: var(--color-input-border);
 }
 
-/* Delicate 1px translucent dividers between rows */
+/* Delicate 1px dividers between rows */
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-list > .mj-inbox-row + .mj-inbox-row {
-  border-top: 1px solid rgba(113, 53, 181, 0.10);
+  border-top: 1px solid var(--color-border);
 }
 
 /* Conversation Row */
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-row {
   position: relative;
-  background: rgba(255, 255, 255, 0.20);
+  background: var(--color-card);
   border-color: transparent;
   box-shadow: none;
   transition:
@@ -482,14 +393,8 @@
 
 @media (hover: hover) and (pointer: fine) {
   [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-row:not(.mj-inbox-row-active):hover {
-    background: linear-gradient(
-      135deg,
-      rgba(255, 255, 255, 0.72) 0%,
-      rgba(245, 238, 255, 0.56) 100%
-    );
-    box-shadow:
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.85),
-      0 3px 10px -8px rgba(113, 53, 181, 0.14);
+    background: var(--color-hover);
+    box-shadow: none;
   }
 }
 
@@ -497,7 +402,7 @@
   transform: scale(0.992);
 }
 
-/* Active Conversation: Highlighted Frosted-Glass Surface (no thick border) */
+/* Active Conversation: Highlighted Surface (no thick border) */
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-list > .mj-inbox-row-active,
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-list > .mj-inbox-row-active + .mj-inbox-row {
   border-top-color: transparent;
@@ -505,35 +410,22 @@
 
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-row-active {
   z-index: 1;
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.90) 0%,
-    rgba(245, 238, 255, 0.82) 100%
-  );
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.96),
-    inset 0 -1px 0 0 rgba(113, 53, 181, 0.12),
-    0 4px 12px -6px rgba(113, 53, 181, 0.16);
+  background: var(--color-primary-soft);
+  box-shadow: none;
 }
 
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-row:focus-visible {
-  outline: 2px solid #7135b5;
+  outline: 2px solid var(--color-focus-outline);
   outline-offset: -2px;
 }
 
-/* Translucent Lilac Avatar */
+/* Midnight Soft Avatar */
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-avatar {
   font-family: var(--mj-font-glass-sans, "Plus Jakarta Sans", system-ui, sans-serif);
-  background: linear-gradient(
-    135deg,
-    rgba(245, 238, 255, 0.94) 0%,
-    rgba(235, 221, 255, 0.90) 100%
-  );
-  color: #5e2a99;
-  border: 1px solid rgba(255, 255, 255, 0.92);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.94),
-    0 2px 8px -4px rgba(113, 53, 181, 0.16);
+  background: var(--color-primary-soft);
+  color: var(--color-accent-text);
+  border: 1px solid var(--color-border);
+  box-shadow: none;
   transition:
     transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -541,12 +433,10 @@
 }
 
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-row-active .mj-inbox-avatar {
-  background: linear-gradient(135deg, #7135b5 0%, #5e2a99 100%);
+  background: var(--color-primary);
   color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.36);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.30),
-    0 4px 10px -4px rgba(113, 53, 181, 0.32);
+  border-color: var(--color-primary);
+  box-shadow: none;
 }
 
 /* Conversation Row Typography */
@@ -555,80 +445,74 @@
   font-size: 12.5px;
   font-weight: 600;
   letter-spacing: -0.015em;
-  color: #21152f;
+  color: var(--color-ink);
 }
 
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-row-unread .mj-inbox-wo {
   font-weight: 700;
-  color: #160d29;
+  color: var(--color-ink);
 }
 
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-time {
   font-family: var(--mj-font-glass-sans, "Plus Jakarta Sans", system-ui, sans-serif);
-  color: #655b72;
+  color: var(--color-ink-secondary);
   font-size: 12px;
   font-weight: 500;
 }
 
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-row-unread .mj-inbox-time {
-  color: #5e2a99;
+  color: var(--color-accent-text);
   font-weight: 600;
 }
 
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-meta {
-  color: #475569;
+  color: var(--color-ink-secondary);
   font-weight: 500;
 }
 
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-preview {
-  color: #655b72;
+  color: var(--color-ink-secondary);
 }
 
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-row-unread .mj-inbox-preview {
-  color: #21152f;
+  color: var(--color-ink);
   font-weight: 500;
 }
 
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-sender {
-  color: #21152f;
+  color: var(--color-ink);
   font-weight: 600;
 }
 
-/* Loading Skeleton (Soft Lilac Glass Shimmer) */
+/* Loading Skeleton */
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-skeleton {
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.45) 25%,
-    rgba(240, 231, 255, 0.85) 50%,
-    rgba(255, 255, 255, 0.45) 75%
+    var(--skeleton-base) 25%,
+    var(--skeleton-highlight) 50%,
+    var(--skeleton-base) 75%
   );
   background-size: 200% 100%;
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  border: 1px solid var(--color-border);
+  box-shadow: none;
   animation: mora-skeleton-shimmer 1.5s ease-in-out infinite;
 }
 
 /* Empty & Error States inside Inbox */
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-empty-icon {
-  background: linear-gradient(
-    135deg,
-    rgba(245, 238, 255, 0.92) 0%,
-    rgba(235, 221, 255, 0.88) 100%
-  );
-  color: #7135b5;
-  border: 1px solid rgba(255, 255, 255, 0.92);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.94),
-    0 4px 14px -6px rgba(113, 53, 181, 0.18);
+  background: var(--color-primary-soft);
+  color: var(--color-accent-text);
+  border: 1px solid var(--color-border);
+  box-shadow: none;
 }
 
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-empty-title {
-  color: #21152f;
+  color: var(--color-ink);
   font-weight: 600;
 }
 
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-empty-text {
-  color: #64748b;
+  color: var(--color-ink-secondary);
 }
 
 [data-livechat-theme="light"] .mj-livechat-inbox-glass .mj-inbox-error {
