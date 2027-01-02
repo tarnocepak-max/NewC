@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ChevronRight,
   ChevronsLeft,
@@ -33,6 +33,13 @@ import { WorkOrderSidePanel } from './WorkOrderSidePanel';
 import { prefersReducedMotion } from './ui/GlowButton';
 import { MoraJawsBrand } from './MoraJawsBrand';
 import { SidebarNeonButton } from './SidebarNeonButton';
+import {
+  SIDEBAR_DESKTOP_QUERY,
+  clearSidebarPush,
+  parseTranslateX,
+  startSidebarPush,
+  type SidebarPushState,
+} from './sidebarPushMotion';
 import { MenuBadge, MenuNeonDot } from './MenuBadge';
 import { InstallerFloatingGlassNav } from './installer/InstallerFloatingGlassNav';
 import { Tooltip } from './ui';
@@ -118,6 +125,58 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [sidebarOpen]);
+
+  const shellRef = useRef<HTMLDivElement | null>(null);
+  const railRef = useRef<HTMLElement | null>(null);
+  const mainRef = useRef<HTMLDivElement | null>(null);
+  const sidebarPushStateRef = useRef<SidebarPushState>({ runId: 0, timer: null, animations: [] });
+  const prevSidebarOpenRef = useRef<boolean>(sidebarOpen);
+
+  useLayoutEffect(() => {
+    const prevOpen = prevSidebarOpenRef.current;
+    prevSidebarOpenRef.current = sidebarOpen;
+    if (prevOpen === sidebarOpen) return;
+
+    const shell = shellRef.current;
+    const rail = railRef.current;
+    const main = mainRef.current;
+    if (!shell || !rail || !main || typeof window === 'undefined') return;
+
+    const inner = rail.firstElementChild as HTMLElement | null;
+    const width =
+      inner?.getBoundingClientRect().width ||
+      Number.parseFloat(window.getComputedStyle(shell).getPropertyValue('--mj-sidebar-width')) ||
+      0;
+    const currentMainX = parseTranslateX(window.getComputedStyle(main).transform);
+
+    startSidebarPush({
+      shell,
+      rail,
+      main,
+      state: sidebarPushStateRef.current,
+      targetOpen: sidebarOpen,
+      width,
+      currentMainX,
+      isMobile: !window.matchMedia(SIDEBAR_DESKTOP_QUERY).matches,
+      reducedMotion: prefersReducedMotion(),
+    });
+  }, [sidebarOpen]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mql = window.matchMedia(SIDEBAR_DESKTOP_QUERY);
+    const stop = () => {
+      clearSidebarPush(shellRef.current, railRef.current, mainRef.current, sidebarPushStateRef.current);
+    };
+    const onChange = (event: MediaQueryListEvent) => {
+      if (event.matches) stop();
+    };
+    mql.addEventListener('change', onChange);
+    return () => {
+      mql.removeEventListener('change', onChange);
+      stop();
+    };
+  }, []);
 
   const isInstaller = user?.role === 'installer';
   const showInstallerBottomNav = Boolean(user && isInstaller && !isMobileFullscreen);
@@ -465,11 +524,13 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
 
   return (
     <div
+      ref={shellRef}
       data-sidebar-open={sidebarOpen ? 'true' : 'false'}
       className="mj-sidebar-shell mj-app-wallpaper"
     >
       {/* Universal True Push Sidebar (Desktop, Tablet & Android — Light/Dark Glassmorphism) */}
       <aside
+        ref={railRef}
         data-open={sidebarOpen ? 'true' : 'false'}
         aria-hidden={!sidebarOpen}
         aria-label="Menu navigasi utama"
@@ -527,7 +588,7 @@ function AppShellFrame({ activeMenu, onNavigate, onOpenWoChat, children }: AppSh
       </aside>
 
       {/* Main area — pushed horizontally in lockstep with Sidebar */}
-      <div className="mj-app-main">
+      <div ref={mainRef} className="mj-app-main">
         <FloatingTopBar
           wrapperClassName="mj-app-topbar-wrap"
           className="mj-app-topbar-header"
