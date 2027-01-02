@@ -2640,7 +2640,7 @@
 /* =========================================================
    Shared Frosted Glass Surface (Sidebar — Hardware Technology Edition)
    Fallback rgba(248,250,255,0.95) when backdrop-filter is unsupported.
-   Dark mode keeps original purple glass parameters.
+   Dark mode uses solid Midnight card surface (--color-card).
    ========================================================= */
 .ios-glass-surface {
   font-family: var(--mj-font-glass-sans);
@@ -2781,18 +2781,46 @@
 .dark .ios-glass-surface,
 [data-theme="dark"] .ios-glass-surface {
   font-family: inherit;
-  background: rgba(255, 255, 255, 0.62);
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  box-shadow:
-    0 10px 26px rgba(22, 13, 41, 0.16),
-    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  color: var(--color-ink);
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-left-width: 0;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.44);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.dark .mj-sidebar-rail .border-primary\/14,
+[data-theme="dark"] .mj-sidebar-rail .border-primary\/14,
+.dark .mj-sidebar-rail .border-primary\/20,
+[data-theme="dark"] .mj-sidebar-rail .border-primary\/20 {
+  border-color: var(--color-border);
+}
+
+.dark .mj-sidebar-rail .text-\[\#3b2a66\],
+[data-theme="dark"] .mj-sidebar-rail .text-\[\#3b2a66\],
+.dark .mj-sidebar-rail .text-\[\#27334D\],
+[data-theme="dark"] .mj-sidebar-rail .text-\[\#27334D\] {
+  color: var(--color-ink);
+}
+
+.dark .mj-sidebar-rail .text-\[\#5b6680\],
+[data-theme="dark"] .mj-sidebar-rail .text-\[\#5b6680\] {
+  color: var(--color-ink-secondary);
+}
+
+.dark .mj-sidebar-rail .mj-sidebar-nav-btn.border-lilac-soft\/75,
+[data-theme="dark"] .mj-sidebar-rail .mj-sidebar-nav-btn.border-lilac-soft\/75 {
+  border-color: var(--color-border);
+  box-shadow: none;
 }
 
 .dark .mj-sidebar-active,
 [data-theme="dark"] .mj-sidebar-active {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  box-shadow: var(--shadow-tactile-primary);
+  background: linear-gradient(135deg, var(--color-brand-grad-start) 0%, var(--color-brand-grad-end) 100%);
+  border-color: var(--color-border);
+  color: #ffffff;
+  box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.48);
 }
 
 /* =========================================================
@@ -3172,8 +3200,50 @@
   transition-duration: 140ms;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .dark .sidebar-neon-btn:not(:disabled):not([data-state='lifted']):not(.sidebar-neon-btn-active):not(.text-status-cancel)[data-hovered='true'],
+  [data-theme="dark"] .sidebar-neon-btn:not(:disabled):not([data-state='lifted']):not(.sidebar-neon-btn-active):not(.text-status-cancel)[data-hovered='true'] {
+    background-color: var(--color-hover);
+    border-color: var(--color-border);
+    color: var(--color-ink);
+  }
+
+  .dark .sidebar-neon-btn-active:not(:disabled):not([data-state='lifted'])[data-hovered='true'],
+  [data-theme="dark"] .sidebar-neon-btn-active:not(:disabled):not([data-state='lifted'])[data-hovered='true'] {
+    background: linear-gradient(135deg, var(--color-brand-grad-start) 0%, var(--color-brand-grad-end) 100%);
+    border-color: var(--color-accent-text);
+    color: #ffffff;
+  }
+
+  .dark .sidebar-neon-btn.text-status-cancel:not(:disabled):not([data-state='lifted'])[data-hovered='true'],
+  [data-theme="dark"] .sidebar-neon-btn.text-status-cancel:not(:disabled):not([data-state='lifted'])[data-hovered='true'] {
+    background-color: var(--neon-danger-bg);
+    border-color: var(--neon-danger-border);
+    color: var(--neon-danger-fg);
+  }
+}
+
+.dark .sidebar-neon-btn:not(.sidebar-neon-btn-active):not(.text-status-cancel)[data-state='lifted']:not(:disabled),
+[data-theme="dark"] .sidebar-neon-btn:not(.sidebar-neon-btn-active):not(.text-status-cancel)[data-state='lifted']:not(:disabled) {
+  background-color: var(--color-selected);
+  border-color: var(--color-accent-text);
+  color: var(--color-ink);
+}
+
+.dark .sidebar-neon-btn.text-status-cancel[data-state='lifted']:not(:disabled),
+[data-theme="dark"] .sidebar-neon-btn.text-status-cancel[data-state='lifted']:not(:disabled) {
+  background-color: var(--neon-danger-bg);
+  border-color: var(--neon-danger-border);
+  color: var(--neon-danger-fg);
+}
+
 .dark .sidebar-neon-btn::before,
-[data-theme="dark"] .sidebar-neon-btn::before,
+[data-theme="dark"] .sidebar-neon-btn::before {
+  box-shadow:
+    0 0 0 1px rgba(143, 168, 255, 0.42),
+    0 6px 16px -4px rgba(0, 0, 0, 0.44);
+}
+
 .dark .topbar-btn::before,
 [data-theme="dark"] .topbar-btn::before {
   box-shadow:
@@ -4594,9 +4664,19 @@
 
 .dark .mj-sidebar-collapse-btn,
 [data-theme="dark"] .mj-sidebar-collapse-btn {
-  background: rgba(255, 255, 255, 0.8);
-  border-color: rgba(255, 255, 255, 0.92);
-  color: #21152f;
+  background: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-ink);
+  box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.44);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dark .mj-sidebar-collapse-btn:hover,
+  [data-theme="dark"] .mj-sidebar-collapse-btn:hover {
+    background: var(--color-hover);
+    border-color: var(--color-accent-text);
+    color: var(--color-accent-text);
+  }
 }
 
 .mj-sidebar-nav {
