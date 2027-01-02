@@ -4690,6 +4690,13 @@
     -webkit-backdrop-filter: none;
   }
 
+  .dark .mj-sidebar-shell[data-sidebar-phase='opening'] .mj-sidebar-rail.ios-glass-surface,
+  [data-theme="dark"] .mj-sidebar-shell[data-sidebar-phase='opening'] .mj-sidebar-rail.ios-glass-surface,
+  .dark .mj-sidebar-shell[data-sidebar-phase='closing'] .mj-sidebar-rail.ios-glass-surface,
+  [data-theme="dark"] .mj-sidebar-shell[data-sidebar-phase='closing'] .mj-sidebar-rail.ios-glass-surface {
+    background: var(--color-card);
+  }
+
   .mj-sidebar-shell[data-sidebar-phase='opening'] .mj-sidebar-rail::before,
   .mj-sidebar-shell[data-sidebar-phase='closing'] .mj-sidebar-rail::before {
     display: none;

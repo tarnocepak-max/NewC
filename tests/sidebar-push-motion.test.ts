@@ -201,6 +201,11 @@ async function main() {
     assert.ok(mobileBlock.includes('backdrop-filter: none;'), 'Blur harus dimatikan hanya selama animasi');
     assert.ok(mobileBlock.includes('var(--mj-hw-glass-bg-fallback)'), 'Harus memakai latar solid fallback');
     assert.ok(mobileBlock.includes('will-change: transform;'), 'Harus menggunakan will-change saat animasi');
+    assert.match(
+      mobileBlock,
+      /\.dark\s+\.mj-sidebar-shell\[data-sidebar-phase='opening'\]\s+\.mj-sidebar-rail\.ios-glass-surface,[\s\S]*?\[data-theme="dark"\]\s+\.mj-sidebar-shell\[data-sidebar-phase='opening'\]\s+\.mj-sidebar-rail\.ios-glass-surface,[\s\S]*?\.dark\s+\.mj-sidebar-shell\[data-sidebar-phase='closing'\]\s+\.mj-sidebar-rail\.ios-glass-surface,[\s\S]*?\[data-theme="dark"\]\s+\.mj-sidebar-shell\[data-sidebar-phase='closing'\]\s+\.mj-sidebar-rail\.ios-glass-surface\s*\{[\s\S]*?background:\s*var\(--color-card\);/,
+      'Dark mode (.dark & [data-theme="dark"]) saat opening/closing harus memakai latar solid gelap var(--color-card)',
+    );
 
     const appShell = fs.readFileSync('src/components/AppShell.tsx', 'utf8');
     assert.ok(appShell.includes('const sidebarResetKey = `${sidebarOpen}`;'), 'SidebarNeonButton resetKey tidak boleh diubah');
