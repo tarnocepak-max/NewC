@@ -1471,6 +1471,11 @@
   animation: ver-glow-outer 800ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+/* C21 (light only): matikan glow luar ungu (#7135B5 / #9D5CFF) dari satu tempat tanpa mengubah pemanggil atau dark mode */
+:root:not(.dark):not([data-theme="dark"]) .glow-btn-outer:is([style*="#7135b5" i], [style*="#9d5cff" i]):not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  display: none;
+}
+
 .glow-btn-touch,
 .ver-touch-glow {
   position: absolute;
@@ -5324,10 +5329,6 @@
 
 :root:not(.dark):not([data-theme="dark"]) .cam-light-readout-bar:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
   background: var(--color-lilac-soft);
-}
-
-:root:not(.dark):not([data-theme="dark"]) .cam-light-shell:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) .glow-btn-outer {
-  display: none;
 }
 
 :root:not(.dark):not([data-theme="dark"]) .cam-oval-guide-mask:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {

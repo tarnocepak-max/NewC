@@ -11,6 +11,7 @@ import {
   isValidCoordPair,
   type ReverseGeocodeDetails,
 } from '../../lib/reverseGeocode';
+import { useThemePreference } from '../../context/ThemePreferenceContext';
 import type { GeoFix } from '../../types/app';
 
 export const WATERMARK_VALUE_UNAVAILABLE = 'tidak tersedia';
@@ -242,6 +243,7 @@ export function WatermarkCameraModal({
   onCapture,
   onClose,
 }: WatermarkCameraModalProps) {
+  const { isDark } = useThemePreference();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const watchIdRef = useRef<number | null>(null);
@@ -548,21 +550,24 @@ export function WatermarkCameraModal({
     setFacingMode((prev) => (prev === 'environment' ? 'user' : 'environment'));
   };
 
+  const shutterDisabled = !cameraReady || (requireGps && !gpsFix);
+  const btnFocusClass = isDark ? 'focus-visible:outline-2 focus-visible:outline-[#DAB9FF]' : '';
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-camera cam-dark-shell flex flex-col"
+      className={`fixed inset-0 z-camera ${isDark ? 'cam-dark-shell' : 'cam-light-shell'} flex flex-col`}
     >
-      {/* Floating Deep Plum Neumorphic Header */}
-      <header className="pt-[env(safe-area-inset-top)] cam-dark-header shrink-0">
+      {/* Header follows theme; dark retains plum neumorphic style */}
+      <header className={`pt-[env(safe-area-inset-top)] ${isDark ? 'cam-dark-header' : 'cam-light-header'} shrink-0`}>
         <div className="max-w-4xl mx-auto h-16 px-4 flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="font-display text-[15px] font-semibold text-white leading-tight truncate">
+            <p className={`font-display text-[15px] font-semibold ${isDark ? 'text-white' : 'cam-light-text-ink'} leading-tight truncate`}>
               {title}
             </p>
-            <p className="mt-0.5 text-[12px] text-[#DAB9FF]/80 truncate tabular-nums">
+            <p className={`mt-0.5 text-[12px] ${isDark ? 'text-[#DAB9FF]/80' : 'cam-light-text-secondary'} truncate tabular-nums`}>
               {headerPrefix} {woNumber} · {installerName || 'Installer'}
             </p>
           </div>
@@ -570,7 +575,7 @@ export function WatermarkCameraModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup kamera"
-            className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-full cam-dark-btn flex items-center justify-center cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-[#DAB9FF]"
+            className={`min-w-[44px] min-h-[44px] w-11 h-11 rounded-full ${isDark ? 'cam-dark-btn' : 'cam-light-btn'} flex items-center justify-center cursor-pointer shrink-0 ${btnFocusClass}`}
           >
             <X className="w-5 h-5" strokeWidth={1.85} />
           </button>
@@ -579,12 +584,12 @@ export function WatermarkCameraModal({
 
       {/* Dominant Rounded Optical Camera Viewport */}
       <main className="flex-1 min-h-0 p-2.5 sm:p-4 flex items-center justify-center overflow-hidden">
-        <div className="relative w-full h-full max-w-4xl rounded-[20px] bg-[#0D0718] overflow-hidden cam-dark-viewport flex items-center justify-center">
+        <div className={`relative w-full h-full max-w-4xl rounded-[20px] ${isDark ? 'bg-[#0D0718] cam-dark-viewport' : 'cam-light-viewfinder'} overflow-hidden flex items-center justify-center`}>
           {previewUrl ? (
             <img
               src={previewUrl}
               alt="Pratinjau foto ber-watermark"
-              className="w-full h-full object-contain bg-[#0D0718]"
+              className={`w-full h-full object-contain ${isDark ? 'bg-[#0D0718]' : 'cam-light-viewfinder'}`}
             />
           ) : (
             <>
@@ -597,22 +602,24 @@ export function WatermarkCameraModal({
               />
 
               {cameraError && (
-                <div className="absolute inset-0 bg-[#160D29]/95 flex flex-col items-center justify-center p-5 text-center">
-                  <div className="cam-dark-surface rounded-[20px] p-6 max-w-sm w-full flex flex-col items-center gap-3">
-                    <div className="w-12 h-12 rounded-full cam-dark-inset flex items-center justify-center text-[#DAB9FF]">
+                <div className={`absolute inset-0 ${isDark ? 'bg-[#160D29]/95' : 'cam-light-canvas-95'} flex flex-col items-center justify-center p-5 text-center`}>
+                  <div className={`${isDark ? 'cam-dark-surface' : 'cam-light-surface'} rounded-[20px] p-6 max-w-sm w-full flex flex-col items-center gap-3`}>
+                    <div className={`w-12 h-12 rounded-full ${isDark ? 'cam-dark-inset text-[#DAB9FF]' : 'cam-light-inset text-primary'} flex items-center justify-center`}>
                       <Camera className="w-5 h-5" strokeWidth={1.75} />
                     </div>
-                    <p className="font-display text-[14px] font-semibold text-white leading-snug">
+                    <p className={`font-display text-[14px] font-semibold ${isDark ? 'text-white' : 'cam-light-text-ink'} leading-snug`}>
                       {cameraError}
                     </p>
-                    <p className="text-[12px] text-[#DAB9FF]/70 leading-relaxed">
+                    <p className={`text-[12px] ${isDark ? 'text-[#DAB9FF]/70' : 'cam-light-text-secondary'} leading-relaxed`}>
                       Kamera langsung wajib digunakan (tanpa unggah dari galeri).
                     </p>
                     <GlowButton
                       type="button"
-                      outerGlowColor="#7135B5"
+                      isLightSurface={!isDark}
+                      outerGlowColor={isDark ? '#7135B5' : 'transparent'}
+                      touchGlowGradient={isDark ? undefined : 'none'}
                       onClick={() => void startCamera(facingMode)}
-                      className="mt-1 min-h-[44px] px-5 rounded-full cam-dark-shutter text-[13px] font-display font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer"
+                      className={`mt-1 min-h-[44px] px-5 rounded-full ${isDark ? 'cam-dark-shutter' : 'cam-light-primary-btn'} text-[13px] font-display font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer`}
                     >
                       <RefreshCw className="w-4 h-4" strokeWidth={1.85} />
                       <span>Coba Buka Kamera Lagi</span>
@@ -670,24 +677,28 @@ export function WatermarkCameraModal({
         </div>
       </main>
 
-      {/* Tactile Deep Plum Control Tray */}
-      <footer className="px-4 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] cam-dark-tray shrink-0">
+      {/* Control Tray follows theme; dark retains plum neumorphic style */}
+      <footer className={`px-4 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] ${isDark ? 'cam-dark-tray' : 'cam-light-tray'} shrink-0`}>
         {previewBlob ? (
           <div className="max-w-lg mx-auto grid grid-cols-2 gap-3">
             <GlowButton
               type="button"
-              outerGlowColor="#9D5CFF"
+              isLightSurface={!isDark}
+              outerGlowColor={isDark ? '#9D5CFF' : 'transparent'}
+              touchGlowGradient={isDark ? undefined : 'none'}
               onClick={handleRetake}
-              className="min-h-[50px] px-4 rounded-full cam-dark-btn text-[14px] font-display font-semibold text-[#F5EEFF] inline-flex items-center justify-center gap-2 cursor-pointer"
+              className={`min-h-[50px] px-4 rounded-full ${isDark ? 'cam-dark-btn text-[#F5EEFF]' : 'cam-light-btn'} text-[14px] font-display font-semibold inline-flex items-center justify-center gap-2 cursor-pointer`}
             >
               <RotateCcw className="w-4 h-4" strokeWidth={1.85} />
               <span>Foto Ulang</span>
             </GlowButton>
             <GlowButton
               type="button"
-              outerGlowColor="#7135B5"
+              isLightSurface={!isDark}
+              outerGlowColor={isDark ? '#7135B5' : 'transparent'}
+              touchGlowGradient={isDark ? undefined : 'none'}
               onClick={handleConfirm}
-              className="min-h-[50px] px-4 rounded-full cam-dark-shutter text-[14px] font-display font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer"
+              className={`min-h-[50px] px-4 rounded-full ${isDark ? 'cam-dark-shutter' : 'cam-light-primary-btn'} text-[14px] font-display font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer`}
             >
               <Check className="w-4 h-4" strokeWidth={2.2} />
               <span>Gunakan Foto</span>
@@ -696,14 +707,14 @@ export function WatermarkCameraModal({
         ) : (
           <div className="max-w-lg mx-auto space-y-3">
             {requireGps && !gpsFix && (
-              <div className="cam-dark-inset rounded-[14px] px-3.5 py-2 flex items-center justify-between gap-3 text-[12px] border-[#F5D8A8]/30">
-                <p className="text-[#FCD34D] leading-snug min-w-0">
+              <div className={`${isDark ? 'cam-dark-inset border-[#F5D8A8]/30' : 'bg-status-pending-bg border border-status-pending-border'} rounded-[14px] px-3.5 py-2 flex items-center justify-between gap-3 text-[12px]`}>
+                <p className={`${isDark ? 'text-[#FCD34D]' : 'text-status-pending'} leading-snug min-w-0`}>
                   {gpsError || (gpsLoading ? 'Menunggu koordinat GPS sebelum foto dapat diambil.' : 'Koordinat GPS wajib didapat sebelum mengambil foto.')}
                 </p>
                 <button
                   type="button"
                   onClick={startGpsWatch}
-                  className="min-h-[40px] px-3.5 rounded-full cam-dark-btn text-[12px] text-white font-semibold whitespace-nowrap cursor-pointer shrink-0"
+                  className={`min-h-[44px] px-3.5 rounded-full ${isDark ? 'cam-dark-btn text-white' : 'cam-light-btn'} text-[12px] font-semibold whitespace-nowrap cursor-pointer shrink-0 ${btnFocusClass}`}
                 >
                   Coba Lagi
                 </button>
@@ -714,19 +725,27 @@ export function WatermarkCameraModal({
                 type="button"
                 onClick={toggleFacingMode}
                 aria-label="Ganti kamera"
-                className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full cam-dark-btn flex items-center justify-center cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-[#DAB9FF]"
+                className={`w-12 h-12 min-w-[48px] min-h-[48px] rounded-full ${isDark ? 'cam-dark-btn' : 'cam-light-btn'} flex items-center justify-center cursor-pointer shrink-0 ${btnFocusClass}`}
               >
                 <RefreshCw className="w-5 h-5" strokeWidth={1.85} />
               </button>
 
               <GlowButton
                 type="button"
-                outerGlowColor="#7135B5"
+                isLightSurface={!isDark}
+                outerGlowColor={isDark ? '#7135B5' : 'transparent'}
+                touchGlowGradient={isDark ? undefined : 'none'}
                 onClick={handleShutter}
                 disabled={!cameraReady || (requireGps && !gpsFix)}
-                className="flex-1 max-w-[270px] min-h-[56px] px-5 rounded-full cam-dark-shutter text-[14px] font-display font-semibold text-white inline-flex items-center justify-center gap-2.5 cursor-pointer disabled:cursor-not-allowed"
+                className={`flex-1 max-w-[270px] min-h-[56px] px-5 rounded-full ${
+                  isDark
+                    ? 'cam-dark-shutter text-white'
+                    : shutterDisabled
+                      ? 'cam-light-inset cam-light-text-secondary'
+                      : 'cam-light-primary-btn text-white'
+                } text-[14px] font-display font-semibold inline-flex items-center justify-center gap-2.5 cursor-pointer disabled:cursor-not-allowed`}
               >
-                <span className="w-8 h-8 rounded-full border border-white/40 bg-white/15 flex items-center justify-center shrink-0">
+                <span className={`w-8 h-8 rounded-full border ${!isDark && shutterDisabled ? 'border-[var(--color-input-border)] bg-white/70' : 'border-white/40 bg-white/15'} flex items-center justify-center shrink-0`}>
                   <Camera className="w-4 h-4" strokeWidth={2} />
                 </span>
                 <span className="whitespace-nowrap">
@@ -734,11 +753,11 @@ export function WatermarkCameraModal({
                 </span>
               </GlowButton>
 
-              <div className="min-w-[54px] h-11 px-2 rounded-[14px] cam-dark-inset flex flex-col items-center justify-center shrink-0">
-                <span className="text-[9.5px] font-display text-[#DAB9FF]/60 leading-none">
+              <div className={`min-w-[54px] h-11 px-2 rounded-[14px] ${isDark ? 'cam-dark-inset' : 'cam-light-inset'} flex flex-col items-center justify-center shrink-0`}>
+                <span className={`text-[9.5px] font-display ${isDark ? 'text-[#DAB9FF]/60' : 'cam-light-text-secondary'} leading-none`}>
                   GPS
                 </span>
-                <span className="mt-0.5 text-[11px] font-mono tabular-nums text-[#F5EEFF]/90 leading-none">
+                <span className={`mt-0.5 text-[11px] font-mono tabular-nums ${isDark ? 'text-[#F5EEFF]/90' : 'cam-light-text-ink'} leading-none`}>
                   {gpsFix ? formatAccuracy(gpsFix.accuracyM) : '...'}
                 </span>
               </div>
