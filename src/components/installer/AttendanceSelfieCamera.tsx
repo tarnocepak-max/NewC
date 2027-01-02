@@ -1004,10 +1004,10 @@ export function AttendanceSelfieCamera({
       <header className="pt-[env(safe-area-inset-top)] cam-light-header shrink-0">
         <div className="max-w-4xl mx-auto h-[52px] px-3.5 flex items-center justify-between gap-2.5">
           <div className="min-w-0">
-            <p className="font-display text-[14px] font-semibold text-[#21152f] leading-tight truncate">
+            <p className="font-display text-[14px] font-semibold text-[#21152f] cam-light-text-ink leading-tight truncate">
               {title}
             </p>
-            <p className="text-[11px] text-[#655b72] truncate tabular-nums leading-tight mt-0.5">
+            <p className="text-[11px] text-[#655b72] cam-light-text-secondary truncate tabular-nums leading-tight mt-0.5">
               ABSEN {modeLabel} · {staffName || 'Staf'}
             </p>
           </div>
@@ -1016,7 +1016,7 @@ export function AttendanceSelfieCamera({
             onClick={onClose}
             disabled={phase === 'submitting' || resolvingAddress}
             aria-label="Tutup kamera"
-            className="min-w-[44px] min-h-[44px] w-11 h-11 -mr-1 rounded-full cam-light-btn disabled:opacity-40 text-[#21152f] flex items-center justify-center cursor-pointer disabled:cursor-not-allowed shrink-0"
+            className="min-w-[44px] min-h-[44px] w-11 h-11 -mr-1 rounded-full cam-light-btn disabled:opacity-40 text-[#21152f] cam-light-text-ink flex items-center justify-center cursor-pointer disabled:cursor-not-allowed shrink-0"
           >
             <X className="w-[18px] h-[18px]" strokeWidth={1.9} />
           </button>
@@ -1027,7 +1027,7 @@ export function AttendanceSelfieCamera({
       <main
         ref={viewportRef}
         className={`relative flex-1 min-h-[56dvh] w-full flex items-center justify-center overflow-hidden ${
-          previewUrl && phase !== 'live' ? 'bg-[#F8F6FC] p-2.5' : 'bg-[#160D29]'
+          previewUrl && phase !== 'live' ? 'bg-[#F8F6FC] cam-light-canvas p-2.5' : 'bg-[#160D29] cam-light-viewfinder'
         }`}
       >
         {previewUrl && phase !== 'live' ? (
@@ -1072,7 +1072,7 @@ export function AttendanceSelfieCamera({
                     >
                       {guidance}
                     </p>
-                    <span className="text-[11px] font-mono font-semibold tabular-nums text-[#DAB9FF] shrink-0">
+                    <span className="text-[11px] font-mono font-semibold tabular-nums text-[#DAB9FF] cam-light-readout-accent shrink-0">
                       {stabilityPct}%
                     </span>
                   </div>
@@ -1089,17 +1089,17 @@ export function AttendanceSelfieCamera({
                       className={`h-full w-full rounded-full cam-light-progress-fill ${
                         ovalState === 'ready'
                           ? 'bg-[#86EFAC]'
-                          : 'bg-[linear-gradient(90deg,#A380FE_0%,#DAB9FF_100%)]'
+                          : 'bg-[linear-gradient(90deg,#A380FE_0%,#DAB9FF_100%)] cam-light-readout-bar'
                       }`}
                       style={{ transform: `scaleX(${progressScale})` }}
                     />
                   </div>
 
                   {luminance !== null && (
-                    <div className="flex items-center justify-between gap-2 text-[10.5px] leading-none font-mono tabular-nums text-[#F5EEFF]/82">
+                    <div className="flex items-center justify-between gap-2 text-[10.5px] leading-none font-mono tabular-nums text-[#F5EEFF]/82 cam-light-readout-text">
                       <span
                         className={`inline-flex items-center gap-1 min-w-0 ${
-                          isLightLow ? 'text-[#FCD34D] font-semibold' : 'text-[#DAB9FF]'
+                          isLightLow ? 'text-[#FCD34D] font-semibold' : 'text-[#DAB9FF] cam-light-readout-accent'
                         }`}
                       >
                         <Sun className="w-3 h-3 shrink-0" strokeWidth={2} />
@@ -1116,15 +1116,15 @@ export function AttendanceSelfieCamera({
 
             {/* Overlay error kamera (Neumorphic light surface) */}
             {cameraError && (
-              <div className="absolute inset-0 bg-[#F8F6FC] flex flex-col items-center justify-center p-5 text-center">
+              <div className="absolute inset-0 bg-[#F8F6FC] cam-light-canvas flex flex-col items-center justify-center p-5 text-center">
                 <div className="cam-light-surface rounded-[20px] p-6 max-w-sm w-full flex flex-col items-center gap-3">
                   <div className="w-12 h-12 rounded-full cam-light-inset flex items-center justify-center text-status-pending">
                     <AlertTriangle className="w-6 h-6" strokeWidth={1.85} />
                   </div>
-                  <p className="font-display text-[14px] font-semibold text-[#21152f] leading-snug">
+                  <p className="font-display text-[14px] font-semibold text-[#21152f] cam-light-text-ink leading-snug">
                     {cameraError}
                   </p>
-                  <p className="text-[12px] text-[#655b72] leading-relaxed">
+                  <p className="text-[12px] text-[#655b72] cam-light-text-secondary leading-relaxed">
                     Absensi wajib memakai kamera depan langsung (tanpa unggah dari galeri).
                   </p>
                   <GlowButton
@@ -1142,12 +1142,12 @@ export function AttendanceSelfieCamera({
 
             {/* Overlay error detector lokal (Neumorphic light surface) */}
             {!cameraError && detectorStatus === 'error' && detectorError && (
-              <div className="absolute inset-0 bg-[#F8F6FC] flex flex-col items-center justify-center p-5 text-center">
+              <div className="absolute inset-0 bg-[#F8F6FC] cam-light-canvas flex flex-col items-center justify-center p-5 text-center">
                 <div className="cam-light-surface rounded-[20px] p-6 max-w-sm w-full flex flex-col items-center gap-3">
                   <div className="w-12 h-12 rounded-full cam-light-inset flex items-center justify-center text-status-cancel">
                     <AlertTriangle className="w-6 h-6" strokeWidth={1.85} />
                   </div>
-                  <p className="font-display text-[13px] font-semibold text-[#21152f] leading-snug">
+                  <p className="font-display text-[13px] font-semibold text-[#21152f] cam-light-text-ink leading-snug">
                     {detectorError}
                   </p>
                   <GlowButton
@@ -1167,7 +1167,7 @@ export function AttendanceSelfieCamera({
 
         {/* Overlay loading saat mengambil alamat atau menyimpan */}
         {((phase === 'submitting' && submitSource === 'auto') || resolvingAddress) && (
-          <div className="absolute inset-0 bg-[#F8F6FC]/95 flex flex-col items-center justify-center p-5 text-center">
+          <div className="absolute inset-0 bg-[#F8F6FC]/95 cam-light-canvas-95 flex flex-col items-center justify-center p-5 text-center">
             <div className="cam-light-surface rounded-[20px] px-6 py-7 max-w-xs w-full flex flex-col items-center gap-3">
               {resolvingAddress ? (
                 <div className="w-12 h-12 rounded-full cam-light-inset flex items-center justify-center">
@@ -1186,12 +1186,12 @@ export function AttendanceSelfieCamera({
                   </LiquidSubmitButton>
                 </div>
               )}
-              <p className="font-display text-[14px] font-semibold text-[#21152f]">
+              <p className="font-display text-[14px] font-semibold text-[#21152f] cam-light-text-ink">
                 {resolvingAddress
                   ? 'Menyiapkan foto & alamat lokasi...'
                   : `Menyimpan absen ${isOut ? 'pulang' : 'masuk'}...`}
               </p>
-              <p className="text-[12px] text-[#655b72]">
+              <p className="text-[12px] text-[#655b72] cam-light-text-secondary">
                 Mohon jangan tutup halaman sampai selesai.
               </p>
             </div>
@@ -1215,10 +1215,10 @@ export function AttendanceSelfieCamera({
               <div className="min-w-0 text-[11.5px] leading-tight space-y-0.5">
                 {gpsReady && gpsFix ? (
                   <>
-                    <p className="text-[#21152f] font-medium line-clamp-2 break-words">
+                    <p className="text-[#21152f] cam-light-text-ink font-medium line-clamp-2 break-words">
                       {gpsAddressText}
                     </p>
-                    <p className="text-[10px] text-[#655b72] tabular-nums truncate">
+                    <p className="text-[10px] text-[#655b72] cam-light-text-secondary tabular-nums truncate">
                       Akurasi: {formatAccuracy(gpsFix.accuracyM)} · {OSM_ATTRIBUTION_TEXT}
                     </p>
                   </>
@@ -1265,7 +1265,7 @@ export function AttendanceSelfieCamera({
                 outerGlowColor="#9D5CFF"
                 disabled={phase === 'submitting'}
                 onClick={handleRetake}
-                className="min-h-[56px] px-3 rounded-[18px] cam-light-btn disabled:opacity-40 text-[12.5px] font-display font-semibold text-[#21152f] inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
+                className="min-h-[56px] px-3 rounded-[18px] cam-light-btn disabled:opacity-40 text-[12.5px] font-display font-semibold text-[#21152f] cam-light-text-ink inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
               >
                 <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.85} />
                 <span>Ambil Ulang Foto</span>
@@ -1286,13 +1286,13 @@ export function AttendanceSelfieCamera({
               isLightSurface
               outerGlowColor="#9D5CFF"
               onClick={handleRetake}
-              className="w-full min-h-[44px] px-4 rounded-full cam-light-btn text-[12.5px] font-display font-semibold text-[#21152f] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full min-h-[44px] px-4 rounded-full cam-light-btn text-[12.5px] font-display font-semibold text-[#21152f] cam-light-text-ink inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.85} />
               <span>Ambil Ulang Foto</span>
             </GlowButton>
           ) : (
-            <div className="flex items-center justify-between gap-2.5 text-[11.5px] text-[#655b72]">
+            <div className="flex items-center justify-between gap-2.5 text-[11.5px] text-[#655b72] cam-light-text-secondary">
               <span className="min-w-0 leading-tight truncate">
                 {!cameraReady
                   ? 'Membuka kamera depan...'
@@ -1306,7 +1306,7 @@ export function AttendanceSelfieCamera({
                 outerGlowColor="#9D5CFF"
                 onClick={handleRetake}
                 disabled={phase === 'submitting' || resolvingAddress || !cameraReady}
-                className="min-h-[44px] px-3 rounded-full cam-light-btn disabled:opacity-40 text-[11.5px] font-display font-semibold text-[#21152f] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:cursor-not-allowed shrink-0"
+                className="min-h-[44px] px-3 rounded-full cam-light-btn disabled:opacity-40 text-[11.5px] font-display font-semibold text-[#21152f] cam-light-text-ink inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:cursor-not-allowed shrink-0"
               >
                 <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.85} />
                 <span>Ambil Ulang Foto</span>

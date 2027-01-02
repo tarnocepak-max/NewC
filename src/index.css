@@ -5223,6 +5223,208 @@
   }
 }
 
+/* E1 (light only, C20/C27): Midnight tokens for AttendanceSelfieCamera, FaceGuideOverlay, SignaturePad & ThemePreferenceToggle.
+   Preserves original rules untouched under .dark, [data-theme="dark"], and [data-livechat-theme="dark"]. */
+:root:not(.dark):not([data-theme="dark"]) .cam-light-shell:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .cam-light-header:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  background: var(--color-card);
+  border-bottom: 1px solid var(--color-border);
+  box-shadow: 0 2px 10px -6px rgba(11, 20, 70, 0.1);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .cam-light-tray:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  background: var(--color-card);
+  border-top: 1px solid var(--color-border);
+  box-shadow: 0 -2px 10px -6px rgba(11, 20, 70, 0.1);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .cam-light-surface:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-tactile-card);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .cam-light-inset:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  background: var(--color-primary-soft);
+  border: 1px solid var(--color-border);
+  box-shadow: inset 0 1px 2px rgba(11, 20, 70, 0.08);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .cam-light-btn:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  background: var(--color-card);
+  border: 1px solid var(--color-input-border);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-tactile-control);
+}
+
+@media (hover: hover) {
+  :root:not(.dark):not([data-theme="dark"]) .cam-light-btn:hover:not(:disabled):not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+    background: var(--color-hover);
+    border-color: var(--color-primary);
+  }
+}
+
+:root:not(.dark):not([data-theme="dark"]) .cam-light-btn:active:not(:disabled):not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  box-shadow: var(--shadow-tactile-control-active);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .cam-light-btn:focus-visible:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *),
+:root:not(.dark):not([data-theme="dark"]) .cam-light-primary-btn:focus-visible:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  outline: 2px solid var(--color-focus-outline);
+  outline-offset: 2px;
+}
+
+:root:not(.dark):not([data-theme="dark"]) .cam-light-primary-btn:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  background: linear-gradient(135deg, var(--color-brand-grad-start) 0%, var(--color-brand-grad-end) 100%);
+  border: 1px solid var(--color-brand-btn-border);
+  color: #ffffff;
+  box-shadow: var(--shadow-tactile-primary);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .cam-light-primary-btn:active:not(:disabled):not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  box-shadow: var(--shadow-tactile-control-active);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .cam-light-progress-track:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  background: var(--color-primary-soft);
+  box-shadow: inset 0 1px 2px rgba(11, 20, 70, 0.08);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .cam-light-canvas:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  background-color: var(--color-canvas);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .cam-light-canvas-95:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  background-color: color-mix(in srgb, var(--color-canvas) 95%, transparent);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .cam-light-viewfinder:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  background-color: var(--color-deep);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .cam-light-text-ink:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  color: var(--color-ink);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .cam-light-text-secondary:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  color: var(--color-ink-secondary);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .cam-light-readout-accent:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  color: var(--color-lilac-soft);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .cam-light-readout-text:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  color: var(--color-primary-soft);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .cam-light-readout-bar:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  background: var(--color-lilac-soft);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .cam-light-shell:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) .glow-btn-outer {
+  display: none;
+}
+
+:root:not(.dark):not([data-theme="dark"]) .cam-oval-guide-mask:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  box-shadow:
+    0 0 0 9999px rgba(11, 20, 70, 0.52),
+    0 0 0 1px rgba(255, 255, 255, 0.22);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .cam-oval-guide-idle:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  border-color: #ffffff;
+}
+
+:root:not(.dark):not([data-theme="dark"]) .cam-oval-guide-detected:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  border-color: var(--color-primary-soft);
+  box-shadow:
+    0 0 0 9999px rgba(11, 20, 70, 0.5),
+    0 0 0 1.5px rgba(232, 238, 249, 0.65);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .cam-oval-guide-warn:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  box-shadow:
+    0 0 0 9999px rgba(11, 20, 70, 0.54),
+    0 0 0 1.5px rgba(245, 216, 168, 0.55);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .cam-oval-guide-ready:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  box-shadow:
+    0 0 0 9999px rgba(11, 20, 70, 0.46),
+    0 0 0 2px rgba(134, 239, 172, 0.55);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .cam-oval-tick-idle:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  background-color: #ffffff;
+}
+
+:root:not(.dark):not([data-theme="dark"]) .cam-oval-tick-detected:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  background-color: var(--color-primary-soft);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .cam-oval-bracket-detected:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  border-color: var(--color-primary-soft);
+  box-shadow: none;
+}
+
+:root:not(.dark):not([data-theme="dark"]) .cam-oval-lock-badge:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  background-color: rgba(11, 20, 70, 0.82);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .cam-oval-scanline:not(.cam-oval-scanline-ready):not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  background: linear-gradient(
+    90deg,
+    rgba(232, 238, 249, 0) 4%,
+    rgba(232, 238, 249, 0.55) 30%,
+    rgba(255, 255, 255, 0.85) 50%,
+    rgba(232, 238, 249, 0.55) 70%,
+    rgba(232, 238, 249, 0) 96%
+  );
+  box-shadow: none;
+}
+
+:root:not(.dark):not([data-theme="dark"]) .mj-sig-pad-frame-empty:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  border-color: var(--color-input-border);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .mj-theme-toggle-state-icon:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"], .mj-profile-glass-page, [data-profile-theme="dark"]) *) {
+  color: var(--color-accent-text);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .mj-theme-toggle-btn:focus-visible:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"], .mj-profile-glass-page, [data-profile-theme="dark"]) *) {
+  outline: 2px solid var(--color-focus-outline);
+  outline-offset: 2px;
+}
+
+:root:not(.dark):not([data-theme="dark"]) .mj-theme-toggle-track:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"], .mj-profile-glass-page, [data-profile-theme="dark"]) *) {
+  background: var(--color-primary-soft);
+  border-color: var(--color-input-border);
+  box-shadow: inset 0 1px 3px rgba(11, 20, 70, 0.14);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .mj-theme-toggle-btn:hover .mj-theme-toggle-track:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"], .mj-profile-glass-page, [data-profile-theme="dark"]) *) {
+  background: var(--color-hover);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .mj-theme-toggle-btn[aria-checked="true"] .mj-theme-toggle-track:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"], .mj-profile-glass-page, [data-profile-theme="dark"]) *),
+:root:not(.dark):not([data-theme="dark"]) .mj-theme-toggle-btn[aria-checked="true"]:hover .mj-theme-toggle-track:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"], .mj-profile-glass-page, [data-profile-theme="dark"]) *) {
+  background: linear-gradient(135deg, var(--color-brand-grad-start) 0%, var(--color-brand-grad-end) 100%);
+  border-color: var(--color-primary);
+  box-shadow: inset 0 1px 3px rgba(11, 20, 70, 0.24);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .mj-theme-toggle-thumb:not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"], .mj-profile-glass-page, [data-profile-theme="dark"]) *) {
+  background-color: var(--color-surface);
+  color: var(--color-primary);
+  box-shadow: 0 2px 6px rgba(11, 20, 70, 0.2);
+}
+
+
 /* ============================================================================
    PREMIUM NEUMORPHIC SYSTEM — Shared across all data cards & tables
    Scoped strictly to content canvas, cards, and tables.

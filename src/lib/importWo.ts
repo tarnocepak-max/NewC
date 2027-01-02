@@ -172,6 +172,31 @@ export function cleanTextId(value: string): string {
   return value.trim().replace(/^'+/, '').replace(/\s+/g, ' ');
 }
 
+const FIRST_POSTAL_CODE = /\bkode\s+pos\s+\d{5}\b/i;
+
+function normalizeStreetForCompare(value: string): string {
+  return value
+    .replace(/\bunit(?:\s*[:.]\s*|\s+)[^\s,.;:()]+/gi, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '');
+}
+
+export function cleanStreetAddress(raw: string): string {
+  const trimmed = raw.trim();
+  const match = trimmed.match(FIRST_POSTAL_CODE);
+  if (!match || match.index === undefined) return trimmed;
+
+  const splitAt = match.index + match[0].length;
+  const firstPart = trimmed.slice(0, splitAt);
+  const rest = trimmed.slice(splitAt);
+  if (!FIRST_POSTAL_CODE.test(rest)) return trimmed;
+
+  const normalizedRest = normalizeStreetForCompare(rest);
+  if (!normalizedRest) return trimmed;
+
+  return normalizeStreetForCompare(firstPart).endsWith(normalizedRest) ? firstPart : trimmed;
+}
+
 export function normalizePhone62(raw: string): string {
   const trimmed = raw.trim().replace(/^'+/, '');
   if (!trimmed) return '';
@@ -490,7 +515,7 @@ export function validateAndTransformRows(
       phone3,
       contractor: readCol('contractor').trim(),
       area: readCol('area').trim(),
-      street: readCol('street').trim(),
+      street: cleanStreetAddress(readCol('street')),
       street_alt: readCol('street_alt').trim(),
       cluster_name: readCol('cluster_name').trim(),
       fdt_code: cleanTextId(readCol('fdt_code')),

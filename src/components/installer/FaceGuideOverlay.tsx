@@ -80,14 +80,14 @@ export function FaceGuideOverlay({
         ? 'border-[#F5D8A8]/85 cam-oval-guide-warn'
         : hasFaceDetected
           ? 'border-[#DAB9FF]/80 cam-oval-guide-detected'
-          : 'border-white/55';
+          : 'border-white/55 cam-oval-guide-idle';
 
   const bracketColorClass =
     ovalState === 'ready'
       ? 'border-[#86EFAC] shadow-[0_0_10px_rgba(34,197,94,0.35)]'
       : ovalState === 'warn'
         ? 'border-[#FCD34D]/90 shadow-[0_0_8px_rgba(180,83,9,0.28)]'
-        : 'border-[#DAB9FF] shadow-[0_0_10px_rgba(163,128,254,0.38)]';
+        : 'border-[#DAB9FF] shadow-[0_0_10px_rgba(163,128,254,0.38)] cam-oval-bracket-detected';
 
   const tickColorClass =
     ovalState === 'ready'
@@ -95,8 +95,8 @@ export function FaceGuideOverlay({
       : ovalState === 'warn'
         ? 'bg-[#F5D8A8]/80'
         : hasFaceDetected
-          ? 'bg-[#DAB9FF]/80'
-          : 'bg-white/55';
+          ? 'bg-[#DAB9FF]/80 cam-oval-tick-detected'
+          : 'bg-white/55 cam-oval-tick-idle';
 
   return (
     <div
@@ -108,7 +108,7 @@ export function FaceGuideOverlay({
         <div className="relative flex flex-col items-center">
           {/* Subtle Face-Lock Indicator — synchronized strictly with existing 'ready' state */}
           {ovalState === 'ready' && (
-            <div className="cam-lock-pop mb-2.5 px-3 py-1 rounded-full bg-[#160D29]/76 backdrop-blur-md border border-[#86EFAC]/50 text-[#ECFDF5] inline-flex items-center gap-1.5 text-[11px] font-display font-semibold tracking-[0.02em] shadow-[0_6px_18px_-6px_rgba(0,0,0,0.5)]">
+            <div className="cam-lock-pop mb-2.5 px-3 py-1 rounded-full bg-[#160D29]/76 cam-oval-lock-badge backdrop-blur-md border border-[#86EFAC]/50 text-[#ECFDF5] inline-flex items-center gap-1.5 text-[11px] font-display font-semibold tracking-[0.02em] shadow-[0_6px_18px_-6px_rgba(0,0,0,0.5)]">
               <CheckCircle2 className="w-3.5 h-3.5 text-[#86EFAC]" strokeWidth={2.25} />
               <span>Wajah Terkunci</span>
             </div>

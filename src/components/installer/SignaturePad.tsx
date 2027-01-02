@@ -51,7 +51,18 @@ export const SignaturePad = memo(function SignaturePad({ existingBlob, disabled 
     if (!ctx) return;
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.strokeStyle = '#1F1638';
+    const isDarkDom =
+      typeof document !== 'undefined' &&
+      Boolean(
+        document.documentElement.matches('.dark, [data-theme="dark"]') ||
+          canvas.closest('.dark, [data-theme="dark"], [data-livechat-theme="dark"]'),
+      );
+    const inkColor = isDarkDom
+      ? '#1F1638'
+      : (typeof getComputedStyle === 'function'
+          ? getComputedStyle(canvas).getPropertyValue('--color-ink').trim()
+          : '') || '#111A33';
+    ctx.strokeStyle = inkColor;
     ctx.lineWidth = 3;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -187,7 +198,7 @@ export const SignaturePad = memo(function SignaturePad({ existingBlob, disabled 
               ? 'border-dashed border-border opacity-60'
               : hasSignature
                 ? 'border-status-done-border'
-                : 'border-dashed border-lilac-soft'
+                : 'border-dashed border-lilac-soft mj-sig-pad-frame-empty'
           }`}
         >
           <canvas
