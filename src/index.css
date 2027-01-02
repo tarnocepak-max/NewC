@@ -6622,13 +6622,13 @@ html[data-mj-morph-dir='close']::view-transition-new(mj-notif-morph) {
 .neu-card-wo {
   position: relative;
   overflow: hidden;
-  background: #ece9f4;
-  background-color: #ece9f4;
+  background: var(--neu-surface);
+  background-color: var(--neu-surface);
   border: 0;
   border-radius: 22px;
   padding: 16px 16px 16px 19px;
   box-shadow:
-    6px 6px 14px #cdc8dc,
+    6px 6px 14px #cfd6e3,
     -6px -6px 14px #ffffff;
   transition:
     box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -6642,72 +6642,72 @@ html[data-mj-morph-dir='close']::view-transition-new(mj-notif-morph) {
   bottom: 0;
   left: 0;
   width: 3px;
-  background-color: #7135b5;
+  background-color: var(--color-primary);
   pointer-events: none;
 }
 
 .wo-mobile-card.neu-card-wo.wo-mobile-card-selected,
 .neu-card-wo[data-selected='true'] {
-  background: #e7e2f3;
-  background-color: #e7e2f3;
+  background: var(--color-primary-soft);
+  background-color: var(--color-primary-soft);
   border: 0;
   box-shadow:
-    inset 4px 4px 9px #c6c0d8,
+    inset 4px 4px 9px #cfd6e3,
     inset -4px -4px 9px #ffffff;
 }
 
 .wo-mobile-card.neu-card-wo.wo-mobile-card-selected::before,
 .neu-card-wo[data-selected='true']::before {
   width: 3px;
-  background-color: #5b21b6;
+  background-color: var(--color-primary-hover);
 }
 
-/* Header & internal dividers: 1px #d8d3e6 */
+/* Header & internal dividers: 1px border token */
 .neu-card-wo .neu-card-header {
-  border-bottom: 1px solid #d8d3e6;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .neu-card-wo .neu-card-divider-thin {
-  border-top: 1px solid #d8d3e6;
+  border-top: 1px solid var(--color-border);
 }
 
 /* Checkbox frame inside WO card: borderless recessed socket */
 .neu-card-wo .wo-card-check-box {
   border: 0;
-  background-color: #ece9f4;
+  background-color: var(--neu-surface);
   box-shadow:
-    inset 2px 2px 5px #c6c0d8,
+    inset 2px 2px 5px #cfd6e3,
     inset -2px -2px 5px #ffffff;
 }
 
 .neu-card-wo input[type='checkbox']:focus-visible {
-  outline: 2px solid #7135b5;
+  outline: 2px solid var(--color-focus-outline);
   outline-offset: 3px;
   border-radius: 4px;
 }
 
 /* Status badge wrapper: subtle inset without purple border, preserves StatusText contrast */
 .neu-card-wo .neu-inset-badge {
-  background-color: #ece9f4;
+  background-color: var(--neu-surface);
   border: 0;
   border-radius: 10px;
   box-shadow:
-    inset 2px 2px 5px #c6c0d8,
+    inset 2px 2px 5px #cfd6e3,
     inset -2px -2px 5px #ffffff;
 }
 
 /* Recessed Slot / Area / Installer summary box */
 .neu-card-wo .neu-summary-box {
-  background-color: #ece9f4;
+  background-color: var(--neu-surface);
   border: 0;
   border-radius: 14px;
   box-shadow:
-    inset 4px 4px 9px #c6c0d8,
+    inset 4px 4px 9px #cfd6e3,
     inset -4px -4px 9px #ffffff;
 }
 
 .neu-card-wo .neu-summary-box > .neu-summary-cell + .neu-summary-cell {
-  border-left: 1px solid #d8d3e6;
+  border-left: 1px solid var(--color-border);
 }
 
 .neu-card-wo .neu-summary-box-grid-3 > .neu-summary-cell:nth-child(3n + 1) {
@@ -6715,38 +6715,38 @@ html[data-mj-morph-dir='close']::view-transition-new(mj-notif-morph) {
 }
 
 .neu-card-wo .neu-summary-box-grid-3 > .neu-summary-cell:nth-child(n + 4) {
-  border-top: 1px solid #d8d3e6;
+  border-top: 1px solid var(--color-border);
 }
 
 /* "Info lainnya" toggle button — raised at rest, inset when pressed or expanded */
 .neu-card-wo .neu-expand-btn {
   min-height: 44px;
   height: 44px;
-  background-color: #ece9f4;
+  background-color: var(--neu-surface);
   border: 0;
   border-radius: 12px;
-  color: #5b21b6;
+  color: var(--color-accent-text);
   box-shadow:
-    4px 4px 10px #cdc8dc,
+    4px 4px 10px #cfd6e3,
     -4px -4px 10px #ffffff;
 }
 
 @media (hover: hover) {
   .neu-card-wo .neu-expand-btn:hover {
-    background-color: #f0edf7;
+    background-color: var(--neu-surface-hover);
   }
 }
 
 .neu-card-wo .neu-expand-btn:active,
 .neu-card-wo .neu-expand-btn[aria-expanded='true'] {
-  background-color: #ece9f4;
+  background-color: var(--neu-surface);
   box-shadow:
-    inset 3px 3px 7px #c6c0d8,
+    inset 3px 3px 7px #cfd6e3,
     inset -3px -3px 7px #ffffff;
 }
 
 .neu-card-wo .neu-expand-btn:focus-visible {
-  outline: 2px solid #7135b5;
+  outline: 2px solid var(--color-focus-outline);
   outline-offset: 2px;
 }
 
@@ -6756,60 +6756,60 @@ html[data-mj-morph-dir='close']::view-transition-new(mj-notif-morph) {
   height: 44px;
   min-width: 44px;
   min-height: 44px;
-  background: #ece9f4;
-  background-color: #ece9f4;
+  background: var(--neu-surface);
+  background-color: var(--neu-surface);
   border: 0;
-  color: #5b21b6;
+  color: var(--color-accent-text);
   box-shadow:
-    4px 4px 10px #cdc8dc,
+    4px 4px 10px #cfd6e3,
     -4px -4px 10px #ffffff;
 }
 
 @media (hover: hover) {
   .neu-card-wo .wo-ticket-action-circle:hover:not(:disabled) {
-    background: #f0edf7;
-    background-color: #f0edf7;
+    background: var(--neu-surface-hover);
+    background-color: var(--neu-surface-hover);
     transform: translateY(-1px);
     box-shadow:
-      5px 5px 12px #cdc8dc,
+      5px 5px 12px #cfd6e3,
       -5px -5px 12px #ffffff;
   }
 }
 
 .neu-card-wo .wo-ticket-action-circle:active:not(:disabled) {
   transform: scale(0.97);
-  background: #ece9f4;
-  background-color: #ece9f4;
+  background: var(--neu-surface);
+  background-color: var(--neu-surface);
   box-shadow:
-    inset 3px 3px 7px #c6c0d8,
+    inset 3px 3px 7px #cfd6e3,
     inset -3px -3px 7px #ffffff;
 }
 
 .neu-card-wo .wo-ticket-action-circle:focus-visible {
-  outline: 2px solid #7135b5;
+  outline: 2px solid var(--color-focus-outline);
   outline-offset: 2px;
 }
 
 /* Expanded detail tray inside WO card */
 .neu-card-wo .wo-ticket-detail-tray {
-  background: #ece9f4;
-  background-color: #ece9f4;
+  background: var(--neu-surface);
+  background-color: var(--neu-surface);
   border: 0;
   border-radius: 14px;
   box-shadow:
-    inset 3px 3px 7px #c6c0d8,
+    inset 3px 3px 7px #cfd6e3,
     inset -3px -3px 7px #ffffff;
 }
 
 .neu-card-wo a:focus-visible,
 .neu-card-wo button:focus-visible {
-  outline: 2px solid #7135b5;
+  outline: 2px solid var(--color-focus-outline);
   outline-offset: 2px;
 }
 
-/* Readable muted labels on #ece9f4 surface */
+/* Readable muted labels on --neu-surface */
 .neu-card-wo .text-ink-muted {
-  color: #5d536c;
+  color: var(--color-ink-secondary);
 }
 
 /* Dark theme preservation for .neu-card-wo */
@@ -6900,6 +6900,42 @@ html[data-mj-morph-dir='close']::view-transition-new(mj-notif-morph) {
 .dark .neu-card-wo .text-ink-muted,
 [data-theme='dark'] .neu-card-wo .text-ink-muted {
   color: #b8add1;
+}
+
+/* Preserve prior dark-mode effective values where light-only rules lacked dark overrides or had higher specificity */
+.dark .wo-mobile-card.neu-card-wo.wo-mobile-card-selected::before,
+[data-theme='dark'] .wo-mobile-card.neu-card-wo.wo-mobile-card-selected::before {
+  background-color: #5b21b6;
+}
+
+.dark .neu-card-wo input[type='checkbox']:focus-visible,
+[data-theme='dark'] .neu-card-wo input[type='checkbox']:focus-visible,
+.dark .neu-card-wo .neu-expand-btn:focus-visible,
+[data-theme='dark'] .neu-card-wo .neu-expand-btn:focus-visible,
+.dark .neu-card-wo .wo-ticket-action-circle:focus-visible,
+[data-theme='dark'] .neu-card-wo .wo-ticket-action-circle:focus-visible,
+.dark .neu-card-wo a:focus-visible,
+[data-theme='dark'] .neu-card-wo a:focus-visible,
+.dark .neu-card-wo button:focus-visible,
+[data-theme='dark'] .neu-card-wo button:focus-visible {
+  outline-color: #7135b5;
+}
+
+@media (hover: hover) {
+  .dark .neu-card-wo .wo-ticket-action-circle:hover:not(:disabled),
+  [data-theme='dark'] .neu-card-wo .wo-ticket-action-circle:hover:not(:disabled) {
+    background: #f0edf7;
+    background-color: #f0edf7;
+    box-shadow:
+      5px 5px 12px #cdc8dc,
+      -5px -5px 12px #ffffff;
+  }
+}
+
+.dark .neu-card-wo .wo-ticket-action-circle:active:not(:disabled),
+[data-theme='dark'] .neu-card-wo .wo-ticket-action-circle:active:not(:disabled) {
+  background: #ece9f4;
+  background-color: #ece9f4;
 }
 
 /* --- 2. WO Desktop Table (.wo-table-neu-wrap) --- */
@@ -7648,12 +7684,12 @@ input.mj-search-morph:focus-visible {
    ============================================================================ */
 .mj-ev-frame {
   --mj-ev-shadow:
-    2.5px 2.5px 6px rgba(173, 164, 206, 0.56),
+    2.5px 2.5px 6px rgba(207, 214, 227, 0.72),
     -2px -2px 5px rgba(255, 255, 255, 0.88);
   --mj-ev-shadow-hover:
-    3.5px 3.5px 8px rgba(163, 152, 200, 0.64),
+    3.5px 3.5px 8px rgba(190, 199, 216, 0.78),
     -2.5px -2.5px 6px rgba(255, 255, 255, 0.94);
-  --mj-ev-inner-border: rgba(169, 150, 214, 0.36);
+  --mj-ev-inner-border: var(--color-border);
 
   background-color: var(--neu-surface);
   border: 1px solid var(--neu-border);
@@ -7694,6 +7730,14 @@ input.mj-search-morph:focus-visible {
 }
 
 .mj-ev-frame[data-active='true'] {
+  border-color: var(--color-primary);
+  box-shadow:
+    0 0 0 2px var(--color-primary),
+    var(--mj-ev-shadow);
+}
+
+.dark .mj-ev-frame[data-active='true'],
+[data-theme="dark"] .mj-ev-frame[data-active='true'] {
   border-color: #7135B5;
   box-shadow:
     0 0 0 2px #7135B5,
@@ -7702,8 +7746,13 @@ input.mj-search-morph:focus-visible {
 
 @media (hover: hover) {
   .mj-ev-frame:hover:not([data-active='true']) {
-    border-color: rgba(113, 53, 181, 0.58);
+    border-color: rgba(var(--color-primary-rgb), 0.58);
     box-shadow: var(--mj-ev-shadow-hover);
+  }
+
+  .dark .mj-ev-frame:hover:not([data-active='true']),
+  [data-theme="dark"] .mj-ev-frame:hover:not([data-active='true']) {
+    border-color: rgba(113, 53, 181, 0.58);
   }
 }
 
@@ -7722,8 +7771,13 @@ input.mj-search-morph:focus-visible {
 }
 
 .mj-ev-frame-btn:focus-visible {
-  outline: 2px solid #7135B5;
+  outline: 2px solid var(--color-focus-outline);
   outline-offset: 2px;
+}
+
+.dark .mj-ev-frame-btn:focus-visible,
+[data-theme="dark"] .mj-ev-frame-btn:focus-visible {
+  outline-color: #7135B5;
 }
 
 .mj-ev-frame-media {
@@ -7757,6 +7811,11 @@ input.mj-search-morph:focus-visible {
 
 @media (hover: hover) {
   .mj-ev-frame:hover .mj-ev-zoom-cue {
+    color: var(--color-accent-text);
+  }
+
+  .dark .mj-ev-frame:hover .mj-ev-zoom-cue,
+  [data-theme="dark"] .mj-ev-frame:hover .mj-ev-zoom-cue {
     color: #7135B5;
   }
 }
@@ -8917,10 +8976,10 @@ input.mj-search-morph:focus-visible {
   border: 1px solid transparent;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.7),
-    6px 6px 14px rgba(195, 189, 219, 0.78),
+    6px 6px 14px rgba(207, 214, 227, 0.78),
     -6px -6px 14px rgba(255, 255, 255, 0.92),
-    0 10px 22px -14px rgba(113, 53, 181, 0.14);
-  color: #21152f;
+    0 10px 22px -14px rgba(11, 20, 70, 0.12);
+  color: var(--color-ink);
 }
 
 .dark .mj-wo-fullview .mj-wo-fullview-summary,
@@ -8940,9 +8999,9 @@ input.mj-search-morph:focus-visible {
   border: 1px solid transparent;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.7),
-    6px 6px 14px rgba(195, 189, 219, 0.78),
+    6px 6px 14px rgba(207, 214, 227, 0.78),
     -6px -6px 14px rgba(255, 255, 255, 0.92),
-    0 10px 22px -14px rgba(113, 53, 181, 0.14);
+    0 10px 22px -14px rgba(11, 20, 70, 0.12);
 }
 
 .dark .mj-wo-fullview .mj-wo-fullview-customer > div > section,
@@ -8991,11 +9050,11 @@ input.mj-search-morph:focus-visible {
 
 /* G. Fixed Action Footer — Liquid Glass (Light/Dark) with no-backdrop-filter fallback */
 .mj-wo-fullview-footer {
-  background: rgba(248, 246, 252, 0.96);
-  border-top: 1px solid rgba(169, 150, 214, 0.48);
+  background: rgba(243, 245, 248, 0.96);
+  border-top: 1px solid var(--color-border);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    0 -8px 24px -10px rgba(22, 13, 41, 0.16);
+    0 -8px 24px -10px rgba(11, 20, 70, 0.14);
 }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -9003,7 +9062,7 @@ input.mj-search-morph:focus-visible {
     background: linear-gradient(
       180deg,
       rgba(255, 255, 255, 0.80) 0%,
-      rgba(236, 233, 246, 0.86) 100%
+      rgba(237, 240, 245, 0.86) 100%
     );
     backdrop-filter: blur(20px) saturate(165%);
     -webkit-backdrop-filter: blur(20px) saturate(165%);

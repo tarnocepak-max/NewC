@@ -524,9 +524,9 @@ export function TicketTechnicalSection({
                 className={`min-w-0 px-3.5 py-2.5 space-y-0.5 ${
                   field.full ? 'sm:col-span-2' : ''
                 } ${
-                  isLast ? '' : 'border-b border-[#7135B5]/12 dark:border-[#A380FE]/18'
+                  isLast ? '' : 'border-b border-border dark:border-[#A380FE]/18'
                 } ${
-                  showRightDivider ? 'sm:border-r sm:border-[#7135B5]/12 dark:sm:border-[#A380FE]/18' : ''
+                  showRightDivider ? 'sm:border-r sm:border-border dark:sm:border-[#A380FE]/18' : ''
                 }`}
               >
                 <dt className="text-[11px] font-medium text-ink-secondary dark:text-[#C8BCDD]">
@@ -853,7 +853,7 @@ export const WO_STATUS_GLASS_STYLES: Record<WoStatus, string> = {
   cancelled:
     'border-red-600/45 bg-red-500/13 text-red-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.82),0_4px_12px_-6px_rgba(220,38,38,0.26)] dark:border-red-400/50 dark:bg-red-500/22 dark:text-red-100',
   reschedule:
-    'border-violet-600/48 bg-violet-500/14 text-violet-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.84),0_4px_12px_-6px_rgba(124,58,237,0.28)] dark:border-violet-400/52 dark:bg-violet-500/24 dark:text-violet-100',
+    'border-[var(--neon-reschedule-border)] bg-[var(--neon-reschedule-bg)] text-[var(--neon-reschedule-fg)] shadow-[inset_0_1px_0_var(--neon-reschedule-inner),0_4px_12px_-6px_var(--neon-reschedule-glow)] dark:border-violet-400/52 dark:bg-violet-500/24 dark:text-violet-100',
 };
 
 export function resolveAuthoritativeWoStatus(rawStatus: string | null | undefined): WoStatus | null {
@@ -908,7 +908,7 @@ export interface TicketReportsSectionProps {
 }
 
 const GLASS_RESULT_CARD_CLASS =
-  'relative min-w-0 flex flex-col h-full rounded-[15px] border border-white/88 dark:border-[#A77BE5]/28 bg-white/78 dark:bg-[#241A38]/78 backdrop-blur-xl p-3.5 @[540px]:p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.96),inset_0_-1px_0_rgba(113,53,181,0.06),0_10px_26px_-14px_rgba(113,53,181,0.2)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),inset_0_-1px_0_rgba(0,0,0,0.28),0_12px_28px_-14px_rgba(0,0,0,0.58)] overflow-hidden';
+  'relative min-w-0 flex flex-col h-full rounded-[15px] border border-border dark:border-[#A77BE5]/28 bg-card dark:bg-[#241A38]/78 backdrop-blur-xl p-3.5 @[540px]:p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.96),inset_0_-1px_0_rgba(11,20,70,0.04),0_10px_26px_-14px_rgba(11,20,70,0.14)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),inset_0_-1px_0_rgba(0,0,0,0.28),0_12px_28px_-14px_rgba(0,0,0,0.58)] overflow-hidden';
 
 function ReportSessionAccordionItem({
   session,
@@ -938,8 +938,8 @@ function ReportSessionAccordionItem({
     <article
       className={`rounded-[18px] border backdrop-blur-xl overflow-hidden transition-[border-color,box-shadow,background-color] duration-150 ${
         isExpanded
-          ? 'border-[#7135B5]/32 bg-white/88 shadow-[inset_0_1px_0_rgba(255,255,255,0.96),0_12px_30px_-14px_rgba(113,53,181,0.22)] dark:border-[#A77BE5]/42 dark:bg-[#1E162E]/88 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_14px_32px_-16px_rgba(0,0,0,0.65)]'
-          : 'border-[#7135B5]/16 bg-white/80 hover:border-[#7135B5]/32 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_4px_14px_-10px_rgba(113,53,181,0.16)] dark:border-[#9E6EE0]/24 dark:bg-[#1A1328]/80 dark:hover:border-[#B588F0]/42'
+          ? 'border-border bg-card shadow-[inset_0_1px_0_rgba(255,255,255,0.96),0_12px_30px_-14px_rgba(11,20,70,0.14)] dark:border-[#A77BE5]/42 dark:bg-[#1E162E]/88 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_14px_32px_-16px_rgba(0,0,0,0.65)]'
+          : 'border-border bg-card hover:border-primary/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_4px_14px_-10px_rgba(11,20,70,0.10)] dark:border-[#9E6EE0]/24 dark:bg-[#1A1328]/80 dark:hover:border-[#B588F0]/42'
       }`}
     >
       {/* Header Accordion: Report | Status Sesi | Tanggal & Waktu WIB | Chevron */}
@@ -949,19 +949,19 @@ function ReportSessionAccordionItem({
         aria-expanded={isExpanded}
         aria-controls={panelId}
         onClick={onToggle}
-        className={`w-full min-h-[50px] px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-left cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-[#7135B5] focus-visible:outline-offset-[-2px] ${
+        className={`w-full min-h-[50px] px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-left cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-focus-outline)] dark:focus-visible:outline-[#7135B5] focus-visible:outline-offset-[-2px] ${
           isExpanded
-            ? 'bg-gradient-to-r from-[#F6F0FF]/92 via-white/85 to-[#F3ECFF]/92 hover:from-[#F2E9FF] hover:to-[#EFE5FF] dark:from-[#2B1D45]/88 dark:via-[#221737]/86 dark:to-[#281A40]/88'
-            : 'bg-white/65 hover:bg-[#F7F2FF]/80 dark:bg-transparent dark:hover:bg-[#251A3A]/70'
+            ? 'bg-primary-soft hover:bg-selected dark:bg-transparent dark:bg-gradient-to-r dark:from-[#2B1D45]/88 dark:via-[#221737]/86 dark:to-[#281A40]/88 dark:hover:from-[#F2E9FF] dark:hover:to-[#EFE5FF]'
+            : 'bg-surface hover:bg-hover dark:bg-transparent dark:hover:bg-[#251A3A]/70'
         }`}
       >
         <div className="flex items-center justify-between sm:justify-start gap-2 min-w-0 flex-1">
-          <span className="font-display text-[13.5px] font-bold text-[#21152F] dark:text-[#F4EEFF] tracking-[-0.01em] min-w-0">
+          <span className="font-display text-[13.5px] font-bold text-ink dark:text-[#F4EEFF] tracking-[-0.01em] min-w-0">
             Report
           </span>
           <ChevronDown
             data-open={isExpanded ? 'true' : 'false'}
-            className="accordion-chevron w-4 h-4 text-[#7135B5] dark:text-[#C8A3FF] shrink-0 sm:hidden"
+            className="accordion-chevron w-4 h-4 text-accent-text dark:text-[#C8A3FF] shrink-0 sm:hidden"
             strokeWidth={2}
             aria-hidden="true"
           />
@@ -969,12 +969,12 @@ function ReportSessionAccordionItem({
 
         <div className="flex items-center justify-between sm:justify-end gap-2.5 flex-wrap sm:flex-nowrap shrink-0">
           {session.headerStatus && <StatusText status={session.headerStatus} />}
-          <span className="font-code text-[11.5px] text-[#5D4F72] dark:text-[#C8BCDD] tabular-nums whitespace-nowrap">
+          <span className="font-code text-[11.5px] text-ink-secondary dark:text-[#C8BCDD] tabular-nums whitespace-nowrap">
             {timestampLabel}
           </span>
           <ChevronDown
             data-open={isExpanded ? 'true' : 'false'}
-            className="accordion-chevron hidden sm:block w-4 h-4 text-[#7135B5] dark:text-[#C8A3FF] shrink-0"
+            className="accordion-chevron hidden sm:block w-4 h-4 text-accent-text dark:text-[#C8A3FF] shrink-0"
             strokeWidth={2}
             aria-hidden="true"
           />
@@ -990,7 +990,7 @@ function ReportSessionAccordionItem({
         role="region"
         ariaLabelledBy={headerId}
       >
-        <div className="@container border-t border-[#7135B5]/14 dark:border-[#A77BE5]/20 bg-gradient-to-br from-[#F7F2FF] via-[#EFE7FC] to-[#E9DFFA] dark:from-[#1A122A] dark:via-[#150E23] dark:to-[#110B1C] p-3 @[540px]:p-4">
+        <div className="@container border-t border-border dark:border-[#A77BE5]/20 bg-canvas dark:bg-gradient-to-br dark:from-[#1A122A] dark:via-[#150E23] dark:to-[#110B1C] p-3 @[540px]:p-4">
           <div
             className={`grid gap-3 @[540px]:gap-4 items-stretch ${
               layout === 'stacked' ? 'grid-cols-1' : 'grid-cols-1 @[420px]:grid-cols-2'
@@ -1003,7 +1003,7 @@ function ReportSessionAccordionItem({
                 className="pointer-events-none absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-white to-transparent dark:via-white/30"
               />
 
-              <h3 className="font-display text-[13px] font-bold text-[#7135B5] dark:text-[#D5B8FF] pb-2.5 mb-3 border-b border-[#7135B5]/14 dark:border-[#A77BE5]/20">
+              <h3 className="font-display text-[13px] font-bold text-accent-text dark:text-[#D5B8FF] pb-2.5 mb-3 border-b border-border dark:border-[#A77BE5]/20">
                 Installer Results
               </h3>
 
@@ -1011,52 +1011,52 @@ function ReportSessionAccordionItem({
                 <dl className="flex-1 flex flex-col gap-3 text-[12.5px] min-w-0">
                   <div className="grid grid-cols-1 @[290px]:grid-cols-2 gap-x-3 gap-y-2.5 min-w-0">
                     <div className="min-w-0 space-y-1">
-                      <dt className="text-[11px] font-medium text-[#655B72] dark:text-[#B9ACCE]">
+                      <dt className="text-[11px] font-medium text-ink-secondary dark:text-[#B9ACCE]">
                         Hasil / Status
                       </dt>
                       <dd className="flex items-center gap-2 flex-wrap min-w-0">
                         {rep.status ? (
                           <StatusText status={rep.status} />
                         ) : (
-                          <span className="font-semibold text-[#21152F] dark:text-[#F4EEFF]">—</span>
+                          <span className="font-semibold text-ink dark:text-[#F4EEFF]">—</span>
                         )}
                       </dd>
                     </div>
 
                     <div className="min-w-0 space-y-1">
-                      <dt className="text-[11px] font-medium text-[#655B72] dark:text-[#B9ACCE]">
+                      <dt className="text-[11px] font-medium text-ink-secondary dark:text-[#B9ACCE]">
                         Nama Installer
                       </dt>
-                      <dd className="text-[13px] font-semibold text-[#21152F] dark:text-[#F5F0FF] break-words leading-snug">
+                      <dd className="text-[13px] font-semibold text-ink dark:text-[#F5F0FF] break-words leading-snug">
                         {rep.author || defaultInstallerName || '—'}
                       </dd>
                     </div>
                   </div>
 
                   <div className="min-w-0 space-y-1">
-                    <dt className="text-[11px] font-medium text-[#655B72] dark:text-[#B9ACCE]">
+                    <dt className="text-[11px] font-medium text-ink-secondary dark:text-[#B9ACCE]">
                       Summary / Remarks
                     </dt>
-                    <dd className="text-[13px] text-[#352847] dark:text-[#E2D9F0] whitespace-pre-wrap break-words leading-relaxed">
+                    <dd className="text-[13px] text-ink dark:text-[#E2D9F0] whitespace-pre-wrap break-words leading-relaxed">
                       {rep.summary || '—'}
                     </dd>
                   </div>
 
-                  <div className="mt-auto pt-2.5 border-t border-[#7135B5]/12 dark:border-white/10 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] text-[#655B72] dark:text-[#B9ACCE]">
+                  <div className="mt-auto pt-2.5 border-t border-border dark:border-white/10 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] text-ink-secondary dark:text-[#B9ACCE]">
                     <span>Waktu Kirim</span>
-                    <span className="font-code font-medium tabular-nums text-[#352847] dark:text-[#E2D9F0] whitespace-nowrap">
+                    <span className="font-code font-medium tabular-nums text-ink dark:text-[#E2D9F0] whitespace-nowrap">
                       {formatDateTimeWIB(rep.createdAt)}
                     </span>
                   </div>
                 </dl>
               ) : (
                 <div className="flex-1 flex flex-col min-w-0">
-                  <p className="my-auto py-4 text-[12.5px] text-[#655B72] dark:text-[#B9ACCE] leading-relaxed">
+                  <p className="my-auto py-4 text-[12.5px] text-ink-secondary dark:text-[#B9ACCE] leading-relaxed">
                     Belum ada laporan Installer untuk sesi ini.
                   </p>
-                  <div className="mt-auto pt-2.5 border-t border-[#7135B5]/12 dark:border-white/10 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] text-[#655B72] dark:text-[#B9ACCE]">
+                  <div className="mt-auto pt-2.5 border-t border-border dark:border-white/10 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] text-ink-secondary dark:text-[#B9ACCE]">
                     <span>Waktu Kirim</span>
-                    <span className="font-code tabular-nums text-[#655B72] dark:text-[#B9ACCE]">—</span>
+                    <span className="font-code tabular-nums text-ink-secondary dark:text-[#B9ACCE]">—</span>
                   </div>
                 </div>
               )}
@@ -1069,12 +1069,12 @@ function ReportSessionAccordionItem({
                 className="pointer-events-none absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-white to-transparent dark:via-white/30"
               />
 
-              <div className="flex items-baseline justify-between gap-2 pb-2.5 mb-3 border-b border-[#7135B5]/14 dark:border-[#A77BE5]/20 min-w-0">
-                <h3 className="font-display text-[13px] font-bold text-[#21152F] dark:text-[#F4EEFF] truncate">
+              <div className="flex items-baseline justify-between gap-2 pb-2.5 mb-3 border-b border-border dark:border-[#A77BE5]/20 min-w-0">
+                <h3 className="font-display text-[13px] font-bold text-ink dark:text-[#F4EEFF] truncate">
                   Dispatch Results
                 </h3>
                 {previousDispatches.length > 0 && (
-                  <span className="text-[11px] font-medium text-[#655B72] dark:text-[#B9ACCE] whitespace-nowrap tabular-nums shrink-0">
+                  <span className="text-[11px] font-medium text-ink-secondary dark:text-[#B9ACCE] whitespace-nowrap tabular-nums shrink-0">
                     {session.dispatchReports.length} catatan
                   </span>
                 )}
@@ -1085,7 +1085,7 @@ function ReportSessionAccordionItem({
                   <dl className="flex-1 flex flex-col gap-3 text-[12.5px] min-w-0">
                     <div className="grid grid-cols-1 @[290px]:grid-cols-2 gap-x-3 gap-y-2.5 min-w-0">
                       <div className="min-w-0 space-y-1">
-                        <dt className="text-[11px] font-medium text-[#655B72] dark:text-[#B9ACCE]">
+                        <dt className="text-[11px] font-medium text-ink-secondary dark:text-[#B9ACCE]">
                           Status WO
                         </dt>
                         <dd className="flex items-center gap-2 flex-wrap min-w-0">
@@ -1094,44 +1094,44 @@ function ReportSessionAccordionItem({
                       </div>
 
                       <div className="min-w-0 space-y-1">
-                        <dt className="text-[11px] font-medium text-[#655B72] dark:text-[#B9ACCE]">
+                        <dt className="text-[11px] font-medium text-ink-secondary dark:text-[#B9ACCE]">
                           Nama Dispatch
                         </dt>
-                        <dd className="text-[13px] font-semibold text-[#21152F] dark:text-[#F5F0FF] break-words leading-snug">
+                        <dd className="text-[13px] font-semibold text-ink dark:text-[#F5F0FF] break-words leading-snug">
                           {latestDispatch.verifiedByName || '—'}
                         </dd>
                       </div>
                     </div>
 
                     <div className="min-w-0 space-y-1">
-                      <dt className="text-[11px] font-medium text-[#655B72] dark:text-[#B9ACCE]">
+                      <dt className="text-[11px] font-medium text-ink-secondary dark:text-[#B9ACCE]">
                         Remarks Dispatch
                       </dt>
-                      <dd className="text-[13px] text-[#352847] dark:text-[#E2D9F0] whitespace-pre-wrap break-words leading-relaxed">
+                      <dd className="text-[13px] text-ink dark:text-[#E2D9F0] whitespace-pre-wrap break-words leading-relaxed">
                         {latestDispatch.note || '—'}
                       </dd>
                     </div>
 
                     {previousDispatches.length > 0 && (
-                      <div className="pt-2.5 border-t border-[#7135B5]/12 dark:border-white/10 space-y-2.5 min-w-0">
-                        <p className="text-[11px] font-semibold text-[#655B72] dark:text-[#B9ACCE]">
+                      <div className="pt-2.5 border-t border-border dark:border-white/10 space-y-2.5 min-w-0">
+                        <p className="text-[11px] font-semibold text-ink-secondary dark:text-[#B9ACCE]">
                           Riwayat Keputusan Sebelumnya
                         </p>
-                        <div className="space-y-2.5 divide-y divide-[#7135B5]/10 dark:divide-white/8">
+                        <div className="space-y-2.5 divide-y divide-border dark:divide-white/8">
                           {previousDispatches.map((ver, idx) => (
                             <div
                               key={ver.id}
                               className={`space-y-1 text-[12px] min-w-0 ${idx > 0 ? 'pt-2.5' : ''}`}
                             >
                               <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 min-w-0">
-                                <span className="font-semibold text-[#21152F] dark:text-[#F4EEFF] break-words min-w-0">
+                                <span className="font-semibold text-ink dark:text-[#F4EEFF] break-words min-w-0">
                                   {ver.verifiedByName || '—'}
                                 </span>
-                                <span className="font-code text-[11px] tabular-nums text-[#655B72] dark:text-[#B9ACCE] whitespace-nowrap">
+                                <span className="font-code text-[11px] tabular-nums text-ink-secondary dark:text-[#B9ACCE] whitespace-nowrap">
                                   {formatDateTimeWIB(ver.createdAt)}
                                 </span>
                               </div>
-                              <p className="text-[#352847] dark:text-[#D9CFE8] whitespace-pre-wrap break-words leading-relaxed">
+                              <p className="text-ink dark:text-[#D9CFE8] whitespace-pre-wrap break-words leading-relaxed">
                                 {ver.note || '—'}
                               </p>
                             </div>
@@ -1140,9 +1140,9 @@ function ReportSessionAccordionItem({
                       </div>
                     )}
 
-                    <div className="mt-auto pt-2.5 border-t border-[#7135B5]/12 dark:border-white/10 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] text-[#655B72] dark:text-[#B9ACCE]">
+                    <div className="mt-auto pt-2.5 border-t border-border dark:border-white/10 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] text-ink-secondary dark:text-[#B9ACCE]">
                       <span>Waktu Keputusan</span>
-                      <span className="font-code font-medium tabular-nums text-[#352847] dark:text-[#E2D9F0] whitespace-nowrap">
+                      <span className="font-code font-medium tabular-nums text-ink dark:text-[#E2D9F0] whitespace-nowrap">
                         {formatDateTimeWIB(latestDispatch.createdAt)}
                       </span>
                     </div>
@@ -1151,7 +1151,7 @@ function ReportSessionAccordionItem({
               ) : (
                 <div className="flex-1 flex flex-col gap-3 text-[12.5px] min-w-0">
                   <div className="min-w-0 space-y-1">
-                    <p className="text-[11px] font-medium text-[#655B72] dark:text-[#B9ACCE]">
+                    <p className="text-[11px] font-medium text-ink-secondary dark:text-[#B9ACCE]">
                       Status WO
                     </p>
                     <div className="flex items-center gap-2 flex-wrap min-w-0">
@@ -1159,13 +1159,13 @@ function ReportSessionAccordionItem({
                     </div>
                   </div>
 
-                  <p className="my-auto py-2 text-[12.5px] text-[#655B72] dark:text-[#B9ACCE] leading-relaxed">
+                  <p className="my-auto py-2 text-[12.5px] text-ink-secondary dark:text-[#B9ACCE] leading-relaxed">
                     Belum ada keputusan Dispatch untuk sesi ini.
                   </p>
 
-                  <div className="mt-auto pt-2.5 border-t border-[#7135B5]/12 dark:border-white/10 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] text-[#655B72] dark:text-[#B9ACCE]">
+                  <div className="mt-auto pt-2.5 border-t border-border dark:border-white/10 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] text-ink-secondary dark:text-[#B9ACCE]">
                     <span>Waktu Keputusan</span>
-                    <span className="font-code tabular-nums text-[#655B72] dark:text-[#B9ACCE]">—</span>
+                    <span className="font-code tabular-nums text-ink-secondary dark:text-[#B9ACCE]">—</span>
                   </div>
                 </div>
               )}
@@ -1607,7 +1607,7 @@ export function TicketActionFooter({
       className={
         isFullview
           ? 'mj-wo-fullview-footer fixed bottom-0 left-0 right-0 z-app-chrome pb-[max(0.75rem,env(safe-area-inset-bottom))]'
-          : 'fixed bottom-0 left-0 right-0 z-app-chrome bg-surface/95 backdrop-blur-sm border-t border-border pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_-8px_rgba(22,13,41,0.14)]'
+          : 'fixed bottom-0 left-0 right-0 z-app-chrome bg-surface/95 backdrop-blur-sm border-t border-border pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_-8px_rgba(11,20,70,0.12)] dark:shadow-[0_-4px_16px_-8px_rgba(22,13,41,0.14)]'
       }
     >
       <div className="max-w-[1240px] mx-auto px-3 sm:px-5 lg:px-6 pt-2.5 flex items-center justify-between gap-3">

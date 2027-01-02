@@ -94,20 +94,20 @@ const OUTCOME_STYLES: Record<DispatchOutcome, DispatchOutcomeOptionStyle> = {
   reschedule: {
     Icon: CalendarClock,
     badgeClass:
-      'border-violet-600/35 bg-violet-500/12 text-violet-950 dark:border-violet-400/40 dark:bg-violet-500/20 dark:text-violet-100',
+      'border-[var(--neon-reschedule-border)] bg-[var(--neon-reschedule-bg)] text-[var(--neon-reschedule-fg)] dark:border-violet-400/40 dark:bg-violet-500/20 dark:text-violet-100',
     triggerTintClass:
-      'border-violet-600/45 bg-violet-50/90 text-violet-950 shadow-[0_2px_8px_-2px_rgba(113,53,181,0.16),inset_0_1px_0_rgba(255,255,255,0.85)] hover:border-[#7135B5] hover:bg-violet-50 dark:border-violet-400/45 dark:bg-[#24153A]/85 dark:text-violet-50 dark:shadow-[0_4px_12px_-4px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.14)]',
+      'border-[var(--neon-reschedule-dot)] bg-[var(--neon-reschedule-bg)] text-[var(--neon-reschedule-fg)] shadow-[0_2px_8px_-2px_var(--neon-reschedule-glow),inset_0_1px_0_var(--neon-reschedule-inner)] hover:border-[var(--neon-reschedule-fg)] hover:bg-[var(--neon-reschedule-bg)] dark:border-violet-400/45 dark:bg-[#24153A]/85 dark:text-violet-50 dark:shadow-[0_4px_12px_-4px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.14)]',
     triggerDisabledTintClass:
-      'border-violet-700/30 bg-[#F4F0FA]/95 text-violet-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] dark:border-violet-400/25 dark:bg-[#241B35]/92 dark:text-violet-100',
+      'border-[var(--neon-reschedule-border)] bg-[var(--neon-reschedule-bg)] text-[var(--neon-reschedule-fg)] shadow-[inset_0_1px_0_var(--neon-reschedule-inner)] dark:border-violet-400/25 dark:bg-[#241B35]/92 dark:text-violet-100',
     optionActiveClass:
-      'border-violet-600/40 bg-violet-500/14 text-violet-950 dark:border-violet-400/40 dark:bg-violet-500/22 dark:text-violet-50',
+      'border-[var(--neon-reschedule-border)] bg-[var(--neon-reschedule-bg)] text-[var(--neon-reschedule-fg)] dark:border-violet-400/40 dark:bg-violet-500/22 dark:text-violet-50',
     optionHoverClass:
-      'hover:bg-violet-500/10 hover:text-violet-950 dark:hover:bg-violet-500/14 dark:hover:text-violet-50',
+      'hover:bg-[var(--neon-reschedule-bg)] hover:text-[var(--neon-reschedule-fg)] dark:hover:bg-violet-500/14 dark:hover:text-violet-50',
     iconPillClass:
-      'border-violet-600/28 bg-violet-500/12 dark:border-violet-400/32 dark:bg-violet-500/20',
-    iconColorClass: 'text-violet-700 dark:text-violet-300',
+      'border-[var(--neon-reschedule-border)] bg-[var(--neon-reschedule-bg)] dark:border-violet-400/32 dark:bg-violet-500/20',
+    iconColorClass: 'text-[var(--neon-reschedule-dot)] dark:text-violet-300',
     chevronPillClass:
-      'border-violet-600/28 bg-violet-500/12 text-violet-900 dark:border-violet-400/32 dark:bg-violet-500/20 dark:text-violet-200',
+      'border-[var(--neon-reschedule-border)] bg-[var(--neon-reschedule-bg)] text-[var(--neon-reschedule-fg)] dark:border-violet-400/32 dark:bg-violet-500/20 dark:text-violet-200',
   },
 };
 
@@ -414,10 +414,10 @@ function DispatchOutcomeDropdownInner({
 
   // Lavender-white frosted glass surfaces (zero low-opacity disappearance)
   const activeLavenderGlassClass =
-    'border-[#7135B5]/55 bg-gradient-to-b from-white/95 via-[#F6F0FF]/90 to-[#ECE0FF]/86 text-[#22123B] shadow-[0_10px_28px_-12px_rgba(113,53,181,0.34),0_2px_6px_-2px_rgba(113,53,181,0.14),inset_0_1.5px_0_rgba(255,255,255,0.98),inset_0_-2px_6px_rgba(113,53,181,0.12)] hover:border-[#7135B5]/85 hover:from-white hover:via-[#F3EBFF]/94 hover:to-[#E5D5FF]/90 hover:shadow-[0_14px_34px_-12px_rgba(113,53,181,0.44),0_3px_10px_-2px_rgba(113,53,181,0.2),inset_0_1.5px_0_rgba(255,255,255,1),inset_0_-2px_6px_rgba(113,53,181,0.14)] dark:border-[#9E6EE0]/65 dark:from-[#2F2149]/94 dark:via-[#251A3B]/90 dark:to-[#1E1432]/90 dark:text-[#F5F0FF] dark:shadow-[0_12px_30px_-12px_rgba(113,53,181,0.58),inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-2px_8px_rgba(113,53,181,0.26)] dark:hover:border-[#B88CF0]/85';
+    'border-input-border bg-surface text-ink shadow-[0_2px_8px_-2px_rgba(11,20,70,0.08)] hover:border-primary hover:bg-primary-soft/50 dark:border-[#9E6EE0]/65 dark:bg-transparent dark:bg-gradient-to-b dark:from-[#2F2149]/94 dark:via-[#251A3B]/90 dark:to-[#1E1432]/90 dark:text-[#F5F0FF] dark:shadow-[0_12px_30px_-12px_rgba(113,53,181,0.58),inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-2px_8px_rgba(113,53,181,0.26)] dark:hover:border-[#B88CF0]/85';
 
   const disabledLavenderGlassClass =
-    'border-[#8E7EA8]/55 bg-gradient-to-b from-[#F5F1FA]/96 via-[#EDE7F5]/94 to-[#E4DDEE]/92 text-[#3F3154] shadow-[0_6px_18px_-12px_rgba(49,33,76,0.3),inset_0_1.5px_0_rgba(255,255,255,0.9),inset_0_-2px_6px_rgba(63,49,84,0.09)] dark:border-[#756590]/60 dark:from-[#261F33]/94 dark:via-[#201A2B]/94 dark:to-[#1B1625]/94 dark:text-[#D0C5E2] dark:shadow-[0_8px_20px_-12px_rgba(0,0,0,0.58),inset_0_1px_0_rgba(255,255,255,0.14),inset_0_-2px_6px_rgba(0,0,0,0.3)]';
+    'border-input-border bg-canvas text-ink-secondary shadow-[0_2px_6px_-2px_rgba(11,20,70,0.06)] dark:border-[#756590]/60 dark:bg-transparent dark:bg-gradient-to-b dark:from-[#261F33]/94 dark:via-[#201A2B]/94 dark:to-[#1B1625]/94 dark:text-[#D0C5E2] dark:shadow-[0_8px_20px_-12px_rgba(0,0,0,0.58),inset_0_1px_0_rgba(255,255,255,0.14),inset_0_-2px_6px_rgba(0,0,0,0.3)]';
 
   const triggerSurfaceClass = enabled
     ? selectedStyle
@@ -429,7 +429,7 @@ function DispatchOutcomeDropdownInner({
 
   const openAccentClass =
     open && enabled
-      ? 'border-[#7135B5] ring-2 ring-[#7135B5]/28 dark:border-[#B588F0] dark:ring-[#9E6EE0]/38'
+      ? 'border-[var(--color-focus-outline)] ring-2 ring-[var(--color-focus-outline)]/28 dark:border-[#B588F0] dark:ring-[#9E6EE0]/38'
       : '';
 
   const errorRingClass = error
@@ -437,10 +437,10 @@ function DispatchOutcomeDropdownInner({
     : '';
 
   const chevronPillClass = !enabled
-    ? 'border-[#8E7EA8]/40 bg-[#7A6896]/14 text-[#4B3A63] dark:border-[#7B6B96]/45 dark:bg-white/8 dark:text-[#D4C8E6]'
+    ? 'border-border bg-canvas text-ink-secondary dark:border-[#7B6B96]/45 dark:bg-white/8 dark:text-[#D4C8E6]'
     : selectedStyle
       ? selectedStyle.chevronPillClass
-      : 'border-[#7135B5]/35 bg-[#7135B5]/12 text-[#7135B5] group-hover:bg-[#7135B5]/18 dark:border-[#A77BE5]/40 dark:bg-[#7135B5]/35 dark:text-[#E7D8FF]';
+      : 'border-primary/35 bg-primary-soft text-accent-text group-hover:bg-selected dark:border-[#A77BE5]/40 dark:bg-[#7135B5]/35 dark:text-[#E7D8FF]';
 
   return (
     <div ref={containerRef} className="relative space-y-2" data-dispatch-outcome-field="">
@@ -448,7 +448,7 @@ function DispatchOutcomeDropdownInner({
         <label
           id={labelId}
           htmlFor="dispatch-outcome-trigger"
-          className="text-[13px] font-bold tracking-[0.01em] text-[#2B1B44] dark:text-[#EDE4FA]"
+          className="text-[13px] font-bold tracking-[0.01em] text-ink dark:text-[#EDE4FA]"
         >
           Select Approval
         </label>
@@ -460,13 +460,13 @@ function DispatchOutcomeDropdownInner({
             <span>{DISPATCH_OUTCOME_LABELS[value]}</span>
           </span>
         ) : !enabled && !loading && !saving ? (
-          <span className="inline-flex items-center gap-1 rounded-full border border-[#8E7EA8]/45 bg-[#EFEAF6]/90 px-2.5 py-0.5 text-[10.5px] font-semibold text-[#4B3A63] dark:border-[#756590]/50 dark:bg-[#2A2238]/90 dark:text-[#CEC3DF]">
+          <span className="inline-flex items-center gap-1 rounded-full border border-border bg-canvas px-2.5 py-0.5 text-[10.5px] font-semibold text-ink-secondary dark:border-[#756590]/50 dark:bg-[#2A2238]/90 dark:text-[#CEC3DF]">
             <Lock className="h-2.5 w-2.5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
             <span>Terkunci</span>
           </span>
         ) : enabled ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#7135B5]/35 bg-[#F3ECFF]/90 px-2.5 py-0.5 text-[10.5px] font-semibold text-[#5E289B] dark:border-[#A77BE5]/40 dark:bg-[#7135B5]/28 dark:text-[#E5D4FF]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#7135B5] dark:bg-[#C69CFF]" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/35 bg-primary-soft px-2.5 py-0.5 text-[10.5px] font-semibold text-accent-text dark:border-[#A77BE5]/40 dark:bg-[#7135B5]/28 dark:text-[#E5D4FF]">
+            <span className="h-1.5 w-1.5 rounded-full bg-primary dark:bg-[#C69CFF]" aria-hidden="true" />
             <span>Siap Dipilih</span>
           </span>
         ) : null}
@@ -487,7 +487,7 @@ function DispatchOutcomeDropdownInner({
         disabled={!enabled}
         onClick={handleToggle}
         onKeyDown={handleTriggerKeyDown}
-        className={`group relative flex w-full min-h-[50px] sm:min-h-[46px] items-center justify-between gap-3 overflow-hidden rounded-full border-[1.5px] pl-3.5 pr-2.5 py-2 text-left text-[13.5px] font-semibold backdrop-blur-md transition-[transform,background-color,border-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7135B5]/65 focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${triggerSurfaceClass} ${openAccentClass} ${errorRingClass} ${
+        className={`group relative flex w-full min-h-[50px] sm:min-h-[46px] items-center justify-between gap-3 overflow-hidden rounded-full border-[1.5px] pl-3.5 pr-2.5 py-2 text-left text-[13.5px] font-semibold backdrop-blur-md transition-[transform,background-color,border-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-outline)] dark:focus-visible:ring-[#7135B5]/65 focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${triggerSurfaceClass} ${openAccentClass} ${errorRingClass} ${
           enabled
             ? 'cursor-pointer active:scale-[0.992]'
             : 'cursor-not-allowed'
@@ -501,9 +501,9 @@ function DispatchOutcomeDropdownInner({
 
         <span className="relative z-10 flex min-w-0 items-center gap-2.5">
           {loading || saving ? (
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#7135B5]/30 bg-white/80 dark:border-white/20 dark:bg-white/10">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-primary/30 bg-surface dark:border-white/20 dark:bg-white/10">
               <LoaderCircle
-                className="h-4 w-4 animate-spin text-[#7135B5] dark:text-[#CFA8FF]"
+                className="h-4 w-4 animate-spin text-accent-text dark:text-[#CFA8FF]"
                 strokeWidth={2.2}
               />
             </span>
@@ -517,15 +517,15 @@ function DispatchOutcomeDropdownInner({
               />
             </span>
           ) : !enabled ? (
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#8E7EA8]/45 bg-white/75 text-[#4B3A63] dark:border-[#756590]/55 dark:bg-white/8 dark:text-[#CFC3E0]">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-ink-secondary dark:border-[#756590]/55 dark:bg-white/8 dark:text-[#CFC3E0]">
               <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
             </span>
           ) : (
             <span
               aria-hidden="true"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#7135B5]/35 bg-white/85 dark:border-[#A77BE5]/45 dark:bg-[#7135B5]/25"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-primary/35 bg-surface dark:border-[#A77BE5]/45 dark:bg-[#7135B5]/25"
             >
-              <span className="h-2.5 w-2.5 rounded-full bg-[#7135B5] dark:bg-[#CFA8FF]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-primary dark:bg-[#CFA8FF]" />
             </span>
           )}
 
@@ -534,8 +534,8 @@ function DispatchOutcomeDropdownInner({
               value
                 ? 'font-bold'
                 : enabled
-                  ? 'font-semibold text-[#3C285C] dark:text-[#E8DDF8]'
-                  : 'font-semibold text-[#4B3A63] dark:text-[#D0C5E2]'
+                  ? 'font-semibold text-ink dark:text-[#E8DDF8]'
+                  : 'font-semibold text-ink-secondary dark:text-[#D0C5E2]'
             }`}
           >
             {loading || saving
@@ -562,7 +562,7 @@ function DispatchOutcomeDropdownInner({
           id={listboxId}
           role="listbox"
           aria-labelledby={labelId}
-          className="absolute left-0 right-0 z-50 mt-2 overflow-hidden rounded-[22px] border border-[#7135B5]/28 bg-white/95 p-1.5 backdrop-blur-md shadow-[0_14px_30px_-12px_rgba(38,17,74,0.24),inset_0_1px_0_rgba(255,255,255,0.92)] dark:border-[#9E6EE0]/35 dark:bg-[#221833]/95 dark:shadow-[0_16px_36px_-14px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.12)] space-y-1"
+          className="absolute left-0 right-0 z-50 mt-2 overflow-hidden rounded-[22px] border border-border bg-surface/95 p-1.5 backdrop-blur-md shadow-[0_14px_30px_-12px_rgba(11,20,70,0.18),inset_0_1px_0_rgba(255,255,255,0.92)] dark:border-[#9E6EE0]/35 dark:bg-[#221833]/95 dark:shadow-[0_16px_36px_-14px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.12)] space-y-1"
         >
           {DISPATCH_OUTCOME_VALUES.map((opt, idx) => {
             const style = OUTCOME_STYLES[opt];
@@ -585,8 +585,8 @@ function DispatchOutcomeDropdownInner({
                   isSelected
                     ? style.optionActiveClass
                     : isFocused
-                      ? `border-[#7135B5]/25 bg-[#7135B5]/8 text-[#22123B] dark:border-white/15 dark:bg-white/10 dark:text-white ${style.optionHoverClass}`
-                      : `border-transparent text-[#2E1F47] dark:text-[#E5DCF2] ${style.optionHoverClass}`
+                      ? `border-primary/30 bg-primary-soft text-ink dark:border-white/15 dark:bg-white/10 dark:text-white ${style.optionHoverClass}`
+                      : `border-transparent text-ink dark:text-[#E5DCF2] ${style.optionHoverClass}`
                 }`}
               >
                 <span className="flex min-w-0 items-center gap-2.5">
@@ -614,7 +614,7 @@ function DispatchOutcomeDropdownInner({
         id={helperId}
         className={`text-[11.5px] leading-snug ${
           !enabled && !loading && !saving
-            ? 'font-medium text-[#54446B] dark:text-[#C5BAD6]'
+            ? 'font-medium text-ink-secondary dark:text-[#C5BAD6]'
             : 'text-ink-muted'
         }`}
       >
