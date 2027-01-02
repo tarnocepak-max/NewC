@@ -80,12 +80,12 @@ async function runTests(): Promise<void> {
       }>;
     };
 
-    // 1. Exact 9 canonical WO statuses render with official labels & required colors
+    // 1. Exact 9 canonical WO statuses render with official labels & required colors (light aligned with Badge.tsx; dark preserved)
     const expectedPairs: Array<[WoStatus, string, RegExp]> = [
       ['unassigned', 'Unassigned', /slate-/i],
-      ['assigned', 'Assigned', /indigo-/i],
-      ['on_progress', 'Proses', /blue-/i],
-      ['waiting_verification', 'Verifikasi', /#7135B5/i],
+      ['assigned', 'Assigned', /^border-blue-.*bg-blue-.*text-blue-.*dark:border-indigo-/i],
+      ['on_progress', 'Proses', /^border-teal-.*bg-teal-.*text-teal-.*dark:border-blue-/i],
+      ['waiting_verification', 'Verifikasi', /^border-amber-.*bg-amber-.*text-amber-.*dark:border-\[#B588F0\]/i],
       ['revision', 'Revisi', /orange-/i],
       ['done', 'Done', /emerald-/i],
       ['pending', 'Pending', /amber-/i],
@@ -100,7 +100,9 @@ async function runTests(): Promise<void> {
       assert.equal(mod.resolveAuthoritativeWoStatus(status), status);
       const style = mod.WO_STATUS_GLASS_STYLES[status];
       assert.match(style, colorPattern, `Badge style for "${status}" must match expected palette`);
-      assert.doesNotMatch(style, /\b(?:cyan|teal)-/i, `Badge style for "${status}" must avoid cyan/teal`);
+      if (status !== 'on_progress') {
+        assert.doesNotMatch(style, /\b(?:cyan|teal)-/i, `Badge style for "${status}" must avoid cyan/teal`);
+      }
 
       const html = renderToStaticMarkup(React.createElement(mod.WoStatusGlassBadge, { status }));
       assert.ok(html.includes(`data-wo-status="${status}"`), `Missing data-wo-status for ${status}`);

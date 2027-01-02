@@ -60,7 +60,7 @@
   --color-status-info-bg: #eff6ff;
   --color-status-info-border: #bfd7fe;
 
-  --color-status-neutral: #64748b;
+  --color-status-neutral: #475569;
   --color-status-neutral-bg: #f4f6f9;
   --color-status-neutral-border: #dce2ea;
 
@@ -199,6 +199,16 @@
     border-color: var(--color-focus-outline);
     box-shadow: 0 0 0 3px var(--color-focus-ring);
   }
+}
+
+/* C05 (light only): enforce >=3:1 default border on inputs without overriding focus, error, disabled, or dark mode */
+:root:not(.dark):not([data-theme="dark"])
+  :is(
+    input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']),
+    select,
+    textarea
+  ):not(.neu-input):not(:disabled):not(:focus):not(:focus-visible):not([aria-invalid='true']):not(.border-status-cancel):not(.border-status-cancel-border):not(.border-transparent):not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  border-color: var(--color-input-border);
 }
 
 .font-display {
@@ -354,7 +364,7 @@
   --neon-pending-dot: #ca8a04;
 
   /* Warning / Waiting Verification (Amber) */
-  --neon-warning-fg: #b45309;
+  --neon-warning-fg: #92400e;
   --neon-warning-bg: rgba(217, 119, 6, 0.09);
   --neon-warning-border: rgba(217, 119, 6, 0.30);
   --neon-warning-glow: rgba(217, 119, 6, 0.08);
@@ -363,7 +373,7 @@
   --neon-warning-dot: #d97706;
 
   /* Revision (Warm Orange) */
-  --neon-revision-fg: #c2410c;
+  --neon-revision-fg: #9a3412;
   --neon-revision-bg: rgba(234, 88, 12, 0.08);
   --neon-revision-border: rgba(234, 88, 12, 0.28);
   --neon-revision-glow: rgba(234, 88, 12, 0.08);
@@ -372,7 +382,7 @@
   --neon-revision-dot: #ea580c;
 
   /* Success / Approved (Green) */
-  --neon-success-fg: #15803d;
+  --neon-success-fg: #166534;
   --neon-success-bg: rgba(21, 128, 61, 0.08);
   --neon-success-border: rgba(21, 128, 61, 0.26);
   --neon-success-glow: rgba(21, 128, 61, 0.08);
@@ -567,6 +577,18 @@
     0 14px 32px -8px rgba(0, 0, 0, 0.62),
     0 2px 8px -2px rgba(0, 0, 0, 0.38);
 
+  /* Semantic Status Dark Mode — aligned with --neon-* dark tokens (solid --color-status-* stays dark for white text on fills) */
+  --color-status-done-bg: var(--neon-success-bg);
+  --color-status-done-border: var(--neon-success-border);
+  --color-status-pending-bg: var(--neon-pending-bg);
+  --color-status-pending-border: var(--neon-pending-border);
+  --color-status-cancel-bg: var(--neon-danger-bg);
+  --color-status-cancel-border: var(--neon-danger-border);
+  --color-status-info-bg: var(--neon-info-bg);
+  --color-status-info-border: var(--neon-info-border);
+  --color-status-neutral-bg: var(--neon-neutral-bg);
+  --color-status-neutral-border: var(--neon-neutral-border);
+
   /* Skeleton & Progress Bar tokens (dark theme) */
   --skeleton-base: #182033;
   --skeleton-highlight: #2b354d;
@@ -577,6 +599,42 @@
 .dark .text-primary,
 [data-theme="dark"] .text-primary {
   color: var(--color-accent-text);
+}
+
+/* Ensure text-status-* meets dark-mode contrast while solid bg-status-* fills keep dark hues for white text */
+.dark .text-status-done,
+[data-theme="dark"] .text-status-done,
+.dark .hover\:text-status-done:hover,
+[data-theme="dark"] .hover\:text-status-done:hover {
+  color: var(--neon-success-fg);
+}
+
+.dark .text-status-pending,
+[data-theme="dark"] .text-status-pending,
+.dark .hover\:text-status-pending:hover,
+[data-theme="dark"] .hover\:text-status-pending:hover {
+  color: var(--neon-pending-fg);
+}
+
+.dark .text-status-cancel,
+[data-theme="dark"] .text-status-cancel,
+.dark .hover\:text-status-cancel:hover,
+[data-theme="dark"] .hover\:text-status-cancel:hover {
+  color: var(--neon-danger-fg);
+}
+
+.dark .text-status-info,
+[data-theme="dark"] .text-status-info,
+.dark .hover\:text-status-info:hover,
+[data-theme="dark"] .hover\:text-status-info:hover {
+  color: var(--neon-info-fg);
+}
+
+.dark .text-status-neutral,
+[data-theme="dark"] .text-status-neutral,
+.dark .hover\:text-status-neutral:hover,
+[data-theme="dark"] .hover\:text-status-neutral:hover {
+  color: var(--neon-neutral-fg);
 }
 
 @layer components {
@@ -2086,6 +2144,26 @@
     inset 0 1.5px 1px rgba(255, 255, 255, 0.38),
     inset 0 -2px 5px rgba(253, 224, 71, 0.22),
     0 8px 18px -6px rgba(180, 83, 9, 0.38);
+}
+
+/* C09 (light only): ensure >=4.5:1 button text contrast by capping sheen and darkening semantic fills */
+:root:not(.dark):not([data-theme="dark"]) .mj-btn-glass-primary:not(:disabled):not([data-btn-theme="dark"]):not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *)::before,
+:root:not(.dark):not([data-theme="dark"]) .mj-btn-glass-success:not(:disabled):not([data-btn-theme="dark"]):not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *)::before,
+:root:not(.dark):not([data-theme="dark"]) .mj-btn-glass-danger:not(:disabled):not([data-btn-theme="dark"]):not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *)::before,
+:root:not(.dark):not([data-theme="dark"]) .mj-btn-glass-warning:not(:disabled):not([data-btn-theme="dark"]):not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *)::before {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.02) 100%);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .mj-btn-glass-success:not([data-btn-theme="dark"]):not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  background: #166534;
+}
+
+:root:not(.dark):not([data-theme="dark"]) .mj-btn-glass-danger:not([data-btn-theme="dark"]):not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  background: #ba1a1a;
+}
+
+:root:not(.dark):not([data-theme="dark"]) .mj-btn-glass-warning:not([data-btn-theme="dark"]):not(:where(.dark, [data-theme="dark"], [data-livechat-theme="dark"]) *) {
+  background: #92400e;
 }
 
 .mj-btn-glass-ghost::before {
@@ -4669,7 +4747,7 @@
 }
 
 .cam-dark-watermark {
-  background: rgba(22, 13, 41, 0.78);
+  background: rgba(11, 20, 70, 0.82);
   border: 1px solid rgba(218, 185, 255, 0.2);
   box-shadow:
     0 10px 28px -10px rgba(0, 0, 0, 0.56),

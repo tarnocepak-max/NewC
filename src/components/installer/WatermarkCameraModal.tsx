@@ -212,11 +212,11 @@ function drawWatermarkLines(
   const bandHeight = renderedLines.length * lineHeight + padY * 2;
   const bandTop = Math.max(0, height - bandHeight);
 
-  const styles = getComputedStyle(document.documentElement);
-  const inkWhite = styles.getPropertyValue('--color-card').trim() || 'white';
-  const secondaryText = styles.getPropertyValue('--color-secondary').trim() || 'whitesmoke';
+  // Fixed colors so watermark stays legible over photos regardless of light/dark theme.
+  const inkWhite = '#FFFFFF';
+  const secondaryText = '#E8EEF9';
 
-  ctx.fillStyle = 'rgba(22, 13, 41, 0.8)';
+  ctx.fillStyle = 'rgba(11, 20, 70, 0.82)';
   ctx.fillRect(0, bandTop, width, bandHeight);
 
   ctx.textBaseline = 'top';
@@ -633,8 +633,8 @@ export function WatermarkCameraModal({
                     ? customerId?.trim() || WATERMARK_VALUE_UNAVAILABLE
                     : null;
                 const regionTextClass = previewLabels.searching
-                  ? 'text-[#DAB9FF]/85 italic text-[11.5px] break-words'
-                  : 'text-[#F5EEFF]/92 text-[11.5px] break-words';
+                  ? 'text-[#E8EEF9] italic text-[11.5px] break-words'
+                  : 'text-[#E8EEF9] text-[11.5px] break-words';
 
                 return (
                   <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 sm:inset-x-4 sm:bottom-4 cam-dark-watermark rounded-[14px] px-3.5 py-2.5 text-[12px] leading-5 font-mono tabular-nums">
@@ -642,14 +642,14 @@ export function WatermarkCameraModal({
                       {headerPrefix}: {woNumber} · {installerName || 'Installer'}
                     </p>
                     {previewCustomerId !== null && (
-                      <p className="text-[#F5EEFF]/92 text-[11.5px] break-words">
+                      <p className="text-[#E8EEF9] text-[11.5px] break-words">
                         Customer ID: {previewCustomerId}
                       </p>
                     )}
-                    <p className="text-[#F5EEFF]/92 text-[11.5px]">{formatDateTimeWIB(nowTick)}</p>
+                    <p className="text-[#E8EEF9] text-[11.5px]">{formatDateTimeWIB(nowTick)}</p>
                     <p
                       className={`text-[11.5px] break-words ${
-                        gpsFix ? 'text-[#DAB9FF]/95' : 'text-[#FCD34D]'
+                        gpsFix ? 'text-[#E8EEF9]' : 'text-[#FCD34D]'
                       }`}
                     >
                       {gpsFix

@@ -84,10 +84,10 @@ export function drawAttendanceWatermarkLines(
   const bandHeight = renderedLines.length * lineHeight + padY * 2;
   const bandTop = height - bandHeight;
 
-  const styles = getComputedStyle(document.documentElement);
-  const inkWhite = styles.getPropertyValue('--color-card').trim() || '#ffffff';
-  const secondaryText = styles.getPropertyValue('--color-secondary').trim() || '#f5eeff';
-  const deepBg = styles.getPropertyValue('--color-deep').trim() || '#160d29';
+  // Fixed colors so watermark stays legible over photos regardless of light/dark theme.
+  const inkWhite = '#FFFFFF';
+  const secondaryText = '#E8EEF9';
+  const deepBg = '#0B1446';
 
   ctx.save();
   ctx.globalAlpha = 0.82;

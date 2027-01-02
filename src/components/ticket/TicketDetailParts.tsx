@@ -839,11 +839,11 @@ export const WO_STATUS_GLASS_STYLES: Record<WoStatus, string> = {
   unassigned:
     'border-slate-500/38 bg-slate-500/12 text-slate-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.82),0_4px_12px_-6px_rgba(71,85,105,0.22)] dark:border-slate-400/42 dark:bg-slate-400/18 dark:text-slate-100',
   assigned:
-    'border-indigo-600/42 bg-indigo-500/12 text-indigo-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.82),0_4px_12px_-6px_rgba(79,70,229,0.24)] dark:border-indigo-400/48 dark:bg-indigo-500/22 dark:text-indigo-100',
+    'border-blue-600/42 bg-blue-500/12 text-blue-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.82),0_4px_12px_-6px_rgba(37,99,235,0.24)] dark:border-indigo-400/48 dark:bg-indigo-500/22 dark:text-indigo-100',
   on_progress:
-    'border-blue-600/42 bg-blue-500/12 text-blue-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.82),0_4px_12px_-6px_rgba(37,99,235,0.24)] dark:border-blue-400/48 dark:bg-blue-500/22 dark:text-blue-100',
+    'border-teal-600/42 bg-teal-500/12 text-teal-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.82),0_4px_12px_-6px_rgba(15,118,110,0.24)] dark:border-blue-400/48 dark:bg-blue-500/22 dark:text-blue-100',
   waiting_verification:
-    'border-[#7135B5]/48 bg-[#7135B5]/12 text-[#54228C] shadow-[inset_0_1px_0_rgba(255,255,255,0.86),0_4px_12px_-6px_rgba(113,53,181,0.28)] dark:border-[#B588F0]/52 dark:bg-[#7135B5]/28 dark:text-[#EADBFF]',
+    'border-amber-600/48 bg-amber-500/15 text-amber-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.84),0_4px_12px_-6px_rgba(217,119,6,0.26)] dark:border-[#B588F0]/52 dark:bg-[#7135B5]/28 dark:text-[#EADBFF]',
   revision:
     'border-orange-600/45 bg-orange-500/13 text-orange-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.82),0_4px_12px_-6px_rgba(234,88,12,0.24)] dark:border-orange-400/50 dark:bg-orange-500/22 dark:text-orange-100',
   done:

@@ -71,7 +71,7 @@ export function BasecampMapPicker({ lat, lng, onChange }: BasecampMapPickerProps
 
     const icon = L.divIcon({
       className: 'morajaws-basecamp-picker-pin',
-      html: `<div style="padding:2px 7px;border-radius:6px;background:var(--color-primary);border:1px solid var(--color-deep);color:var(--color-card);font-size:11px;font-weight:600;white-space:nowrap;transform:translate(-50%,-100%);">Basecamp</div>`,
+      html: `<div style="padding:2px 7px;border-radius:6px;background:var(--color-primary);border:1px solid var(--color-deep);color:#FFFFFF;font-size:11px;font-weight:600;white-space:nowrap;transform:translate(-50%,-100%);">Basecamp</div>`,
       iconSize: [0, 0],
       iconAnchor: [0, 0],
     });

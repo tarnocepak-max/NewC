@@ -32,7 +32,7 @@ function buildLabeledIcon(label: EvidenceGeoPoint['label']): L.DivIcon {
   const palette = MARKER_COLORS[label];
   return L.divIcon({
     className: 'morajaws-labeled-marker',
-    html: `<div style="display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;background:${palette.bg};border:1px solid ${palette.border};color:var(--color-card);font-size:11px;font-weight:600;line-height:1.25;white-space:nowrap;transform:translate(-50%,-100%);">${escapeHtml(label)}</div>`,
+    html: `<div style="display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;background:${palette.bg};border:1px solid ${palette.border};color:#FFFFFF;font-size:11px;font-weight:600;line-height:1.25;white-space:nowrap;transform:translate(-50%,-100%);">${escapeHtml(label)}</div>`,
     iconSize: [0, 0],
     iconAnchor: [0, 0],
     popupAnchor: [0, -24],
